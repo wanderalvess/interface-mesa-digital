@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A mesa por dentro — Ajuda AXIOS 24S</title>
+  <link rel="stylesheet" href="ajuda.css">
+</head>
+<body>
+  <div class="ajuda-container">
+    <!-- Cabeçalho -->
+    <header class="ajuda-header">
+      <a href="index.html" class="btn-voltar" aria-label="Voltar à Ajuda" title="Voltar à Ajuda">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="header-titulos">
+        <span class="categoria-tag">AJUDA</span>
+        <h1>A mesa por dentro</h1>
+      </div>
+    </header>
+
+    <!-- Conteúdo -->
+    <main class="ajuda-conteudo">
+      <p style="font-size: 15px; line-height: 1.55; color: var(--texto-suave);">
+        A AXIOS 24S é uma mesa digital sem faders físicos. Todo o controle é feito pelo painel, por rede. Estas são as conexões e o que cada uma faz.
+      </p>
+
+      <!-- 1. Conexões da Mesa -->
+      <section aria-labelledby="tit-conexoes" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 id="tit-conexoes" class="secao-titulo">CONEXÕES DA MESA</h2>
+        <div id="grid-conexoes" class="grid-conexoes">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <!-- 2. Telas do Painel -->
+      <section aria-labelledby="tit-telas" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 id="tit-telas" class="secao-titulo">O QUE CADA TELA DO PAINEL FAZ</h2>
+        <div id="lista-telas" class="lista-itens">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <!-- 3. Vocabulário -->
+      <section aria-labelledby="tit-palavras" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 id="tit-palavras" class="secao-titulo">PALAVRAS QUE VOCÊ VAI OUVIR</h2>
+        <div id="lista-palavras" class="lista-itens">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <footer class="ajuda-rodape">
+        A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12
+      </footer>
+    </main>
+  </div>
+
+  <script src="conteudo/dados-fallback.js"></script>
+  <script src="ajuda.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", inicializarMesa);
+  </script>
+</body>
+</html>

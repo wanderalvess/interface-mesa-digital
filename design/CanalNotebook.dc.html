@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Canal no notebook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="flex:0 0 64px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #222A33">
+<a href="Notebook.dc.html" style="min-height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;text-decoration:none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Mixer</a>
+<div style="display:flex;flex-direction:column;gap:1px;flex:0 0 150px"><span style="font-size:11px;font-weight:600;color:#98A2B0;letter-spacing:.04em">CANAL 1</span><span style="font-size:19px;font-weight:700">Voz 1</span></div>
+<div role="tablist" aria-label="Trocar de canal" style="display:flex;gap:3px;flex:1;min-width:0">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="24">
+<button role="tab" aria-selected="{{c.sel}}" style="flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;padding:0;font-size:12px;font-weight:700;border:1px solid {{c.border}};background:{{c.bg}};color:{{c.fg}}">{{c.n}}</button>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><span style="width:10px;height:10px;border-radius:50%;background:#3FCF8E;display:inline-block"></span><span style="font-size:13px;font-weight:600;color:#C5CDD8">Mesa conectada</span></div>
+</header>
+
+<main style="flex:1;display:flex;gap:14px;padding:14px 16px 16px;min-height:0">
+
+<!-- Coluna A: volume e entrada -->
+<section style="flex:0 0 300px;display:flex;flex-direction:column;gap:12px;min-width:0">
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;gap:12px">
+<div style="flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:6px">
+<span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">VOLUME</span>
+<span style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">−54,7 dB</span>
+<div style="position:relative;width:70px;height:250px">
+<div style="position:absolute;left:30px;top:0;width:8px;height:250px;border-radius:4px;background:#2A333D"></div>
+<div style="position:absolute;left:30px;bottom:0;width:8px;height:{{faderH}};border-radius:4px;background:#3FCF8E"></div>
+<div style="position:absolute;left:8px;width:52px;height:34px;border-radius:9px;background:#E8ECF1;border:1px solid #0B0F13;box-sizing:border-box;top:{{faderTop}}"></div>
+<div style="position:absolute;left:58px;top:0;width:6px;height:250px;border-radius:3px;background:#1B222A;overflow:hidden"><div style="position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#F5B83D 70%,#F5B83D 90%,#E5484D 90%);background-size:100% 250px;background-position:left bottom"></div></div>
+</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center">
+<button style="min-height:56px;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:16px;font-weight:700">Mutar</button>
+<button style="min-height:56px;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:16px;font-weight:700">Solo</button>
+<span style="font-size:11px;line-height:1.4;color:#98A2B0">O medidor mostra o nível de entrada, antes do fader.</span>
+</div>
+</div>
+
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:6px 14px;display:flex;flex-direction:column">
+<h2 style="margin:0;padding:8px 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">ENTRADA</h2>
+<sc-for list="{{entrada}}" as="k" hint-placeholder-count="2">
+<div style="padding:8px 0;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #222A33">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">{{k.label}}</span><span style="font-size:13px;font-weight:700;color:#C5CDD8;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
+<div style="position:relative;height:26px">
+<div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;top:0;width:40px;height:26px;margin-left:-20px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div>
+</div>
+</div>
+</sc-for>
+<div style="padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #222A33">
+<span style="font-size:13px;font-weight:600">Atraso</span>
+<div style="display:flex;align-items:center;gap:6px">
+<button aria-label="Diminuir atraso" style="width:40px;height:40px;border-radius:9px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:18px;font-weight:700;padding:0">−</button>
+<span style="min-width:58px;text-align:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">0,0 ms</span>
+<button aria-label="Aumentar atraso" style="width:40px;height:40px;border-radius:9px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:18px;font-weight:700;padding:0">+</button>
+</div>
+</div>
+<div style="padding:10px 0;display:flex;gap:8px">
+<button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Fase: normal</button>
+<button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #5A4A1C;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700">48 V: desligado</button>
+</div>
+</div>
+</section>
+
+<!-- Coluna B: EQ, gate e compressor -->
+<section style="flex:1;display:flex;flex-direction:column;gap:12px;min-width:0">
+
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">EQUALIZADOR DO CANAL</h2>
+<div role="tablist" aria-label="Banda" style="display:flex;gap:6px">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{b.sel}}" style="min-width:44px;min-height:40px;border-radius:9px;padding:0 10px;font-size:13px;font-weight:700;border:1px solid {{b.border}};background:{{b.bg}};color:{{b.fg}}">{{b.n}}</button>
+</sc-for>
+</div></div>
+<div style="position:relative;height:210px;border-radius:10px;background:#07090B;overflow:hidden">
+<svg width="100%" height="210" viewBox="0 0 640 210" preserveAspectRatio="none" style="position:absolute;inset:0" role="img" aria-label="Curva do equalizador, plana em 0 dB">
+<path d="M0 52H640M0 105H640M0 157H640" stroke="#1D252E" stroke-width="1"/>
+<path d="M64 0V210M128 0V210M192 0V210M288 0V210M352 0V210M416 0V210M512 0V210M576 0V210" stroke="#1D252E" stroke-width="1"/>
+<path d="M0 105H640" stroke="#4DA3FF" stroke-width="2"/>
+</svg>
+<sc-for list="{{pts}}" as="p" hint-placeholder-count="5">
+<div style="position:absolute;top:93px;width:24px;height:24px;margin-left:-12px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;border:2px solid {{p.ring}};background:#7A3C86;left:{{p.x}}">{{p.n}}</div>
+</sc-for>
+<span style="position:absolute;left:8px;top:6px;font-size:10px;color:#98A2B0">+12 dB</span><span style="position:absolute;left:8px;bottom:6px;font-size:10px;color:#98A2B0">−12 dB</span>
+</div>
+<div style="display:flex;gap:18px;align-items:flex-end">
+<sc-for list="{{bandCtl}}" as="k" hint-placeholder-count="3">
+<div style="flex:1;display:flex;flex-direction:column;gap:5px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;font-weight:600;color:#C5CDD8">{{k.label}}</span><span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
+<div style="position:relative;height:26px"><div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div><div style="position:absolute;top:0;width:40px;height:26px;margin-left:-20px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;gap:12px;flex:1;min-height:0">
+<div style="flex:1;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">GATE (PORTA DE RUÍDO)</h2>
+<button role="switch" aria-checked="true" aria-label="Gate" style="width:52px;height:30px;border-radius:15px;border:none;background:#3FCF8E;position:relative;padding:0"><span style="position:absolute;left:25px;top:3px;width:24px;height:24px;border-radius:50%;background:#0F1318"></span></button></div>
+<sc-for list="{{gate}}" as="k" hint-placeholder-count="1">
+<div style="display:flex;flex-direction:column;gap:5px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;font-weight:600;color:#C5CDD8">{{k.label}}</span><span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
+<div style="position:relative;height:26px"><div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div><div style="position:absolute;top:0;width:40px;height:26px;margin-left:-20px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div></div>
+</div>
+</sc-for>
+<span style="font-size:11px;line-height:1.4;color:#98A2B0">Fecha o canal quando o som fica abaixo do limiar, para cortar chiado.</span>
+</div>
+
+<div style="flex:2;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">COMPRESSOR</h2>
+<button role="switch" aria-checked="true" aria-label="Compressor" style="width:52px;height:30px;border-radius:15px;border:none;background:#3FCF8E;position:relative;padding:0"><span style="position:absolute;left:25px;top:3px;width:24px;height:24px;border-radius:50%;background:#0F1318"></span></button></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px">
+<sc-for list="{{comp}}" as="k" hint-placeholder-count="5">
+<div style="display:flex;flex-direction:column;gap:3px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;font-weight:600;color:#C5CDD8">{{k.label}}</span><span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
+<div style="position:relative;height:26px"><div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div><div style="position:absolute;top:0;width:40px;height:26px;margin-left:-20px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Coluna C: envios e grupos -->
+<section style="flex:0 0 340px;display:flex;flex-direction:column;gap:12px;min-width:0">
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:6px 14px;display:flex;flex-direction:column">
+<h2 style="margin:0;padding:8px 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">ENVIOS DESTE CANAL</h2>
+<sc-for list="{{sends}}" as="s" hint-placeholder-count="12">
+<div style="display:flex;align-items:center;gap:10px;min-height:38px;border-bottom:1px solid #1D252E">
+<span style="flex:0 0 52px;font-size:12px;font-weight:600">{{s.n}}</span>
+<div style="position:relative;flex:1;height:26px"><div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div><div style="position:absolute;left:0;top:10px;height:6px;border-radius:3px;background:{{s.cor}};width:{{s.w}}"></div><div style="position:absolute;top:2px;width:32px;height:22px;margin-left:-16px;border-radius:7px;background:{{s.cor}};border:1px solid #0B0F13;box-sizing:border-box;left:{{s.w}}"></div></div>
+<span style="flex:0 0 40px;text-align:right;font-size:12px;font-weight:600;color:#C5CDD8;font-variant-numeric:tabular-nums">{{s.v}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">GRUPOS</h2>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:600">DCA</span>
+<div style="display:flex;gap:6px"><button aria-pressed="true" style="width:44px;height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:14px;font-weight:700;padding:0">1</button><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">2</button><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">3</button><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">4</button></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:600">Mute</span>
+<div style="display:flex;gap:6px"><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">1</button><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">2</button><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">3</button><button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">4</button></div></div>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const travel = 250 - 34;
+    const pct = 0.4;
+    const chips = [];
+    for (let n = 1; n <= 24; n++) {
+      const s = n === 1;
+      chips.push({ n, sel: s ? 'true' : 'false', bg: s ? '#2A2412' : '#1A2129', fg: s ? '#F5B83D' : '#C5CDD8', border: s ? '#F5B83D' : '#2B3540' });
+    }
+    const bands = [1, 2, 3, 4, 5].map((n) => ({ n, sel: n === 3 ? 'true' : 'false', bg: n === 3 ? '#2A2412' : '#1A2129', fg: n === 3 ? '#F5B83D' : '#C5CDD8', border: n === 3 ? '#F5B83D' : '#2B3540' }));
+    const W = 640;
+    const fx = (f) => Math.round(Math.log10(f / 20) / 3 * W);
+    const pts = [[1, 80], [2, 400], [3, 1000], [4, 4000], [5, 12000]].map(([n, f]) => ({ n, x: fx(f) + 'px', ring: n === 3 ? '#F5B83D' : '#C79AD6' }));
+    const slider = (label, value, p) => ({ label, value, pos: (p * 100).toFixed(1) + '%' });
+    const sendRows = [
+      ['AUX 1', 0.45], ['AUX 2', 0], ['AUX 3', 0], ['AUX 4', 0], ['AUX 5', 0], ['AUX 6', 0], ['AUX 7', 0], ['AUX 8', 0],
+      ['MAIN L', 1], ['MAIN R', 1], ['FX 1', 0], ['FX 2', 0]
+    ];
+    return {
+      faderH: (pct * 100) + '%',
+      faderTop: Math.round((1 - pct) * travel) + 'px',
+      chips,
+      bands,
+      pts,
+      entrada: [slider('Ganho de entrada', '0 dB', 0), slider('Pan', 'Centro', 0.5)],
+      bandCtl: [slider('Frequência', '1000 Hz', 0.567), slider('Ganho', '0,0 dB', 0.5), slider('Q', '1,00', 0.1)],
+      gate: [slider('Limiar (threshold)', '−80 dB', 0)],
+      comp: [
+        slider('Limiar', '0,0 dB', 1), slider('Ratio', '1 : 1', 0),
+        slider('Attack', '10,0 ms', 0.1), slider('Release', '500 ms', 0.25),
+        slider('Ganho de saída', '0,0 dB', 0.5)
+      ],
+      sends: sendRows.map(([n, p]) => ({ n, w: (p * 100) + '%', cor: n.startsWith('MAIN') ? '#7DB4FF' : (n.startsWith('FX') ? '#D0A2E0' : '#F5B83D'), v: p === 0 ? '—' : Math.round(p * 100) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+{
+ "fase_on": {
+  "titulo": "Canal 24: ligar a inversao de fase",
+  "mudancas": [
+   {
+    "id": "05db",
+    "antes": 1,
+    "depois": 0
+   }
+  ]
+ },
+ "gate_on": {
+  "titulo": "Canal 24: ligar o gate",
+  "mudancas": [
+   {
+    "id": "05d4",
+    "antes": 1,
+    "depois": 0
+   }
+  ]
+ },
+ "comp_off": {
+  "titulo": "Canal 24: DESLIGAR o compressor",
+  "mudancas": [
+   {
+    "id": "05ef",
+    "antes": 0,
+    "depois": 1
+   }
+  ]
+ },
+ "delay_10": {
+  "titulo": "Canal 24: atraso de 10.0 ms",
+  "mudancas": [
+   {
+    "id": "05ee",
+    "antes": 0,
+    "depois": 100
+   }
+  ]
+ },
+ "peq_b2_f1000": {
+  "titulo": "EQ do canal 24: banda 2 em 1000 Hz",
+  "mudancas": [
+   {
+    "id": "0601",
+    "antes": 400,
+    "depois": 1019
+   },
+   {
+    "id": "0602",
+    "antes": 500,
+    "depois": 507
+   }
+  ]
+ },
+ "peq_b3_g6": {
+  "titulo": "EQ do canal 24: banda 3 com +6.0 dB",
+  "mudancas": [
+   {
+    "id": "0606",
+    "antes": 500,
+    "depois": 560
+   }
+  ]
+ },
+ "peq_b4_q2": {
+  "titulo": "EQ do canal 24: banda 4 com Q 2.00",
+  "mudancas": [
+   {
+    "id": "060b",
+    "antes": 100,
+    "depois": 216
+   }
+  ]
+ },
+ "peq_hp": {
+  "titulo": "EQ do canal 24: corta-graves (HP) em 100 Hz [se existir]",
+  "mudancas": [
+   {
+    "id": "05f9",
+    "antes": 32964,
+    "depois": 108
+   },
+   {
+    "id": "05fa",
+    "antes": 21,
+    "depois": 23
+   }
+  ]
+ },
+ "dca2_ch24": {
+  "titulo": "DCA 2 inclui o canal 24",
+  "mudancas": [
+   {
+    "id": "0bd9",
+    "antes": 0,
+    "depois": 128
+   }
+  ]
+ },
+ "dca3_ch24": {
+  "titulo": "DCA 3 inclui o canal 24",
+  "mudancas": [
+   {
+    "id": "0be2",
+    "antes": 0,
+    "depois": 128
+   }
+  ]
+ },
+ "dca4_ch24": {
+  "titulo": "DCA 4 inclui o canal 24",
+  "mudancas": [
+   {
+    "id": "0beb",
+    "antes": 0,
+    "depois": 128
+   }
+  ]
+ },
+ "dca1_ch1": {
+  "titulo": "DCA 1 inclui o canal 1",
+  "mudancas": [
+   {
+    "id": "0bcf",
+    "antes": 0,
+    "depois": 1
+   }
+  ]
+ },
+ "dca1_ch9": {
+  "titulo": "DCA 1 inclui o canal 9",
+  "mudancas": [
+   {
+    "id": "0bcf",
+    "antes": 0,
+    "depois": 256
+   }
+  ]
+ },
+ "mg2_ch24": {
+  "titulo": "Grupo de mute 2 inclui o canal 24",
+  "mudancas": [
+   {
+    "id": "0bf8",
+    "antes": 0,
+    "depois": 128
+   }
+  ]
+ },
+ "mg3_ch24": {
+  "titulo": "Grupo de mute 3 inclui o canal 24",
+  "mudancas": [
+   {
+    "id": "0bfd",
+    "antes": 0,
+    "depois": 128
+   }
+  ]
+ },
+ "mg4_ch24": {
+  "titulo": "Grupo de mute 4 inclui o canal 24",
+  "mudancas": [
+   {
+    "id": "0c02",
+    "antes": 0,
+    "depois": 128
+   }
+  ]
+ },
+ "mg1_ch1": {
+  "titulo": "Grupo de mute 1 inclui o canal 1",
+  "mudancas": [
+   {
+    "id": "0bf2",
+    "antes": 0,
+    "depois": 1
+   }
+  ]
+ },
+ "dca1_fader": {
+  "titulo": "Fader do DCA 1",
+  "mudancas": [
+   {
+    "id": "0bcc",
+    "antes": 0,
+    "depois": 1000
+   }
+  ]
+ },
+ "delay_20": {
+  "titulo": "Canal 24: atraso de 20.0 ms",
+  "mudancas": [
+   {
+    "id": "05ee",
+    "antes": 0,
+    "depois": 100
+   }
+  ]
+ },
+ "dca1_off": {
+  "titulo": "DCA 1: botao OFF/ON",
+  "mudancas": [
+   {
+    "id": "0033",
+    "antes": 4864,
+    "depois": 62720
+   },
+   {
+    "id": "0bcb",
+    "antes": 0,
+    "depois": 1
+   }
+  ]
+ },
+ "dca1_fader_max": {
+  "titulo": "DCA 1: fader no topo",
+  "mudancas": [
+   {
+    "id": "0033",
+    "antes": 62720,
+    "depois": 1280
+   },
+   {
+    "id": "0bcc",
+    "antes": 0,
+    "depois": 1300
+   }
+  ]
+ },
+ "mgrp1_ativar": {
+  "titulo": "Grupo de mute 1: ativar",
+  "mudancas": [
+   {
+    "id": "0033",
+    "antes": 62720,
+    "depois": 45824
+   },
+   {
+    "id": "0bf1",
+    "antes": 0,
+    "depois": 1
+   }
+  ]
+ },
+ "mgrp2_ativar": {
+  "titulo": "Grupo de mute 2: ativar",
+  "mudancas": [
+   {
+    "id": "0bf6",
+    "antes": 0,
+    "depois": 1
+   }
+  ]
+ },
+ "delay_max": {
+  "titulo": "Canal 24: atraso MAXIMO",
+  "mudancas": [
+   {
+    "id": "05ee",
+    "antes": 0,
+    "depois": 100
+   }
+  ]
+ },
+ "comp_threshold": {
+  "titulo": "Compressor do CH24: THRESHOLD -20.0 dB",
+  "mudancas": [
+   {
+    "id": "05f3",
+    "antes": 0,
+    "depois": 32968
+   }
+  ]
+ },
+ "comp_attack": {
+  "titulo": "Compressor do CH24: ATTACK 30 ms",
+  "mudancas": [
+   {
+    "id": "0033",
+    "antes": 62720,
+    "depois": 45824
+   },
+   {
+    "id": "05f1",
+    "antes": 100,
+    "depois": 299
+   }
+  ]
+ },
+ "comp_release": {
+  "titulo": "Compressor do CH24: RELEASE 200 ms",
+  "mudancas": [
+   {
+    "id": "0033",
+    "antes": 0,
+    "depois": 45824
+   },
+   {
+    "id": "05f2",
+    "antes": 5000,
+    "depois": 1996
+   }
+  ]
+ },
+ "comp_gain": {
+  "titulo": "Compressor do CH24: GAIN +6.0 dB",
+  "mudancas": [
+   {
+    "id": "05f5",
+    "antes": 1200,
+    "depois": 1260
+   }
+  ]
+ },
+ "gate_threshold": {
+  "titulo": "Gate do CH24: THRESHOLD -40 dB",
+  "mudancas": [
+   {
+    "id": "05d5",
+    "antes": 80,
+    "depois": 40
+   }
+  ]
+ },
+ "comp_ratio": {
+  "titulo": "Compressor do CH24: RATIO diferente de 1:1",
+  "mudancas": [
+   {
+    "id": "05f0",
+    "antes": 100,
+    "depois": 6000
+   }
+  ]
+ }
+}

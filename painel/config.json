@@ -1,0 +1,20 @@
+{
+  "mesa": {
+    "ip": "192.168.1.1",
+    "porta": 8088,
+    "intervalo_batimento_segundos": 1.0,
+    "reconexao_inicial_segundos": 1.0,
+    "reconexao_max_segundos": 10.0,
+    "taxa_max_msgs_por_segundo": 20.0
+  },
+  "simulador": {
+    "host": "127.0.0.1",
+    "porta": 8088,
+    "timeout_batimento_segundos": 5.0
+  },
+  "servidor_web": {
+    "host": "0.0.0.0",
+    "porta": 8000
+  },
+  "pin": "756041"
+}

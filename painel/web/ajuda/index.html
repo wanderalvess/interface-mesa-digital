@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajuda — Painel Mesa AXIOS 24S</title>
+  <link rel="stylesheet" href="ajuda.css">
+</head>
+<body>
+  <div class="ajuda-container">
+    <!-- Cabeçalho -->
+    <header class="ajuda-header">
+      <a href="../index.html" class="btn-voltar" aria-label="Voltar ao Painel do Mixer" title="Voltar ao Mixer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="header-titulos">
+        <span class="categoria-tag">Mesa Duonn AXIOS 24S</span>
+        <h1>Ajuda</h1>
+      </div>
+    </header>
+
+    <!-- Conteúdo -->
+    <main class="ajuda-conteudo">
+      <!-- Busca em tempo real no navegador -->
+      <div class="busca-wrapper">
+        <label for="busca" class="busca-label-invisivel">Buscar na ajuda</label>
+        <svg class="busca-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="busca" class="busca-input" type="search" placeholder="Buscar: microfonia, Wi-Fi, 48 V, ganho..." autocomplete="off">
+      </div>
+
+      <!-- Callout Primeira Vez -->
+      <section id="callout-primeira-vez" class="card-primeira-vez" aria-label="Primeira vez na mesa">
+        <span class="etiqueta-destaque">PRIMEIRA VEZ AQUI?</span>
+        <p class="texto-destaque">Ligue a mesa, ligue o cabo de rede no roteador e abra o painel no celular. O guia de Primeiros passos leva 5 minutos.</p>
+        <a href="rede.html" class="btn-cta-destaque">Começar pelos primeiros passos</a>
+      </section>
+
+      <!-- Lista de Tópicos (ou resultados da busca) -->
+      <section class="secao-lista" id="lista-topicos" aria-label="Lista de assuntos de ajuda">
+        <!-- Renderizado dinamicamente por ajuda.js -->
+      </section>
+
+      <footer class="ajuda-rodape">
+        A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12
+      </footer>
+    </main>
+  </div>
+
+  <script src="conteudo/dados-fallback.js"></script>
+  <script src="ajuda.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", inicializarInicio);
+  </script>
+</body>
+</html>

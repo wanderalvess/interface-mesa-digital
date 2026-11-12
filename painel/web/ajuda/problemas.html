@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Problemas comuns — Ajuda AXIOS 24S</title>
+  <link rel="stylesheet" href="ajuda.css">
+</head>
+<body>
+  <div class="ajuda-container">
+    <!-- Cabeçalho -->
+    <header class="ajuda-header">
+      <a href="index.html" class="btn-voltar" aria-label="Voltar à Ajuda" title="Voltar à Ajuda">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="header-titulos">
+        <span class="categoria-tag">AJUDA</span>
+        <h1>Problemas comuns</h1>
+      </div>
+    </header>
+
+    <!-- Conteúdo -->
+    <main class="ajuda-conteudo">
+      <!-- 1. Lista de Perguntas (Acordeão) -->
+      <section aria-label="Perguntas frequentes e soluções">
+        <div id="lista-faq" class="lista-faq">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <!-- 2. Seção de Diagnóstico e Suporte -->
+      <section class="card-suporte" aria-labelledby="tit-suporte">
+        <h2 id="tit-suporte" class="secao-titulo">AINDA NÃO RESOLVEU?</h2>
+        <p style="font-size: 13px; line-height: 1.55; color: var(--texto-suave);">
+          Anote o que aconteceu e a hora. Copie as informações abaixo e envie ao responsável técnico.
+        </p>
+
+        <div id="caixa-diagnostico" class="caixa-diagnostico" role="region" aria-label="Dados técnicos de diagnóstico">
+          Carregando informações do sistema...
+        </div>
+
+        <button id="btn-copiar-info" class="btn-copiar" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar informações
+        </button>
+      </section>
+
+      <footer class="ajuda-rodape">
+        A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12
+      </footer>
+    </main>
+  </div>
+
+  <script src="info-exemplo.js"></script>
+  <script src="conteudo/dados-fallback.js"></script>
+  <script src="ajuda.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", inicializarProblemas);
+  </script>
+</body>
+</html>

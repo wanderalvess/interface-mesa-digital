@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mixer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #222A33">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="width:10px;height:10px;border-radius:50%;background:#3FCF8E;display:inline-block"></span>
+<span style="font-size:13px;font-weight:600;color:#C5CDD8">Mesa conectada</span>
+</div>
+<span style="font-size:12px;color:#98A2B0">Culto de domingo</span>
+</div>
+<div style="display:flex;gap:10px">
+<a href="Cenas.dc.html" style="flex:1;min-height:44px;box-sizing:border-box;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">Cena: Culto de domingo</a>
+<a href="Aviso.dc.html" style="min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:10px;background:transparent;border:1.5px solid #E5686D;color:#FF9A9E;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">Silenciar tudo</a>
+</div>
+</header>
+
+<div role="tablist" aria-label="Grupo de canais" style="display:flex;gap:6px;padding:10px 12px 0">
+<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700;padding:0">Canais 1–8</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;padding:0">9–16</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;padding:0">17–24</button>
+<a href="Grupos.dc.html" style="flex:1;min-height:44px;box-sizing:border-box;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">DCA</a>
+</div>
+
+<main style="flex:1;display:flex;min-height:0">
+<div style="flex:1;display:flex;overflow-x:auto;padding:12px 0 12px 8px;gap:8px;min-width:0">
+<sc-for list="{{channels}}" as="ch" hint-placeholder-count="5">
+<div style="flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:10px 0 10px;box-sizing:border-box">
+<a href="Canal.dc.html" style="text-decoration:none;text-align:center;color:#E8ECF1;display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center">
+<span style="font-size:11px;color:#98A2B0;font-weight:600;letter-spacing:.04em">CH {{ch.num}}</span>
+<span style="font-size:13px;font-weight:600">{{ch.name}}</span>
+</a>
+<div style="position:relative;width:60px;height:340px">
+<div style="position:absolute;left:27px;top:0;width:6px;height:340px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:27px;bottom:0;width:6px;border-radius:3px;background:{{ch.fill}};height:{{ch.fillH}}"></div>
+<div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:{{ch.thumb}};border:1px solid #0B0F13;box-sizing:border-box;top:{{ch.thumbTop}}"></div>
+<div role="img" aria-label="Nível de entrada do canal {{ch.num}}: {{ch.lvlText}}" style="position:absolute;left:54px;top:0;width:6px;height:340px;border-radius:3px;background:#1B222A;overflow:hidden">
+<div style="position:absolute;left:0;right:0;bottom:0;height:{{ch.lvl}};background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#F5B83D 70%,#F5B83D 90%,#E5484D 90%,#E5484D 100%);background-size:100% 340px;background-position:left bottom"></div>
+</div>
+<div style="position:absolute;left:54px;width:6px;height:2px;background:#E8ECF1;bottom:{{ch.pk}}"></div>
+</div>
+<span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:{{ch.pctColor}}">{{ch.pct}}%</span>
+<div style="display:flex;gap:6px">
+<button onClick="{{ch.toggleMute}}" aria-label="Mutar canal {{ch.num}}" aria-pressed="{{ch.muteAria}}" style="width:35px;height:44px;border-radius:8px;border:1px solid {{ch.mBorder}};background:{{ch.mBg}};color:{{ch.mFg}};font-size:13px;font-weight:700;padding:0">M</button>
+<button onClick="{{ch.toggleSolo}}" aria-label="Solo canal {{ch.num}}" aria-pressed="{{ch.soloAria}}" style="width:35px;height:44px;border-radius:8px;border:1px solid {{ch.sBorder}};background:{{ch.sBg}};color:{{ch.sFg}};font-size:13px;font-weight:700;padding:0">S</button>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="flex:0 0 92px;padding:12px 8px 12px 4px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;background:#1B222B;border:1px solid #3A4552;border-radius:14px;padding:10px 0;height:100%;box-sizing:border-box">
+<div style="min-height:44px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:2px">
+<span style="font-size:11px;color:#98A2B0;font-weight:600;letter-spacing:.04em">SAÍDA</span>
+<span style="font-size:13px;font-weight:700">Master</span>
+</div>
+<div style="position:relative;width:60px;height:340px">
+<div style="position:absolute;left:27px;top:0;width:6px;height:340px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:27px;bottom:0;width:6px;height:{{masterFillH}};border-radius:3px;background:#F5B83D"></div>
+<div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;top:{{masterTop}}"></div>
+</div>
+<span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#F5B83D">{{masterPct}}%</span>
+<button aria-label="Mutar master" style="width:60px;height:44px;border-radius:8px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:700">M</button>
+</div>
+</div>
+</main>
+
+<nav style="display:flex;border-top:1px solid #222A33;background:#0C1014;padding:6px 8px 10px;gap:4px">
+<a href="Main.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#F5B83D;font-size:12px;font-weight:600;border-radius:10px;background:#1A2129">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#1A2129"/><circle cx="12" cy="8" r="2" fill="#1A2129"/><circle cx="18" cy="16" r="2" fill="#1A2129"/></svg>
+Mixer</a>
+<a href="Retornos.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
+Retornos</a>
+<a href="Cenas.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+Cenas</a>
+<a href="Sistema.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+Sistema</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mute = st.mute || { 5: true };
+    const solo = st.solo || {};
+    const base = [
+      { num: 1, name: 'Voz 1', pct: 77 },
+      { num: 2, name: 'Voz 2', pct: 71 },
+      { num: 3, name: 'Voz 3', pct: 64 },
+      { num: 4, name: 'Voz 4', pct: 69 },
+      { num: 5, name: 'Violão', pct: 58 },
+      { num: 6, name: 'Baixo', pct: 62 },
+      { num: 7, name: 'Bateria', pct: 55 }
+    ];
+    const travel = 340 - 28;
+    const lv = [78, 62, 0, 55, 40, 30, 85];
+    const pk = [84, 70, 0, 60, 46, 36, 97];
+    const channels = base.map((c, i) => {
+      const m = !!mute[c.num];
+      const s = !!solo[c.num];
+      return {
+        num: c.num,
+        name: c.name,
+        pct: c.pct,
+        pctColor: m ? '#98A2B0' : '#E8ECF1',
+        fill: m ? '#4A5562' : '#3FCF8E',
+        fillH: c.pct + '%',
+        lvl: lv[i] + '%',
+        pk: pk[i] + '%',
+        lvlText: lv[i] === 0 ? 'sem sinal' : (lv[i] > 80 ? 'forte' : 'bom'),
+        thumb: m ? '#6B7683' : '#E8ECF1',
+        thumbTop: Math.round((1 - c.pct / 100) * travel) + 'px',
+        mBg: m ? '#C93C42' : '#222A33',
+        mFg: m ? '#FFFFFF' : '#E8ECF1',
+        mBorder: m ? '#C93C42' : '#3A4552',
+        sBg: s ? '#F5B83D' : '#222A33',
+        sFg: s ? '#1A1305' : '#E8ECF1',
+        sBorder: s ? '#F5B83D' : '#3A4552',
+        muteAria: m ? 'true' : 'false',
+        soloAria: s ? 'true' : 'false',
+        toggleMute: () => this.setState({ mute: { ...mute, [c.num]: !m } }),
+        toggleSolo: () => this.setState({ solo: { ...solo, [c.num]: !s } })
+      };
+    });
+    return {
+      channels,
+      masterPct: 80,
+      masterFillH: '80%',
+      masterTop: Math.round((1 - 0.8) * travel) + 'px'
+    };
+  }
+}
+</script>
+</body>
+</html>

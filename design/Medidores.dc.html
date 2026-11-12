@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Medidores de nível</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:1060px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #222A33">
+<a href="Main.dc.html" aria-label="Voltar ao mixer" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">AJUDA VISUAL</span><h1 style="margin:0;font-size:20px;font-weight:700">Medidores de nível</h1></div>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:14px;padding:14px 16px;min-height:0;overflow:hidden">
+
+<p style="margin:0;font-size:15px;line-height:1.55;color:#C5CDD8">A barra fina ao lado de cada fader mostra o som que está chegando no canal. Serve para ajustar o ganho e ver se o microfone está vivo.</p>
+
+<section style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:14px 12px 12px">
+<h2 style="margin:0 0 10px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">COMO LER</h2>
+<div style="display:flex;gap:8px;justify-content:space-between">
+
+<div style="position:relative;width:38px;height:250px;margin-top:22px;flex:0 0 38px" aria-hidden="true">
+<sc-for list="{{scale}}" as="s" hint-placeholder-count="7">
+<span style="position:absolute;right:0;font-size:10px;font-weight:600;color:#98A2B0;font-variant-numeric:tabular-nums;transform:translateY(-50%);top:{{s.top}}">{{s.label}}</span>
+</sc-for>
+</div>
+
+<sc-for list="{{states}}" as="m" hint-placeholder-count="4">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0">
+<div style="height:22px;display:flex;align-items:center">
+<sc-if value="{{m.clip}}" hint-placeholder-val="{{ false }}"><span style="width:18px;height:10px;border-radius:3px;background:#E5484D;display:inline-block"></span></sc-if>
+</div>
+<div role="img" aria-label="{{m.alt}}" style="position:relative;width:16px;height:250px;border-radius:5px;background:#1B222A;overflow:hidden">
+<div style="position:absolute;left:0;right:0;bottom:0;height:{{m.lvl}};background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#F5B83D 70%,#F5B83D 90%,#E5484D 90%,#E5484D 100%);background-size:100% 250px;background-position:left bottom;opacity:{{m.op}}"></div>
+<div style="position:absolute;left:0;right:0;height:2px;background:#E8ECF1;bottom:{{m.pk}};opacity:{{m.op}}"></div>
+</div>
+<span style="font-size:13px;font-weight:700;text-align:center">{{m.name}}</span>
+<span style="font-size:11px;line-height:1.35;color:#98A2B0;text-align:center">{{m.text}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:0 14px">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
+<div style="display:flex;gap:12px;padding:12px 0;border-bottom:{{r.border}}">
+<span style="flex:0 0 14px;height:14px;margin-top:3px;border-radius:4px;background:{{r.color}}"></span>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:700">{{r.title}}</span><span style="font-size:13px;line-height:1.5;color:#C5CDD8">{{r.text}}</span></div>
+</div>
+</sc-for>
+</section>
+
+<section style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:14px;font-weight:700">O que o medidor mede</span>
+<div style="display:flex;gap:8px">
+<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700">Entrada (antes do fader)</button>
+<button aria-pressed="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Saída (depois do fader)</button>
+</div>
+<span style="font-size:12px;line-height:1.5;color:#98A2B0">Em "Entrada", mutar o canal não apaga o medidor: você vê que o microfone continua chegando.</span>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const H = 250;
+    const mk = (name, text, lvl, pk, extra) => ({
+      name, text,
+      lvl: lvl + '%',
+      op: lvl === 0 ? 0 : 1,
+      clip: !!(extra && extra.clip),
+      alt: name + ': ' + text,
+      pk: Math.min(pk, 98) + '%'
+    });
+    const states = [
+      mk('Sem sinal', 'Nada chegando. Veja o cabo, a bateria ou o mute do microfone.', 0, 0),
+      mk('Bom', 'Passa pelo verde e toca o amarelo nos picos.', 62, 70),
+      mk('Forte', 'Fica no amarelo o tempo todo. Abaixe um pouco o ganho.', 84, 90),
+      mk('Estourando', 'Chega ao vermelho e acende o aviso. Abaixe o ganho já.', 100, 100, { clip: true })
+    ];
+    const marks = [['0', 0], ['−6', 0.075], ['−12', 0.15], ['−24', 0.3], ['−40', 0.5], ['−60', 0.75], ['−80', 1]];
+    return {
+      states,
+      scale: marks.map(([label, p]) => ({ label, top: Math.round(p * H) + 'px' })),
+      rules: [
+        { color: '#3FCF8E', title: 'Verde: sinal saudável', text: 'É onde a maior parte do tempo deve ficar.', border: '1px solid #222A33' },
+        { color: '#F5B83D', title: 'Amarelo: forte', text: 'Picos aqui são normais. Se fica aqui o tempo todo, abaixe o ganho.', border: '1px solid #222A33' },
+        { color: '#E5484D', title: 'Vermelho: perigo', text: 'Sinal perto do limite, o som distorce. O quadradinho vermelho no alto avisa que estourou.', border: '1px solid #222A33' },
+        { color: '#E8ECF1', title: 'Traço branco: pico recente', text: 'Marca o ponto mais alto dos últimos 2 segundos.', border: 'none' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Canal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:1240px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #222A33">
+<a href="Main.dc.html" aria-label="Voltar ao mixer" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+<span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">CANAL 1</span>
+<span style="font-size:20px;font-weight:700">Voz 1</span>
+</div>
+<button aria-label="Canal anterior, 24" style="width:48px;height:44px;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#98A2B0;padding:0;font-size:12px;font-weight:600">CH 24</button>
+<button aria-label="Próximo canal, 2" style="width:48px;height:44px;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1;padding:0;font-size:12px;font-weight:600">CH 2</button>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:14px;padding:14px 16px;min-height:0;overflow:hidden">
+
+<div style="display:flex;gap:14px">
+<div style="flex:0 0 112px;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:8px">
+<span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">VOLUME</span>
+<div style="position:relative;width:60px;height:230px">
+<div style="position:absolute;left:25px;top:0;width:10px;height:230px;border-radius:5px;background:#2A333D"></div>
+<div style="position:absolute;left:25px;bottom:0;width:10px;height:{{faderH}};border-radius:5px;background:#3FCF8E"></div>
+<div style="position:absolute;left:4px;width:52px;height:34px;border-radius:9px;background:#E8ECF1;border:1px solid #0B0F13;box-sizing:border-box;top:{{faderTop}}"></div>
+</div>
+<span style="font-size:26px;font-weight:700;font-variant-numeric:tabular-nums">77%</span>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<button style="flex:1;border-radius:14px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">Mutar<span style="font-size:12px;font-weight:500;color:#98A2B0">tira o canal do som</span></button>
+<button style="flex:1;border-radius:14px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">Solo<span style="font-size:12px;font-weight:500;color:#98A2B0">só você ouve</span></button>
+</div>
+</div>
+
+<section aria-label="Entrada" style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:4px 16px;display:flex;flex-direction:column">
+<h2 style="margin:0;padding:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">ENTRADA</h2>
+<sc-for list="{{knobs}}" as="k" hint-placeholder-count="3">
+<div style="padding:12px 0;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #222A33">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:14px;font-weight:600">{{k.label}}</span>
+<span style="font-size:13px;font-weight:600;color:#C5CDD8;font-variant-numeric:tabular-nums">{{k.value}}</span>
+</div>
+<div style="position:relative;height:30px">
+<div style="position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:0;top:12px;height:6px;border-radius:3px;background:#F5B83D;width:{{k.fillW}}"></div>
+<div style="position:absolute;top:0;width:44px;height:30px;margin-left:-22px;border-radius:9px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div>
+</div>
+</div>
+</sc-for>
+<div style="padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #222A33">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Atraso (delay)</span><span style="font-size:12px;color:#98A2B0">Alinha este canal com as caixas</span></div>
+<div style="display:flex;align-items:center;gap:8px">
+<button aria-label="Diminuir atraso" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:20px;font-weight:700;padding:0">−</button>
+<span style="min-width:58px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums">0,0 ms</span>
+<button aria-label="Aumentar atraso" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:20px;font-weight:700;padding:0">+</button>
+</div>
+</div>
+<div style="padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #222A33">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Inverter fase</span><span style="font-size:12px;color:#98A2B0">Útil em bateria e violão com dois microfones</span></div>
+<button role="switch" aria-checked="false" aria-label="Inverter fase" style="width:56px;height:34px;border-radius:17px;border:none;background:#2A333D;position:relative;padding:0"><span style="position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#E8ECF1"></span></button>
+</div>
+<div style="padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #222A33">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Alimentação 48 V</span><span style="font-size:12px;color:#98A2B0">Pede confirmação antes de ligar</span></div>
+<button role="switch" aria-checked="false" aria-label="Alimentação 48 volts" style="width:56px;height:34px;border-radius:17px;border:none;background:#2A333D;position:relative;padding:0"><span style="position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#E8ECF1"></span></button>
+</div>
+<div style="padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Alta impedância (Hi-Z)</span><span style="font-size:12px;color:#98A2B0">Para baixo e violão ligados direto</span></div>
+<button role="switch" aria-checked="true" aria-label="Alta impedância" style="width:56px;height:34px;border-radius:17px;border:none;background:#3FCF8E;position:relative;padding:0"><span style="position:absolute;left:25px;top:3px;width:28px;height:28px;border-radius:50%;background:#0F1318"></span></button>
+</div>
+</section>
+
+<section aria-label="Processamento" style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">SOM DO CANAL</h2>
+<sc-for list="{{blocks}}" as="b" hint-placeholder-count="3">
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px;display:flex;align-items:center;gap:12px">
+<svg width="104" height="64" viewBox="0 0 104 64" style="flex:0 0 auto;border-radius:8px;background:#07090B" role="img" aria-label="{{b.alt}}">
+<path d="M0 16H104M0 32H104M0 48H104M26 0V64M52 0V64M78 0V64" stroke="#1D252E" stroke-width="1"/>
+<path d="{{b.path}}" fill="{{b.fill}}" stroke="{{b.stroke}}" stroke-width="1.5"/>
+</svg>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+<span style="font-size:15px;font-weight:700">{{b.name}}</span>
+<span style="font-size:12px;color:#98A2B0">{{b.state}}</span>
+</div>
+<a href="EqSaida.dc.html" style="min-height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600;display:flex;align-items:center;text-decoration:none">Editar</a>
+</div>
+</sc-for>
+</section>
+
+<section aria-label="Grupos" style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">GRUPOS E LIGAÇÃO</h2>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:14px;font-weight:600">Grupo DCA</span>
+<div style="display:flex;gap:6px">
+<button aria-pressed="true" style="width:44px;height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:14px;font-weight:700;padding:0">1</button>
+<button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">2</button>
+<button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">3</button>
+<button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">4</button>
+</div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:14px;font-weight:600">Grupo de mute</span>
+<div style="display:flex;gap:6px">
+<button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">1</button>
+<button aria-pressed="true" style="width:44px;height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:14px;font-weight:700;padding:0">2</button>
+<button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">3</button>
+<button aria-pressed="false" style="width:44px;height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600;padding:0">4</button>
+</div>
+</div>
+<button style="min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Ligar como par estéreo com o canal 2</button>
+<div style="display:flex;gap:10px">
+<button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Copiar ajustes</button>
+<button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Colar em outro canal</button>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const faderPct = 77;
+    const travel = 230 - 34;
+    const rows = [
+      { label: 'Ganho de entrada', value: '24 de 63', p: 24 / 63 },
+      { label: 'Pan (esquerda / direita)', value: 'Centro', p: 0.5 },
+      { label: 'Envio para o retorno 1', value: '45%', p: 0.45 }
+    ];
+    const blocks = [
+      { name: 'Equalizador', state: 'Plano, sem correção', alt: 'Curva do equalizador, plana', path: 'M0 32H104', fill: 'none', stroke: '#4DA3FF' },
+      { name: 'Gate (porta de ruído)', state: 'Desligado', alt: 'Gráfico do gate', path: 'M10 54L52 54L52 12L94 12', fill: 'none', stroke: '#98A2B0' },
+      { name: 'Compressor', state: 'Desligado', alt: 'Gráfico do compressor', path: 'M26 60L84 4L84 60Z', fill: '#8A7A12', stroke: '#D9C22A' }
+    ];
+    return {
+      faderH: faderPct + '%',
+      faderTop: Math.round((1 - faderPct / 100) * travel) + 'px',
+      blocks,
+      knobs: rows.map((r) => ({
+        label: r.label,
+        value: r.value,
+        fillW: (r.p * 100).toFixed(1) + '%',
+        pos: (r.p * 100).toFixed(1) + '%'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

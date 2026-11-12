@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Painel Mesa AXIOS 24S</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Container de Avisos Toast (sem alert()) -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- Banner de Sincronização Lendo a Mesa (Task 2) -->
+  <div id="banner-lendo-mesa" class="banner-lendo-mesa oculto" role="status">
+    <div class="spinner-lendo"></div>
+    <span>Lendo a mesa... aguarde a sincronização de todos os parâmetros.</span>
+  </div>
+
+  <!-- Tela de Login com PIN (Task 1) -->
+  <div id="tela-login-pin" class="tela-login-pin oculto" role="dialog" aria-modal="true" aria-label="Acesso por PIN">
+    <div class="card-login-pin">
+      <div class="login-icone-topo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h1 class="login-titulo">Painel Mesa AXIOS 24S</h1>
+      <p class="login-subtitulo">Digite o PIN de 6 dígitos para acessar os controles da mesa.</p>
+
+      <div class="pin-display" id="pin-display" aria-label="Dígitos do PIN">
+        <span class="pin-dot" id="pin-dot-1"></span>
+        <span class="pin-dot" id="pin-dot-2"></span>
+        <span class="pin-dot" id="pin-dot-3"></span>
+        <span class="pin-dot" id="pin-dot-4"></span>
+        <span class="pin-dot" id="pin-dot-5"></span>
+        <span class="pin-dot" id="pin-dot-6"></span>
+      </div>
+
+      <div id="pin-erro" class="pin-erro oculto" role="alert"></div>
+
+      <div class="teclado-pin" id="teclado-pin">
+        <button type="button" class="btn-tecla" data-digito="1">1</button>
+        <button type="button" class="btn-tecla" data-digito="2">2</button>
+        <button type="button" class="btn-tecla" data-digito="3">3</button>
+        <button type="button" class="btn-tecla" data-digito="4">4</button>
+        <button type="button" class="btn-tecla" data-digito="5">5</button>
+        <button type="button" class="btn-tecla" data-digito="6">6</button>
+        <button type="button" class="btn-tecla" data-digito="7">7</button>
+        <button type="button" class="btn-tecla" data-digito="8">8</button>
+        <button type="button" class="btn-tecla" data-digito="9">9</button>
+        <button type="button" class="btn-tecla btn-tecla-acao" id="btn-pin-limpar" title="Limpar">C</button>
+        <button type="button" class="btn-tecla" data-digito="0">0</button>
+        <button type="button" class="btn-tecla btn-tecla-acao" id="btn-pin-apagar" title="Apagar dígito">⌫</button>
+      </div>
+
+      <button type="button" id="btn-pin-entrar" class="btn-pin-entrar" disabled>Entrar</button>
+
+      <div class="login-rodape">
+        <span>O PIN foi gerado pelo servidor e está anotado no terminal ou em <code>config.json</code>.</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="app-container">
+
+    <div class="app-layout">
+      <!-- Sidebar de Navegação Desktop (≥ 1150px) -->
+      <aside id="sidebar-desktop" class="sidebar-desktop" aria-label="Navegação desktop">
+        <div class="sidebar-desktop-logo">
+          <span class="sidebar-logo-titulo">Painel da mesa</span>
+          <span class="sidebar-logo-sub">AXIOS 24S</span>
+        </div>
+
+        <nav class="sidebar-desktop-nav" role="navigation" aria-label="Menu principal desktop">
+          <button class="nav-sidebar-btn ativo" data-view="mixer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="18" cy="16" r="2" fill="currentColor"/></svg>
+            <span>Mixer</span>
+          </button>
+          <button class="nav-sidebar-btn" data-view="retornos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
+            <span>Retornos</span>
+          </button>
+          <button class="nav-sidebar-btn" data-view="eq_saida">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c3 0 3-6 6-6s3 12 6 12 3-6 6-6"/></svg>
+            <span>EQ das saídas</span>
+          </button>
+          <button class="nav-sidebar-btn" data-view="grupos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14c3 0 6 1 6 4"/></svg>
+            <span>Grupos</span>
+          </button>
+          <button class="nav-sidebar-btn" data-view="cenas">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+            <span>Cenas</span>
+          </button>
+          <button class="nav-sidebar-btn" data-view="sistema">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+            <span>Sistema</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-desktop-status">
+          <div class="sidebar-status-topo">
+            <span class="status-dot"></span>
+            <span class="sidebar-status-titulo">Mesa conectada</span>
+          </div>
+          <span class="sidebar-status-sub" id="sidebar-status-sub">Rede estável</span>
+        </div>
+      </aside>
+
+      <!-- Área de Conteúdo Principal (Views) -->
+      <div class="conteudo-principal">
+
+        <!-- ====================================================================
+             1. VIEW: MIXER (TELA PRINCIPAL)
+             ==================================================================== -->
+        <div id="view-mixer" class="view-secao ativa">
+          <!-- Barra Superior -->
+          <header class="top-bar">
+            <div class="top-bar-left">
+              <div id="status-conexao" class="status-badge desconectado" title="Status da conexão com a mesa">
+                <span class="status-dot"></span>
+                <span id="status-texto">Mesa conectada</span>
+              </div>
+              <span id="label-cena-topo" class="badge-cena-topo">Culto de domingo</span>
+            </div>
+
+            <!-- Navegação Tablet no Topo (700px a 1150px) -->
+            <nav class="nav-tablet" id="nav-tablet" aria-label="Navegação tablet">
+              <button class="nav-tablet-btn ativo" data-view="mixer">Mixer</button>
+              <button class="nav-tablet-btn" data-view="retornos">Retornos</button>
+              <button class="nav-tablet-btn" data-view="eq_saida">EQ Saída</button>
+              <button class="nav-tablet-btn" data-view="grupos">Grupos</button>
+              <button class="nav-tablet-btn" data-view="cenas">Cenas</button>
+              <button class="nav-tablet-btn" data-view="sistema">Sistema</button>
+            </nav>
+
+            <div class="top-bar-right">
+              <button id="btn-atalho-cena" class="btn-acao btn-cena-header" title="Ver ou trocar cena">
+                Cena: <span id="btn-atalho-cena-nome">Culto de domingo</span>
+              </button>
+              <button id="btn-silenciar-tudo" class="btn-acao btn-perigo" title="Silenciar todos os canais imediatamente">
+                Silenciar tudo
+              </button>
+              <button id="btn-desmutar-tudo" class="btn-acao btn-desmutar oculto" title="Desativar mute geral">
+                Desmutar
+              </button>
+            </div>
+          </header>
+
+          <!-- Navegação por Abas de Bancos de Canais (Tablet e Celular) -->
+          <nav class="abas-navegacao" role="tablist" aria-label="Grupo de canais">
+            <button class="aba-btn ativa" data-banco="1" role="tab" aria-selected="true">Canais 1–8</button>
+            <button class="aba-btn" data-banco="2" role="tab" aria-selected="false">9–16</button>
+            <button class="aba-btn" data-banco="3" role="tab" aria-selected="false">17–24</button>
+            <button class="aba-btn" data-banco="dca" role="tab" aria-selected="false">DCA</button>
+          </nav>
+
+          <!-- Área Principal de Mixagem -->
+          <div class="layout-mixagem">
+            <!-- Grid de Canais (No Notebook: 24 canais em 2 linhas de 12!) -->
+            <main id="grid-canais" class="grid-canais">
+              <!-- Gerado dinamicamente por app.js -->
+            </main>
+
+            <!-- Faixa Fixa do Master L/R -->
+            <aside class="canal-strip master-strip">
+              <div class="canal-cabecalho">
+                <span class="canal-num">SAÍDA</span>
+                <span class="canal-nome">Master</span>
+              </div>
+
+              <div class="fader-container fader-container-master">
+                <!-- Escala em dB do Master -->
+                <div class="fader-escala-db" aria-hidden="true">
+                  <span class="marca-db db-p10" style="bottom: 100%;">+10</span>
+                  <span class="marca-db db-0" style="bottom: 92.3%;">0</span>
+                  <span class="marca-db db-m10" style="bottom: 84.6%;">−10</span>
+                  <span class="marca-db db-m20" style="bottom: 76.9%;">−20</span>
+                  <span class="marca-db db-m40" style="bottom: 61.5%;">−40</span>
+                  <span class="marca-db db-minf" style="bottom: 0%;">−∞</span>
+                </div>
+
+                <div class="fader-trilha" id="trilha-master">
+                  <div class="fader-preenchimento" id="preenchimento-master"></div>
+                  <div class="fader-thumb" id="thumb-master"></div>
+                </div>
+
+                <!-- Barra de Medidor de Nível Master -->
+                <div class="fader-meter-clip" id="meter-clip-master" aria-hidden="true" title="Estourou (Clip)"></div>
+                <div class="fader-meter-bar" aria-hidden="true">
+                  <div class="fader-meter-fill" id="meter-fill-master"></div>
+                  <div class="fader-meter-peak" id="meter-peak-master"></div>
+                </div>
+
+                <input type="range" class="fader-input" id="range-master" min="0" max="1300" value="0" orient="vertical" aria-label="Volume Master L/R">
+              </div>
+
+              <div class="master-leituras-valores">
+                <span class="fader-valor" id="valor-master">−∞</span>
+                <span class="fader-pct" id="pct-master">0%</span>
+              </div>
+
+              <div class="canal-botoes">
+                <button class="btn-mute" id="btn-mute-master" aria-pressed="false" aria-label="Mutar Master" title="Mute Master">M</button>
+                <button class="btn-eq-master" id="btn-abrir-eq-master" aria-label="Abrir equalizador da saída Master" title="EQ Saída Master">EQ</button>
+              </div>
+            </aside>
+
+            <!-- Painel Lateral Tablet: Canal Selecionado (700px a 1150px) -->
+            <aside id="aside-canal-tablet" class="aside-canal-tablet" aria-label="Canal selecionado">
+              <div class="tablet-canal-header">
+                <span class="tag-sub">CANAL SELECIONADO</span>
+                <h2 id="tablet-canal-titulo" class="tablet-canal-nome">CH 1 · Voz 1</h2>
+              </div>
+
+              <div class="tablet-canal-knobs">
+                <div class="controle-linha">
+                  <div class="controle-linha-header">
+                    <span>Ganho:</span>
+                    <span id="tablet-ganho-val" class="valor-destaque">0 dB</span>
+                  </div>
+                  <input type="range" id="tablet-range-ganho" min="0" max="63" value="0" class="slider-horizontal" aria-label="Ganho">
+                </div>
+
+                <div class="controle-linha">
+                  <div class="controle-linha-header">
+                    <span>Pan:</span>
+                    <span id="tablet-pan-val" class="valor-destaque">C</span>
+                  </div>
+                  <input type="range" id="tablet-range-pan" min="0" max="200" value="100" class="slider-horizontal" aria-label="Pan">
+                </div>
+
+                <div class="controle-linha">
+                  <div class="controle-linha-header">
+                    <span>Retorno 1:</span>
+                    <span id="tablet-aux1-val" class="valor-destaque">0%</span>
+                  </div>
+                  <input type="range" id="tablet-range-aux1" min="0" max="1200" value="0" class="slider-horizontal" aria-label="Retorno 1">
+                </div>
+
+                <div class="controle-linha">
+                  <div class="controle-linha-header">
+                    <span>Atraso:</span>
+                    <span id="tablet-atraso-val" class="valor-destaque">0,0 ms</span>
+                  </div>
+                  <div class="atraso-btn-group-mini">
+                    <button id="tablet-btn-atraso-menos" class="btn-passo-mini">−</button>
+                    <span id="tablet-atraso-display">0,0 ms</span>
+                    <button id="tablet-btn-atraso-mais" class="btn-passo-mini">+</button>
+                  </div>
+                </div>
+
+                <button id="tablet-btn-48v" class="btn-toggle-48v" aria-pressed="false">48 V: desligado</button>
+              </div>
+
+              <button id="btn-abrir-canal-tablet" class="btn-abrir-canal-completo">Abrir canal completo</button>
+            </aside>
+          </div>
+
+          <!-- Barra Inferior Notebook: Resumo do Canal Selecionado (≥ 1150px) -->
+          <footer id="footer-canal-notebook" class="footer-canal-notebook">
+            <div class="footer-canal-info">
+              <span class="footer-ch-nome" id="nb-footer-ch-nome">CH 1 · Voz 1</span>
+              <span id="nb-footer-ganho">Ganho 0 dB</span>
+              <span id="nb-footer-pan">Pan: C</span>
+              <span id="nb-footer-aux1">Retorno 1: 0%</span>
+              <span id="nb-footer-48v">48 V: desligado</span>
+            </div>
+            <button id="btn-abrir-canal-notebook" class="btn-abrir-canal-completo">Abrir canal completo</button>
+          </footer>
+        </div>
+
+        <!-- ====================================================================
+             NOVA VIEW: TELA DO CANAL EM TELA CHEIA (SEM GAVETA E SEM ROLAGEM)
+             Baseada em design/CanalNotebook.dc.html (3 Colunas no Notebook)
+             ==================================================================== -->
+        <div id="view-canal" class="view-secao">
+          <!-- Cabeçalho da Tela do Canal -->
+          <header class="canal-top-header">
+            <button id="btn-voltar-canal" class="btn-voltar-mixer" aria-label="Voltar ao mixer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+              <span>Mixer</span>
+            </button>
+
+            <div class="canal-identificacao">
+              <span class="canal-num-tag" id="view-canal-num">CANAL 1</span>
+              <div class="canal-nome-edit-wrap">
+                <h1 class="canal-nome-titulo" id="view-canal-nome">Voz 1</h1>
+                <button id="btn-renomear-canal-view" class="btn-icone-editar" title="Renomear canal" aria-label="Renomear canal">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Faixa Horizontal para Trocar Rapidamente de Canal (1 a 24) -->
+            <div role="tablist" aria-label="Trocar de canal" class="chips-canais-switcher" id="chips-canais-switcher">
+              <!-- 24 botões CH 1 a 24 gerados dinamicamente via JS -->
+            </div>
+
+            <div class="status-badge" title="Status da conexão com a mesa">
+              <span class="status-dot"></span>
+              <span class="status-badge-texto">Mesa conectada</span>
+            </div>
+          </header>
+
+          <!-- Navegação por Sub-abas em Tablet e Celular (< 1150px) -->
+          <nav class="subtabs-canal-mobile" role="tablist" aria-label="Seções do canal">
+            <button class="subtab-canal-btn ativa" data-subtab="entrada" role="tab" aria-selected="true">Entrada &amp; Volume</button>
+            <button class="subtab-canal-btn" data-subtab="eq" role="tab" aria-selected="false">Equalizador</button>
+            <button class="subtab-canal-btn" data-subtab="dinamica" role="tab" aria-selected="false">Dinâmica (Gate/Comp)</button>
+            <button class="subtab-canal-btn" data-subtab="envios" role="tab" aria-selected="false">Envios e Grupos</button>
+          </nav>
+
+          <!-- Grade de 3 Colunas da Tela do Canal (Notebook: tudo visível de uma vez) -->
+          <div class="canal-conteudo-grid">
+
+            <!-- COLUNA A: Volume e Entrada -->
+            <section class="canal-coluna canal-coluna-a subtab-visivel" data-secao="entrada">
+              <!-- Card Volume -->
+              <div class="card-painel card-canal-volume">
+                <div class="canal-vol-fader-bloco">
+                  <span class="tag-sub">VOLUME</span>
+                  <span class="valor-db-destaque" id="canal-fader-db-texto">0,0 dB</span>
+                  <span class="fader-valor-sub" id="canal-fader-pct-texto">80%</span>
+
+                  <div class="fader-container fader-container-grande">
+                    <!-- Escala em dB -->
+                    <div class="fader-escala-db" aria-hidden="true">
+                      <span class="marca-db db-p10" style="bottom: 100%;">+10</span>
+                      <span class="marca-db db-0" style="bottom: 92.3%;">0</span>
+                      <span class="marca-db db-m10" style="bottom: 84.6%;">−10</span>
+                      <span class="marca-db db-m20" style="bottom: 76.9%;">−20</span>
+                      <span class="marca-db db-m40" style="bottom: 61.5%;">−40</span>
+                      <span class="marca-db db-minf" style="bottom: 0%;">−∞</span>
+                    </div>
+
+                    <div class="fader-trilha" id="trilha-fader-canal">
+                      <div class="fader-preenchimento" id="preenchimento-fader-canal"></div>
+                      <div class="fader-thumb" id="thumb-fader-canal"></div>
+                    </div>
+
+                    <!-- Medidor de nível real (VU) -->
+                    <div class="fader-meter-clip" id="canal-meter-clip" aria-hidden="true" title="Estourou (Clip)"></div>
+                    <div class="fader-meter-bar" aria-hidden="true">
+                      <div class="fader-meter-fill" id="canal-meter-fill"></div>
+                      <div class="fader-meter-peak" id="canal-meter-peak"></div>
+                    </div>
+
+                    <input type="range" class="fader-input" id="range-fader-canal" min="0" max="1300" value="0" orient="vertical" aria-label="Fader do Canal">
+                  </div>
+                </div>
+
+                <div class="canal-vol-botoes-bloco">
+                  <button id="btn-mute-canal-tela" class="btn-canal-mute-grande" aria-pressed="false" aria-label="Mutar canal">
+                    Mutar
+                    <span class="btn-subtexto">tira o canal do som</span>
+                  </button>
+                  <button id="btn-solo-canal-tela" class="btn-canal-solo-grande" aria-pressed="false" aria-label="Solo canal">
+                    Solo
+                    <span class="btn-subtexto">só você ouve</span>
+                  </button>
+                  <span class="dica-nota">O medidor mostra o nível de entrada, antes do fader.</span>
+                </div>
+              </div>
+
+              <!-- Card Entrada -->
+              <div class="card-painel card-canal-entrada">
+                <h2 class="card-secao-titulo">ENTRADA</h2>
+
+                <!-- Ganho de Entrada -->
+                <div class="controle-linha">
+                  <div class="controle-linha-header">
+                    <span>Ganho de entrada:</span>
+                    <span id="valor-ganho-canal-tela" class="valor-destaque">0 dB</span>
+                  </div>
+                  <input type="range" id="range-ganho-canal-tela" min="0" max="63" value="0" class="slider-horizontal" aria-label="Ganho de entrada">
+                  <div class="slider-escala"><span>0</span><span>32</span><span>63</span></div>
+                </div>
+
+                <!-- Panorâmico -->
+                <div class="controle-linha">
+                  <div class="controle-linha-header">
+                    <span>Panorâmico (Pan):</span>
+                    <span id="valor-pan-canal-tela" class="valor-destaque">C</span>
+                  </div>
+                  <input type="range" id="range-pan-canal-tela" min="0" max="200" value="100" class="slider-horizontal" aria-label="Panorâmico">
+                  <div class="slider-escala"><span>L 100</span><span>Centro</span><span>R 100</span></div>
+                </div>
+
+                <!-- Atraso (Delay) -->
+                <div class="controle-linha-atraso">
+                  <span class="label-atraso">Atraso (delay):</span>
+                  <div class="atraso-btn-group">
+                    <button id="btn-atraso-menos-1-tela" class="btn-passo-atraso" aria-label="Diminuir 1 ms">−1 ms</button>
+                    <button id="btn-atraso-menos-01-tela" class="btn-passo-atraso" aria-label="Diminuir 0,1 ms">−0,1</button>
+                    <span id="valor-atraso-canal-tela" class="atraso-display-valor">0,0 ms</span>
+                    <button id="btn-atraso-mais-01-tela" class="btn-passo-atraso" aria-label="Aumentar 0,1 ms">+0,1</button>
+                    <button id="btn-atraso-mais-1-tela" class="btn-passo-atraso" aria-label="Aumentar 1 ms">+1 ms</button>
+                  </div>
+                </div>
+
+                <!-- Fase e 48V -->
+                <div class="linha-dupla-botoes">
+                  <button id="btn-fase-canal-tela" class="btn-toggle-fase" aria-pressed="false">Fase: normal (+)</button>
+                  <button id="btn-48v-canal-tela" class="btn-toggle-48v" aria-pressed="false">48 V: desligado</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- COLUNA B: EQ, Gate e Compressor -->
+            <section class="canal-coluna canal-coluna-b" data-secao="eq-dinamica">
+              <!-- Card Equalizador do Canal -->
+              <div class="card-painel card-canal-eq" data-secao="eq">
+                <div class="eq-header-linha">
+                  <h2 class="card-secao-titulo">EQUALIZADOR DO CANAL</h2>
+                  <div role="tablist" aria-label="Banda do equalizador" class="abas-eq-bandas-canal" id="abas-eq-bandas-canal-tela">
+                    <button class="chip-eq" data-banda="H" role="tab" aria-selected="false">HP</button>
+                    <button class="chip-eq" data-banda="1" role="tab" aria-selected="false">1</button>
+                    <button class="chip-eq" data-banda="2" role="tab" aria-selected="false">2</button>
+                    <button class="chip-eq ativa" data-banda="3" role="tab" aria-selected="true">3</button>
+                    <button class="chip-eq" data-banda="4" role="tab" aria-selected="false">4</button>
+                    <button class="chip-eq" data-banda="5" role="tab" aria-selected="false">5</button>
+                  </div>
+                  <button id="btn-zerar-ganhos-eq-canal-tela" class="btn-zerar-pequeno" title="Zerar ganhos do equalizador">Zerar ganhos</button>
+                </div>
+
+                <!-- Curva SVG do Equalizador -->
+                <div class="canvas-eq-canal-container">
+                  <svg id="svg-eq-canal-tela" width="100%" height="160" viewBox="0 0 326 190" preserveAspectRatio="none" role="img" aria-label="Curva de resposta do equalizador do canal">
+                    <!-- Linhas de grade horizontais (+12, 0, -12 dB) -->
+                    <line x1="0" y1="20" x2="326" y2="20" stroke="#1D252E" stroke-width="1" />
+                    <line x1="0" y1="95" x2="326" y2="95" stroke="#2B3540" stroke-width="1" />
+                    <line x1="0" y1="170" x2="326" y2="170" stroke="#1D252E" stroke-width="1" />
+                    <!-- Linhas de grade verticais -->
+                    <line x1="76" y1="0" x2="76" y2="190" stroke="#1D252E" stroke-width="1" />
+                    <line x1="185" y1="0" x2="185" y2="190" stroke="#1D252E" stroke-width="1" />
+                    <line x1="293" y1="0" x2="293" y2="190" stroke="#1D252E" stroke-width="1" />
+                    <!-- Rótulos -->
+                    <text x="6" y="16" fill="#98A2B0" font-size="10">+12 dB</text>
+                    <text x="6" y="91" fill="#98A2B0" font-size="10">0 dB</text>
+                    <text x="6" y="166" fill="#98A2B0" font-size="10">−12 dB</text>
+                    <!-- Curva SVG -->
+                    <path id="path-eq-canal-tela" d="M0 95 L326 95" stroke="#4DA3FF" stroke-width="2.5" fill="none" />
+                    <!-- Pontos das bandas desenhados dinamicamente -->
+                    <g id="g-eq-canal-pontos-tela"></g>
+                  </svg>
+                </div>
+
+                <!-- Sliders da Banda Selecionada -->
+                <div class="linha-controles-eq-banda">
+                  <div class="controle-linha" id="campo-eq-canal-freq-tela">
+                    <div class="controle-linha-header">
+                      <span>Frequência:</span>
+                      <span id="valor-eq-freq-canal-tela" class="valor-destaque">1000 Hz</span>
+                    </div>
+                    <input type="range" id="range-eq-freq-canal-tela" min="20" max="20000" step="5" value="1000" class="slider-horizontal" aria-label="Frequência da banda">
+                  </div>
+
+                  <div class="controle-linha" id="campo-eq-canal-ganho-tela">
+                    <div class="controle-linha-header">
+                      <span>Ganho da Banda:</span>
+                      <span id="valor-eq-ganho-canal-tela" class="valor-destaque">0,0 dB</span>
+                    </div>
+                    <input type="range" id="range-eq-ganho-canal-tela" min="380" max="620" value="500" class="slider-horizontal" aria-label="Ganho da banda">
+                  </div>
+
+                  <div class="controle-linha" id="campo-eq-canal-q-tela">
+                    <div class="controle-linha-header">
+                      <span>Largura (Q):</span>
+                      <span id="valor-eq-q-canal-tela" class="valor-destaque">1,00</span>
+                    </div>
+                    <input type="range" id="range-eq-q-canal-tela" min="10" max="1000" step="5" value="100" class="slider-horizontal" aria-label="Largura Q">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Linha Dinâmica: Gate e Compressor Lado a Lado -->
+              <div class="linha-dinamica" data-secao="dinamica">
+                <!-- Sub-card Gate -->
+                <div class="card-painel subcard-gate">
+                  <div class="dinamica-card-header">
+                    <h2 class="card-secao-titulo">GATE (PORTA DE RUÍDO)</h2>
+                    <button role="switch" id="btn-switch-gate-tela" aria-checked="false" class="btn-switch-dinamica" aria-label="Ligar Gate">
+                      <span class="switch-thumb"></span>
+                    </button>
+                  </div>
+                  <div class="controle-linha">
+                    <div class="controle-linha-header">
+                      <span>Limiar (Threshold):</span>
+                      <span id="valor-gate-thresh-tela" class="valor-destaque">-80 dB</span>
+                    </div>
+                    <input type="range" id="range-gate-thresh-tela" min="-80" max="0" step="1" value="-80" class="slider-horizontal" aria-label="Threshold do Gate">
+                    <div class="slider-escala"><span>-80 dB</span><span>-40 dB</span><span>0 dB</span></div>
+                  </div>
+                  <span class="dica-dinamica">Fecha o canal quando o som fica abaixo do limiar para cortar chiado.</span>
+                </div>
+
+                <!-- Sub-card Compressor -->
+                <div class="card-painel subcard-comp">
+                  <div class="dinamica-card-header">
+                    <h2 class="card-secao-titulo">COMPRESSOR</h2>
+                    <button role="switch" id="btn-switch-comp-tela" aria-checked="false" class="btn-switch-dinamica" aria-label="Ligar Compressor">
+                      <span class="switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <div class="grid-comp-parametros">
+                    <!-- Threshold -->
+                    <div class="controle-linha">
+                      <div class="controle-linha-header">
+                        <span>Limiar:</span>
+                        <span id="valor-comp-thresh-tela" class="valor-destaque">0,0 dB</span>
+                      </div>
+                      <input type="range" id="range-comp-thresh-tela" min="-60" max="0" step="0.5" value="0" class="slider-horizontal" aria-label="Threshold do Compressor">
+                    </div>
+
+                    <!-- Ratio -->
+                    <div class="controle-linha">
+                      <div class="controle-linha-header">
+                        <span>Razão (Ratio):</span>
+                        <span id="valor-comp-ratio-tela" class="valor-destaque">1 : 1</span>
+                      </div>
+                      <input type="range" id="range-comp-ratio-tela" min="100" max="2025" step="1" value="100" class="slider-horizontal" aria-label="Ratio do Compressor">
+                    </div>
+
+                    <!-- Attack -->
+                    <div class="controle-linha">
+                      <div class="controle-linha-header">
+                        <span>Ataque:</span>
+                        <span id="valor-comp-attack-tela" class="valor-destaque">10,0 ms</span>
+                      </div>
+                      <input type="range" id="range-comp-attack-tela" min="10" max="1000" step="5" value="100" class="slider-horizontal" aria-label="Ataque do Compressor">
+                    </div>
+
+                    <!-- Release -->
+                    <div class="controle-linha">
+                      <div class="controle-linha-header">
+                        <span>Liberação:</span>
+                        <span id="valor-comp-release-tela" class="valor-destaque">500,0 ms</span>
+                      </div>
+                      <input type="range" id="range-comp-release-tela" min="100" max="20000" step="100" value="5000" class="slider-horizontal" aria-label="Liberação do Compressor">
+                    </div>
+
+                    <!-- Make-up Gain -->
+                    <div class="controle-linha grid-span-2">
+                      <div class="controle-linha-header">
+                        <span>Ganho de saída:</span>
+                        <span id="valor-comp-ganho-tela" class="valor-destaque">0,0 dB</span>
+                      </div>
+                      <input type="range" id="range-comp-ganho-tela" min="1080" max="1320" step="1" value="1200" class="slider-horizontal" aria-label="Ganho de saída do Compressor">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- COLUNA C: Envios e Grupos -->
+            <section class="canal-coluna canal-coluna-c" data-secao="envios">
+              <!-- Card Envios -->
+              <div class="card-painel card-canal-envios">
+                <h2 class="card-secao-titulo">ENVIOS DESTE CANAL</h2>
+                <div class="lista-envios-canal" id="lista-envios-canal-tela">
+                  <!-- 12 envios (AUX 1..8, MAIN L, MAIN R, FX 1, FX 2) gerados dinamicamente via JS -->
+                </div>
+              </div>
+
+              <!-- Card Grupos -->
+              <div class="card-painel card-canal-grupos">
+                <h2 class="card-secao-titulo">GRUPOS</h2>
+
+                <div class="linha-grupo-chips">
+                  <span class="label-grupo-tipo">DCA</span>
+                  <div class="chips-grupo-wrap" id="chips-dca-canal-tela">
+                    <button class="chip-grupo-toggle" data-dca="1" aria-pressed="false">1</button>
+                    <button class="chip-grupo-toggle" data-dca="2" aria-pressed="false">2</button>
+                    <button class="chip-grupo-toggle" data-dca="3" aria-pressed="false">3</button>
+                    <button class="chip-grupo-toggle" data-dca="4" aria-pressed="false">4</button>
+                  </div>
+                </div>
+
+                <div class="linha-grupo-chips">
+                  <span class="label-grupo-tipo">Mute</span>
+                  <div class="chips-grupo-wrap" id="chips-mg-canal-tela">
+                    <button class="chip-grupo-toggle" data-mg="1" aria-pressed="false">1</button>
+                    <button class="chip-grupo-toggle" data-mg="2" aria-pressed="false">2</button>
+                    <button class="chip-grupo-toggle" data-mg="3" aria-pressed="false">3</button>
+                    <button class="chip-grupo-toggle" data-mg="4" aria-pressed="false">4</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+    <!-- ====================================================================
+         2. VIEW: RETORNOS (AUX)
+         ==================================================================== -->
+    <div id="view-retornos" class="view-secao">
+      <header class="secao-cabecalho">
+        <h1>Retornos</h1>
+        <span>Quanto de cada canal vai para cada caixa de retorno do palco.</span>
+      </header>
+
+      <!-- Abas de AUX 1 a 8 -->
+      <div role="tablist" aria-label="Escolher retorno" class="abas-auxes" id="abas-auxes">
+        <button class="aba-aux ativa" data-aux="1" role="tab" aria-selected="true">AUX 1</button>
+        <button class="aba-aux" data-aux="2" role="tab" aria-selected="false">AUX 2</button>
+        <button class="aba-aux" data-aux="3" role="tab" aria-selected="false">AUX 3</button>
+        <button class="aba-aux" data-aux="4" role="tab" aria-selected="false">AUX 4</button>
+        <button class="aba-aux" data-aux="5" role="tab" aria-selected="false">AUX 5</button>
+        <button class="aba-aux" data-aux="6" role="tab" aria-selected="false">AUX 6</button>
+        <button class="aba-aux" data-aux="7" role="tab" aria-selected="false">AUX 7</button>
+        <button class="aba-aux" data-aux="8" role="tab" aria-selected="false">AUX 8</button>
+      </div>
+
+      <div class="secao-conteudo-scroll">
+        <!-- Card Geral do Retorno Selecionado -->
+        <section class="card-painel">
+          <div class="card-painel-header">
+            <div>
+              <span class="tag-sub" id="label-retorno-tag">AUX 1</span>
+              <h2 class="card-titulo" id="label-retorno-nome">Retorno palco 1</h2>
+            </div>
+            <button class="btn-secundario" id="btn-eq-retorno" title="Ver equalização deste retorno">EQ do retorno</button>
+          </div>
+
+          <div class="slider-bloco">
+            <div class="slider-linha-texto">
+              <span>Volume geral deste retorno</span>
+              <span id="valor-retorno-geral" class="valor-destaque">69%</span>
+            </div>
+            <input type="range" id="range-retorno-geral" min="0" max="100" value="69" class="slider-horizontal" aria-label="Volume geral do retorno">
+          </div>
+
+          <div class="botoes-toggle-duplo">
+            <button class="btn-toggle ativo" id="btn-pos-fader" aria-pressed="true">Depois do fader</button>
+            <button class="btn-toggle" id="btn-pre-fader" aria-pressed="false">Antes do fader</button>
+          </div>
+        </section>
+
+        <!-- Lista de Envios de Canais para este Retorno -->
+        <section class="card-painel">
+          <h3 class="card-subtitulo">ENVIO DE CADA CANAL PARA ESTE RETORNO</h3>
+          <div id="lista-envios-retorno" class="lista-envios-retorno">
+            <!-- Gerado dinamicamente por app.js -->
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         3. VIEW: CENAS (PRESETS)
+         ==================================================================== -->
+    <div id="view-cenas" class="view-secao">
+      <header class="secao-cabecalho">
+        <h1>Cenas</h1>
+        <span>Uma cena guarda a posição de todos os faders, mutes e envios.</span>
+      </header>
+
+      <div class="secao-conteudo-scroll">
+        <!-- Lista de Cards de Cenas -->
+        <div id="lista-cards-cenas" class="lista-cenas">
+          <!-- Inserido dinamicamente por app.js -->
+        </div>
+
+        <!-- Botão para Salvar Nova Cena -->
+        <button id="btn-abrir-modal-nova-cena" class="btn-nova-cena" title="Salvar posição atual como nova cena">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Salvar posição atual como nova cena
+        </button>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         4. VIEW: SISTEMA
+         ==================================================================== -->
+    <div id="view-sistema" class="view-secao">
+      <header class="secao-cabecalho">
+        <h1>Sistema</h1>
+        <span>Ajustes da mesa e do painel. Mexa só se souber o que faz.</span>
+      </header>
+
+      <div class="secao-conteudo-scroll">
+        <!-- Card de Status da Conexão -->
+        <section class="card-painel">
+          <div class="status-sistema-linha">
+            <span class="status-dot"></span>
+            <span class="status-sistema-texto" id="sistema-status-titulo">Mesa conectada</span>
+          </div>
+          <span class="status-sistema-sub" id="sistema-status-sub">Duonn AXIOS 24S · cabo de rede · endereço 172.14.45.1:8088</span>
+        </section>
+
+        <!-- Menu de Opções do Sistema -->
+        <section class="card-menu-lista">
+          <a href="ajuda/index.html" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Ajuda e guias</span>
+              <span class="item-sub">Como usar, rede e Wi-Fi, problemas comuns</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </a>
+
+          <button id="btn-abrir-conectar-mesa" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Conectar à mesa</span>
+              <span class="item-sub">Endereço IP da mesa e teste de conexão</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <button id="btn-menu-dca" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Grupos de mute e de volume</span>
+              <span class="item-sub">DCA e grupos de mute da igreja</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <button id="btn-abrir-modal-48v" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Alimentação fantasma (48 V)</span>
+              <span class="item-sub">Controle seguro com pré-mute e aviso para condensador</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <a href="ajuda/rede.html" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Rede e Wi-Fi</span>
+              <span class="item-sub">Configuração dos roteadores A e B e fiação</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </a>
+
+          <div class="item-menu-sistema sem-clique">
+            <div>
+              <span class="item-titulo">Idioma e versão</span>
+              <span class="item-sub">Português do Brasil · Firmware 25.09.12</span>
+            </div>
+          </div>
+
+          <button id="btn-logout" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Encerrar sessão (Sair)</span>
+              <span class="item-sub">Bloqueia o painel e volta para a tela de PIN</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </section>
+
+        <!-- Bloco de Cuidado -->
+        <section class="card-cuidado">
+          <h2 class="titulo-cuidado">CUIDADO</h2>
+          <div class="linha-switch">
+            <div>
+              <span class="switch-titulo">Bloquear a tela da mesa</span>
+              <span class="switch-sub">Evita toques acidentais no aparelho físico</span>
+            </div>
+            <button role="switch" aria-checked="false" id="btn-bloquear-tela-mesa" class="btn-switch-custom" aria-label="Bloquear a tela da mesa">
+              <span class="switch-thumb"></span>
+            </button>
+          </div>
+
+          <button id="btn-reset-fabrica" class="btn-perigo-outline">
+            Restaurar ajustes de fábrica
+          </button>
+          <span class="texto-aviso-cuidado">
+            Apaga todos os ajustes da mesa e a reinicia. Pede confirmação antes. Salve uma cena primeiro.
+          </span>
+        </section>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         VIEW: EQUALIZADOR DA SAÍDA MAIN L/R (EqSaida.dc.html)
+         ==================================================================== -->
+    <div id="view-eq-saida" class="view-secao">
+      <header class="secao-cabecalho-com-voltar">
+        <button id="btn-voltar-eq-saida" class="btn-icone-voltar" aria-label="Voltar ao Mixer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="cabecalho-titulos">
+          <span class="tag-sub">EQUALIZADOR DA SAÍDA</span>
+          <h1 id="titulo-eq-saida">Principal L &amp; R (interligados)</h1>
+        </div>
+      </header>
+
+      <div class="secao-conteudo-scroll">
+        <!-- Aviso fixo de segurança -->
+        <div class="aviso-banner-alerta">
+          <span>⚠️ Mexa com o volume baixo</span>
+        </div>
+
+        <!-- Gráfico do Equalizador (Curva e Pontos) -->
+        <section class="card-painel card-eq-grafico">
+          <div class="eq-canvas-container">
+            <svg id="svg-eq-curva" width="326" height="190" viewBox="0 0 326 190" class="svg-eq" role="img" aria-label="Curva do equalizador">
+              <!-- Linhas horizontais de grade (+12, 0, -12 dB) -->
+              <line x1="0" y1="20" x2="326" y2="20" stroke="#1D252E" stroke-width="1" />
+              <line x1="0" y1="95" x2="326" y2="95" stroke="#2B3540" stroke-width="1" />
+              <line x1="0" y1="170" x2="326" y2="170" stroke="#1D252E" stroke-width="1" />
+              <!-- Linhas verticais de grade (100 Hz, 1 kHz, 10 kHz) -->
+              <line x1="76" y1="0" x2="76" y2="190" stroke="#1D252E" stroke-width="1" />
+              <line x1="185" y1="0" x2="185" y2="190" stroke="#1D252E" stroke-width="1" />
+              <line x1="293" y1="0" x2="293" y2="190" stroke="#1D252E" stroke-width="1" />
+              <!-- Textos de dB -->
+              <text x="8" y="16" fill="#98A2B0" font-size="10">+12 dB</text>
+              <text x="8" y="99" fill="#98A2B0" font-size="10">0 dB</text>
+              <text x="8" y="182" fill="#98A2B0" font-size="10">−12 dB</text>
+              <!-- Curva SVG de resposta -->
+              <path id="path-eq-curva" d="M0 95 L326 95" stroke="#4DA3FF" stroke-width="2.5" fill="none" />
+              <!-- Pontos das 7 bandas + HP + LP desenhados dinamicamente -->
+              <g id="g-eq-pontos"></g>
+            </svg>
+          </div>
+          <div class="eq-escala-freq">
+            <span>20 Hz</span>
+            <span style="left: 76px; transform: translateX(-50%); position: absolute;">100</span>
+            <span style="left: 185px; transform: translateX(-50%); position: absolute;">1 kHz</span>
+            <span style="left: 293px; transform: translateX(-50%); position: absolute;">10 kHz</span>
+            <span>20k</span>
+          </div>
+        </section>
+
+        <!-- Chips Seletores de Banda (H, 1, 2, 3, 4, 5, 6, 7, L) -->
+        <div role="tablist" aria-label="Banda do Equalizador" class="abas-eq-bandas" id="abas-eq-bandas">
+          <button class="chip-eq" data-banda="H" role="tab" aria-selected="false">H</button>
+          <button class="chip-eq" data-banda="1" role="tab" aria-selected="false">1</button>
+          <button class="chip-eq" data-banda="2" role="tab" aria-selected="false">2</button>
+          <button class="chip-eq ativa" data-banda="3" role="tab" aria-selected="true">3</button>
+          <button class="chip-eq" data-banda="4" role="tab" aria-selected="false">4</button>
+          <button class="chip-eq" data-banda="5" role="tab" aria-selected="false">5</button>
+          <button class="chip-eq" data-banda="6" role="tab" aria-selected="false">6</button>
+          <button class="chip-eq" data-banda="7" role="tab" aria-selected="false">7</button>
+          <button class="chip-eq" data-banda="L" role="tab" aria-selected="false">L</button>
+        </div>
+
+        <!-- Painel de Controles da Banda Selecionada -->
+        <section class="card-painel" id="painel-eq-banda">
+          <div class="card-painel-header">
+            <h2 class="card-titulo" id="eq-banda-titulo">BANDA 3</h2>
+            <span class="tag-sub" id="eq-banda-tipo-badge">Peaking (somente leitura)</span>
+          </div>
+
+          <!-- Frequência (somente leitura) -->
+          <div class="drawer-campo">
+            <div class="campo-label-valor">
+              <span>Frequência:</span>
+              <span id="eq-banda-freq-valor" class="campo-valor">400 Hz</span>
+            </div>
+            <span class="dica-somente-leitura">Frequência fixa (somente leitura)</span>
+          </div>
+
+          <!-- Ganho (-12 a +12 dB, valor 380..620) - GRAVÁVEL -->
+          <div class="drawer-campo" id="campo-eq-ganho">
+            <div class="campo-label-valor">
+              <span>Ganho da Banda:</span>
+              <span id="eq-banda-ganho-valor" class="campo-valor valor-destaque">0,0 dB</span>
+            </div>
+            <input type="range" id="range-eq-ganho" min="380" max="620" value="500" class="slider-horizontal" aria-label="Ganho da banda">
+            <div class="slider-escala">
+              <span>−12 dB</span>
+              <span>0 dB</span>
+              <span>+12 dB</span>
+            </div>
+          </div>
+
+          <!-- Largura Q (somente leitura) -->
+          <div class="drawer-campo" id="campo-eq-q">
+            <div class="campo-label-valor">
+              <span>Largura (Q):</span>
+              <span id="eq-banda-q-valor" class="campo-valor">1,00</span>
+            </div>
+            <span class="dica-somente-leitura">Q fixo (somente leitura)</span>
+          </div>
+        </section>
+
+        <!-- Filtros HP e LP (somente leitura) -->
+        <div class="grid-duplo-cards">
+          <div class="card-painel">
+            <span class="tag-sub">CORTA-GRAVES (HP)</span>
+            <div class="valor-card-medio" id="eq-hp-valor">Desligado</div>
+            <span class="dica-card">Butterworth · 24 dB (somente leitura)</span>
+          </div>
+          <div class="card-painel">
+            <span class="tag-sub">CORTA-AGUDOS (LP)</span>
+            <div class="valor-card-medio" id="eq-lp-valor">Desligado</div>
+            <span class="dica-card">Butterworth · 24 dB (somente leitura)</span>
+          </div>
+        </div>
+
+        <!-- Atraso (Delay) da saída (somente leitura) -->
+        <section class="card-painel">
+          <div class="card-painel-header">
+            <div>
+              <span class="card-titulo">Atraso desta saída</span>
+              <span class="dica-card">Para caixas de apoio no fundo da igreja</span>
+            </div>
+            <div class="linha-delay-controles">
+              <span id="eq-delay-valor" class="campo-valor">0</span>
+              <span class="badge-leitura">somente leitura</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ações do EQ: Bypass e Zerar Ganhos -->
+        <div class="botoes-acoes-duplo">
+          <button id="btn-eq-bypass" class="btn-toggle-bypass ativo" aria-pressed="true">EQ ativo</button>
+          <button id="btn-eq-zerar-ganhos" class="btn-perigo-outline">Zerar ganhos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         VIEW: EQUALIZADOR DO CANAL (5 Bandas + HP)
+         ==================================================================== -->
+    <div id="view-eq-canal" class="view-secao">
+      <header class="secao-cabecalho-com-voltar">
+        <button id="btn-voltar-eq-canal" class="btn-icone-voltar" aria-label="Voltar aos ajustes do canal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="cabecalho-titulos">
+          <span class="tag-sub" id="eq-canal-tag-sub">EQUALIZADOR DO CANAL</span>
+          <h1 id="titulo-eq-canal">Canal 1</h1>
+        </div>
+      </header>
+
+      <div class="secao-conteudo-scroll">
+        <!-- Gráfico do Equalizador do Canal (Curva e Pontos) -->
+        <section class="card-painel card-eq-grafico">
+          <div class="eq-canvas-container">
+            <svg id="svg-eq-canal-curva" width="326" height="190" viewBox="0 0 326 190" class="svg-eq" role="img" aria-label="Curva do equalizador do canal">
+              <!-- Linhas horizontais de grade (+12, 0, -12 dB) -->
+              <line x1="0" y1="20" x2="326" y2="20" stroke="#1D252E" stroke-width="1" />
+              <line x1="0" y1="95" x2="326" y2="95" stroke="#2B3540" stroke-width="1" />
+              <line x1="0" y1="170" x2="326" y2="170" stroke="#1D252E" stroke-width="1" />
+              <!-- Linhas verticais de grade (100 Hz, 1 kHz, 10 kHz) -->
+              <line x1="76" y1="0" x2="76" y2="190" stroke="#1D252E" stroke-width="1" />
+              <line x1="185" y1="0" x2="185" y2="190" stroke="#1D252E" stroke-width="1" />
+              <line x1="293" y1="0" x2="293" y2="190" stroke="#1D252E" stroke-width="1" />
+              <!-- Textos de dB -->
+              <text x="8" y="16" fill="#98A2B0" font-size="10">+12 dB</text>
+              <text x="8" y="99" fill="#98A2B0" font-size="10">0 dB</text>
+              <text x="8" y="182" fill="#98A2B0" font-size="10">−12 dB</text>
+              <!-- Curva SVG de resposta -->
+              <path id="path-eq-canal-curva" d="M0 95 L326 95" stroke="#4DA3FF" stroke-width="2.5" fill="none" />
+              <!-- Pontos das 5 bandas + HP desenhados dinamicamente -->
+              <g id="g-eq-canal-pontos"></g>
+            </svg>
+          </div>
+          <div class="eq-escala-freq">
+            <span>20 Hz</span>
+            <span style="left: 76px; transform: translateX(-50%); position: absolute;">100</span>
+            <span style="left: 185px; transform: translateX(-50%); position: absolute;">1 kHz</span>
+            <span style="left: 293px; transform: translateX(-50%); position: absolute;">10 kHz</span>
+            <span>20k</span>
+          </div>
+        </section>
+
+        <!-- Chips Seletores de Banda (HP, 1, 2, 3, 4, 5) -->
+        <div role="tablist" aria-label="Banda do Equalizador do Canal" class="abas-eq-bandas" id="abas-eq-canal-bandas">
+          <button class="chip-eq" data-banda="H" role="tab" aria-selected="false">HP</button>
+          <button class="chip-eq" data-banda="1" role="tab" aria-selected="false">1</button>
+          <button class="chip-eq" data-banda="2" role="tab" aria-selected="false">2</button>
+          <button class="chip-eq ativa" data-banda="3" role="tab" aria-selected="true">3</button>
+          <button class="chip-eq" data-banda="4" role="tab" aria-selected="false">4</button>
+          <button class="chip-eq" data-banda="5" role="tab" aria-selected="false">5</button>
+        </div>
+
+        <!-- Painel de Controles da Banda Selecionada -->
+        <section class="card-painel" id="painel-eq-canal-banda">
+          <div class="card-painel-header">
+            <h2 class="card-titulo" id="eq-canal-banda-titulo">BANDA 3</h2>
+            <span class="tag-sub" id="eq-canal-banda-tipo-badge">Peaking</span>
+          </div>
+
+          <!-- Frequência (20..20000 Hz) - GRAVÁVEL -->
+          <div class="drawer-campo" id="campo-eq-canal-freq">
+            <div class="campo-label-valor">
+              <label for="range-eq-canal-freq">Frequência:</label>
+              <span id="eq-canal-banda-freq-valor" class="campo-valor">1000 Hz</span>
+            </div>
+            <input type="range" id="range-eq-canal-freq" min="20" max="20000" step="5" value="1000" class="slider-horizontal" aria-label="Frequência da banda">
+            <div class="slider-escala">
+              <span>20 Hz</span>
+              <span>1 kHz</span>
+              <span>20 kHz</span>
+            </div>
+          </div>
+
+          <!-- Ganho (-12 a +12 dB, valor 380..620) - GRAVÁVEL -->
+          <div class="drawer-campo" id="campo-eq-canal-ganho">
+            <div class="campo-label-valor">
+              <label for="range-eq-canal-ganho">Ganho da Banda:</label>
+              <span id="eq-canal-banda-ganho-valor" class="campo-valor valor-destaque">0,0 dB</span>
+            </div>
+            <input type="range" id="range-eq-canal-ganho" min="380" max="620" value="500" class="slider-horizontal" aria-label="Ganho da banda">
+            <div class="slider-escala">
+              <span>−12 dB</span>
+              <span>0 dB</span>
+              <span>+12 dB</span>
+            </div>
+          </div>
+
+          <!-- Largura Q (0,10 a 10,00, valor 10..1000) - GRAVÁVEL -->
+          <div class="drawer-campo" id="campo-eq-canal-q">
+            <div class="campo-label-valor">
+              <label for="range-eq-canal-q">Largura (Q):</label>
+              <span id="eq-canal-banda-q-valor" class="campo-valor">1,00</span>
+            </div>
+            <input type="range" id="range-eq-canal-q" min="10" max="1000" step="5" value="100" class="slider-horizontal" aria-label="Largura Q da banda">
+            <div class="slider-escala">
+              <span>0,10 (larga)</span>
+              <span>1,00</span>
+              <span>10,00 (estreita)</span>
+            </div>
+          </div>
+
+          <!-- Filtro Corta-Graves HP (quando selecionado HP) -->
+          <div class="drawer-campo" id="campo-eq-canal-hp-detalhe" style="display:none;">
+            <div class="campo-label-valor">
+              <span>Frequência corta-graves:</span>
+              <span id="eq-canal-hp-freq-detalhe-valor" class="campo-valor">80 Hz</span>
+            </div>
+            <span class="dica-card">Filtro corta-graves (somente leitura por enquanto)</span>
+          </div>
+        </section>
+
+        <!-- Corta-graves (HP) do canal -->
+        <div class="card-painel">
+          <span class="tag-sub">CORTA-GRAVES (HP)</span>
+          <div class="valor-card-medio" id="eq-canal-hp-valor">80 Hz</div>
+          <span class="dica-card">Filtro corta-graves (somente leitura)</span>
+        </div>
+
+        <!-- Ação: Zerar Ganhos -->
+        <div class="botoes-acoes-duplo">
+          <button id="btn-eq-canal-zerar-ganhos" class="btn-perigo-outline">Zerar ganhos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         VIEW: GRUPOS DCA E MUTE (Grupos.dc.html)
+         ==================================================================== -->
+    <div id="view-grupos" class="view-secao">
+      <header class="secao-cabecalho-com-voltar">
+        <button id="btn-voltar-grupos" class="btn-icone-voltar" aria-label="Voltar ao Mixer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="cabecalho-titulos">
+          <span class="tag-sub">GRUPOS E CONTROLES GLOBAIS</span>
+          <h1>Grupos</h1>
+        </div>
+      </header>
+
+      <div class="secao-conteudo-scroll">
+        <!-- Tablist: Tipo de Grupo (DCA vs Mute) -->
+        <div role="tablist" aria-label="Tipo de grupo" class="abas-sub-banco">
+          <button role="tab" id="tab-tipo-dca" class="aba-banco-btn ativa" aria-selected="true">Grupos de volume (DCA)</button>
+          <button role="tab" id="tab-tipo-mg" class="aba-banco-btn" aria-selected="false">Grupos de mute</button>
+        </div>
+
+        <!-- PAINEL DCA -->
+        <div id="painel-dca-conteudo">
+          <!-- Seleção de DCA (1..4) -->
+          <div role="tablist" aria-label="Escolher DCA" class="abas-dca-selecao" id="abas-dca-selecao">
+            <button class="chip-dca ativa" data-dca="1" role="tab" aria-selected="true">DCA 1</button>
+            <button class="chip-dca" data-dca="2" role="tab" aria-selected="false">DCA 2</button>
+            <button class="chip-dca" data-dca="3" role="tab" aria-selected="false">DCA 3</button>
+            <button class="chip-dca" data-dca="4" role="tab" aria-selected="false">DCA 4</button>
+          </div>
+
+          <!-- Card do DCA Ativo: Nome, Volume e Liga/Desliga -->
+          <section class="card-painel">
+            <div class="card-painel-header">
+              <div>
+                <span class="card-titulo" id="dca-titulo-ativo">DCA 1</span>
+                <span class="tag-sub" id="dca-sub-ativo">Grupo de Volume</span>
+              </div>
+              <button id="btn-dca-liga" class="btn-toggle ativo" aria-pressed="true" aria-label="Ligar ou desligar DCA">
+                DCA: Ligado
+              </button>
+            </div>
+
+            <!-- Volume do Grupo DCA -->
+            <div class="drawer-campo">
+              <div class="campo-label-valor">
+                <span>Volume do grupo:</span>
+                <div>
+                  <span id="valor-dca-pct" class="campo-valor valor-destaque">0%</span>
+                  <span id="valor-dca-db" class="campo-sub-valor" style="margin-left: 6px; font-size:12px; color:#98A2B0;">(-∞ dB)</span>
+                </div>
+              </div>
+              <input type="range" id="range-dca-fader" min="0" max="1300" value="0" class="slider-horizontal" aria-label="Volume do grupo DCA">
+              <div class="slider-escala">
+                <span>-∞</span>
+                <span>-20 dB</span>
+                <span>0 dB (77%)</span>
+                <span>+10 dB</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Canais Atribuídos ao DCA -->
+          <section class="card-painel">
+            <div class="card-painel-header">
+              <h2 class="card-titulo">CANAIS NESTE GRUPO</h2>
+              <span id="dca-total-selecionados" class="tag-sub">0 selecionados</span>
+            </div>
+            <div id="grid-dca-canais" class="grid-grupos-canais">
+              <!-- 24 botões gerados dinamicamente -->
+            </div>
+            <div style="margin-top: 12px;">
+              <button id="btn-dca-limpar" class="btn-perigo-outline" style="width: 100%;">Limpar este grupo</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- PAINEL GRUPOS DE MUTE -->
+        <div id="painel-mg-conteudo" style="display: none;">
+          <!-- Seleção de Mute Group (1..4) -->
+          <div role="tablist" aria-label="Escolher Grupo de Mute" class="abas-dca-selecao" id="abas-mg-selecao">
+            <button class="chip-mg ativa" data-mg="1" role="tab" aria-selected="true">Grupo 1</button>
+            <button class="chip-mg" data-mg="2" role="tab" aria-selected="false">Grupo 2</button>
+            <button class="chip-mg" data-mg="3" role="tab" aria-selected="false">Grupo 3</button>
+            <button class="chip-mg" data-mg="4" role="tab" aria-selected="false">Grupo 4</button>
+          </div>
+
+          <!-- Card do Grupo de Mute Ativo: Status e Ativação -->
+          <section class="card-painel">
+            <div class="card-painel-header">
+              <div>
+                <span class="card-titulo" id="mg-titulo-ativo">Grupo de Mute 1</span>
+                <span class="tag-sub">Silencia os canais atribuídos juntos</span>
+              </div>
+              <button id="btn-mg-ativar" class="btn-toggle" aria-pressed="false" aria-label="Ativar grupo de mute">
+                Grupo: Inativo
+              </button>
+            </div>
+            <span class="dica-card">Ativar o grupo muta todos os canais associados. Desativar libera os canais.</span>
+          </section>
+
+          <!-- Canais Atribuídos ao Grupo de Mute -->
+          <section class="card-painel">
+            <div class="card-painel-header">
+              <h2 class="card-titulo">CANAIS NESTE GRUPO</h2>
+              <span id="mg-total-selecionados" class="tag-sub">0 selecionados</span>
+            </div>
+            <div id="grid-mg-canais" class="grid-grupos-canais">
+              <!-- 24 botões gerados dinamicamente -->
+            </div>
+            <div style="margin-top: 12px;">
+              <button id="btn-mg-limpar" class="btn-perigo-outline" style="width: 100%;">Limpar este grupo</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+      </div> <!-- .conteudo-principal -->
+    </div> <!-- .app-layout -->
+
+    <!-- ====================================================================
+         5. NAVEGAÇÃO FIXA NO RODAPÉ (TABS GERAIS - CELULAR)
+         ==================================================================== -->
+    <nav class="nav-rodape" role="navigation" aria-label="Menu principal">
+      <button class="nav-btn ativo" data-view="mixer" aria-label="Aba Mixer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="18" cy="16" r="2" fill="currentColor"/></svg>
+        <span>Mixer</span>
+      </button>
+
+      <button class="nav-btn" data-view="retornos" aria-label="Aba Retornos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
+        <span>Retornos</span>
+      </button>
+
+      <button class="nav-btn" data-view="grupos" aria-label="Aba Grupos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Grupos</span>
+      </button>
+
+      <button class="nav-btn" data-view="cenas" aria-label="Aba Cenas">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+        <span>Cenas</span>
+      </button>
+
+      <button class="nav-btn" data-view="sistema" aria-label="Aba Sistema">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        <span>Sistema</span>
+      </button>
+    </nav>
+
+    <!-- Modal Renomear Canal -->
+    <div id="modal-renomear-canal" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Renomear canal">
+      <div class="modal-card">
+        <div class="modal-texto-bloco">
+          <h2 id="modal-renomear-titulo">Renomear Canal</h2>
+          <p>Digite o novo nome para este canal (até 30 caracteres):</p>
+        </div>
+        <input type="text" id="input-modal-nome-canal" maxlength="30" class="input-modal-texto" placeholder="Ex.: Voz Pastor">
+        <div class="modal-acoes-horizontais">
+          <button id="btn-modal-salvar-nome" class="btn-modal-destaque">Salvar nome</button>
+          <button id="btn-modal-cancelar-nome" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         7. MODAIS E DIÁLOGOS DE CONFIRMAÇÃO
+         ==================================================================== -->
+
+    <!-- Modal Confirmar Ativação do Grupo de Mute -->
+    <div id="modal-confirmar-mute-group" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Confirmar ativação do grupo de mute">
+      <div class="modal-card">
+        <div class="modal-icone-perigo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+        </div>
+        <div class="modal-texto-bloco">
+          <h2 id="modal-mg-titulo">Ativar Grupo de Mute?</h2>
+          <p id="modal-mg-aviso">Isto vai mutar os canais do grupo: <strong id="modal-mg-lista-canais">Nenhum canal</strong>.</p>
+        </div>
+        <div class="modal-acoes-verticais">
+          <button id="btn-confirmar-ativar-mg" class="btn-modal-perigo">Ativar e mutar canais</button>
+          <button id="btn-cancelar-ativar-mg" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Silenciar Tudo (Aviso.dc.html) -->
+    <div id="modal-silenciar-tudo" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Silenciar todos os canais">
+      <div class="modal-card">
+        <div class="modal-icone-perigo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+        </div>
+        <div class="modal-texto-bloco">
+          <h2>Silenciar todos os canais?</h2>
+          <p>Todas as entradas ficam mudas agora. Os faders continuam onde estão, então dá para desfazer sem perder o ajuste.</p>
+        </div>
+        <div class="modal-acoes-verticais">
+          <button id="btn-confirmar-silenciar" class="btn-modal-perigo">Silenciar tudo</button>
+          <button id="btn-cancelar-silenciar" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Carregar Cena (Aviso de Rampa Suave) -->
+    <div id="modal-carregar-cena" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Carregar cena">
+      <div class="modal-card">
+        <div class="modal-icone-destaque">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+        </div>
+        <div class="modal-texto-bloco">
+          <h2 id="modal-carregar-cena-titulo">Carregar cena?</h2>
+          <p>Ao carregar uma cena, os faders sobem aos poucos, em cerca de <strong>3 segundos</strong>, para evitar estouro nas caixas ou microfonia.</p>
+        </div>
+        <div class="modal-acoes-verticais">
+          <button id="btn-confirmar-carregar-cena" class="btn-modal-destaque">Carregar agora</button>
+          <button id="btn-cancelar-carregar-cena" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Salvar Nova Cena -->
+    <div id="modal-nova-cena" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Salvar nova cena">
+      <div class="modal-card">
+        <div class="modal-texto-bloco">
+          <h2>Salvar nova cena</h2>
+          <p>Guarda a posição de todos os 24 faders, mutes, pans e envios atuais.</p>
+        </div>
+        <input type="text" id="input-nome-nova-cena" maxlength="35" class="input-modal-texto" placeholder="Ex.: Culto de domingo manhã">
+        <div class="modal-acoes-verticais">
+          <button id="btn-confirmar-salvar-cena" class="btn-modal-destaque">Salvar cena</button>
+          <button id="btn-cancelar-salvar-cena" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Renomear Cena -->
+    <div id="modal-renomear-cena" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Renomear cena">
+      <div class="modal-card">
+        <div class="modal-texto-bloco">
+          <h2>Renomear cena</h2>
+        </div>
+        <input type="text" id="input-novo-nome-cena" maxlength="35" class="input-modal-texto" placeholder="Novo nome da cena">
+        <div class="modal-acoes-verticais">
+          <button id="btn-confirmar-renomear-cena" class="btn-modal-destaque">Salvar nome</button>
+          <button id="btn-cancelar-renomear-cena" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Confirmar 48V (Confirma48.dc.html) -->
+    <div id="modal-confirma-48v" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Confirmar 48 V">
+      <div class="modal-card">
+        <div class="modal-linha-titulo-icone">
+          <div class="modal-icone-48v">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          </div>
+          <div>
+            <span class="tag-sub" id="label-48v-canal">CANAL 1 · VOZ 1</span>
+            <h2>Ligar 48 V?</h2>
+          </div>
+        </div>
+
+        <p class="modal-paragrafo-explicativo">
+          Essa alimentação é só para microfones condensadores. Em alguns microfones dinâmicos e de fita ela pode causar dano, e ao ligar pode sair um estalo forte nas caixas.
+        </p>
+
+        <div class="caixa-passos-seguranca">
+          <span class="passos-titulo">O PAINEL FAZ ISTO PARA VOCÊ:</span>
+          <div class="passo-linha">
+            <span class="passo-numero">1</span>
+            <span>Muta o canal por segurança.</span>
+          </div>
+          <div class="passo-linha">
+            <span class="passo-numero">2</span>
+            <span>Liga o 48 V e espera 3 segundos.</span>
+          </div>
+          <div class="passo-linha">
+            <span class="passo-numero">3</span>
+            <span>Desmuta o canal, se ele não estava mutado antes.</span>
+          </div>
+        </div>
+
+        <label class="checkbox-confirmacao-label">
+          <input type="checkbox" id="check-confirma-48v" class="checkbox-custom">
+          <span>Confirmo que o microfone ligado neste canal é condensador e que está conectado.</span>
+        </label>
+
+        <div class="modal-acoes-verticais">
+          <button id="btn-executar-48v" class="btn-modal-destaque" disabled>Mutar e ligar 48 V</button>
+          <button id="btn-cancelar-48v" class="btn-modal-secundario">Cancelar</button>
+        </div>
+
+        <span class="rodape-dica-modal">Para desligar o 48 V não precisa de confirmação.</span>
+      </div>
+    </div>
+
+    <!-- Modal Conectar à Mesa (Conectar.dc.html) -->
+    <div id="modal-conectar" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Conectar à mesa">
+      <div class="modal-card">
+        <div class="modal-texto-bloco">
+          <h2>Conectar à mesa</h2>
+          <p>Só é preciso fazer isto na primeira vez ou se o endereço IP mudar.</p>
+        </div>
+
+        <div class="caixa-passos-seguranca">
+          <span class="passos-titulo">ANTES DE COMEÇAR:</span>
+          <div class="passo-linha">
+            <span class="passo-numero">1</span>
+            <div><strong>Ligue a mesa:</strong> Espere a tela dela acender por completo.</div>
+          </div>
+          <div class="passo-linha">
+            <span class="passo-numero">2</span>
+            <div><strong>Ligue o cabo de rede:</strong> Da porta de rede da mesa ao roteador da igreja.</div>
+          </div>
+          <div class="passo-linha">
+            <span class="passo-numero">3</span>
+            <div><strong>Mesmo Wi-Fi:</strong> Este celular precisa estar no Wi-Fi do roteador, não no da mesa.</div>
+          </div>
+        </div>
+
+        <div class="campo-form-ip">
+          <label for="input-ip-mesa">Endereço da mesa:</label>
+          <input type="text" id="input-ip-mesa" class="input-ip" value="172.14.45.1" placeholder="Ex.: 172.14.45.1">
+          <span class="dica-ip">Aparece na tela da mesa em Sistema &gt; Rede. Pelo cabo ou Wi-Fi.</span>
+        </div>
+
+        <div id="status-teste-ip" class="caixa-status-ip oculto">
+          <div class="resultado-ip-topo">
+            <span class="icone-status-ip" id="icone-status-ip">✓</span>
+            <span id="texto-teste-titulo" class="resultado-ip-titulo">Mesa encontrada</span>
+          </div>
+          <div class="resultado-ip-detalhes" id="detalhes-teste-ip">
+            <span id="texto-teste-modelo">Duonn AXIOS 24S · firmware 25.09.12</span>
+            <span id="texto-teste-latencia">Resposta em 18 ms · sinal estável</span>
+          </div>
+        </div>
+
+        <div class="modal-acoes-verticais">
+          <div class="botoes-lado-a-lado">
+            <button id="btn-procurar-rede" class="btn-modal-secundario">Procurar na rede</button>
+            <button id="btn-testar-conexao" class="btn-modal-destaque">Testar</button>
+          </div>
+          <button id="btn-usar-esta-mesa" class="btn-modal-destaque">Usar esta mesa</button>
+          <button id="btn-fechar-modal-conectar" class="btn-modal-secundario">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay de Mesa Desconectada (Desconectado.dc.html) -->
+    <div id="overlay-desconectado" class="overlay-desconectado oculto" role="alert" aria-live="assertive">
+      <div class="card-desconectado">
+        <div class="desconectado-topo">
+          <div class="modal-icone-perigo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/></svg>
+          </div>
+          <div>
+            <h2>Sem conexão com a mesa</h2>
+            <span class="desconectado-sub" id="desconectado-countdown">Tentando reconectar automaticamente...</span>
+          </div>
+        </div>
+
+        <p class="desconectado-aviso">
+          Os controles ficam bloqueados para não enviar ajuste sem a mesa. O som continua como estava.
+        </p>
+
+        <div class="botoes-lado-a-lado">
+          <button id="btn-tentar-agora" class="btn-modal-destaque">Tentar agora</button>
+          <button id="btn-abrir-mudar-endereco" class="btn-modal-secundario">Mudar endereço</button>
+        </div>
+
+        <section class="checklist-desconectado">
+          <h3>VERIFIQUE NESTA ORDEM:</h3>
+          <div class="check-item">
+            <span class="check-num">1</span>
+            <div><strong>A mesa está ligada?</strong> Veja a luz da mesa e se a tela acendeu.</div>
+          </div>
+          <div class="check-item">
+            <span class="check-num">2</span>
+            <div><strong>O cabo de rede está firme?</strong> Confira nas duas pontas: mesa e roteador.</div>
+          </div>
+          <div class="check-item">
+            <span class="check-num">3</span>
+            <div><strong>Outro aparelho usa a mesa?</strong> A mesa aceita só um controle por vez. Feche o app original.</div>
+          </div>
+          <div class="check-item">
+            <span class="check-num">4</span>
+            <div><strong>O endereço mudou?</strong> Se trocou de roteador, clique em Mudar endereço.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Grupos DCA e mute</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:1000px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #222A33">
+<a href="Main.dc.html" aria-label="Voltar ao mixer" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px">
+<h1 style="margin:0;font-size:20px;font-weight:700">Grupos</h1>
+<span style="font-size:12px;color:#98A2B0">Controle vários canais com um só fader</span>
+</div>
+</header>
+
+<div role="tablist" aria-label="Tipo de grupo" style="display:flex;gap:8px;padding:12px 16px 0">
+<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:14px;font-weight:700">Grupos de volume (DCA)</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:14px;font-weight:600">Grupos de mute</button>
+</div>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:12px;padding:12px 16px;min-height:0;overflow:hidden">
+
+<div role="tablist" aria-label="Escolher DCA" style="display:flex;gap:8px">
+<sc-for list="{{dcas}}" as="d" hint-placeholder-count="4">
+<button role="tab" aria-selected="{{d.sel}}" style="flex:1;min-height:44px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid {{d.border}};background:{{d.bg}};color:{{d.fg}}">{{d.label}}</button>
+</sc-for>
+</div>
+
+<section style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">DCA 1</span><span style="font-size:18px;font-weight:700">Vozes</span></div>
+<button aria-pressed="false" style="min-width:76px;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:700">Mutar</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">Volume do grupo</span><span style="font-size:13px;font-weight:600;color:#C5CDD8">77%</span></div>
+<div style="position:relative;height:34px">
+<div style="position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:0;top:14px;height:6px;width:77%;border-radius:3px;background:#3FCF8E"></div>
+<div style="position:absolute;left:77%;top:0;width:48px;height:34px;margin-left:-24px;border-radius:9px;background:#E8ECF1;border:1px solid #0B0F13;box-sizing:border-box"></div>
+</div>
+</div>
+</section>
+
+<section aria-label="Quem faz parte do DCA 1" style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">CANAIS NESTE GRUPO</h2>
+<span style="font-size:12px;color:#C5CDD8;font-weight:600">4 selecionados</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<sc-for list="{{inputs}}" as="c" hint-placeholder-count="24">
+<button aria-pressed="{{c.on}}" style="min-height:44px;border-radius:10px;padding:0;font-size:13px;font-weight:700;border:1px solid {{c.border}};background:{{c.bg}};color:{{c.fg}}">{{c.label}}</button>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<sc-for list="{{extras}}" as="c" hint-placeholder-count="11">
+<button aria-pressed="false" style="min-height:44px;border-radius:10px;padding:0;font-size:13px;font-weight:600;border:1px solid #3A4552;background:#222A33;color:#E8ECF1">{{c}}</button>
+</sc-for>
+</div>
+<button style="min-height:44px;border-radius:10px;border:1.5px solid #E5686D;background:transparent;color:#FF9A9E;font-size:14px;font-weight:600">Limpar este grupo</button>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const inGroup = [1, 2, 3, 4];
+    const inputs = [];
+    for (let n = 1; n <= 24; n++) {
+      const on = inGroup.includes(n);
+      inputs.push({
+        label: 'CH ' + n,
+        on: on ? 'true' : 'false',
+        bg: on ? '#2A2412' : '#222A33',
+        fg: on ? '#F5B83D' : '#E8ECF1',
+        border: on ? '#F5B83D' : '#3A4552'
+      });
+    }
+    return {
+      dcas: [1, 2, 3, 4].map((n) => ({
+        label: 'DCA ' + n,
+        sel: n === 1 ? 'true' : 'false',
+        bg: n === 1 ? '#2A2412' : '#1A2129',
+        fg: n === 1 ? '#F5B83D' : '#C5CDD8',
+        border: n === 1 ? '#F5B83D' : '#2B3540'
+      })),
+      inputs,
+      extras: ['DIGI', 'FX 1', 'FX 2', 'AUX 1', 'AUX 2', 'AUX 3', 'AUX 4', 'AUX 5', 'AUX 6', 'AUX 7', 'AUX 8']
+    };
+  }
+}
+</script>
+</body>
+</html>

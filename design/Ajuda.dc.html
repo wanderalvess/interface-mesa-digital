@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ajuda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:900px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #222A33">
+<a href="Sistema.dc.html" aria-label="Voltar" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<h1 style="margin:0;font-size:22px;font-weight:700">Ajuda</h1>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:14px;padding:14px 16px;min-height:0;overflow:hidden">
+
+<div style="position:relative">
+<label for="busca" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar na ajuda</label>
+<svg style="position:absolute;left:14px;top:15px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="busca" type="search" placeholder="Buscar: microfonia, Wi-Fi, 48 V..." style="width:100%;box-sizing:border-box;min-height:50px;border-radius:12px;border:1.5px solid #3A4552;background:#151B22;color:#E8ECF1;font-size:15px;padding:0 14px 0 44px">
+</div>
+
+<section style="background:#2A2412;border:1px solid #5A4A1C;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#F5B83D">PRIMEIRA VEZ AQUI?</span>
+<span style="font-size:15px;line-height:1.5;color:#F3E6C2">Ligue a mesa, ligue o cabo de rede no roteador e abra o painel no celular. O guia de Primeiros passos leva 5 minutos.</span>
+<a href="Conectar.dc.html" style="min-height:44px;box-sizing:border-box;border-radius:10px;background:#F5B83D;color:#1A1305;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none">Começar pelos primeiros passos</a>
+</section>
+
+<section aria-label="Assuntos" style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:0 16px;display:flex;flex-direction:column">
+<sc-for list="{{topics}}" as="t" hint-placeholder-count="6">
+<a href="{{t.href}}" style="min-height:68px;box-sizing:border-box;padding:10px 0;display:flex;align-items:center;gap:12px;text-decoration:none;color:#E8ECF1;border-bottom:{{t.border}}">
+<span style="flex:0 0 40px;height:40px;border-radius:12px;background:#222A33;color:#F5B83D;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">{{t.n}}</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:600">{{t.title}}</span><span style="font-size:12px;line-height:1.4;color:#98A2B0">{{t.sub}}</span></div>
+<svg style="flex:0 0 auto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+</a>
+</sc-for>
+</section>
+
+<span style="font-size:12px;color:#98A2B0;text-align:center">A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12</span>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [
+      ['Primeiros passos', 'Ligar, conectar e abrir o painel', 'Conectar.dc.html'],
+      ['A mesa por dentro', 'Entradas, saídas e o que cada botão faz', 'AjudaMesa.dc.html'],
+      ['Rede e Wi-Fi na igreja', 'Cabo, roteador e como ampliar o sinal', 'AjudaRede.dc.html'],
+      ['Som da igreja', 'Microfonia, eco do vidro e atraso no fundo', 'AjudaProblemas.dc.html'],
+      ['Problemas comuns', 'O que fazer quando algo não funciona', 'AjudaProblemas.dc.html'],
+      ['Segurança', '48 V, volume alto e cenas', 'Confirma48.dc.html']
+    ];
+    return {
+      topics: list.map(([title, sub, href], i) => ({
+        n: i + 1, title, sub, href,
+        border: i < list.length - 1 ? '1px solid #222A33' : 'none'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

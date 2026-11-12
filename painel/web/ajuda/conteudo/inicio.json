@@ -1,0 +1,48 @@
+{
+  "titulo": "Ajuda",
+  "primeira_vez": {
+    "etiqueta": "PRIMEIRA VEZ AQUI?",
+    "texto": "Ligue a mesa, ligue o cabo de rede no roteador e abra o painel no celular. O guia de Primeiros passos leva 5 minutos.",
+    "botao_texto": "Começar pelos primeiros passos",
+    "botao_href": "rede.html"
+  },
+  "topicos": [
+    {
+      "n": 1,
+      "titulo": "Primeiros passos",
+      "subtitulo": "Ligar, conectar e abrir o painel",
+      "href": "rede.html"
+    },
+    {
+      "n": 2,
+      "titulo": "A mesa por dentro",
+      "subtitulo": "Entradas, saídas e o que cada botão faz",
+      "href": "mesa.html"
+    },
+    {
+      "n": 3,
+      "titulo": "Rede e Wi-Fi na igreja",
+      "subtitulo": "Cabo, roteador e como ampliar o sinal",
+      "href": "rede.html"
+    },
+    {
+      "n": 4,
+      "titulo": "Som da igreja",
+      "subtitulo": "Microfonia, eco do vidro e atraso no fundo",
+      "href": "problemas.html#som"
+    },
+    {
+      "n": 5,
+      "titulo": "Problemas comuns",
+      "subtitulo": "O que fazer quando algo não funciona",
+      "href": "problemas.html"
+    },
+    {
+      "n": 6,
+      "titulo": "Segurança",
+      "subtitulo": "48 V, volume alto e cenas",
+      "href": "problemas.html#seguranca"
+    }
+  ],
+  "rodape": "A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12"
+}

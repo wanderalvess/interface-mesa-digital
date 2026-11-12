@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rede e Wi-Fi na igreja — Ajuda AXIOS 24S</title>
+  <link rel="stylesheet" href="ajuda.css">
+</head>
+<body>
+  <div class="ajuda-container">
+    <!-- Cabeçalho -->
+    <header class="ajuda-header">
+      <a href="index.html" class="btn-voltar" aria-label="Voltar à Ajuda" title="Voltar à Ajuda">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="header-titulos">
+        <span class="categoria-tag">AJUDA</span>
+        <h1>Rede e Wi-Fi na igreja</h1>
+      </div>
+    </header>
+
+    <!-- Conteúdo -->
+    <main class="ajuda-conteudo">
+      <p style="font-size: 15px; line-height: 1.55; color: var(--texto-suave);">
+        O Wi-Fi da própria mesa é fraco para uma igreja grande. O certo é ligar a mesa por cabo a um roteador e, para cobrir o salão todo, usar um segundo roteador também ligado por cabo.
+      </p>
+
+      <!-- 1. Diagrama de Ligação em HTML/CSS -->
+      <section aria-labelledby="tit-diagrama" class="card-diagrama">
+        <h2 id="tit-diagrama" class="secao-titulo" style="width: 100%; text-align: left;">COMO FICA A LIGAÇÃO</h2>
+
+        <div class="diagrama-wrapper" role="img" aria-label="Diagrama de ligação de rede: Mesa AXIOS 24S ligada por cabo ao Roteador A. Computador do painel ligado por cabo ao Roteador A. Roteador A interligado por cabo ao Roteador B no fundo do salão. Celulares dos operadores conectados via Wi-Fi aos roteadores A e B.">
+
+          <!-- Linha 1: Celulares (Wi-Fi) -->
+          <div class="diagrama-linha-celulares">
+            <div class="caixa-celular">📱 Celular</div>
+            <div class="caixa-celular">📱 Celular</div>
+          </div>
+
+          <!-- Linha 2: Conexões Wi-Fi verticais -->
+          <div style="display: flex; justify-content: flex-end; gap: 70px; padding-right: 48px; margin: -6px 0;">
+            <div style="display: flex; flex-direction: column; align-items: center;">
+              <span style="font-size: 10px; font-weight: 700; color: var(--cor-azul); margin-bottom: 2px;">Wi-Fi</span>
+              <div style="height: 20px; width: 0; border-left: 2px dashed var(--cor-azul);"></div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center;">
+              <span style="font-size: 10px; font-weight: 700; color: var(--cor-azul); margin-bottom: 2px;">Wi-Fi</span>
+              <div style="height: 20px; width: 0; border-left: 2px dashed var(--cor-azul);"></div>
+            </div>
+          </div>
+
+          <!-- Linha 3: Equipamentos Principais (Mesa -> Roteador A -> Roteador B) -->
+          <div class="diagrama-linha-equipamentos">
+            <div class="equipamento-box equipamento-mesa">
+              Mesa
+              <span class="equipamento-sub">AXIOS 24S</span>
+            </div>
+
+            <div class="conexao-cabo-horizontal">
+              <span class="conexao-cabo-label">cabo</span>
+            </div>
+
+            <div class="equipamento-box equipamento-roteador">
+              Roteador A
+              <span class="equipamento-sub">perto do palco</span>
+            </div>
+
+            <div class="conexao-cabo-horizontal">
+              <span class="conexao-cabo-label">cabo</span>
+            </div>
+
+            <div class="equipamento-box equipamento-roteador">
+              Roteador B
+              <span class="equipamento-sub">no fundo</span>
+            </div>
+          </div>
+
+          <!-- Linha 4: Cabo Vertical ligando Roteador A ao Computador -->
+          <div style="display: flex; justify-content: center; margin: -6px 0;">
+            <div style="width: 3px; height: 26px; background-color: var(--cor-verde);"></div>
+          </div>
+
+          <!-- Linha 5: Computador do Painel -->
+          <div class="diagrama-linha-computador">
+            <div class="equipamento-box equipamento-computador" style="width: 120px;">
+              Computador
+              <span class="equipamento-sub">servidor do painel</span>
+            </div>
+          </div>
+
+          <!-- Legenda -->
+          <div class="legenda-diagrama">
+            <div class="legenda-item">
+              <div class="traco-verde"></div>
+              <span><strong>Verde:</strong> cabo de rede (Gigabit/Fast)</span>
+            </div>
+            <div class="legenda-item">
+              <div class="traco-azul"></div>
+              <span><strong>Azul:</strong> sinal Wi-Fi</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Passos de Montagem -->
+      <section aria-labelledby="tit-passos" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 id="tit-passos" class="secao-titulo">COMO MONTAR, PASSO A PASSO</h2>
+        <div id="lista-passos" class="lista-itens">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <!-- 3. Dicas -->
+      <section aria-labelledby="tit-dicas" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 id="tit-dicas" class="secao-titulo">DICAS PARA IGREJA GRANDE E COM VIDRO</h2>
+        <div id="lista-dicas" class="lista-itens">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <!-- 4. Teste de Cobertura -->
+      <section class="card-callout-sucesso" aria-labelledby="tit-teste-cobertura">
+        <h2 id="tit-teste-cobertura" class="titulo-sucesso">TESTE DE COBERTURA</h2>
+        <p class="texto-sucesso">
+          Ande pela igreja com o painel aberto e mova um fader sem uso em cada ponto, como o do canal 24. Se a luz "Mesa conectada" ficar vermelha ou o fader demorar, anote o lugar. Mude o roteador de posição ou use um terceiro ponto de acesso, também por cabo.
+        </p>
+      </section>
+
+      <footer class="ajuda-rodape">
+        A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12
+      </footer>
+    </main>
+  </div>
+
+  <script src="conteudo/dados-fallback.js"></script>
+  <script src="ajuda.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", inicializarRede);
+  </script>
+</body>
+</html>

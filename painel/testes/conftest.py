@@ -1,0 +1,46 @@
+"""Isolamento dos testes (revisão do Claude).
+
+Regra: NENHUM teste pode falar com a mesa real nem gravar nos arquivos reais do
+painel (cenas, nomes de canais, cena ativa, config). Sem isto, rodar os testes
+com a mesa ligada na rede mandaria comandos de verdade para ela.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from painel.servidor import api as api_mod
+from painel.servidor import cenas as cenas_mod
+from painel.servidor.mesa import ClienteMesa
+
+
+@pytest.fixture(autouse=True)
+def isolar_painel(tmp_path, monkeypatch):
+    # Config apontando para uma porta local fechada: o cliente nunca alcança a mesa real.
+    cfg = tmp_path / "config.json"
+    cfg.write_text(
+        json.dumps(
+            {
+                "mesa": {"ip": "127.0.0.1", "porta": 9},
+                "servidor_web": {"host": "127.0.0.1", "porta": 8000},
+                "pin": "123456",
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(api_mod, "ARQ_CONFIG", cfg)
+    monkeypatch.setattr(api_mod, "ARQ_CANAIS", tmp_path / "canais.json")
+    monkeypatch.setattr(api_mod.gerenciador_auth, "arq_config", cfg)
+    api_mod.gerenciador_auth.limpar_tentativas()
+
+    # Cenas em pasta temporária e cena ativa em arquivo temporário.
+    pasta = tmp_path / "cenas"
+    pasta.mkdir()
+    monkeypatch.setattr(cenas_mod, "ARQ_ESTADO_CENA_ATIVA", tmp_path / "cena_ativa.txt")
+    monkeypatch.setattr(api_mod.gerenciador_cenas, "dir_cenas", pasta)
+    api_mod.gerenciador_cenas.cena_ativa = None
+    # Só nos testes o cliente sem conexão pode atualizar o estado local (em produção recusa).
+    monkeypatch.setattr(ClienteMesa, "permitir_estado_local", True)
+    yield

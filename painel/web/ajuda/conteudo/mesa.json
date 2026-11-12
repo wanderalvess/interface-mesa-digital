@@ -1,0 +1,142 @@
+{
+  "titulo": "A mesa por dentro",
+  "categoria": "AJUDA",
+  "introducao": "A AXIOS 24S é uma mesa digital sem faders físicos. Todo o controle é feito pelo painel, por rede. Estas são as conexões e o que cada uma faz.",
+  "conexoes": [
+    {
+      "nome": "Entradas 1 a 24 (XLR e P10)",
+      "tag": "ENTRADA",
+      "texto": "Aqui entram microfones, violão, baixo e a bateria. Cada entrada aceita cabo XLR ou P10. Têm ganho próprio e opção de 48 V."
+    },
+    {
+      "nome": "Alimentação 48 V",
+      "tag": "ENTRADA",
+      "texto": "Alimenta microfones condensadores. Ligue só quando precisar e com o canal mutado. Em microfone dinâmico não é necessário."
+    },
+    {
+      "nome": "Saída principal L e R (XLR e P10)",
+      "tag": "SAÍDA",
+      "texto": "Vai para as caixas principais da igreja (PA), esquerda e direita."
+    },
+    {
+      "nome": "Saídas AUX 1 a 8 (XLR)",
+      "tag": "SAÍDA",
+      "texto": "Cada uma pode alimentar um retorno de palco ou uma caixa de apoio. O painel chama de Retornos."
+    },
+    {
+      "nome": "Saída de fones",
+      "tag": "SAÍDA",
+      "texto": "Para o operador ouvir o que está mexendo, sem passar pelas caixas."
+    },
+    {
+      "nome": "USB tipo B (computador)",
+      "tag": "DIGITAL",
+      "texto": "A mesa funciona como placa de som do computador, para gravar e para medir o som. Precisa instalar o driver que veio com a mesa."
+    },
+    {
+      "nome": "USB tipo A (pendrive)",
+      "tag": "DIGITAL",
+      "texto": "Toca músicas de um pendrive e pode gravar o que a mesa produz."
+    },
+    {
+      "nome": "S/PDIF (RCA coaxial)",
+      "tag": "DIGITAL",
+      "texto": "Entrada e saída digital de áudio para equipamentos que tenham essa conexão."
+    },
+    {
+      "nome": "Bluetooth",
+      "tag": "DIGITAL",
+      "texto": "Entrada de áudio: toca música do celular pela mesa. Não serve para controlar a mesa."
+    },
+    {
+      "nome": "Porta de rede (Remote)",
+      "tag": "REDE",
+      "texto": "É o jeito recomendado de controlar a mesa: cabo até o roteador, rápido e estável."
+    },
+    {
+      "nome": "Wi-Fi da própria mesa",
+      "tag": "REDE",
+      "texto": "Cria a rede AXIOS24S. Tem alcance curto, por causa das antenas pequenas. Serve para teste, não para uso no culto."
+    }
+  ],
+  "telas": [
+    {
+      "nome": "Mixer",
+      "texto": "Os faders dos canais, mute e solo. Mostra 8 canais por vez no celular e todos no notebook."
+    },
+    {
+      "nome": "Canal",
+      "texto": "Ganho, atraso, fase, 48 V, pan, envios e o som do canal (equalizador, gate e compressor)."
+    },
+    {
+      "nome": "Retornos",
+      "texto": "Quanto de cada canal vai para cada retorno do palco."
+    },
+    {
+      "nome": "EQ da saída",
+      "texto": "Equalizador de cada saída. É a ferramenta principal contra microfonia e para ajustar a sala."
+    },
+    {
+      "nome": "Grupos",
+      "texto": "DCA: um fader que controla vários canais. Grupos de mute: silenciam vários canais de uma vez."
+    },
+    {
+      "nome": "Cenas",
+      "texto": "Guardam todos os ajustes. Carregue a cena do culto ou do ensaio com um toque."
+    },
+    {
+      "nome": "Sistema",
+      "texto": "Rede, gravação, player, fones, idioma e versão da mesa."
+    }
+  ],
+  "palavras": [
+    {
+      "nome": "Ganho",
+      "texto": "Quanto o sinal é amplificado ao entrar. Ajuste até o medidor ficar forte sem chegar no vermelho."
+    },
+    {
+      "nome": "Fader",
+      "texto": "O controle de volume do canal. Em porcentagem neste painel."
+    },
+    {
+      "nome": "Mute e Solo",
+      "texto": "Mute tira o canal do som. Solo faz só você ouvir aquele canal, nos fones."
+    },
+    {
+      "nome": "Pan",
+      "texto": "Posiciona o som entre a esquerda e a direita."
+    },
+    {
+      "nome": "Retorno (AUX)",
+      "texto": "Mistura separada que vai para o monitor do palco, para quem toca ouvir a si mesmo."
+    },
+    {
+      "nome": "Antes ou depois do fader",
+      "texto": "No retorno, \"antes\" não muda com o fader do canal; \"depois\" acompanha o fader."
+    },
+    {
+      "nome": "DCA",
+      "texto": "Fader de grupo: um controle para vários canais, como todas as vozes."
+    },
+    {
+      "nome": "Equalizador (EQ)",
+      "texto": "Diminui ou aumenta faixas de frequência. Corta graves em excesso ou frequências que apitam."
+    },
+    {
+      "nome": "Gate",
+      "texto": "Fecha o canal quando o som cai abaixo de um nível, para cortar ruído de fundo."
+    },
+    {
+      "nome": "Compressor",
+      "texto": "Diminui as diferenças de volume, deixando a voz mais constante."
+    },
+    {
+      "nome": "Microfonia",
+      "texto": "O apito que sai quando o som da caixa volta para o microfone."
+    },
+    {
+      "nome": "Cena",
+      "texto": "Uma foto de todos os ajustes da mesa, que você pode carregar depois."
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ajuda: problemas comuns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:1250px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #222A33">
+<a href="Ajuda.dc.html" aria-label="Voltar à ajuda" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">AJUDA</span><h1 style="margin:0;font-size:20px;font-weight:700">Problemas comuns</h1></div>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0;overflow:hidden">
+
+<section aria-label="Perguntas" style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{faq}}" as="q" hint-placeholder-count="8">
+<div style="background:#151B22;border:1px solid {{q.border}};border-radius:14px;overflow:hidden">
+<button aria-expanded="{{q.open}}" style="width:100%;min-height:56px;box-sizing:border-box;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;color:#E8ECF1;font-size:15px;font-weight:600;text-align:left">
+<span>{{q.title}}</span>
+<svg style="flex:0 0 auto;transform:{{q.rot}}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<sc-if value="{{q.isOpen}}" hint-placeholder-val="{{ false }}">
+<div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{q.lines}}" as="l" hint-placeholder-count="3">
+<div style="display:flex;gap:10px;font-size:14px;line-height:1.5;color:#C5CDD8"><span style="flex:0 0 auto;color:#F5B83D;font-weight:700">{{l.n}}</span><span>{{l.text}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<section style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">AINDA NÃO RESOLVEU?</h2>
+<span style="font-size:13px;line-height:1.55;color:#C5CDD8">Anote o que aconteceu e a hora. Copie as informações abaixo e envie ao responsável técnico.</span>
+<div style="background:#0F1318;border:1px solid #222A33;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.6;color:#98A2B0;font-variant-numeric:tabular-nums">
+Painel 0.1 · mesa AXIOS 24S<br>Firmware 25.09.12 · cabo de rede<br>Último contato: há 2 segundos · atraso 18 ms
+</div>
+<button style="min-height:48px;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Copiar informações</button>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const data = [
+      ['O painel não conecta à mesa', true, [
+        'Veja se a mesa está ligada e se o cabo de rede está firme nas duas pontas.',
+        'Feche o app original da mesa em todos os aparelhos. A mesa aceita só um controle por vez.',
+        'Confira o endereço da mesa em Sistema, Rede, e use Mudar endereço se ele for outro.'
+      ]],
+      ['O fader não responde ou volta sozinho', false, [
+        'Veja se a luz "Mesa conectada" está verde.',
+        'Se outro aparelho mexeu no mesmo canal, o fader mostra o último valor enviado.'
+      ]],
+      ['Apito (microfonia)', true, [
+        'Abaixe o fader do canal que está apitando, ou o envio dele para o retorno.',
+        'Afaste o microfone da caixa e aponte a caixa do retorno para onde o microfone não capta.',
+        'Na tela EQ da saída, corte a frequência que apita (banda estreita, 3 a 6 dB). Corte pouco, de cada vez.'
+      ]],
+      ['Som atrasado ou eco no fundo da igreja', false, [
+        'Em salão comprido, o som da caixa principal chega atrasado ao fundo.',
+        'Use caixas de apoio no fundo, ligadas a uma saída AUX, e acerte o atraso da saída na tela EQ da saída.'
+      ]],
+      ['Estalo ao ligar o 48 V', false, [
+        'Mute o canal e só então ligue o 48 V. O painel faz isso sozinho.',
+        'Espere uns 3 segundos antes de desmutar.'
+      ]],
+      ['O Wi-Fi cai no fundo da igreja', false, [
+        'Faça o teste de cobertura em Rede e Wi-Fi na igreja.',
+        'Coloque o segundo roteador, ligado por cabo, mais perto do fundo.'
+      ]],
+      ['Não sei qual canal é cada microfone', false, [
+        'Toque no nome do canal e renomeie. As cenas guardam os nomes.',
+        'Use o Solo do canal e ouça nos fones para identificar.'
+      ]]
+    ];
+    return {
+      faq: data.map(([title, open, lines]) => ({
+        title,
+        open: open ? 'true' : 'false',
+        isOpen: open,
+        rot: open ? 'rotate(180deg)' : 'none',
+        border: open ? '#3A4552' : '#222A33',
+        lines: lines.map((text, i) => ({ n: (i + 1) + '.', text }))
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

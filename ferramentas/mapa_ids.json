@@ -1,0 +1,353 @@
+{
+ "aux2": {
+  "titulo": "Canal 24 -> envio AUX 2",
+  "ids": {
+   "05e0": {
+    "n": 62,
+    "min": 0,
+    "max": 1017,
+    "primeiro": 0,
+    "ultimo": 0
+   }
+  }
+ },
+ "aux8": {
+  "titulo": "Canal 24 -> envio AUX 8",
+  "ids": {
+   "05e6": {
+    "n": 68,
+    "min": 0,
+    "max": 1067,
+    "primeiro": 200,
+    "ultimo": 0
+   }
+  }
+ },
+ "fx1": {
+  "titulo": "Canal 24 -> envio FX 1",
+  "ids": {
+   "05eb": {
+    "n": 81,
+    "min": 0,
+    "max": 1067,
+    "primeiro": 301,
+    "ultimo": 0
+   }
+  }
+ },
+ "fx2": {
+  "titulo": "Canal 24 -> envio FX 2",
+  "ids": {
+   "05ec": {
+    "n": 76,
+    "min": 0,
+    "max": 1083,
+    "primeiro": 402,
+    "ultimo": 0
+   }
+  }
+ },
+ "main_l": {
+  "titulo": "Canal 24 -> envio MAIN L",
+  "ids": {
+   "05e7": {
+    "n": 37,
+    "min": 1000,
+    "max": 1200,
+    "primeiro": 1200,
+    "ultimo": 1200
+   }
+  }
+ },
+ "main_r": {
+  "titulo": "Canal 24 -> envio MAIN R",
+  "ids": {
+   "05e8": {
+    "n": 44,
+    "min": 900,
+    "max": 1200,
+    "primeiro": 1200,
+    "ultimo": 1200
+   }
+  }
+ },
+ "fase": {
+  "titulo": "Canal 24 -> inverter fase",
+  "ids": {
+   "05db": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   }
+  }
+ },
+ "delay_ch": {
+  "titulo": "Canal 24 -> atraso",
+  "ids": {
+   "05ee": {
+    "n": 35,
+    "min": 0,
+    "max": 46,
+    "primeiro": 2,
+    "ultimo": 0
+   }
+  }
+ },
+ "gate_on": {
+  "titulo": "Canal 24 -> ligar Gate",
+  "ids": {
+   "05d4": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 1,
+    "ultimo": 0
+   }
+  }
+ },
+ "comp_on": {
+  "titulo": "Canal 24 -> ligar Compressor",
+  "ids": {
+   "05ef": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 1,
+    "ultimo": 0
+   }
+  }
+ },
+ "peq_ch_g1": {
+  "titulo": "Canal 24 -> EQ banda 1, ganho",
+  "ids": {
+   "05fd": {
+    "n": 154,
+    "min": 33547,
+    "max": 33593,
+    "primeiro": 33593,
+    "ultimo": 33593
+   },
+   "05fe": {
+    "n": 154,
+    "min": 498,
+    "max": 560,
+    "primeiro": 498,
+    "ultimo": 506
+   }
+  }
+ },
+ "peq_ch_f1": {
+  "titulo": "Canal 24 -> EQ banda 1, frequencia",
+  "ids": {
+   "05fd": {
+    "n": 44,
+    "min": 105,
+    "max": 33755,
+    "primeiro": 33619,
+    "ultimo": 33594
+   }
+  }
+ },
+ "peq_ch_q1": {
+  "titulo": "Canal 24 -> EQ banda 1, Q",
+  "ids": {
+   "05ff": {
+    "n": 57,
+    "min": 90,
+    "max": 204,
+    "primeiro": 90,
+    "ultimo": 107
+   }
+  }
+ },
+ "peq_out_g1": {
+  "titulo": "Saida MAIN L -> EQ banda 1, ganho",
+  "ids": {
+   "0a0b": {
+    "n": 73,
+    "min": 501,
+    "max": 538,
+    "primeiro": 511,
+    "ultimo": 501
+   },
+   "0a78": {
+    "n": 73,
+    "min": 501,
+    "max": 538,
+    "primeiro": 511,
+    "ultimo": 501
+   }
+  }
+ },
+ "peq_out_f1": {
+  "titulo": "Saida MAIN L -> banda 1, frequencia",
+  "ids": {
+   "0a0a": {
+    "n": 79,
+    "min": 102,
+    "max": 33755,
+    "primeiro": 33348,
+    "ultimo": 33401
+   },
+   "0a77": {
+    "n": 79,
+    "min": 102,
+    "max": 33755,
+    "primeiro": 33348,
+    "ultimo": 33401
+   }
+  }
+ },
+ "peq_out_q1": {
+  "titulo": "Saida MAIN L -> banda 1, Q",
+  "ids": {
+   "0a0c": {
+    "n": 120,
+    "min": 114,
+    "max": 2808,
+    "primeiro": 114,
+    "ultimo": 128
+   },
+   "0a79": {
+    "n": 120,
+    "min": 114,
+    "max": 2808,
+    "primeiro": 114,
+    "ultimo": 128
+   }
+  }
+ },
+ "peq_out_g7": {
+  "titulo": "Saida MAIN L -> banda 7, ganho",
+  "ids": {
+   "0a23": {
+    "n": 67,
+    "min": 496,
+    "max": 555,
+    "primeiro": 507,
+    "ultimo": 500
+   },
+   "0a90": {
+    "n": 67,
+    "min": 496,
+    "max": 555,
+    "primeiro": 507,
+    "ultimo": 500
+   }
+  }
+ },
+ "hp_out": {
+  "titulo": "Saida MAIN L -> corta-graves (HP)",
+  "ids": {
+   "0a06": {
+    "n": 57,
+    "min": 102,
+    "max": 33755,
+    "primeiro": 32968,
+    "ultimo": 32964
+   },
+   "0a73": {
+    "n": 57,
+    "min": 102,
+    "max": 33755,
+    "primeiro": 32968,
+    "ultimo": 32964
+   }
+  }
+ },
+ "lp_out": {
+  "titulo": "Saida MAIN L -> corta-agudos (LP)",
+  "ids": {
+   "0a08": {
+    "n": 89,
+    "min": 105,
+    "max": 20600,
+    "primeiro": 20001,
+    "ultimo": 20600
+   },
+   "0a75": {
+    "n": 89,
+    "min": 105,
+    "max": 20600,
+    "primeiro": 20001,
+    "ultimo": 20600
+   }
+  }
+ },
+ "bypass_out": {
+  "titulo": "Saida MAIN L -> bypass do EQ",
+  "ids": {
+   "0a03": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   },
+   "0a70": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   }
+  }
+ },
+ "delay_out": {
+  "titulo": "Saida MAIN L -> atraso",
+  "ids": {
+   "09f9": {
+    "n": 82,
+    "min": 0,
+    "max": 54,
+    "primeiro": 0,
+    "ultimo": 0
+   },
+   "0a66": {
+    "n": 82,
+    "min": 0,
+    "max": 54,
+    "primeiro": 0,
+    "ultimo": 0
+   }
+  }
+ },
+ "dca1_ch24": {
+  "titulo": "DCA 1 inclui o canal 24",
+  "ids": {
+   "0bd0": {
+    "n": 8,
+    "min": 0,
+    "max": 128,
+    "primeiro": 128,
+    "ultimo": 0
+   }
+  }
+ },
+ "mutegrp1_ch24": {
+  "titulo": "Grupo de mute 1 inclui o canal 24",
+  "ids": {
+   "0bf3": {
+    "n": 8,
+    "min": 0,
+    "max": 128,
+    "primeiro": 128,
+    "ultimo": 0
+   }
+  }
+ },
+ "phantom24": {
+  "titulo": "Canal 24 -> 48 V (phantom)  [OPCIONAL]",
+  "ids": {
+   "05d3": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 1,
+    "ultimo": 0
+   }
+  }
+ }
+}

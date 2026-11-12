@@ -1,0 +1,1511 @@
+"""Protocolo binário da mesa digital Duonn AXIOS 24S (WebSocket).
+
+Implementação da Etapa 1 do plano de desenvolvimento:
+- Cálculo e validação de CRC-16/MODBUS.
+- Montagem de quadros de comando (tipo 0x03), leitura/batimento (tipo 0x06) e mudança (tipo 0x25).
+- Leitura e decodificação de quadros recebidos.
+- Mapa completo de IDs permitidos para canais 1 a 24 e Master.
+- Validação estrita de segurança (seção 4 do plano).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+# Constantes estruturais do protocolo
+CABECALHO = 0x80
+
+# Tipos de quadro conhecidos
+TIPO_ESCRITA = 0x03   # Cliente -> Mesa: escrita de 1 parâmetro. Mesa ecoa de volta.
+TIPO_CONSULTA = 0x06  # Cliente -> Mesa: pedido de leitura ou batimento (keep-alive).
+TIPO_MUDANCA = 0x25   # Mesa -> Cliente: alteração/despejo de 1 a N pares (ID, VALOR).
+TIPO_METERS = 0x71    # Mesa -> Cliente: medidores de nível (VU) / ruído periódico.
+
+# Passo entre canais (62 IDs por canal)
+# Confirmado para canais 1, 2 e 24.
+# TODO-CONFIRMAR: Canais 3 a 23 assumem que seguem a mesma regra de passo 62.
+PASSO_CANAL = 62
+TOTAL_CANAIS = 24
+
+# Bases de IDs para o canal 1
+BASE_48V = 0x0041       # CONFIRMADO na mesa real (2026-11-12): 1 = ligado, 0 = desligado
+BASE_GATE = 0x0042      # CONFIRMADO na mesa real (2026-11-12): 1 = LIGADO, 0 = desligado
+BASE_GATE_THRESHOLD = 0x0043 # CONFIRMADO na mesa real (2026-11-12): Threshold do gate, unidade 1 dB, valor = -threshold (80 = -80 dB, 0 = 0 dB)
+GATE_THRESHOLD_MIN = 0   # 0 dB (# TODO-CONFIRMAR)
+GATE_THRESHOLD_MAX = 80  # -80 dB (# TODO-CONFIRMAR)
+
+BASE_GANHO = 0x0048
+BASE_FASE = 0x0049      # CONFIRMADO na mesa real (2026-11-12): 1 = normal ("+"), 0 = invertida ("-")
+BASE_MUTE = 0x004A   # CONFIRMADO na mesa real (2026-11-12): 0 = MUTADO, 1 = aberto (canal ligado)
+MUTE_MUTADO = 0      # valor do ID de mute que silencia o canal
+MUTE_ABERTO = 1      # valor do ID de mute com o canal ligado
+BASE_PAN = 0x004B
+BASE_FADER = 0x004C  # TODO-CONFIRMAR: 1300 = topo (+10 dB?), relação exata com 0 dB desconhecida
+BASE_AUX_INICIO = 0x004D  # AUX 1..8: 0x004D..0x0054 (0..1200)
+BASE_AUX1 = 0x004D
+BASE_MAIN_L = 0x0055      # Envio MAIN L (0..1200, repouso 1200)
+BASE_MAIN_R = 0x0056      # Envio MAIN R (0..1200, repouso 1200)
+BASE_SOLO_1 = 0x0057      # par de IDs para solo (0 ou 1200)
+BASE_SOLO_2 = 0x0058      # significado exato do par confirmado (0 ou 1200)
+BASE_FX1 = 0x0059         # Envio FX 1 (0..1200)
+BASE_FX2 = 0x005A         # Envio FX 2 (0..1200)
+BASE_ATRASO = 0x005C      # CONFIRMADO na mesa real (2026-11-12): atraso do canal, unidade 0,1 ms (100 = 10,0 ms)
+ATRASO_CANAL_MAX = 100    # CONFIRMADO na mesa real (2026-11-12): o app limita o atraso do canal a 10,0 ms (valor 100)
+BASE_COMPRESSOR = 0x005D  # CONFIRMADO na mesa real (2026-11-12): 1 = LIGADO, 0 = desligado
+BASE_COMP_RATIO = 0x005E  # CONFIRMADO na mesa real (2026-11-12): 100 = 1:1, 2024 = 1:20.24, >2024 = Infinity (máx 6000)
+BASE_COMP_ATTACK = 0x005F # 0,1 ms (10..1000 = 1,0..100,0 ms) (# TODO-CONFIRMAR)
+BASE_COMP_RELEASE = 0x0060 # 0,1 ms (100..20000 = 10,0..2000,0 ms) (# TODO-CONFIRMAR)
+BASE_COMP_THRESHOLD = 0x0061 # 0,1 dB com bit 15 = sinal negativo (-60,0..0,0 dB) (# TODO-CONFIRMAR)
+BASE_COMP_GANHO = 0x0063  # 0,1 dB, 1200 = 0 dB (1080..1320 = -12..+12 dB) (# TODO-CONFIRMAR)
+
+COMP_RATIO_MIN = 100
+COMP_RATIO_MAX_NUMERICO = 2024
+COMP_RATIO_INFINITY = 6000
+
+COMP_ATTACK_MIN = 10     # 1,0 ms (# TODO-CONFIRMAR)
+COMP_ATTACK_MAX = 1000   # 100,0 ms (# TODO-CONFIRMAR)
+
+COMP_RELEASE_MIN = 100   # 10,0 ms (# TODO-CONFIRMAR)
+COMP_RELEASE_MAX = 20000 # 2000,0 ms (# TODO-CONFIRMAR)
+
+COMP_THRESHOLD_MIN_DB = -60.0 # -60,0 dB (0x8258) (# TODO-CONFIRMAR)
+COMP_THRESHOLD_MAX_DB = 0.0   # 0,0 dB (0x0000) (# TODO-CONFIRMAR)
+
+COMP_GANHO_MIN = 1080    # -12,0 dB (# TODO-CONFIRMAR)
+COMP_GANHO_MAX = 1320    # +12,0 dB (# TODO-CONFIRMAR)
+COMP_GANHO_ZERO = 1200   # 0,0 dB
+
+BASE_CANAL_HP_FREQ = 0x0067   # Corta-graves (HP) do canal, freq (somente leitura por enquanto)
+BASE_CANAL_EQ_BANDA = 0x006A  # Banda b (1..5): tipo=0x006A+4(b-1), freq=+1, ganho=+2, Q=+3
+NUM_BANDAS_EQ_CANAL = 5
+
+EQ_CANAL_GANHO_MIN = 380      # -12.0 dB (valor 380)
+EQ_CANAL_GANHO_MAX = 620      # +12.0 dB (valor 620)
+EQ_CANAL_Q_MIN = 10           # 0.10 (# TODO-CONFIRMAR: faixa real na mesa)
+EQ_CANAL_Q_MAX = 1000         # 10.00 (# TODO-CONFIRMAR: faixa real na mesa)
+EQ_CANAL_FREQ_MIN = 20        # 20 Hz
+EQ_CANAL_FREQ_MAX = 20000     # 20000 Hz
+
+# IDs do Master L/R
+ID_MASTER_FADER_L = 0x09F4
+ID_MASTER_FADER_R = 0x0A61
+ID_MASTER_MUTE_L = 0x09F6
+ID_MASTER_MUTE_R = 0x0A63
+IDS_MASTER_SOLO = (0x0A00, 0x0A01, 0x0A6D, 0x0A6E)  # TODO-CONFIRMAR: IDs de solo do Master
+
+# IDs do Equalizador da Saída MAIN L/R (confirmados na mesa real, 2026-11-12)
+# MAIN R = mesmos IDs de MAIN L + OFFSET_MASTER_R (0x006D = 109)
+OFFSET_MASTER_R = 0x006D
+
+# MAIN L
+ID_MASTER_EQ_L_DELAY = 0x09F9   # Atraso da saída MAIN L (somente leitura)
+ID_MASTER_EQ_L_BYPASS = 0x0A03  # Bypass do EQ MAIN L. CONFIRMADO na mesa real (2026-11-12): 0 = bypass LIGADO, 1 = EQ ativo
+ID_MASTER_EQ_L_HP = 0x0A06      # Filtro corta-graves (HP) frequência (somente leitura)
+ID_MASTER_EQ_L_LP = 0x0A08      # Filtro corta-agudos (LP) frequência (somente leitura)
+BASE_MASTER_EQ_L_BANDA = 0x0A09 # Banda b (1..7): tipo=0x0A09+4(b-1), freq=+1, ganho=+2, Q=+3
+
+# MAIN R (L + 0x006D)
+ID_MASTER_EQ_R_DELAY = 0x0A66   # Atraso da saída MAIN R (somente leitura)
+ID_MASTER_EQ_R_BYPASS = 0x0A70  # Bypass do EQ MAIN R. CONFIRMADO na mesa real (2026-11-12): 0 = bypass LIGADO, 1 = EQ ativo
+ID_MASTER_EQ_R_HP = 0x0A73      # Filtro corta-graves (HP) frequência (somente leitura)
+ID_MASTER_EQ_R_LP = 0x0A75      # Filtro corta-agudos (LP) frequência (somente leitura)
+BASE_MASTER_EQ_R_BANDA = 0x0A76 # Banda b (1..7): tipo=0x0A76+4(b-1), freq=+1, ganho=+2, Q=+3
+
+NUM_BANDAS_EQ_MASTER = 7
+EQ_GANHO_MIN = 380   # -12.0 dB
+EQ_GANHO_MAX = 620   # +12.0 dB
+EQ_GANHO_ZERO = 500  # 0.0 dB
+
+# Parâmetros de EQ graváveis no Master (L e R)
+IDS_EQ_MAIN_L_GRAVAVEIS: set[int] = {ID_MASTER_EQ_L_BYPASS} | {
+    BASE_MASTER_EQ_L_BANDA + 4 * (b - 1) + 2 for b in range(1, NUM_BANDAS_EQ_MASTER + 1)
+}
+IDS_EQ_MAIN_R_GRAVAVEIS: set[int] = {ID_MASTER_EQ_R_BYPASS} | {
+    BASE_MASTER_EQ_R_BANDA + 4 * (b - 1) + 2 for b in range(1, NUM_BANDAS_EQ_MASTER + 1)
+}
+
+# Conjuntos de IDs do EQ paramétrico dos canais 1..24
+IDS_EQ_CANAL_FREQ: set[int] = {
+    BASE_CANAL_EQ_BANDA + 4 * (b - 1) + 1 + PASSO_CANAL * (c - 1)
+    for c in range(1, TOTAL_CANAIS + 1)
+    for b in range(1, NUM_BANDAS_EQ_CANAL + 1)
+}
+IDS_EQ_CANAL_GANHO: set[int] = {
+    BASE_CANAL_EQ_BANDA + 4 * (b - 1) + 2 + PASSO_CANAL * (c - 1)
+    for c in range(1, TOTAL_CANAIS + 1)
+    for b in range(1, NUM_BANDAS_EQ_CANAL + 1)
+}
+IDS_EQ_CANAL_Q: set[int] = {
+    BASE_CANAL_EQ_BANDA + 4 * (b - 1) + 3 + PASSO_CANAL * (c - 1)
+    for c in range(1, TOTAL_CANAIS + 1)
+    for b in range(1, NUM_BANDAS_EQ_CANAL + 1)
+}
+IDS_EQ_CANAL_HP: set[int] = {
+    BASE_CANAL_HP_FREQ + PASSO_CANAL * (c - 1)
+    for c in range(1, TOTAL_CANAIS + 1)
+}
+
+# DCA (4 Grupos Globais) — Confirmados na mesa real (2026-11-12)
+NUM_DCAS = 4
+BASE_DCA = 0x0BCC             # Base do fader e das máscaras (mantida)
+PASSO_DCA = 9
+BASE_DCA_LIGA = 0x0BCB        # CONFIRMADO na mesa real (2026-11-12): liga/desliga do DCA (0 = desligado/OFF, 1 = ligado/ON)
+OFFSET_DCA_LIGA = -1          # 0x0BCB + 9*(k-1)
+OFFSET_DCA_FADER = 0          # 0x0BCC + 9*(k-1): 0..1300
+OFFSET_DCA_MASK_LOW = 3       # 0x0BCF + 9*(k-1): canais 1..16 (bit canal-1, 0..65535)
+OFFSET_DCA_MASK_HIGH = 4      # 0x0BD0 + 9*(k-1): canais 17..24 (bit canal-17, 0..255)
+
+IDS_DCA_LIGA: tuple[int, ...] = tuple(BASE_DCA_LIGA + PASSO_DCA * (k - 1) for k in range(1, NUM_DCAS + 1))
+IDS_DCA_FADER: tuple[int, ...] = tuple(BASE_DCA + PASSO_DCA * (k - 1) + OFFSET_DCA_FADER for k in range(1, NUM_DCAS + 1))
+IDS_DCA_MASK_LOW: tuple[int, ...] = tuple(BASE_DCA + PASSO_DCA * (k - 1) + OFFSET_DCA_MASK_LOW for k in range(1, NUM_DCAS + 1))
+IDS_DCA_MASK_HIGH: tuple[int, ...] = tuple(BASE_DCA + PASSO_DCA * (k - 1) + OFFSET_DCA_MASK_HIGH for k in range(1, NUM_DCAS + 1))
+
+# Grupos de Mute (4 Grupos Globais) — Confirmados na mesa real (2026-11-12)
+NUM_MUTE_GROUPS = 4
+BASE_MUTE_GROUP = 0x0BF2      # Base das máscaras (mantida)
+PASSO_MUTE_GROUP = 5
+BASE_MUTE_GROUP_ATIVAR = 0x0BF1 # CONFIRMADO na mesa real (2026-11-12): ativar grupo (0 = inativo, 1 = ativo/mutado)
+OFFSET_MUTE_GROUP_ATIVAR = -1 # 0x0BF1 + 5*(k-1)
+OFFSET_MUTE_GROUP_MASK_LOW = 0   # 0x0BF2 + 5*(k-1): canais 1..16 (bit canal-1, 0..65535)
+OFFSET_MUTE_GROUP_MASK_HIGH = 1  # 0x0BF3 + 5*(k-1): canais 17..24 (bit canal-17, 0..255)
+
+IDS_MUTE_GROUP_ATIVAR: tuple[int, ...] = tuple(BASE_MUTE_GROUP_ATIVAR + PASSO_MUTE_GROUP * (k - 1) for k in range(1, NUM_MUTE_GROUPS + 1))
+IDS_MUTE_GROUP_MASK_LOW: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_LOW for k in range(1, NUM_MUTE_GROUPS + 1))
+IDS_MUTE_GROUP_MASK_HIGH: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_HIGH for k in range(1, NUM_MUTE_GROUPS + 1))
+
+# Medidores de Nível (VU de Entrada) — Confirmados na mesa real (2026-11-12)
+# Bloco A: IDs 0x0002..0x000E (13 IDs de 16 bits).
+# Cada ID guarda 2 canais (16 bits = byte alto, byte baixo).
+# Silêncio = 0xB5B5 (cada byte = 181). Pico visto ~240 (0xF0).
+# Canais 1..24: ID = 0x0002 + (canal - 1) // 2.
+# Canal ímpar = byte baixo; canal par = byte alto.
+# DIGI: ID 0x000E (L = byte baixo, R = byte alto).
+ID_MEDIDOR_INICIO = 0x0002
+ID_MEDIDOR_FIM = 0x000E
+ID_MEDIDOR_DIGI = 0x000E
+IDS_MEDIDORES = list(range(ID_MEDIDOR_INICIO, ID_MEDIDOR_FIM + 1))  # 0x0002..0x000E (13 IDs)
+BYTE_SEM_SINAL = 181
+BYTE_PICO_MAX = 240
+VALOR_MEDIDOR_SEM_SINAL = 0xB5B5
+
+
+def eh_id_medidor(pid: int) -> bool:
+    """Verifica se o ID pertence aos medidores de nível (0x0002..0x000E)."""
+    return ID_MEDIDOR_INICIO <= pid <= ID_MEDIDOR_FIM
+
+
+def id_medidor_canal(canal: int) -> int:
+    """Retorna o ID do medidor correspondente ao canal (1..24)."""
+    if not (1 <= canal <= TOTAL_CANAIS):
+        raise ValueError(f"Canal {canal} inválido. Deve ser entre 1 e {TOTAL_CANAIS}.")
+    return ID_MEDIDOR_INICIO + (canal - 1) // 2
+
+
+def extrair_byte_canal(valor_16bit: Optional[int], canal: int) -> int:
+    """Extrai o byte de nível do canal a partir do valor de 16 bits.
+    
+    Canal ímpar = byte baixo (v & 0xFF).
+    Canal par = byte alto ((v >> 8) & 0xFF).
+    Retorna BYTE_SEM_SINAL (181) se valor_16bit for None.
+    """
+    if valor_16bit is None:
+        return BYTE_SEM_SINAL
+    if canal % 2 == 1:
+        return valor_16bit & 0xFF
+    return (valor_16bit >> 8) & 0xFF
+
+
+# TODO-CONFIRMAR (Claude): qual byte do ID 0x000E é o DIGI esquerdo e qual é o direito. Nas capturas
+# os dois bytes tinham níveis iguais (música estéreo), então a ordem alto=L / baixo=R é só suposição.
+def extrair_bytes_digi(valor_16bit: Optional[int]) -> Tuple[int, int]:
+    """Extrai os bytes (L, R) do canal digital DIGI (ID 0x000E).
+    
+    Retorna (byte_baixo, byte_alto) ou (181, 181) se valor_16bit for None.
+    """
+    if valor_16bit is None:
+        return (BYTE_SEM_SINAL, BYTE_SEM_SINAL)
+    return (valor_16bit & 0xFF, (valor_16bit >> 8) & 0xFF)
+
+
+def normalizar_nivel(byte_val: int) -> float:
+    """Normaliza o byte (181..240) para 0.0..1.0 relativo (sem calibrar dB).
+    
+    Fórmula: (byte - 181) / (240 - 181), limitado a 0..1.
+    """
+    if byte_val <= BYTE_SEM_SINAL:
+        return 0.0
+    if byte_val >= BYTE_PICO_MAX:
+        return 1.0
+    return round((byte_val - BYTE_SEM_SINAL) / float(BYTE_PICO_MAX - BYTE_SEM_SINAL), 4)
+
+
+def comp_threshold_para_db(valor: int) -> float:
+    """Converte valor do threshold do compressor (0,1 dB com bit 15 = negativo) para float em dB."""
+    if valor == 0:
+        return 0.0
+    if valor & 0x8000:
+        mag = valor & 0x7FFF
+        return -round(mag / 10.0, 1)
+    return round(valor / 10.0, 1)
+
+
+def db_para_comp_threshold(db: float | int) -> int:
+    """Converte valor em dB (-60.0 a 0.0 dB) para valor do protocolo (0x8000 | magnitude)."""
+    val_float = float(db)
+    if val_float >= 0.0:
+        return 0
+    mag = int(round(abs(val_float) * 10.0))
+    mag = max(0, min(600, mag))
+    if mag == 0:
+        return 0
+    return 0x8000 | mag
+
+
+def comp_ratio_para_texto(valor: int) -> str:
+    """Converte valor do ratio do compressor para texto ("1 : N" ou "∞")."""
+    if valor > COMP_RATIO_MAX_NUMERICO:
+        return "∞"
+    n = valor / 100.0
+    if n.is_integer():
+        return f"1 : {int(n)}"
+    txt = f"{n:.2f}".rstrip("0").rstrip(".")
+    return f"1 : {txt}"
+
+
+def gate_threshold_para_db(valor: int) -> int:
+    """Converte valor do threshold do gate para dB negativo (valor = -threshold dB, ex.: 80 -> -80 dB)."""
+    return -int(valor)
+
+
+def db_para_gate_threshold(db: int | float) -> int:
+    """Converte valor em dB (-80 a 0 dB) para valor do threshold do gate (0..80)."""
+    val_int = int(round(abs(float(db))))
+    return max(0, min(80, val_int))
+
+
+def calcular_crc(dados: bytes) -> int:
+    """Calcula o CRC-16/MODBUS (polinômio 0xA001 refletido, valor inicial 0xFFFF).
+
+    Retorna um inteiro de 16 bits.
+    """
+    crc = 0xFFFF
+    for byte in dados:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if (crc & 1) else (crc >> 1)
+    return crc
+
+
+def validar_crc(quadro: bytes) -> bool:
+    """Valida integridade de um quadro binário.
+
+    Verifica cabeçalho 0x80, comprimento (LEN = len - 2) e CRC nos 2 últimos bytes.
+    """
+    if len(quadro) < 5:
+        return False
+    if quadro[0] != CABECALHO:
+        return False
+    if quadro[1] != len(quadro) - 2:
+        return False
+    crc_calculado = calcular_crc(quadro[:-2]).to_bytes(2, "big")
+    return crc_calculado == quadro[-2:]
+
+
+@dataclass(frozen=True)
+class ParametroInfo:
+    """Metadados e regras de validação de um parâmetro da mesa."""
+    id: int
+    canal: int | str  # 1..24, "master", "master_l", "master_r"
+    tipo: str         # "ganho", "mute", "pan", "fader", "aux1".."aux8", "48v", etc.
+    min_val: int
+    max_val: int
+    nome: str
+    descricao: str
+    somente_leitura: bool = False
+
+
+def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
+    """Gera a lista permitida de todos os parâmetros conhecidos da mesa."""
+    mapa: Dict[int, ParametroInfo] = {}
+
+    # Canais 1 a 24
+    for canal in range(1, TOTAL_CANAIS + 1):
+        offset = PASSO_CANAL * (canal - 1)
+
+        # 48 V (Phantom Power) - CONFIRMADO: 1 = ligado, 0 = desligado
+        id_48v = BASE_48V + offset
+        mapa[id_48v] = ParametroInfo(
+            id=id_48v,
+            canal=canal,
+            tipo="48v",
+            min_val=0,
+            max_val=1,
+            nome=f"CH{canal}_48V",
+            descricao=f"Phantom Power 48V do Canal {canal} (0=desligado, 1=ligado)",
+            somente_leitura=False,
+        )
+
+        # Gate de ruído do canal (0=desligado, 1=ligado) - CONFIRMADO: 1 = ligado
+        id_gate = BASE_GATE + offset
+        mapa[id_gate] = ParametroInfo(
+            id=id_gate,
+            canal=canal,
+            tipo="gate",
+            min_val=0,
+            max_val=1,
+            nome=f"CH{canal}_GATE",
+            descricao=f"Gate de ruído do Canal {canal} (0=desligado, 1=ligado)",
+            somente_leitura=False,
+        )
+
+        # Threshold do Gate (0..80, valor = -threshold dB, ex.: 80 = -80 dB, 0 = 0 dB)
+        id_gate_thresh = BASE_GATE_THRESHOLD + offset
+        mapa[id_gate_thresh] = ParametroInfo(
+            id=id_gate_thresh,
+            canal=canal,
+            tipo="gate_threshold",
+            min_val=GATE_THRESHOLD_MIN,
+            max_val=GATE_THRESHOLD_MAX,
+            nome=f"CH{canal}_GATE_THRESH",
+            descricao=f"Threshold do Gate do Canal {canal} em dB negativo (0..80, 80=-80 dB, 0=0 dB)",
+            somente_leitura=False,
+        )
+
+        # Ganho (0..63)
+        id_ganho = BASE_GANHO + offset
+        mapa[id_ganho] = ParametroInfo(
+            id=id_ganho,
+            canal=canal,
+            tipo="ganho",
+            min_val=0,
+            max_val=63,
+            nome=f"CH{canal}_GANHO",
+            descricao=f"Ganho de entrada do Canal {canal} (0..63)"
+        )
+
+        # Inversão de fase (1 = normal "+", 0 = invertida "-") - CONFIRMADO
+        id_fase = BASE_FASE + offset
+        mapa[id_fase] = ParametroInfo(
+            id=id_fase,
+            canal=canal,
+            tipo="fase",
+            min_val=0,
+            max_val=1,
+            nome=f"CH{canal}_FASE",
+            descricao=f"Fase do Canal {canal} (1=normal '+', 0=invertida '-')",
+            somente_leitura=False,
+        )
+
+        # Mute (0..1)
+        # CONFIRMADO: 0 = mutado, 1 = aberto
+        id_mute = BASE_MUTE + offset
+        mapa[id_mute] = ParametroInfo(
+            id=id_mute,
+            canal=canal,
+            tipo="mute",
+            min_val=0,
+            max_val=1,
+            nome=f"CH{canal}_MUTE",
+            descricao=f"Mute do Canal {canal} (0=mutado, 1=aberto)"
+        )
+
+        # Pan (0..200, 100 = centro)
+        id_pan = BASE_PAN + offset
+        mapa[id_pan] = ParametroInfo(
+            id=id_pan,
+            canal=canal,
+            tipo="pan",
+            min_val=0,
+            max_val=200,
+            nome=f"CH{canal}_PAN",
+            descricao=f"Panorâmico do Canal {canal} (0..200, 100=centro)"
+        )
+
+        # Fader (0..1300, 1300 = topo)
+        # TODO-CONFIRMAR: Relação com dB desconhecida, painel usa porcentagem
+        id_fader = BASE_FADER + offset
+        mapa[id_fader] = ParametroInfo(
+            id=id_fader,
+            canal=canal,
+            tipo="fader",
+            min_val=0,
+            max_val=1300,
+            nome=f"CH{canal}_FADER",
+            descricao=f"Fader do Canal {canal} (0..1300)"
+        )
+
+        # Envios AUX 1 a 8 (0..1200)
+        # TODO-CONFIRMAR: relação com dB não medida; painel exibe em porcentagem
+        for k in range(1, 9):
+            id_aux = BASE_AUX_INICIO + (k - 1) + offset
+            mapa[id_aux] = ParametroInfo(
+                id=id_aux,
+                canal=canal,
+                tipo=f"aux{k}",
+                min_val=0,
+                max_val=1200,
+                nome=f"CH{canal}_AUX{k}",
+                descricao=f"Nível de envio do Canal {canal} para AUX {k} (0..1200)"
+            )
+
+        # Envio MAIN L e MAIN R (0..1200, repouso 1200)
+        id_main_l = BASE_MAIN_L + offset
+        mapa[id_main_l] = ParametroInfo(
+            id=id_main_l,
+            canal=canal,
+            tipo="main_l",
+            min_val=0,
+            max_val=1200,
+            nome=f"CH{canal}_MAIN_L",
+            descricao=f"Nível de envio do Canal {canal} para MAIN L (0..1200)"
+        )
+        id_main_r = BASE_MAIN_R + offset
+        mapa[id_main_r] = ParametroInfo(
+            id=id_main_r,
+            canal=canal,
+            tipo="main_r",
+            min_val=0,
+            max_val=1200,
+            nome=f"CH{canal}_MAIN_R",
+            descricao=f"Nível de envio do Canal {canal} para MAIN R (0..1200)"
+        )
+
+        # Solo - Par de IDs (0 ou 1200)
+        id_solo1 = BASE_SOLO_1 + offset
+        mapa[id_solo1] = ParametroInfo(
+            id=id_solo1,
+            canal=canal,
+            tipo="solo",
+            min_val=0,
+            max_val=1200,
+            nome=f"CH{canal}_SOLO_A",
+            descricao=f"Solo A do Canal {canal} (0 ou 1200)"
+        )
+
+        id_solo2 = BASE_SOLO_2 + offset
+        mapa[id_solo2] = ParametroInfo(
+            id=id_solo2,
+            canal=canal,
+            tipo="solo",
+            min_val=0,
+            max_val=1200,
+            nome=f"CH{canal}_SOLO_B",
+            descricao=f"Solo B do Canal {canal} (0 ou 1200)"
+        )
+
+        # Envio FX 1 e FX 2 (0..1200)
+        id_fx1 = BASE_FX1 + offset
+        mapa[id_fx1] = ParametroInfo(
+            id=id_fx1,
+            canal=canal,
+            tipo="fx1",
+            min_val=0,
+            max_val=1200,
+            nome=f"CH{canal}_FX1",
+            descricao=f"Nível de envio do Canal {canal} para FX 1 (0..1200)"
+        )
+        id_fx2 = BASE_FX2 + offset
+        mapa[id_fx2] = ParametroInfo(
+            id=id_fx2,
+            canal=canal,
+            tipo="fx2",
+            min_val=0,
+            max_val=1200,
+            nome=f"CH{canal}_FX2",
+            descricao=f"Nível de envio do Canal {canal} para FX 2 (0..1200)"
+        )
+
+        # Atraso (delay) do canal (0..1000 = 0,0..100,0 ms, unidade 0,1 ms)
+        id_atraso = BASE_ATRASO + offset
+        mapa[id_atraso] = ParametroInfo(
+            id=id_atraso,
+            canal=canal,
+            tipo="atraso",
+            min_val=0,
+            max_val=ATRASO_CANAL_MAX,
+            nome=f"CH{canal}_ATRASO",
+            descricao=f"Atraso (delay) do Canal {canal} em unidades de 0,1 ms (0..1000 = 0,0..100,0 ms)",
+            somente_leitura=False,
+        )
+
+        # Compressor do canal (0=desligado, 1=ligado) - CONFIRMADO: 1 = ligado
+        id_comp = BASE_COMPRESSOR + offset
+        mapa[id_comp] = ParametroInfo(
+            id=id_comp,
+            canal=canal,
+            tipo="compressor",
+            min_val=0,
+            max_val=1,
+            nome=f"CH{canal}_COMP",
+            descricao=f"Compressor do Canal {canal} (0=desligado, 1=ligado)",
+            somente_leitura=False,
+        )
+
+        # Ratio do Compressor (100..2024 e 6000) - CONFIRMADO: 0x005E
+        id_comp_ratio = BASE_COMP_RATIO + offset
+        mapa[id_comp_ratio] = ParametroInfo(
+            id=id_comp_ratio,
+            canal=canal,
+            tipo="comp_ratio",
+            min_val=COMP_RATIO_MIN,
+            max_val=COMP_RATIO_INFINITY,
+            nome=f"CH{canal}_COMP_RATIO",
+            descricao=f"Ratio do Compressor do Canal {canal} (100..2024 = 1:1..1:20.24, 6000=Infinity)",
+            somente_leitura=False,
+        )
+
+        # Attack do Compressor (0,1 ms: 10..1000 = 1,0..100,0 ms)
+        id_comp_attack = BASE_COMP_ATTACK + offset
+        mapa[id_comp_attack] = ParametroInfo(
+            id=id_comp_attack,
+            canal=canal,
+            tipo="comp_attack",
+            min_val=COMP_ATTACK_MIN,
+            max_val=COMP_ATTACK_MAX,
+            nome=f"CH{canal}_COMP_ATTACK",
+            descricao=f"Attack do Compressor do Canal {canal} em 0,1 ms (10..1000 = 1,0..100,0 ms)",
+            somente_leitura=False,
+        )
+
+        # Release do Compressor (0,1 ms: 100..20000 = 10,0..2000,0 ms)
+        id_comp_release = BASE_COMP_RELEASE + offset
+        mapa[id_comp_release] = ParametroInfo(
+            id=id_comp_release,
+            canal=canal,
+            tipo="comp_release",
+            min_val=COMP_RELEASE_MIN,
+            max_val=COMP_RELEASE_MAX,
+            nome=f"CH{canal}_COMP_RELEASE",
+            descricao=f"Release do Compressor do Canal {canal} em 0,1 ms (100..20000 = 10,0..2000,0 ms)",
+            somente_leitura=False,
+        )
+
+        # Threshold do Compressor (magnitude 0,1 dB com bit 15 = negativo: -60,0..0,0 dB)
+        id_comp_thresh = BASE_COMP_THRESHOLD + offset
+        mapa[id_comp_thresh] = ParametroInfo(
+            id=id_comp_thresh,
+            canal=canal,
+            tipo="comp_threshold",
+            min_val=0,
+            max_val=0x8258,
+            nome=f"CH{canal}_COMP_THRESH",
+            descricao=f"Threshold do Compressor do Canal {canal} (0x8000 | magnitude 0,1 dB, -60,0..0,0 dB)",
+            somente_leitura=False,
+        )
+
+        # Ganho de Saída (make-up) do Compressor (0,1 dB, 1200 = 0 dB: 1080..1320 = -12..+12 dB)
+        id_comp_ganho = BASE_COMP_GANHO + offset
+        mapa[id_comp_ganho] = ParametroInfo(
+            id=id_comp_ganho,
+            canal=canal,
+            tipo="comp_ganho",
+            min_val=COMP_GANHO_MIN,
+            max_val=COMP_GANHO_MAX,
+            nome=f"CH{canal}_COMP_GANHO",
+            descricao=f"Ganho de saída (make-up) do Compressor do Canal {canal} (1080..1320, 1200=0dB)",
+            somente_leitura=False,
+        )
+
+        # Corta-graves (HP) do canal (somente leitura por enquanto)
+        id_hp = BASE_CANAL_HP_FREQ + offset
+        mapa[id_hp] = ParametroInfo(
+            id=id_hp,
+            canal=canal,
+            tipo="hp_freq",
+            min_val=20,
+            max_val=65535,
+            nome=f"CH{canal}_HP_FREQ",
+            descricao=f"Filtro Corta-graves (HP) freq do Canal {canal} (somente leitura)",
+            somente_leitura=True,
+        )
+
+        # 5 Bandas Paramétricas do Canal
+        for b in range(1, NUM_BANDAS_EQ_CANAL + 1):
+            base_b = BASE_CANAL_EQ_BANDA + 4 * (b - 1) + offset
+            # Tipo (somente leitura)
+            id_t = base_b
+            mapa[id_t] = ParametroInfo(
+                id=id_t,
+                canal=canal,
+                tipo=f"eq_tipo_{b}",
+                min_val=0,
+                max_val=65535,
+                nome=f"CH{canal}_EQ_TIPO_B{b}",
+                descricao=f"Tipo da Banda {b} do EQ do Canal {canal} (somente leitura)",
+                somente_leitura=True,
+            )
+            # Frequência (20..20000 Hz, bit 15 preservado)
+            id_f = base_b + 1
+            mapa[id_f] = ParametroInfo(
+                id=id_f,
+                canal=canal,
+                tipo=f"eq_freq_{b}",
+                min_val=0,
+                max_val=65535,
+                nome=f"CH{canal}_EQ_FREQ_B{b}",
+                descricao=f"Frequência da Banda {b} do EQ do Canal {canal} (20..20000 Hz, bit 15 preservado)",
+                somente_leitura=False,
+            )
+            # Ganho (380..620 = -12 a +12 dB)
+            id_g = base_b + 2
+            mapa[id_g] = ParametroInfo(
+                id=id_g,
+                canal=canal,
+                tipo=f"eq_ganho_{b}",
+                min_val=EQ_CANAL_GANHO_MIN,
+                max_val=EQ_CANAL_GANHO_MAX,
+                nome=f"CH{canal}_EQ_GANHO_B{b}",
+                descricao=f"Ganho da Banda {b} do EQ do Canal {canal} (380..620 = -12 a +12 dB)",
+                somente_leitura=False,
+            )
+            # Q (10..1000 = 0,10 a 10,00)
+            id_q = base_b + 3
+            mapa[id_q] = ParametroInfo(
+                id=id_q,
+                canal=canal,
+                tipo=f"eq_q_{b}",
+                min_val=EQ_CANAL_Q_MIN,
+                max_val=EQ_CANAL_Q_MAX,
+                nome=f"CH{canal}_EQ_Q_B{b}",
+                descricao=f"Largura (Q) da Banda {b} do EQ do Canal {canal} (10..1000 = 0,10 a 10,00)",
+                somente_leitura=False,
+            )
+
+    # Master L/R
+    mapa[ID_MASTER_FADER_L] = ParametroInfo(
+        id=ID_MASTER_FADER_L,
+        canal="master",
+        tipo="fader",
+        min_val=0,
+        max_val=1300,
+        nome="MASTER_FADER_L",
+        descricao="Fader Master Canal Esquerdo (0..1300)"
+    )
+
+    mapa[ID_MASTER_FADER_R] = ParametroInfo(
+        id=ID_MASTER_FADER_R,
+        canal="master",
+        tipo="fader",
+        min_val=0,
+        max_val=1300,
+        nome="MASTER_FADER_R",
+        descricao="Fader Master Canal Direito (0..1300)"
+    )
+
+    mapa[ID_MASTER_MUTE_L] = ParametroInfo(
+        id=ID_MASTER_MUTE_L,
+        canal="master",
+        tipo="mute",
+        min_val=0,
+        max_val=1,
+        nome="MASTER_MUTE_L",
+        descricao="Mute Master Canal Esquerdo (0=mutado, 1=aberto)"
+    )
+
+    mapa[ID_MASTER_MUTE_R] = ParametroInfo(
+        id=ID_MASTER_MUTE_R,
+        canal="master",
+        tipo="mute",
+        min_val=0,
+        max_val=1,
+        nome="MASTER_MUTE_R",
+        descricao="Mute Master Canal Direito (0=mutado, 1=aberto)"
+    )
+
+    for idx, sid in enumerate(IDS_MASTER_SOLO, start=1):
+        mapa[sid] = ParametroInfo(
+            id=sid,
+            canal="master",
+            tipo="solo",
+            min_val=0,
+            max_val=1200,
+            nome=f"MASTER_SOLO_{idx}",
+            descricao=f"Solo do Master ({idx}/4) (0 ou 1200)"
+        )
+
+    # Equalizador da Saída MAIN L e MAIN R (confirmados na mesa real, 2026-11-12)
+    for lado, off_lado, sufixo in (("master_l", 0, "L"), ("master_r", OFFSET_MASTER_R, "R")):
+        # Atraso (somente leitura: unidade desconhecida)
+        id_delay = ID_MASTER_EQ_L_DELAY + off_lado
+        mapa[id_delay] = ParametroInfo(
+            id=id_delay,
+            canal=lado,
+            tipo="eq_delay",
+            min_val=0,
+            max_val=65535,
+            nome=f"MASTER_EQ_DELAY_{sufixo}",
+            descricao=f"Atraso da saída Master {sufixo} (somente leitura)",
+            somente_leitura=True,
+        )
+
+        # Bypass do EQ (0 = ativo, 1 = bypass)
+        id_bypass = ID_MASTER_EQ_L_BYPASS + off_lado
+        mapa[id_bypass] = ParametroInfo(
+            id=id_bypass,
+            canal=lado,
+            tipo="eq_bypass",
+            min_val=0,
+            max_val=1,
+            nome=f"MASTER_EQ_BYPASS_{sufixo}",
+            descricao=f"Bypass do Equalizador Master {sufixo} (0=ativo, 1=bypass)",
+            somente_leitura=False,
+        )
+
+        # HP freq (corta-graves, somente leitura)
+        id_hp = ID_MASTER_EQ_L_HP + off_lado
+        mapa[id_hp] = ParametroInfo(
+            id=id_hp,
+            canal=lado,
+            tipo="eq_hp",
+            min_val=20,
+            max_val=65535,
+            nome=f"MASTER_EQ_HP_{sufixo}",
+            descricao=f"Frequência corta-graves (HP) Master {sufixo} (somente leitura)",
+            somente_leitura=True,
+        )
+
+        # LP freq (corta-agudos, somente leitura)
+        id_lp = ID_MASTER_EQ_L_LP + off_lado
+        mapa[id_lp] = ParametroInfo(
+            id=id_lp,
+            canal=lado,
+            tipo="eq_lp",
+            min_val=20,
+            max_val=65535,
+            nome=f"MASTER_EQ_LP_{sufixo}",
+            descricao=f"Frequência corta-agudos (LP) Master {sufixo} (somente leitura)",
+            somente_leitura=True,
+        )
+
+        # 7 Bandas Paramétricas
+        base_banda = BASE_MASTER_EQ_L_BANDA if sufixo == "L" else BASE_MASTER_EQ_R_BANDA
+        for b in range(1, NUM_BANDAS_EQ_MASTER + 1):
+            off_b = 4 * (b - 1)
+            # Tipo (somente leitura)
+            id_t = base_banda + off_b
+            mapa[id_t] = ParametroInfo(
+                id=id_t,
+                canal=lado,
+                tipo=f"eq_tipo_{b}",
+                min_val=0,
+                max_val=65535,
+                nome=f"MASTER_EQ_TIPO_{sufixo}_B{b}",
+                descricao=f"Tipo da Banda {b} do EQ Master {sufixo} (somente leitura)",
+                somente_leitura=True,
+            )
+            # Frequência (somente leitura)
+            id_f = base_banda + off_b + 1
+            mapa[id_f] = ParametroInfo(
+                id=id_f,
+                canal=lado,
+                tipo=f"eq_freq_{b}",
+                min_val=20,
+                max_val=65535,
+                nome=f"MASTER_EQ_FREQ_{sufixo}_B{b}",
+                descricao=f"Frequência da Banda {b} do EQ Master {sufixo} (somente leitura)",
+                somente_leitura=True,
+            )
+            # Ganho (380..620 = -12.0 a +12.0 dB, 500 = 0 dB)
+            id_g = base_banda + off_b + 2
+            mapa[id_g] = ParametroInfo(
+                id=id_g,
+                canal=lado,
+                tipo=f"eq_ganho_{b}",
+                min_val=EQ_GANHO_MIN,
+                max_val=EQ_GANHO_MAX,
+                nome=f"MASTER_EQ_GANHO_{sufixo}_B{b}",
+                descricao=f"Ganho da Banda {b} do EQ Master {sufixo} (380..620 = -12 a +12 dB)",
+                somente_leitura=False,
+            )
+            # Q (somente leitura)
+            id_q = base_banda + off_b + 3
+            mapa[id_q] = ParametroInfo(
+                id=id_q,
+                canal=lado,
+                tipo=f"eq_q_{b}",
+                min_val=0,
+                max_val=65535,
+                nome=f"MASTER_EQ_Q_{sufixo}_B{b}",
+                descricao=f"Largura (Q) da Banda {b} do EQ Master {sufixo} (somente leitura)",
+                somente_leitura=True,
+            )
+
+    # Grupos DCA 1..4 (volume e atribuição de canais)
+    for k in range(1, NUM_DCAS + 1):
+        base_k = BASE_DCA + PASSO_DCA * (k - 1)
+        # Liga/desliga do DCA (0 = desligado/OFF, 1 = ligado/ON)
+        id_liga = BASE_DCA_LIGA + PASSO_DCA * (k - 1)
+        mapa[id_liga] = ParametroInfo(
+            id=id_liga,
+            canal=f"dca{k}",
+            tipo="dca_liga",
+            min_val=0,
+            max_val=1,
+            nome=f"DCA{k}_LIGA",
+            descricao=f"Liga/desliga do Grupo DCA {k} (0=desligado, 1=ligado)",
+            somente_leitura=False,
+        )
+        # Fader do DCA (0..1300, mesma escala de dB dos canais)
+        id_f = base_k + OFFSET_DCA_FADER
+        mapa[id_f] = ParametroInfo(
+            id=id_f,
+            canal=f"dca{k}",
+            tipo="fader",
+            min_val=0,
+            max_val=1300,
+            nome=f"DCA{k}_FADER",
+            descricao=f"Fader do Grupo DCA {k} (0..1300, 1200=0dB)",
+            somente_leitura=False,
+        )
+        # Máscara canais 1..16 (bit canal-1)
+        id_mlow = base_k + OFFSET_DCA_MASK_LOW
+        mapa[id_mlow] = ParametroInfo(
+            id=id_mlow,
+            canal=f"dca{k}",
+            tipo="mask_low",
+            min_val=0,
+            max_val=65535,
+            nome=f"DCA{k}_MASK_CH1_16",
+            descricao=f"Máscara dos canais 1..16 no DCA {k} (bit canal-1)",
+            somente_leitura=False,
+        )
+        # Máscara canais 17..24 (bit canal-17)
+        id_mhigh = base_k + OFFSET_DCA_MASK_HIGH
+        mapa[id_mhigh] = ParametroInfo(
+            id=id_mhigh,
+            canal=f"dca{k}",
+            tipo="mask_high",
+            min_val=0,
+            max_val=255,
+            nome=f"DCA{k}_MASK_CH17_24",
+            descricao=f"Máscara dos canais 17..24 no DCA {k} (bit canal-17)",
+            somente_leitura=False,
+        )
+
+    # Grupos de Mute 1..4 (atribuição de canais e ativação)
+    for k in range(1, NUM_MUTE_GROUPS + 1):
+        base_k = BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1)
+        # Ativar grupo de mute (0 = inativo, 1 = ativo/mutado)
+        id_ativar = BASE_MUTE_GROUP_ATIVAR + PASSO_MUTE_GROUP * (k - 1)
+        mapa[id_ativar] = ParametroInfo(
+            id=id_ativar,
+            canal=f"mg{k}",
+            tipo="mute_group_ativar",
+            min_val=0,
+            max_val=1,
+            nome=f"MG{k}_ATIVAR",
+            descricao=f"Ativar Grupo de Mute {k} (0=inativo, 1=ativo/mutado)",
+            somente_leitura=False,
+        )
+        # Máscara canais 1..16 (bit canal-1)
+        id_mlow = base_k + OFFSET_MUTE_GROUP_MASK_LOW
+        mapa[id_mlow] = ParametroInfo(
+            id=id_mlow,
+            canal=f"mg{k}",
+            tipo="mask_low",
+            min_val=0,
+            max_val=65535,
+            nome=f"MG{k}_MASK_CH1_16",
+            descricao=f"Máscara dos canais 1..16 no Grupo de Mute {k} (bit canal-1)",
+            somente_leitura=False,
+        )
+        # Máscara canais 17..24 (bit canal-17)
+        id_mhigh = base_k + OFFSET_MUTE_GROUP_MASK_HIGH
+        mapa[id_mhigh] = ParametroInfo(
+            id=id_mhigh,
+            canal=f"mg{k}",
+            tipo="mask_high",
+            min_val=0,
+            max_val=255,
+            nome=f"MG{k}_MASK_CH17_24",
+            descricao=f"Máscara dos canais 17..24 no Grupo de Mute {k} (bit canal-17)",
+            somente_leitura=False,
+        )
+
+    return mapa
+
+
+# Lista permitida de parâmetros (Regra de segurança Seção 4)
+PARAMETROS_PERMITIDOS: Dict[int, ParametroInfo] = _gerar_mapa_parametros()
+
+
+def eh_id_permitido(param_id: int) -> bool:
+    """Retorna True se o ID estiver na lista de parâmetros permitidos."""
+    return param_id in PARAMETROS_PERMITIDOS
+
+
+def validar_parametro(param_id: int, valor: int) -> None:
+    """Valida um ID e valor conforme a lista permitida e faixas seguras.
+
+    Lança ValueError se o ID for desconhecido, somente leitura ou o valor estiver fora da faixa.
+    """
+    if param_id not in PARAMETROS_PERMITIDOS:
+        raise ValueError(
+            f"ID 0x{param_id:04x} ({param_id}) não está na lista permitida de parâmetros. "
+            "Operação rejeitada por segurança."
+        )
+
+    pinfo = PARAMETROS_PERMITIDOS[param_id]
+    if pinfo.somente_leitura:
+        raise ValueError(
+            f"Parâmetro {pinfo.nome} (ID 0x{param_id:04x}) é somente leitura e não aceita escrita."
+        )
+
+    if param_id in IDS_EQ_CANAL_FREQ:
+        hz = valor & 0x7FFF
+        if not (EQ_CANAL_FREQ_MIN <= hz <= EQ_CANAL_FREQ_MAX):
+            raise ValueError(
+                f"Frequência {hz} Hz fora da faixa permitida para {pinfo.nome} "
+                f"({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz)."
+            )
+        return
+
+    if pinfo.tipo == "solo":
+        if valor not in (0, 1200):
+            raise ValueError(
+                f"Valor {valor} inválido para {pinfo.nome}. "
+                "Solo aceita apenas 0 (desligado) ou 1200 (ligado)."
+            )
+    elif pinfo.tipo == "comp_ratio":
+        # Ratio aceita 100..2024 (1:1 a 1:20.24) e 6000 (Infinity).
+        # Rejeitar 2025..5999, < 100 e > 6000.
+        if not ((COMP_RATIO_MIN <= valor <= COMP_RATIO_MAX_NUMERICO) or valor == COMP_RATIO_INFINITY):
+            raise ValueError(
+                f"Valor {valor} fora da faixa permitida para {pinfo.nome}. "
+                f"Ratio aceita {COMP_RATIO_MIN}..{COMP_RATIO_MAX_NUMERICO} ou {COMP_RATIO_INFINITY} (Infinity)."
+            )
+    elif pinfo.tipo == "comp_threshold":
+        # Threshold: 0,0 dB = 0x0000 (0); negativo = 0x8000 | magnitude em 0,1 dB (-0,1 a -60,0 dB -> 0x8001..0x8258).
+        if valor != 0:
+            if not ((valor & 0x8000) and (1 <= (valor & 0x7FFF) <= 600)):
+                raise ValueError(
+                    f"Valor 0x{valor:04x} inválido para {pinfo.nome}. "
+                    "Threshold aceita 0 (0,0 dB) ou 0x8001..0x8258 (-0,1 a -60,0 dB)."
+                )
+    elif not (pinfo.min_val <= valor <= pinfo.max_val):
+        raise ValueError(
+            f"Valor {valor} fora da faixa permitida para {pinfo.nome} "
+            f"(mínimo {pinfo.min_val}, máximo {pinfo.max_val})."
+        )
+
+
+def obter_parametro(param_id: int) -> Optional[ParametroInfo]:
+    """Retorna as informações do parâmetro ou None se não existir."""
+    return PARAMETROS_PERMITIDOS.get(param_id)
+
+
+def obter_id(canal: int | str, tipo: str) -> int:
+    """Busca o ID de um parâmetro dado o canal e tipo.
+
+    Exemplos:
+      obter_id(24, "fader") -> 0x05de
+      obter_id(1, "mute") -> 0x004a
+      obter_id(1, "48v") -> 0x0041
+      obter_id(1, "aux2") -> 0x004e
+      obter_id(1, "main_l") -> 0x0055
+      obter_id(1, "fx1") -> 0x0059
+      obter_id("master", "fader_l") -> 0x09f4
+      obter_id("master", "eq_ganho_1_l") -> 0x0A0B
+    """
+    tipo_norm = tipo.lower().replace("-", "_")
+    if isinstance(canal, int):
+        if not (1 <= canal <= TOTAL_CANAIS):
+            raise ValueError(f"Canal {canal} inválido. Deve ser entre 1 e {TOTAL_CANAIS}.")
+        offset = PASSO_CANAL * (canal - 1)
+        if tipo_norm in ("48v", "phantom"):
+            return BASE_48V + offset
+        elif tipo_norm == "gate":
+            return BASE_GATE + offset
+        elif tipo_norm in ("gate_threshold", "gate_thresh"):
+            return BASE_GATE_THRESHOLD + offset
+        elif tipo_norm in ("fase", "phase"):
+            return BASE_FASE + offset
+        elif tipo_norm in ("compressor", "comp"):
+            return BASE_COMPRESSOR + offset
+        elif tipo_norm in ("comp_ratio", "compressor_ratio"):
+            return BASE_COMP_RATIO + offset
+        elif tipo_norm in ("comp_attack", "compressor_attack"):
+            return BASE_COMP_ATTACK + offset
+        elif tipo_norm in ("comp_release", "compressor_release"):
+            return BASE_COMP_RELEASE + offset
+        elif tipo_norm in ("comp_threshold", "comp_thresh", "compressor_threshold"):
+            return BASE_COMP_THRESHOLD + offset
+        elif tipo_norm in ("comp_ganho", "comp_gain", "compressor_ganho", "compressor_gain"):
+            return BASE_COMP_GANHO + offset
+        elif tipo_norm == "ganho":
+            return BASE_GANHO + offset
+        elif tipo_norm == "mute":
+            return BASE_MUTE + offset
+        elif tipo_norm == "pan":
+            return BASE_PAN + offset
+        elif tipo_norm == "fader":
+            return BASE_FADER + offset
+        elif tipo_norm.startswith("aux") and tipo_norm[3:].isdigit():
+            k = int(tipo_norm[3:])
+            if 1 <= k <= 8:
+                return BASE_AUX_INICIO + (k - 1) + offset
+            raise ValueError(f"Auxiliar {k} inválido. Deve ser entre 1 e 8.")
+        elif tipo_norm in ("main_l", "mainl"):
+            return BASE_MAIN_L + offset
+        elif tipo_norm in ("main_r", "mainr"):
+            return BASE_MAIN_R + offset
+        elif tipo_norm in ("solo", "solo1", "solo_1"):
+            return BASE_SOLO_1 + offset
+        elif tipo_norm in ("solo2", "solo_2"):
+            return BASE_SOLO_2 + offset
+        elif tipo_norm in ("fx1", "fx_1"):
+            return BASE_FX1 + offset
+        elif tipo_norm in ("fx2", "fx_2"):
+            return BASE_FX2 + offset
+        elif tipo_norm in ("atraso", "delay"):
+            return BASE_ATRASO + offset
+        elif tipo_norm in ("hp", "hp_freq", "eq_hp"):
+            return BASE_CANAL_HP_FREQ + offset
+        elif tipo_norm.startswith("eq_") or tipo_norm.startswith("eq"):
+            # Ex: eq_tipo_1, eq_freq_2, eq_ganho_3, eq_q_4, ou eq_1_ganho
+            partes = tipo_norm.split("_")
+            if len(partes) >= 3 and partes[2].isdigit():
+                campo = partes[1]
+                b = int(partes[2])
+                if not (1 <= b <= NUM_BANDAS_EQ_CANAL):
+                    raise ValueError(f"Banda {b} do EQ do canal inválida (1..{NUM_BANDAS_EQ_CANAL}).")
+                off_campo = {"tipo": 0, "freq": 1, "ganho": 2, "q": 3}.get(campo)
+                if off_campo is not None:
+                    return BASE_CANAL_EQ_BANDA + 4 * (b - 1) + off_campo + offset
+            elif len(partes) >= 3 and partes[1].isdigit():
+                b = int(partes[1])
+                campo = partes[2]
+                if not (1 <= b <= NUM_BANDAS_EQ_CANAL):
+                    raise ValueError(f"Banda {b} do EQ do canal inválida (1..{NUM_BANDAS_EQ_CANAL}).")
+                off_campo = {"tipo": 0, "freq": 1, "ganho": 2, "q": 3}.get(campo)
+                if off_campo is not None:
+                    return BASE_CANAL_EQ_BANDA + 4 * (b - 1) + off_campo + offset
+            raise ValueError(f"Parâmetro de EQ do canal '{tipo}' inválido.")
+        else:
+            raise ValueError(f"Tipo de controle '{tipo}' desconhecido para canal de entrada.")
+
+    canal_str = str(canal).lower()
+    if canal_str.startswith("dca"):
+        if len(canal_str) > 3 and canal_str[3:].isdigit():
+            k = int(canal_str[3:])
+            return obter_id_dca(k, tipo)
+        elif "_" in tipo_norm and tipo_norm.rsplit("_", 1)[-1].isdigit():
+            partes = tipo_norm.rsplit("_", 1)
+            return obter_id_dca(int(partes[1]), partes[0])
+
+    if canal_str.startswith("mg") or canal_str.startswith("mute_group"):
+        if canal_str.startswith("mg") and len(canal_str) > 2 and canal_str[2:].isdigit():
+            k = int(canal_str[2:])
+            return obter_id_mute_group(k, tipo)
+        elif "_" in tipo_norm and tipo_norm.rsplit("_", 1)[-1].isdigit():
+            partes = tipo_norm.rsplit("_", 1)
+            return obter_id_mute_group(int(partes[1]), partes[0])
+
+    if canal_str in ("master", "master_l", "master_r"):
+        if tipo_norm in ("fader", "fader_l"):
+            return ID_MASTER_FADER_L
+        elif tipo_norm == "fader_r":
+            return ID_MASTER_FADER_R
+        elif tipo_norm in ("mute", "mute_l"):
+            return ID_MASTER_MUTE_L
+        elif tipo_norm == "mute_r":
+            return ID_MASTER_MUTE_R
+        elif tipo_norm in ("solo", "solo_1", "solo_l"):
+            return IDS_MASTER_SOLO[0]
+        elif tipo_norm in ("solo_2", "solo_r"):
+            return IDS_MASTER_SOLO[2]
+
+        # Delay
+        if tipo_norm in ("delay", "eq_delay", "delay_l", "eq_delay_l"):
+            return ID_MASTER_EQ_L_DELAY
+        elif tipo_norm in ("delay_r", "eq_delay_r"):
+            return ID_MASTER_EQ_R_DELAY
+
+        # Bypass
+        if tipo_norm in ("bypass", "eq_bypass", "bypass_l", "eq_bypass_l"):
+            return ID_MASTER_EQ_L_BYPASS
+        elif tipo_norm in ("bypass_r", "eq_bypass_r"):
+            return ID_MASTER_EQ_R_BYPASS
+
+        # HP / LP
+        if tipo_norm in ("hp", "eq_hp", "hp_l", "eq_hp_l"):
+            return ID_MASTER_EQ_L_HP
+        elif tipo_norm in ("hp_r", "eq_hp_r"):
+            return ID_MASTER_EQ_R_HP
+        if tipo_norm in ("lp", "eq_lp", "lp_l", "eq_lp_l"):
+            return ID_MASTER_EQ_L_LP
+        elif tipo_norm in ("lp_r", "eq_lp_r"):
+            return ID_MASTER_EQ_R_LP
+
+        # Bandas 1..7: eq_ganho_1, eq_ganho_1_l, eq_ganho_1_r, eq_freq_1, etc.
+        for prefix, off_campo in (("eq_tipo_", 0), ("eq_freq_", 1), ("eq_ganho_", 2), ("eq_q_", 3)):
+            if tipo_norm.startswith(prefix):
+                resto = tipo_norm[len(prefix):]
+                partes = resto.split("_")
+                if partes[0].isdigit():
+                    b = int(partes[0])
+                    if 1 <= b <= NUM_BANDAS_EQ_MASTER:
+                        lado = partes[1] if len(partes) > 1 else ("r" if canal_str == "master_r" else "l")
+                        base = BASE_MASTER_EQ_R_BANDA if lado == "r" else BASE_MASTER_EQ_L_BANDA
+                        return base + 4 * (b - 1) + off_campo
+
+    raise ValueError(f"Combinação canal='{canal}', tipo='{tipo}' não encontrada.")
+
+
+def obter_id_eq_master(tipo: str, banda: int = 1, lado: str = "l") -> int:
+    """Busca o ID de um parâmetro do equalizador master L ou R.
+
+    Exemplos:
+      obter_id_eq_master("ganho", 1, "l") -> 0x0A0B
+      obter_id_eq_master("bypass", lado="l") -> 0x0A03
+    """
+    tipo_l = tipo.lower()
+    lado_l = lado.lower()
+    if tipo_l in ("bypass", "delay", "hp", "lp"):
+        return obter_id("master", f"eq_{tipo_l}_{lado_l}")
+    return obter_id("master", f"eq_{tipo_l}_{banda}_{lado_l}")
+
+
+def obter_id_eq_canal(canal: int, tipo: str, banda: int = 1) -> int:
+    """Busca o ID de um parâmetro do equalizador do canal 1..24.
+
+    Exemplos:
+      obter_id_eq_canal(1, "freq", 2) -> 0x006F
+      obter_id_eq_canal(1, "ganho", 3) -> 0x0074
+      obter_id_eq_canal(1, "hp") -> 0x0067
+    """
+    tipo_l = tipo.lower()
+    if tipo_l in ("hp", "hp_freq", "corta_graves"):
+        return obter_id(canal, "hp_freq")
+    return obter_id(canal, f"eq_{tipo_l}_{banda}")
+
+
+def obter_id_dca(dca_num: int, tipo: str) -> int:
+    """Retorna o ID do parâmetro do DCA k (1..4).
+
+    Tipos suportados: 'liga', 'fader', 'mask_low' (canais 1..16), 'mask_high' (canais 17..24).
+    """
+    if not (1 <= dca_num <= NUM_DCAS):
+        raise ValueError(f"DCA {dca_num} inválido (1..{NUM_DCAS}).")
+    base_k = BASE_DCA + PASSO_DCA * (dca_num - 1)
+    tipo_l = tipo.lower().replace("-", "_")
+    if tipo_l in ("liga", "ligado", "on", "power", "on_off", "dca_liga"):
+        return BASE_DCA_LIGA + PASSO_DCA * (dca_num - 1)
+    elif tipo_l in ("fader", "volume"):
+        return base_k + OFFSET_DCA_FADER
+    elif tipo_l in ("mask_low", "mask_1_16", "mask_low_1_16", "ch1_16"):
+        return base_k + OFFSET_DCA_MASK_LOW
+    elif tipo_l in ("mask_high", "mask_17_24", "mask_high_17_24", "ch17_24"):
+        return base_k + OFFSET_DCA_MASK_HIGH
+    raise ValueError(f"Tipo de parâmetro DCA '{tipo}' desconhecido.")
+
+
+def obter_id_mute_group(grupo_num: int, tipo: str) -> int:
+    """Retorna o ID do parâmetro do Grupo de Mute k (1..4).
+
+    Tipos suportados: 'ativar', 'mask_low' (canais 1..16), 'mask_high' (canais 17..24).
+    """
+    if not (1 <= grupo_num <= NUM_MUTE_GROUPS):
+        raise ValueError(f"Grupo de Mute {grupo_num} inválido (1..{NUM_MUTE_GROUPS}).")
+    base_k = BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (grupo_num - 1)
+    tipo_l = tipo.lower().replace("-", "_")
+    if tipo_l in ("ativar", "ativo", "on", "mute", "mute_group_ativar"):
+        return BASE_MUTE_GROUP_ATIVAR + PASSO_MUTE_GROUP * (grupo_num - 1)
+    elif tipo_l in ("mask_low", "mask_1_16", "mask_low_1_16", "ch1_16"):
+        return base_k + OFFSET_MUTE_GROUP_MASK_LOW
+    elif tipo_l in ("mask_high", "mask_17_24", "mask_high_17_24", "ch17_24"):
+        return base_k + OFFSET_MUTE_GROUP_MASK_HIGH
+    raise ValueError(f"Tipo de parâmetro Grupo de Mute '{tipo}' desconhecido.")
+
+
+def obter_todos_ids() -> List[int]:
+    """Retorna a lista ordenada de todos os IDs de parâmetros permitidos."""
+    return sorted(PARAMETROS_PERMITIDOS.keys())
+
+
+# CALIBRAÇÃO DO FADER, CONFIRMADA NA MESA REAL (2026-11-12, 17 pontos, ver PROTOCOLO.md):
+# dB = (valor - 1200) / 10, de -70 dB (valor 500) a +10 dB (valor 1300). Valor 0 = -infinito.
+VALOR_FADER_0DB = 1200
+FADER_MIN_DB = -70.0
+FADER_MAX_DB = 10.0
+
+
+def fader_para_db(valor: int) -> Optional[float]:
+    """Converte o valor do fader em dB. Devolve None para -infinito (valor 0)."""
+    if valor <= 0:
+        return None
+    return round((min(valor, 1300) - VALOR_FADER_0DB) / 10.0, 1)
+
+
+def db_para_fader(db: Optional[float]) -> int:
+    """Converte dB em valor do fader (0 = -infinito, 500 = -70 dB, 1200 = 0 dB, 1300 = +10 dB)."""
+    if db is None or db == float("-inf"):
+        return 0
+    db = max(FADER_MIN_DB, min(FADER_MAX_DB, float(db)))
+    return int(round(db * 10.0 + VALOR_FADER_0DB))
+
+
+def fader_para_porcentagem(valor: int) -> float:
+    """Converte valor de fader (0..1300) para porcentagem (0.0..100.0)."""
+    v = max(0, min(1300, valor))
+    return round((v / 1300.0) * 100.0, 1)
+
+
+def porcentagem_para_fader(pct: float) -> int:
+    """Converte porcentagem (0.0..100.0) para valor de fader (0..1300)."""
+    p = max(0.0, min(100.0, float(pct)))
+    return int(round((p / 100.0) * 1300))
+
+
+def envio_para_porcentagem(valor: int) -> float:
+    """Converte o valor de envio AUX/MAIN/FX (0..1200) para porcentagem (0.0..100.0)."""
+    v = max(0, min(1200, valor))
+    return round((v / 1200.0) * 100.0, 1)
+
+
+def atraso_para_ms(valor: int) -> float:
+    """Converte o valor de atraso do canal (unidade 0,1 ms) em milissegundos.
+
+    Exemplo: 100 -> 10.0 ms.
+    """
+    v = max(0, min(ATRASO_CANAL_MAX, int(valor or 0)))
+    return round(v / 10.0, 1)
+
+
+def ms_para_atraso(ms: float) -> int:
+    """Converte milissegundos em valor de protocolo (0..1000).
+
+    Exemplo: 10.0 ms -> 100.
+    """
+    ms_val = max(0.0, min(ATRASO_CANAL_MAX / 10.0, float(ms or 0.0)))
+    return int(round(ms_val * 10.0))
+
+
+def porcentagem_para_envio(pct: float) -> int:
+    """Converte porcentagem (0.0..100.0) para valor de envio (0..1200)."""
+    p = max(0.0, min(100.0, float(pct)))
+    return int(round((p / 100.0) * 1200))
+
+
+def eq_ganho_para_db(valor: int) -> float:
+    """Converte o valor de ganho da banda de EQ (380..620) em dB (-12.0 a +12.0 dB).
+    
+    500 = 0.0 dB, resolução de 0.1 dB por unidade.
+    """
+    return round((valor - EQ_GANHO_ZERO) / 10.0, 1)
+
+
+def db_para_eq_ganho(db: float) -> int:
+    """Converte ganho em dB (-12.0 a +12.0) para valor da mesa (380..620)."""
+    val = int(round(float(db) * 10.0 + EQ_GANHO_ZERO))
+    return max(EQ_GANHO_MIN, min(EQ_GANHO_MAX, val))
+
+
+def eq_freq_para_hz(valor: int) -> int:
+    """Extrai a frequência em Hz do EQ, mascarando o bit 15 (valor & 0x7FFF)."""
+    return valor & 0x7FFF
+
+
+def eq_q_para_fator(valor: int) -> float:
+    """Converte o valor de largura de banda Q para número real (valor / 100.0)."""
+    return round(valor / 100.0, 2)
+
+
+# ---------------------------------------------------------------------------
+# Montagem de quadros
+# ---------------------------------------------------------------------------
+
+def quadro_set(pid: int, valor: int, validar: bool = True) -> bytes:
+    """Monta um quadro de escrita (comando tipo 0x03).
+
+    Formato: 80 07 03 ID(2) VALOR(2) CRC(2) (9 bytes no total).
+    Se validar=True, garante que o ID está na lista permitida e o valor na faixa segura.
+    """
+    if validar:
+        validar_parametro(pid, valor)
+
+    # LEN = 7 (9 bytes total - 2)
+    corpo = bytes([CABECALHO, 0x07, TIPO_ESCRITA]) + pid.to_bytes(2, "big") + valor.to_bytes(2, "big")
+    crc = calcular_crc(corpo)
+    return corpo + crc.to_bytes(2, "big")
+
+
+def quadro_leitura(ids: List[int]) -> bytes:
+    """Monta um quadro de leitura/consulta de parâmetros (tipo 0x06).
+
+    Formato: 80 LEN 06 ID1(2) ID2(2) ... CRC(2)
+    LEN = total_bytes - 2 = 3 + len(dados) = 3 + 2 * len(ids)
+    """
+    if not ids:
+        raise ValueError("A lista de IDs para leitura não pode estar vazia.")
+    dados = b"".join(pid.to_bytes(2, "big") for pid in ids)
+    len_byte = 3 + len(dados)
+    if len_byte > 255:
+        raise ValueError("Lista de IDs muito grande para um único quadro (LEN > 255).")
+
+    corpo = bytes([CABECALHO, len_byte, TIPO_CONSULTA]) + dados
+    crc = calcular_crc(corpo)
+    return corpo + crc.to_bytes(2, "big")
+
+
+def quadro_batimento() -> bytes:
+    """Retorna o quadro de batimento (keep-alive) periódico enviado pelo cliente.
+
+    Equivale a tipo 0x06 com IDs 0000 0000:
+    80 07 06 00 00 00 00 7f 13
+    """
+    return bytes.fromhex("800706000000007f13")
+
+
+def quadro_resposta_batimento() -> bytes:
+    """Retorna a resposta típica da mesa ao batimento do cliente.
+
+    80 0b 06 00 00 00 00 00 00 00 00 63 f5
+    """
+    return bytes.fromhex("800b06000000000000000063f5")
+
+
+def quadro_resposta_leitura(pares: List[Tuple[int, int]]) -> bytes:
+    """Monta a resposta da mesa a um pedido de leitura: tipo 0x06 com pares (ID, VALOR).
+
+    Usado pelo simulador para imitar a mesa real.
+    """
+    if not pares:
+        raise ValueError("Lista de pares (id, valor) não pode estar vazia.")
+    dados = b"".join(pid.to_bytes(2, "big") + val.to_bytes(2, "big") for pid, val in pares)
+    len_byte = 3 + len(dados)
+    if len_byte > 255:
+        raise ValueError("Lista de pares muito grande para um único quadro (LEN > 255).")
+    corpo = bytes([CABECALHO, len_byte, TIPO_CONSULTA]) + dados
+    return corpo + calcular_crc(corpo).to_bytes(2, "big")
+
+
+def quadro_mudanca(pares: List[Tuple[int, int]]) -> bytes:
+    """Monta um quadro de alteração de parâmetros (tipo 0x25).
+
+    Usado pela mesa (ou pelo simulador) para notificar alterações:
+    Formato: 80 LEN 25 ID1(2) VAL1(2) [ID2(2) VAL2(2) ...] CRC(2)
+    LEN = total_bytes - 2 = 3 + len(dados) = 3 + 4 * len(pares)
+    """
+    if not pares:
+        raise ValueError("Lista de pares (id, valor) não pode estar vazia.")
+    dados = b"".join(
+        pid.to_bytes(2, "big") + val.to_bytes(2, "big") for pid, val in pares
+    )
+    len_byte = 3 + len(dados)
+    if len_byte > 255:
+        raise ValueError("Lista de pares muito grande para um único quadro (LEN > 255).")
+
+    corpo = bytes([CABECALHO, len_byte, TIPO_MUDANCA]) + dados
+    crc = calcular_crc(corpo)
+    return corpo + crc.to_bytes(2, "big")
+
+
+# ---------------------------------------------------------------------------
+# Decodificação e leitura de quadros
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Quadro:
+    """Representação de um quadro binário decodificado."""
+    tipo: int
+    dados: bytes
+    bruto: bytes
+    pares: List[Tuple[int, int]] = field(default_factory=list)
+    ids: List[int] = field(default_factory=list)
+
+    @property
+    def eh_escrita(self) -> bool:
+        return self.tipo == TIPO_ESCRITA
+
+    @property
+    def eh_mudanca(self) -> bool:
+        return self.tipo == TIPO_MUDANCA
+
+    @property
+    def eh_consulta(self) -> bool:
+        return self.tipo == TIPO_CONSULTA
+
+    @property
+    def eh_meters(self) -> bool:
+        return self.tipo == TIPO_METERS
+
+    @property
+    def eh_batimento(self) -> bool:
+        return self.tipo == TIPO_CONSULTA and self.dados == b"\x00\x00\x00\x00"
+
+
+def decodificar_quadro(bruto: bytes) -> Quadro:
+    """Decodifica um quadro completo já validado."""
+    tipo = bruto[2]
+    dados = bruto[3:-2]
+    quadro = Quadro(tipo=tipo, dados=dados, bruto=bruto)
+
+    if tipo in (TIPO_ESCRITA, TIPO_MUDANCA):
+        # Pares (ID, VALOR) de 4 em 4 bytes
+        for i in range(0, len(dados) - 3, 4):
+            pid = int.from_bytes(dados[i:i + 2], "big")
+            val = int.from_bytes(dados[i + 2:i + 4], "big")
+            quadro.pares.append((pid, val))
+    elif tipo == TIPO_CONSULTA:
+        # Lista de IDs pedidos (2 em 2 bytes)
+        for i in range(0, len(dados) - 1, 2):
+            pid = int.from_bytes(dados[i:i + 2], "big")
+            quadro.ids.append(pid)
+        # RESPOSTA da mesa a um pedido de leitura (confirmado na mesa real em
+        # 2026-11-12): mesmo tipo 0x06, mas com pares (ID, VALOR) de 4 em 4 bytes.
+        # Ex.: pedido 80 0b 06 004c 0048 004a 05de -> resposta
+        #      80 13 06 004c 0000 0048 0000 004a 0001 05de 01f4 CRC
+        if len(dados) >= 4 and len(dados) % 4 == 0:
+            for i in range(0, len(dados) - 3, 4):
+                pid = int.from_bytes(dados[i:i + 2], "big")
+                val = int.from_bytes(dados[i + 2:i + 4], "big")
+                quadro.pares.append((pid, val))
+
+    return quadro
+
+
+def ler_um_quadro(buffer: bytes) -> Tuple[Optional[Quadro], bytes]:
+    """Tenta extrair o primeiro quadro válido do buffer.
+
+    Retorna (Quadro, bytes_restantes) ou (None, buffer).
+    Se encontrar bytes inválidos antes do cabeçalho 0x80, descarta-os.
+    """
+    i = 0
+    while i < len(buffer):
+        if buffer[i] == CABECALHO:
+            # Precisa de pelo menos 5 bytes para ter cabeçalho, LEN, tipo e CRC
+            if len(buffer) < i + 2:
+                # Buffer insuficiente para saber o tamanho do quadro
+                return None, buffer[i:]
+
+            tam_total = buffer[i + 1] + 2
+            if len(buffer) < i + tam_total:
+                # Quadro incompleto no buffer, aguarda mais bytes
+                return None, buffer[i:]
+
+            candidato = buffer[i:i + tam_total]
+            if validar_crc(candidato):
+                quadro = decodificar_quadro(candidato)
+                return quadro, buffer[i + tam_total:]
+            else:
+                # CRC inválido, avança 1 byte e continua procurando 0x80
+                i += 1
+        else:
+            i += 1
+
+    return None, b""
+
+
+def ler_quadros(dados: bytes) -> List[Quadro]:
+    """Lê e retorna todos os quadros válidos contidos em uma sequência de bytes."""
+    quadros: List[Quadro] = []
+    resto = dados
+    while resto:
+        quadro, resto = ler_um_quadro(resto)
+        if quadro is not None:
+            quadros.append(quadro)
+        else:
+            break
+    return quadros

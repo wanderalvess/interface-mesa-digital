@@ -1,0 +1,952 @@
+"""Testes unitários do módulo de protocolo da mesa AXIOS 24S.
+
+Valida os critérios de aceite da Etapa 1 do plano de desenvolvimento:
+- Cálculo exato de CRC com amostras reais de PROTOCOLO.md
+- Geração de quadro_set e quadro_leitura
+- Leitura e decodificação de quadros
+- Mapa de IDs por canal e master
+- Regras estritas de segurança (rejeição de IDs desconhecidos e valores fora de faixa)
+"""
+
+import pytest
+
+from painel.servidor.protocolo import (
+    calcular_crc,
+    decodificar_quadro,
+    eh_id_permitido,
+    fader_para_porcentagem,
+    ler_quadros,
+    ler_um_quadro,
+    obter_id,
+    obter_parametro,
+    obter_todos_ids,
+    porcentagem_para_fader,
+    quadro_batimento,
+    quadro_leitura,
+    quadro_mudanca,
+    quadro_resposta_batimento,
+    quadro_set,
+    validar_crc,
+    validar_parametro,
+    TIPO_CONSULTA,
+    TIPO_ESCRITA,
+    TIPO_MUDANCA,
+)
+
+
+class TestCrc:
+    """Testes de integridade e cálculo de CRC-16/MODBUS com amostras reais."""
+
+    def test_crc_amostras_reais(self):
+        # Amostras documentadas em PROTOCOLO.md
+        # 1. Escrita fader CH24 = 843 (0x034b) -> CRC 4eff
+        corpo_fader = bytes.fromhex("80070305de034b")
+        assert calcular_crc(corpo_fader).to_bytes(2, "big").hex() == "4eff"
+
+        # 2. Escrita mute CH24 = 1 -> CRC 89df
+        corpo_mute = bytes.fromhex("80070305dc0001")
+        assert calcular_crc(corpo_mute).to_bytes(2, "big").hex() == "89df"
+
+        # 3. Batimento do cliente -> CRC 7f13
+        corpo_batimento = bytes.fromhex("80070600000000")
+        assert calcular_crc(corpo_batimento).to_bytes(2, "big").hex() == "7f13"
+
+        # 4. Resposta da mesa ao batimento -> CRC 63f5
+        corpo_resp = bytes.fromhex("800b060000000000000000")
+        assert calcular_crc(corpo_resp).to_bytes(2, "big").hex() == "63f5"
+
+        # 5. Pedido/consulta tipo 0x06 (IDs 0x000d, 0x001a, 0x0027) -> CRC 4081
+        corpo_consulta = bytes.fromhex("800906000d001a0027")
+        assert calcular_crc(corpo_consulta).to_bytes(2, "big").hex() == "4081"
+
+    def test_validar_crc_quadro_valido(self):
+        quadro = bytes.fromhex("80070305de034b4eff")
+        assert validar_crc(quadro) is True
+
+    def test_validar_crc_quadro_corrompido(self):
+        # CRC alterado
+        quadro_corrompido = bytes.fromhex("80070305de034b0000")
+        assert validar_crc(quadro_corrompido) is False
+
+    def test_validar_crc_quadro_curto(self):
+        assert validar_crc(b"\x80\x01") is False
+
+    def test_validar_crc_cabecalho_errado(self):
+        assert validar_crc(bytes.fromhex("81070305de034b4eff")) is False
+
+    def test_validar_crc_tamanho_errado(self):
+        # LEN diz 0x08, mas o quadro tem 9 bytes (LEN deveria ser 0x07)
+        assert validar_crc(bytes.fromhex("80080305de034b4eff")) is False
+
+
+class TestCriteriosAceiteEtapa1:
+    """Valida os critérios de aceite explícitos da seção 6 do plano."""
+
+    def test_criterio_fader_canal_24(self):
+        # quadro_set(0x05de, 0x034b).hex() == "80070305de034b4eff"
+        quadro = quadro_set(0x05DE, 0x034B)
+        assert quadro.hex() == "80070305de034b4eff"
+
+    def test_criterio_mute_canal_24(self):
+        # quadro_set(0x05dc, 1).hex() == "80070305dc000189df"
+        quadro = quadro_set(0x05DC, 1)
+        assert quadro.hex() == "80070305dc000189df"
+
+
+class TestSegurancaParametros:
+    """Validação de segurança da Seção 4 (rejeição de IDs desconhecidos e faixas)."""
+
+    def test_rejeita_id_desconhecido(self):
+        id_invalido = 0x9999
+        assert not eh_id_permitido(id_invalido)
+
+        with pytest.raises(ValueError, match="não está na lista permitida"):
+            validar_parametro(id_invalido, 100)
+
+        with pytest.raises(ValueError, match="não está na lista permitida"):
+            quadro_set(id_invalido, 100)
+
+    def test_rejeita_fader_fora_da_faixa(self):
+        id_fader = obter_id(1, "fader")  # 0x004c
+        # Acima de 1300
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_fader, 1301)
+        # Negativo
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_fader, -1)
+
+    def test_rejeita_mute_fora_da_faixa(self):
+        id_mute = obter_id(1, "mute")  # 0x004a
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_mute, 2)
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_mute, -1)
+
+    def test_rejeita_pan_fora_da_faixa(self):
+        id_pan = obter_id(1, "pan")  # 0x004b
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_pan, 201)
+
+    def test_rejeita_ganho_fora_da_faixa(self):
+        id_ganho = obter_id(1, "ganho")  # 0x0048
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_ganho, 64)
+
+    def test_rejeita_aux1_fora_da_faixa(self):
+        id_aux1 = obter_id(1, "aux1")  # 0x004d
+        with pytest.raises(ValueError, match="fora da faixa permitida"):
+            quadro_set(id_aux1, 1201)
+
+    def test_rejeita_solo_invalido(self):
+        id_solo = obter_id(1, "solo")  # 0x0057
+        with pytest.raises(ValueError, match="Solo aceita apenas 0"):
+            quadro_set(id_solo, 1)
+        with pytest.raises(ValueError, match="Solo aceita apenas 0"):
+            quadro_set(id_solo, 500)
+        with pytest.raises(ValueError, match="Solo aceita apenas 0"):
+            quadro_set(id_solo, 1199)
+
+    def test_aceita_solo_0_e_1200(self):
+        id_solo = obter_id(1, "solo")  # 0x0057
+        q0 = quadro_set(id_solo, 0)
+        q1200 = quadro_set(id_solo, 1200)
+        assert len(q0) == 9
+        assert len(q1200) == 9
+
+
+class TestMapaIDs:
+    """Valida o mapeamento por canais conforme PROTOCOLO.md."""
+
+    def test_mapa_canal_1(self):
+        assert obter_id(1, "ganho") == 0x0048
+        assert obter_id(1, "mute") == 0x004A
+        assert obter_id(1, "pan") == 0x004B
+        assert obter_id(1, "fader") == 0x004C
+        assert obter_id(1, "aux1") == 0x004D
+        assert obter_id(1, "solo") == 0x0057
+        assert obter_id(1, "solo2") == 0x0058
+
+    def test_mapa_canal_2(self):
+        # Passo de 62 (0x3E)
+        assert obter_id(2, "ganho") == 0x0086
+        assert obter_id(2, "mute") == 0x0088
+        assert obter_id(2, "pan") == 0x0089
+        assert obter_id(2, "fader") == 0x008A
+        assert obter_id(2, "aux1") == 0x008B
+        assert obter_id(2, "solo") == 0x0095
+        assert obter_id(2, "solo2") == 0x0096
+
+    def test_mapa_canal_24(self):
+        # Passo de 62 * 23 = 1426 (0x0592)
+        assert obter_id(24, "ganho") == 0x05DA
+        assert obter_id(24, "mute") == 0x05DC
+        assert obter_id(24, "pan") == 0x05DD
+        assert obter_id(24, "fader") == 0x05DE
+        assert obter_id(24, "aux1") == 0x05DF
+        assert obter_id(24, "solo") == 0x05E9
+        assert obter_id(24, "solo2") == 0x05EA
+
+    def test_mapa_master(self):
+        assert obter_id("master", "fader_l") == 0x09F4
+        assert obter_id("master", "fader_r") == 0x0A61
+        assert obter_id("master", "mute_l") == 0x09F6
+        assert obter_id("master", "mute_r") == 0x0A63
+
+    def test_total_parametros_permitidos(self):
+        todos = obter_todos_ids()
+        # 24 canais * 50 controles = 1200 controles de canal:
+        #   (ganho, mute, pan, fader, 48v, gate, gate_threshold, fase, compressor, comp_ratio, comp_attack, comp_release, comp_threshold, comp_ganho,
+        #    atraso, aux1..8, main_l, main_r, fx1, fx2, solo1, solo2,
+        #    hp_freq, 5 bandas * 4 parâmetros [tipo, freq, ganho, q] = 21 parâmetros de EQ por canal)
+        # Master: 2 faders, 2 mutes, 4 solos, 2 atrasos, 2 bypasses, 2 HP, 2 LP, 56 bandas = 72 controles
+        # DCA 1..4: 4 * 4 (liga, fader, mask 1..16, mask 17..24) = 16 controles
+        # Grupos de Mute 1..4: 4 * 3 (ativar, mask 1..16, mask 17..24) = 12 controles
+        # Total = 1300 parâmetros permitidos
+        assert len(todos) == 1300
+        for pid in todos:
+            info = obter_parametro(pid)
+            assert info is not None
+            assert info.min_val <= info.max_val
+
+    def test_atraso_do_canal_faixa_e_conversoes(self):
+        """Valida endereçamento de atraso (0x005C), faixa 0..100 (10,0 ms, máximo real da mesa) e conversão 0,1 ms."""
+        from painel.servidor.protocolo import (
+            BASE_ATRASO,
+            ATRASO_CANAL_MAX,
+            atraso_para_ms,
+            ms_para_atraso,
+            validar_parametro,
+        )
+        assert ATRASO_CANAL_MAX == 100
+        for c in (1, 24):
+            id_atraso = BASE_ATRASO + 62 * (c - 1)
+            assert obter_id(c, "atraso") == id_atraso
+            assert obter_id(c, "delay") == id_atraso
+
+            # Faixa válida: 0 a 100 (10,0 ms)
+            validar_parametro(id_atraso, 0)
+            validar_parametro(id_atraso, 46)
+            validar_parametro(id_atraso, 100)
+
+            # Fora da faixa: rejeitado
+            with pytest.raises(ValueError):
+                validar_parametro(id_atraso, -1)
+            with pytest.raises(ValueError):
+                validar_parametro(id_atraso, 101)
+
+        # Conversões: 100 = 10,0 ms
+        assert atraso_para_ms(0) == 0.0
+        assert atraso_para_ms(100) == 10.0
+        assert atraso_para_ms(46) == 4.6
+        assert atraso_para_ms(100) == 10.0
+
+        assert ms_para_atraso(0.0) == 0
+        assert ms_para_atraso(10.0) == 100
+        assert ms_para_atraso(4.6) == 46
+        assert ms_para_atraso(10.0) == 100
+        assert ms_para_atraso(100.0) == 100  # acima do máximo fica limitado em 10,0 ms
+
+    def test_chaves_do_canal_gate_fase_compressor(self):
+        """Valida endereçamento, faixas (0..1) e valores padrão de gate, fase e compressor."""
+        from painel.servidor.protocolo import (
+            BASE_GATE,
+            BASE_FASE,
+            BASE_COMPRESSOR,
+            validar_parametro,
+        )
+        for c in (1, 24):
+            off = 62 * (c - 1)
+            id_gate = BASE_GATE + off
+            id_fase = BASE_FASE + off
+            id_comp = BASE_COMPRESSOR + off
+
+            assert obter_id(c, "gate") == id_gate
+            assert obter_id(c, "fase") == id_fase
+            assert obter_id(c, "compressor") == id_comp
+
+            # Faixa válida: 0 e 1
+            validar_parametro(id_gate, 0)
+            validar_parametro(id_gate, 1)
+            validar_parametro(id_fase, 0)
+            validar_parametro(id_fase, 1)
+            validar_parametro(id_comp, 0)
+            validar_parametro(id_comp, 1)
+
+            # Fora da faixa: rejeita
+            with pytest.raises(ValueError):
+                validar_parametro(id_gate, 2)
+            with pytest.raises(ValueError):
+                validar_parametro(id_fase, 2)
+            with pytest.raises(ValueError):
+                validar_parametro(id_comp, 2)
+
+    def test_eq_parametrico_canal_enderecos_e_validacao(self):
+        """Valida EQ paramétrico do canal (5 bandas + HP), bit 15 e faixas seguras."""
+        from painel.servidor.protocolo import (
+            BASE_CANAL_HP_FREQ,
+            BASE_CANAL_EQ_BANDA,
+            NUM_BANDAS_EQ_CANAL,
+            EQ_CANAL_GANHO_MIN,
+            EQ_CANAL_GANHO_MAX,
+            EQ_CANAL_Q_MIN,
+            EQ_CANAL_Q_MAX,
+            EQ_CANAL_FREQ_MIN,
+            EQ_CANAL_FREQ_MAX,
+            obter_id_eq_canal,
+            validar_parametro,
+        )
+
+        # 1. Endereçamento CH1
+        assert obter_id(1, "hp_freq") == 0x0067
+        assert obter_id_eq_canal(1, "hp") == 0x0067
+        assert obter_id_eq_canal(1, "tipo", 1) == 0x006A
+        assert obter_id_eq_canal(1, "freq", 1) == 0x006B
+        assert obter_id_eq_canal(1, "ganho", 1) == 0x006C
+        assert obter_id_eq_canal(1, "q", 1) == 0x006D
+
+        # CH1 Banda 2
+        assert obter_id_eq_canal(1, "freq", 2) == 0x006F
+        # CH1 Banda 3 Ganho
+        assert obter_id_eq_canal(1, "ganho", 3) == 0x0074
+
+        # 2. HP é somente leitura
+        info_hp = obter_parametro(0x0067)
+        assert info_hp is not None
+        assert info_hp.somente_leitura is True
+        with pytest.raises(ValueError, match="somente leitura"):
+            validar_parametro(0x0067, 100)
+
+        # 3. Tipo é somente leitura
+        info_t1 = obter_parametro(0x006A)
+        assert info_t1 is not None
+        assert info_t1.somente_leitura is True
+        with pytest.raises(ValueError, match="somente leitura"):
+            validar_parametro(0x006A, 0)
+
+        # 4. Frequência (20..20000 Hz, aceita bit 15 ligado)
+        id_f1 = obter_id_eq_canal(1, "freq", 1)
+        validar_parametro(id_f1, 20)
+        validar_parametro(id_f1, 1000)
+        validar_parametro(id_f1, 20000)
+        # Bit 15 ativo (0x8000 = filtro desligado)
+        validar_parametro(id_f1, 1000 | 0x8000)
+        # Fora da faixa
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_f1, 19)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_f1, 20001)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_f1, 10 | 0x8000)
+
+        # 5. Ganho (380..620 = -12 a +12 dB)
+        id_g1 = obter_id_eq_canal(1, "ganho", 1)
+        validar_parametro(id_g1, 380)
+        validar_parametro(id_g1, 500)
+        validar_parametro(id_g1, 620)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_g1, 379)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_g1, 621)
+
+        # 6. Q (10..1000 = 0,10 a 10,00)
+        id_q1 = obter_id_eq_canal(1, "q", 1)
+        validar_parametro(id_q1, 10)
+        validar_parametro(id_q1, 100)
+        validar_parametro(id_q1, 1000)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_q1, 9)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_q1, 1001)
+
+        # 7. Canais seguintes respeitam offset (62 * (c - 1))
+        # CH2 HP = 0x0067 + 62 = 0x00A5
+        assert obter_id_eq_canal(2, "hp") == 0x00A5
+        # CH24 B5 Q = 0x006A + 4*4 + 3 + 62*23 = 0x007D + 1426 = 1551 (0x060F)
+        assert obter_id_eq_canal(24, "q", 5) == 0x060F
+
+    def test_dca_enderecos_e_mascaras(self):
+        """Valida endereçamento dos 4 Grupos DCA (fader, máscaras) e bits de canal."""
+        from painel.servidor.protocolo import (
+            BASE_DCA,
+            NUM_DCAS,
+            obter_id_dca,
+            validar_parametro,
+        )
+
+        # DCA 1: 0x0BCC (+0 fader, +3 mask 1..16, +4 mask 17..24)
+        assert obter_id_dca(1, "fader") == 0x0BCC
+        assert obter_id_dca(1, "mask_low") == 0x0BCF
+        assert obter_id_dca(1, "mask_high") == 0x0BD0
+
+        # DCA 2: 0x0BCC + 9 = 0x0BD5
+        assert obter_id_dca(2, "fader") == 0x0BD5
+        assert obter_id_dca(2, "mask_low") == 0x0BD8
+        assert obter_id_dca(2, "mask_high") == 0x0BD9
+
+        # DCA 3: 0x0BD5 + 9 = 0x0BDE
+        assert obter_id_dca(3, "fader") == 0x0BDE
+        assert obter_id_dca(3, "mask_low") == 0x0BE1
+        assert obter_id_dca(3, "mask_high") == 0x0BE2
+
+        # DCA 4: 0x0BDE + 9 = 0x0BE7
+        assert obter_id_dca(4, "fader") == 0x0BE7
+        assert obter_id_dca(4, "mask_low") == 0x0BEA
+        assert obter_id_dca(4, "mask_high") == 0x0BEB
+
+        # Fader faixa 0..1300
+        validar_parametro(0x0BCC, 0)
+        validar_parametro(0x0BCC, 1200)
+        validar_parametro(0x0BCC, 1300)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0BCC, 1301)
+
+        # Máscara 1..16 (faixa 0..65535, CH9 = bit 8 = 256)
+        id_mlow_1 = obter_id_dca(1, "mask_low")
+        validar_parametro(id_mlow_1, 1 << 8)  # CH9 = 256
+        assert (1 << (9 - 1)) == 256
+        assert (1 << (1 - 1)) == 1
+        assert (1 << (16 - 1)) == 32768
+        validar_parametro(id_mlow_1, 65535)
+        with pytest.raises(ValueError):
+            validar_parametro(id_mlow_1, 65536)
+
+        # Máscara 17..24 (faixa 0..255, CH24 = bit 7 = 128)
+        id_mhigh_1 = obter_id_dca(1, "mask_high")
+        validar_parametro(id_mhigh_1, 1 << 7)  # CH24 = 128
+        assert (1 << (24 - 17)) == 128
+        assert (1 << (17 - 17)) == 1
+        validar_parametro(id_mhigh_1, 255)
+        with pytest.raises(ValueError):
+            validar_parametro(id_mhigh_1, 256)
+
+    def test_grupos_de_mute_enderecos_e_mascaras(self):
+        """Valida endereçamento dos 4 Grupos de Mute e máscaras."""
+        from painel.servidor.protocolo import (
+            BASE_MUTE_GROUP,
+            NUM_MUTE_GROUPS,
+            obter_id_mute_group,
+            validar_parametro,
+        )
+
+        # MG 1: base 0x0BF2 (+0 mask 1..16, +1 mask 17..24)
+        assert obter_id_mute_group(1, "mask_low") == 0x0BF2
+        assert obter_id_mute_group(1, "mask_high") == 0x0BF3
+
+        # MG 2: base 0x0BF2 + 5 = 0x0BF7
+        assert obter_id_mute_group(2, "mask_low") == 0x0BF7
+        assert obter_id_mute_group(2, "mask_high") == 0x0BF8
+
+        # MG 3: base 0x0BF7 + 5 = 0x0BFC
+        assert obter_id_mute_group(3, "mask_low") == 0x0BFC
+        assert obter_id_mute_group(3, "mask_high") == 0x0BFD
+
+        # MG 4: base 0x0BFC + 5 = 0x0C01
+        assert obter_id_mute_group(4, "mask_low") == 0x0C01
+        assert obter_id_mute_group(4, "mask_high") == 0x0C02
+
+        # Validações de faixa
+        validar_parametro(0x0BF2, 65535)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0BF2, 65536)
+
+        validar_parametro(0x0BF3, 128)  # CH24 no MG 1
+        validar_parametro(0x0BF3, 255)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0BF3, 256)
+
+
+class TestMontagemQuadros:
+    """Testes de montagem de quadros de consulta, batimento e mudança."""
+
+    def test_quadro_batimento(self):
+        quadro = quadro_batimento()
+        assert quadro.hex() == "800706000000007f13"
+        assert validar_crc(quadro) is True
+
+    def test_quadro_resposta_batimento(self):
+        quadro = quadro_resposta_batimento()
+        assert quadro.hex() == "800b06000000000000000063f5"
+        assert validar_crc(quadro) is True
+
+    def test_quadro_leitura(self):
+        # Amostra real de consulta de 3 IDs: 0x000d, 0x001a, 0x0027
+        quadro = quadro_leitura([0x000D, 0x001A, 0x0027])
+        assert quadro.hex() == "800906000d001a00274081"
+        assert validar_crc(quadro) is True
+
+    def test_quadro_leitura_vazia_rejeitada(self):
+        with pytest.raises(ValueError, match="não pode estar vazia"):
+            quadro_leitura([])
+
+    def test_quadro_mudanca(self):
+        # Monta quadro 0x25 com dois pares (0x0057=1200, 0x0058=0)
+        quadro = quadro_mudanca([(0x0057, 1200), (0x0058, 0)])
+        assert len(quadro) == 13  # 3 cabecalho + 8 dados + 2 crc
+        assert quadro[0] == 0x80
+        assert quadro[1] == 0x0B  # 13 - 2 = 11 (0x0b)
+        assert quadro[2] == TIPO_MUDANCA
+        assert validar_crc(quadro) is True
+
+
+class TestLeituraQuadros:
+    """Testes de decodificação e parsing de fluxos binários."""
+
+    def test_ler_quadro_escrita(self):
+        dados = bytes.fromhex("80070305de034b4eff")
+        quadros = ler_quadros(dados)
+        assert len(quadros) == 1
+        q = quadros[0]
+        assert q.tipo == TIPO_ESCRITA
+        assert q.eh_escrita is True
+        assert q.pares == [(0x05DE, 0x034B)]
+
+    def test_ler_quadro_mudanca_multiplos_pares(self):
+        quadro_original = quadro_mudanca([(0x004C, 500), (0x008A, 750)])
+        quadros = ler_quadros(quadro_original)
+        assert len(quadros) == 1
+        q = quadros[0]
+        assert q.tipo == TIPO_MUDANCA
+        assert q.eh_mudanca is True
+        assert q.pares == [(0x004C, 500), (0x008A, 750)]
+
+    def test_ler_quadro_batimento(self):
+        quadros = ler_quadros(quadro_batimento())
+        assert len(quadros) == 1
+        q = quadros[0]
+        assert q.tipo == TIPO_CONSULTA
+        assert q.eh_batimento is True
+        assert q.ids == [0x0000, 0x0000]
+
+    def test_ler_quadros_concatenados(self):
+        q1 = bytes.fromhex("80070305de034b4eff")
+        q2 = bytes.fromhex("80070305dc000189df")
+        q3 = quadro_batimento()
+        fluxo = q1 + q2 + q3
+
+        quadros = ler_quadros(fluxo)
+        assert len(quadros) == 3
+        assert quadros[0].pares == [(0x05DE, 0x034B)]
+        assert quadros[1].pares == [(0x05DC, 1)]
+        assert quadros[2].eh_batimento is True
+
+    def test_ler_quadro_com_lixo_antes(self):
+        lixo = b"\x01\x02\x03\x99"
+        q = bytes.fromhex("80070305de034b4eff")
+        quadros = ler_quadros(lixo + q)
+        assert len(quadros) == 1
+        assert quadros[0].pares == [(0x05DE, 0x034B)]
+
+    def test_ler_um_quadro_incompleto(self):
+        # Metade de um quadro
+        parcial = bytes.fromhex("80070305")
+        q, resto = ler_um_quadro(parcial)
+        assert q is None
+        assert resto == parcial
+
+
+class TestConversoesFader:
+    """Testes de conversão entre escala interna (0..1300) e porcentagem (0..100%)."""
+
+    def test_fader_para_porcentagem(self):
+        assert fader_para_porcentagem(0) == 0.0
+        assert fader_para_porcentagem(1300) == 100.0
+        assert fader_para_porcentagem(650) == 50.0
+        # Clamping
+        assert fader_para_porcentagem(-10) == 0.0
+        assert fader_para_porcentagem(1500) == 100.0
+
+    def test_porcentagem_para_fader(self):
+        assert porcentagem_para_fader(0.0) == 0
+        assert porcentagem_para_fader(100.0) == 1300
+        assert porcentagem_para_fader(50.0) == 650
+        # Clamping
+        assert porcentagem_para_fader(-5.0) == 0
+        assert porcentagem_para_fader(120.0) == 1300
+
+
+def test_resposta_de_leitura_real_da_mesa():
+    """Amostra capturada na mesa real (2026-11-12): pedido de 4 IDs, resposta tipo 0x06 com pares."""
+    from painel.servidor.protocolo import ler_quadros
+
+    resposta = bytes.fromhex("801306004c000000480000004a000105de01f4ab9f")
+    quadros = ler_quadros(resposta)
+    assert len(quadros) == 1
+    assert quadros[0].tipo == 0x06
+    assert dict(quadros[0].pares) == {0x004C: 0, 0x0048: 0, 0x004A: 1, 0x05DE: 500}
+
+
+# Pontos medidos na mesa real (tela x valor lido), 2026-11-12: ferramentas/calibrar.py
+PONTOS_CALIBRACAO_FADER = [
+    (-70.0, 500), (-60.0, 600), (-41.7, 783), (-40.0, 800), (-30.0, 900), (-25.0, 950),
+    (-18.3, 1017), (-15.0, 1050), (-11.7, 1083), (0.0, 1200), (0.7, 1207), (1.4, 1214),
+    (4.3, 1243), (5.0, 1250), (7.0, 1270), (8.0, 1280), (10.0, 1300),
+]
+
+
+@pytest.mark.parametrize("db,valor", PONTOS_CALIBRACAO_FADER)
+def test_calibracao_fader_pontos_reais(db, valor):
+    from painel.servidor.protocolo import db_para_fader, fader_para_db
+
+    assert fader_para_db(valor) == db
+    assert db_para_fader(db) == valor
+
+
+def test_fader_zero_e_menos_infinito_e_limites():
+    from painel.servidor.protocolo import db_para_fader, fader_para_db
+
+    assert fader_para_db(0) is None
+    assert db_para_fader(None) == 0
+    assert db_para_fader(-200) == 500   # abaixo de -70 dB fica em -70 dB (o painel nunca manda valor fora da faixa)
+    assert db_para_fader(50) == 1300    # acima de +10 dB fica no topo
+
+
+def test_novos_controles_canal_obter_id_e_faixas():
+    from painel.servidor.protocolo import obter_id, obter_parametro, validar_parametro
+
+    # Canal 1
+    assert obter_id(1, "48v") == 0x0041
+    assert obter_id(1, "aux1") == 0x004D
+    assert obter_id(1, "aux2") == 0x004E
+    assert obter_id(1, "aux8") == 0x0054
+    assert obter_id(1, "main_l") == 0x0055
+    assert obter_id(1, "main_r") == 0x0056
+    assert obter_id(1, "fx1") == 0x0059
+    assert obter_id(1, "fx2") == 0x005A
+
+    # Canal 24 (off = 62 * 23 = 1426 = 0x0592)
+    off24 = 62 * 23
+    assert obter_id(24, "48v") == 0x0041 + off24
+    assert obter_id(24, "aux1") == 0x004D + off24
+    assert obter_id(24, "aux8") == 0x0054 + off24
+    assert obter_id(24, "main_l") == 0x0055 + off24
+    assert obter_id(24, "main_r") == 0x0056 + off24
+    assert obter_id(24, "fx1") == 0x0059 + off24
+    assert obter_id(24, "fx2") == 0x005A + off24
+
+    # Faixas
+    validar_parametro(obter_id(1, "48v"), 0)
+    validar_parametro(obter_id(1, "48v"), 1)
+    with pytest.raises(ValueError):
+        validar_parametro(obter_id(1, "48v"), 2)
+
+    validar_parametro(obter_id(1, "aux1"), 0)
+    validar_parametro(obter_id(1, "aux1"), 1200)
+    with pytest.raises(ValueError):
+        validar_parametro(obter_id(1, "aux1"), 1201)
+
+    validar_parametro(obter_id(1, "main_l"), 1200)
+    validar_parametro(obter_id(1, "main_r"), 1200)
+
+
+def test_conversao_envio_porcentagem():
+    from painel.servidor.protocolo import envio_para_porcentagem, porcentagem_para_envio
+
+    assert envio_para_porcentagem(0) == 0.0
+    assert envio_para_porcentagem(600) == 50.0
+    assert envio_para_porcentagem(1200) == 100.0
+    assert envio_para_porcentagem(-10) == 0.0
+    assert envio_para_porcentagem(1500) == 100.0
+
+    assert porcentagem_para_envio(0.0) == 0
+    assert porcentagem_para_envio(50.0) == 600
+    assert porcentagem_para_envio(100.0) == 1200
+    assert porcentagem_para_envio(-10.0) == 0
+    assert porcentagem_para_envio(150.0) == 1200
+
+
+def test_eq_master_ids_e_somente_leitura():
+    from painel.servidor.protocolo import (
+        obter_id,
+        obter_parametro,
+        validar_parametro,
+        ID_MASTER_EQ_L_DELAY,
+        ID_MASTER_EQ_L_BYPASS,
+        ID_MASTER_EQ_L_HP,
+        ID_MASTER_EQ_L_LP,
+        ID_MASTER_EQ_R_DELAY,
+        ID_MASTER_EQ_R_BYPASS,
+        ID_MASTER_EQ_R_HP,
+        ID_MASTER_EQ_R_LP,
+    )
+
+    assert obter_id("master", "eq_delay_l") == ID_MASTER_EQ_L_DELAY
+    assert obter_id("master", "eq_bypass_l") == ID_MASTER_EQ_L_BYPASS
+    assert obter_id("master", "eq_hp_l") == ID_MASTER_EQ_L_HP
+    assert obter_id("master", "eq_lp_l") == ID_MASTER_EQ_L_LP
+    assert obter_id("master", "eq_delay_r") == ID_MASTER_EQ_R_DELAY
+    assert obter_id("master", "eq_bypass_r") == ID_MASTER_EQ_R_BYPASS
+    assert obter_id("master", "eq_hp_r") == ID_MASTER_EQ_R_HP
+    assert obter_id("master", "eq_lp_r") == ID_MASTER_EQ_R_LP
+
+    # Bypass é gravável (0 e 1)
+    validar_parametro(ID_MASTER_EQ_L_BYPASS, 0)
+    validar_parametro(ID_MASTER_EQ_L_BYPASS, 1)
+    with pytest.raises(ValueError):
+        validar_parametro(ID_MASTER_EQ_L_BYPASS, 2)
+
+    # Delay, HP, LP são SOMENTE LEITURA
+    with pytest.raises(ValueError, match="somente leitura"):
+        validar_parametro(ID_MASTER_EQ_L_DELAY, 10)
+    with pytest.raises(ValueError, match="somente leitura"):
+        validar_parametro(ID_MASTER_EQ_R_DELAY, 10)
+    with pytest.raises(ValueError, match="somente leitura"):
+        validar_parametro(ID_MASTER_EQ_L_HP, 80)
+    with pytest.raises(ValueError, match="somente leitura"):
+        validar_parametro(ID_MASTER_EQ_L_LP, 12000)
+
+    # 7 bandas do Master L e R
+    for b in range(1, 8):
+        id_ganho_l = obter_id("master", f"eq_ganho_{b}_l")
+        id_freq_l = obter_id("master", f"eq_freq_{b}_l")
+        id_q_l = obter_id("master", f"eq_q_{b}_l")
+        id_tipo_l = obter_id("master", f"eq_tipo_{b}_l")
+
+        # Ganho é gravável de 380 a 620 (-12 a +12 dB)
+        validar_parametro(id_ganho_l, 380)
+        validar_parametro(id_ganho_l, 500)
+        validar_parametro(id_ganho_l, 620)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_ganho_l, 379)
+        with pytest.raises(ValueError, match="fora da faixa"):
+            validar_parametro(id_ganho_l, 621)
+
+        # Frequência, Q e Tipo são somente leitura
+        with pytest.raises(ValueError, match="somente leitura"):
+            validar_parametro(id_freq_l, 1000)
+        with pytest.raises(ValueError, match="somente leitura"):
+            validar_parametro(id_q_l, 100)
+        with pytest.raises(ValueError, match="somente leitura"):
+            validar_parametro(id_tipo_l, 1)
+
+
+def test_eq_conversoes():
+    from painel.servidor.protocolo import (
+        eq_ganho_para_db,
+        db_para_eq_ganho,
+        eq_freq_para_hz,
+        eq_q_para_fator,
+    )
+
+    # Ganho: 500 = 0.0 dB, 380 = -12.0 dB, 620 = +12.0 dB
+    assert eq_ganho_para_db(500) == 0.0
+    assert eq_ganho_para_db(380) == -12.0
+    assert eq_ganho_para_db(620) == 12.0
+    assert eq_ganho_para_db(560) == 6.0
+
+    assert db_para_eq_ganho(0.0) == 500
+    assert db_para_eq_ganho(-12.0) == 380
+    assert db_para_eq_ganho(12.0) == 620
+    assert db_para_eq_ganho(6.0) == 560
+    assert db_para_eq_ganho(-15.0) == 380
+    assert db_para_eq_ganho(15.0) == 620
+
+    # Frequência com bit 15
+    assert eq_freq_para_hz(825) == 825
+    assert eq_freq_para_hz(0x8339) == 825
+    assert eq_freq_para_hz(0x0190) == 400
+    assert eq_freq_para_hz(0x09C4) == 2500
+
+    # Q: valor / 100
+    assert eq_q_para_fator(100) == 1.0
+    assert eq_q_para_fator(90) == 0.9
+    assert eq_q_para_fator(204) == 2.04
+
+
+def test_bypass_eq_master_semantica():
+    """Valida que o bypass do Master EQ aceita 0 e 1, e semântica confirmada (0=bypass ligado, 1=EQ ativo)."""
+    from painel.servidor.protocolo import (
+        ID_MASTER_EQ_L_BYPASS,
+        ID_MASTER_EQ_R_BYPASS,
+        validar_parametro,
+    )
+    for pid in (ID_MASTER_EQ_L_BYPASS, ID_MASTER_EQ_R_BYPASS):
+        validar_parametro(pid, 0)  # 0 = bypass LIGADO (EQ fora do caminho)
+        validar_parametro(pid, 1)  # 1 = EQ ativo
+        with pytest.raises(ValueError):
+            validar_parametro(pid, 2)
+        with pytest.raises(ValueError):
+            validar_parametro(pid, -1)
+
+
+def test_compressor_threshold_conversoes_e_limites():
+    """Valida conversões de threshold do compressor com bit 15 e round-trip."""
+    from painel.servidor.protocolo import (
+        BASE_COMP_THRESHOLD,
+        comp_threshold_para_db,
+        db_para_comp_threshold,
+        validar_parametro,
+    )
+    # Pontos confirmados: 0,0 dB -> 0; -0,1 dB -> 0x8001; -20,0 dB -> 0x80C8; -60,0 dB -> 0x8258
+    assert db_para_comp_threshold(0.0) == 0
+    assert db_para_comp_threshold(0) == 0
+    assert db_para_comp_threshold(-0.1) == 0x8001
+    assert db_para_comp_threshold(-20.0) == 0x80C8
+    assert db_para_comp_threshold(-60.0) == 0x8258
+
+    assert comp_threshold_para_db(0) == 0.0
+    assert comp_threshold_para_db(0x8001) == -0.1
+    assert comp_threshold_para_db(0x80C8) == -20.0
+    assert comp_threshold_para_db(0x8258) == -60.0
+
+    # Round-trip de -60.0 a 0.0 dB em passos de 0.5 dB
+    for i in range(0, 121):
+        db = round(-i * 0.5, 1)
+        raw = db_para_comp_threshold(db)
+        assert comp_threshold_para_db(raw) == db
+
+    # Validação de parâmetros
+    id_thresh = BASE_COMP_THRESHOLD
+    validar_parametro(id_thresh, 0)
+    validar_parametro(id_thresh, 0x8001)
+    validar_parametro(id_thresh, 0x80C8)
+    validar_parametro(id_thresh, 0x8258)
+
+    # Rejeições: magnitude > 600, sem bit 15 quando negativo, ou valor > 0x8258
+    with pytest.raises(ValueError):
+        validar_parametro(id_thresh, 0x8259)  # magnitude 601 (-60.1 dB)
+    with pytest.raises(ValueError):
+        validar_parametro(id_thresh, 50)  # sem bit 15
+    with pytest.raises(ValueError):
+        validar_parametro(id_thresh, 0x8000)  # bit 15 com magnitude 0
+
+
+def test_compressor_attack_release_ganho_limites():
+    """Valida faixas de ataque (10..1000), liberação (100..20000) e ganho (1080..1320)."""
+    from painel.servidor.protocolo import (
+        BASE_COMP_ATTACK,
+        BASE_COMP_RELEASE,
+        BASE_COMP_GANHO,
+        validar_parametro,
+    )
+    # Attack: 10..1000 (1,0..100,0 ms)
+    id_att = BASE_COMP_ATTACK
+    validar_parametro(id_att, 10)
+    validar_parametro(id_att, 100)
+    validar_parametro(id_att, 1000)
+    with pytest.raises(ValueError):
+        validar_parametro(id_att, 9)
+    with pytest.raises(ValueError):
+        validar_parametro(id_att, 1001)
+
+    # Release: 100..20000 (10,0..2000,0 ms)
+    id_rel = BASE_COMP_RELEASE
+    validar_parametro(id_rel, 100)
+    validar_parametro(id_rel, 5000)
+    validar_parametro(id_rel, 20000)
+    with pytest.raises(ValueError):
+        validar_parametro(id_rel, 99)
+    with pytest.raises(ValueError):
+        validar_parametro(id_rel, 20001)
+
+    # Ganho: 1080..1320 (-12..+12 dB, 1200=0dB)
+    id_ganho = BASE_COMP_GANHO
+    validar_parametro(id_ganho, 1080)
+    validar_parametro(id_ganho, 1200)
+    validar_parametro(id_ganho, 1320)
+    with pytest.raises(ValueError):
+        validar_parametro(id_ganho, 1079)
+    with pytest.raises(ValueError):
+        validar_parametro(id_ganho, 1321)
+
+
+def test_compressor_ratio_conversoes_e_limites():
+    """Valida pontos reais de ratio, rejeição fora de 100..2024 e != 6000."""
+    from painel.servidor.protocolo import (
+        BASE_COMP_RATIO,
+        comp_ratio_para_texto,
+        validar_parametro,
+    )
+    # Pontos reais exigidos
+    assert comp_ratio_para_texto(100) == "1 : 1"
+    assert comp_ratio_para_texto(110) == "1 : 1.1"
+    assert comp_ratio_para_texto(200) == "1 : 2"
+    assert comp_ratio_para_texto(330) == "1 : 3.3"
+    assert comp_ratio_para_texto(1201) == "1 : 12.01"
+    assert comp_ratio_para_texto(1602) == "1 : 16.02"
+    assert comp_ratio_para_texto(2024) == "1 : 20.24"
+    assert comp_ratio_para_texto(6000) == "∞"
+    assert comp_ratio_para_texto(2025) == "∞"
+
+    # Validação
+    id_ratio = BASE_COMP_RATIO
+    validar_parametro(id_ratio, 100)
+    validar_parametro(id_ratio, 110)
+    validar_parametro(id_ratio, 2024)
+    validar_parametro(id_ratio, 6000)
+
+    # Fora de 100..2024 e != 6000: rejeitado
+    with pytest.raises(ValueError):
+        validar_parametro(id_ratio, 99)
+    with pytest.raises(ValueError):
+        validar_parametro(id_ratio, 2025)
+    with pytest.raises(ValueError):
+        validar_parametro(id_ratio, 3000)
+    with pytest.raises(ValueError):
+        validar_parametro(id_ratio, 5999)
+    with pytest.raises(ValueError):
+        validar_parametro(id_ratio, 6001)
+
+
+def test_gate_threshold_conversoes_e_limites():
+    """Valida threshold do gate (0..80, unidade 1 dB, valor = -threshold dB)."""
+    from painel.servidor.protocolo import (
+        BASE_GATE_THRESHOLD,
+        gate_threshold_para_db,
+        db_para_gate_threshold,
+        validar_parametro,
+    )
+    assert gate_threshold_para_db(80) == -80
+    assert gate_threshold_para_db(40) == -40
+    assert gate_threshold_para_db(0) == 0
+
+    assert db_para_gate_threshold(-80) == 80
+    assert db_para_gate_threshold(-40) == 40
+    assert db_para_gate_threshold(0) == 0
+
+    id_gt = BASE_GATE_THRESHOLD
+    validar_parametro(id_gt, 0)
+    validar_parametro(id_gt, 40)
+    validar_parametro(id_gt, 80)
+
+    with pytest.raises(ValueError):
+        validar_parametro(id_gt, -1)
+    with pytest.raises(ValueError):
+        validar_parametro(id_gt, 81)
+
+
+def test_dca_liga_desliga():
+    """Valida ID liga/desliga do DCA (0x0BCB + 9*(k-1)) e faixas."""
+    from painel.servidor.protocolo import (
+        BASE_DCA_LIGA,
+        obter_id_dca,
+        validar_parametro,
+    )
+    for k in range(1, 5):
+        id_liga = BASE_DCA_LIGA + 9 * (k - 1)
+        assert obter_id_dca(k, "liga") == id_liga
+        assert obter_id_dca(k, "on_off") == id_liga
+        validar_parametro(id_liga, 0)
+        validar_parametro(id_liga, 1)
+        with pytest.raises(ValueError):
+            validar_parametro(id_liga, 2)
+        with pytest.raises(ValueError):
+            validar_parametro(id_liga, -1)
+
+
+def test_mute_group_ativar():
+    """Valida ID ativar Grupo de Mute (0x0BF1 + 5*(k-1)) e faixas."""
+    from painel.servidor.protocolo import (
+        BASE_MUTE_GROUP_ATIVAR,
+        obter_id_mute_group,
+        validar_parametro,
+    )
+    for k in range(1, 5):
+        id_ativar = BASE_MUTE_GROUP_ATIVAR + 5 * (k - 1)
+        assert obter_id_mute_group(k, "ativar") == id_ativar
+        assert obter_id_mute_group(k, "ativo") == id_ativar
+        validar_parametro(id_ativar, 0)
+        validar_parametro(id_ativar, 1)
+        with pytest.raises(ValueError):
+            validar_parametro(id_ativar, 2)
+        with pytest.raises(ValueError):
+            validar_parametro(id_ativar, -1)

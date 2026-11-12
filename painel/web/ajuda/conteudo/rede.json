@@ -1,0 +1,67 @@
+{
+  "titulo": "Rede e Wi-Fi na igreja",
+  "categoria": "AJUDA",
+  "introducao": "O Wi-Fi da própria mesa é fraco para uma igreja grande. O certo é ligar a mesa por cabo a um roteador e, para cobrir o salão todo, usar um segundo roteador também ligado por cabo.",
+  "passos": [
+    {
+      "n": 1,
+      "titulo": "Roteador A, perto da mesa",
+      "texto": "Ligue a mesa e o computador do painel nele, os dois por cabo de rede. Use a porta de rede da mesa, a que tem o nome Remote."
+    },
+    {
+      "n": 2,
+      "titulo": "Endereço fixo para a mesa",
+      "texto": "No roteador A, reserve um endereço para a mesa (reserva de DHCP) ou configure um IP fixo nela. Anote o endereço, o painel vai pedir."
+    },
+    {
+      "n": 3,
+      "titulo": "Roteador B, no fundo",
+      "texto": "Ligue um cabo de uma porta LAN do roteador A a uma porta LAN do roteador B. Nunca use a porta WAN ou Internet do B."
+    },
+    {
+      "n": 4,
+      "titulo": "Desligue o DHCP do B",
+      "texto": "O B não deve distribuir endereços. Dê a ele um IP fixo na mesma faixa do A, mas fora da faixa que o A distribui. Exemplo: A em 192.168.0.1 e B em 192.168.0.2."
+    },
+    {
+      "n": 5,
+      "titulo": "Mesmo nome e senha",
+      "texto": "No B use o mesmo nome de Wi-Fi, a mesma senha e o mesmo tipo de segurança (WPA2) do A. O celular troca de um para o outro sozinho."
+    },
+    {
+      "n": 6,
+      "titulo": "Canais diferentes",
+      "texto": "No Wi-Fi de 2,4 GHz use canais diferentes em cada roteador, como 1 e 11. No de 5 GHz também. Assim um não atrapalha o outro."
+    }
+  ],
+  "dicas": [
+    {
+      "titulo": "Use cabo, não repetidor",
+      "texto": "Repetidor sem fio dobra o atraso e corta a velocidade pela metade. Cabo de rede entre os roteadores é o certo."
+    },
+    {
+      "titulo": "Coloque os roteadores no alto",
+      "texto": "Longe de metal e de paredes de vidro. Entre os dois, deixe uns 15 a 20 metros e nada grande no meio."
+    },
+    {
+      "titulo": "Vidro atrapalha o Wi-Fi",
+      "texto": "Ele reflete e enfraquece o sinal. Teste andando pela igreja e ajuste a posição."
+    },
+    {
+      "titulo": "Deixe 2,4 e 5 GHz ligados",
+      "texto": "O 5 GHz é mais rápido e alcança menos. O 2,4 GHz alcança mais. O celular escolhe."
+    },
+    {
+      "titulo": "Microfones sem fio digitais",
+      "texto": "Os que usam a faixa de 2,4 GHz podem disputar espaço com o Wi-Fi. Confira a faixa do seu modelo e use canais diferentes."
+    },
+    {
+      "titulo": "Sem cabo no caminho",
+      "texto": "Se não der para passar o cabo, adaptadores de rede pela tomada às vezes funcionam. Teste antes de depender deles."
+    }
+  ],
+  "teste_cobertura": {
+    "titulo": "TESTE DE COBERTURA",
+    "texto": "Ande pela igreja com o painel aberto e mova um fader sem uso em cada ponto, como o do canal 24. Se a luz \"Mesa conectada\" ficar vermelha ou o fader demorar, anote o lugar. Mude o roteador de posição ou use um terceiro ponto de acesso, também por cabo."
+  }
+}

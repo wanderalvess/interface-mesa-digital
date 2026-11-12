@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ajuda: a mesa por dentro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;height:1700px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #222A33">
+<a href="Ajuda.dc.html" aria-label="Voltar à ajuda" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</a>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">AJUDA</span><h1 style="margin:0;font-size:20px;font-weight:700">A mesa por dentro</h1></div>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:16px;padding:14px 16px;min-height:0;overflow:hidden">
+
+<p style="margin:0;font-size:15px;line-height:1.55;color:#C5CDD8">A AXIOS 24S é uma mesa digital sem faders físicos. Todo o controle é feito pelo painel, por rede. Estas são as conexões e o que cada uma faz.</p>
+
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">CONEXÕES DA MESA</h2>
+<sc-for list="{{conn}}" as="c" hint-placeholder-count="10">
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:15px;font-weight:700">{{c.name}}</span>
+<span style="flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.05em;border-radius:999px;padding:3px 9px;color:{{c.fg}};background:{{c.bg}}">{{c.tag}}</span>
+</div>
+<span style="font-size:13px;line-height:1.5;color:#C5CDD8">{{c.text}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">O QUE CADA TELA DO PAINEL FAZ</h2>
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:0 14px">
+<sc-for list="{{screens}}" as="s" hint-placeholder-count="6">
+<div style="padding:11px 0;display:flex;flex-direction:column;gap:2px;border-bottom:{{s.border}}">
+<span style="font-size:14px;font-weight:700;color:#F5B83D">{{s.name}}</span>
+<span style="font-size:13px;line-height:1.5;color:#C5CDD8">{{s.text}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">PALAVRAS QUE VOCÊ VAI OUVIR</h2>
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:0 14px">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="12">
+<div style="padding:11px 0;display:flex;flex-direction:column;gap:2px;border-bottom:{{w.border}}">
+<span style="font-size:14px;font-weight:700">{{w.name}}</span>
+<span style="font-size:13px;line-height:1.5;color:#C5CDD8">{{w.text}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tags = {
+      ENTRADA: ['#10261C', '#3FCF8E'],
+      'SAÍDA': ['#2A2412', '#F5B83D'],
+      DIGITAL: ['#13233A', '#7DB4FF'],
+      REDE: ['#2B1A33', '#D0A2E0']
+    };
+    const c = [
+      ['Entradas 1 a 24 (XLR e P10)', 'ENTRADA', 'Aqui entram microfones, violão, baixo e a bateria. Cada entrada aceita cabo XLR ou P10. Têm ganho próprio e opção de 48 V.'],
+      ['Alimentação 48 V', 'ENTRADA', 'Alimenta microfones condensadores. Ligue só quando precisar e com o canal mutado. Em microfone dinâmico não é necessário.'],
+      ['Saída principal L e R (XLR e P10)', 'SAÍDA', 'Vai para as caixas principais da igreja (PA), esquerda e direita.'],
+      ['Saídas AUX 1 a 8 (XLR)', 'SAÍDA', 'Cada uma pode alimentar um retorno de palco ou uma caixa de apoio. O painel chama de Retornos.'],
+      ['Saída de fones', 'SAÍDA', 'Para o operador ouvir o que está mexendo, sem passar pelas caixas.'],
+      ['USB tipo B (computador)', 'DIGITAL', 'A mesa funciona como placa de som do computador, para gravar e para medir o som. Precisa instalar o driver que veio com a mesa.'],
+      ['USB tipo A (pendrive)', 'DIGITAL', 'Toca músicas de um pendrive e pode gravar o que a mesa produz.'],
+      ['S/PDIF (RCA coaxial)', 'DIGITAL', 'Entrada e saída digital de áudio para equipamentos que tenham essa conexão.'],
+      ['Bluetooth', 'DIGITAL', 'Entrada de áudio: toca música do celular pela mesa. Não serve para controlar a mesa.'],
+      ['Porta de rede (Remote)', 'REDE', 'É o jeito recomendado de controlar a mesa: cabo até o roteador, rápido e estável.'],
+      ['Wi-Fi da própria mesa', 'REDE', 'Cria a rede AXIOS24S. Tem alcance curto, por causa das antenas pequenas. Serve para teste, não para uso no culto.']
+    ];
+    const screens = [
+      ['Mixer', 'Os faders dos canais, mute e solo. Mostra 8 canais por vez no celular e todos no notebook.'],
+      ['Canal', 'Ganho, atraso, fase, 48 V, pan, envios e o som do canal (equalizador, gate e compressor).'],
+      ['Retornos', 'Quanto de cada canal vai para cada retorno do palco.'],
+      ['EQ da saída', 'Equalizador de cada saída. É a ferramenta principal contra microfonia e para ajustar a sala.'],
+      ['Grupos', 'DCA: um fader que controla vários canais. Grupos de mute: silenciam vários canais de uma vez.'],
+      ['Cenas', 'Guardam todos os ajustes. Carregue a cena do culto ou do ensaio com um toque.'],
+      ['Sistema', 'Rede, gravação, player, fones, idioma e versão da mesa.']
+    ];
+    const w = [
+      ['Ganho', 'Quanto o sinal é amplificado ao entrar. Ajuste até o medidor ficar forte sem chegar no vermelho.'],
+      ['Fader', 'O controle de volume do canal. Em porcentagem neste painel.'],
+      ['Mute e Solo', 'Mute tira o canal do som. Solo faz só você ouvir aquele canal, nos fones.'],
+      ['Pan', 'Posiciona o som entre a esquerda e a direita.'],
+      ['Retorno (AUX)', 'Mistura separada que vai para o monitor do palco, para quem toca ouvir a si mesmo.'],
+      ['Antes ou depois do fader', 'No retorno, "antes" não muda com o fader do canal; "depois" acompanha o fader.'],
+      ['DCA', 'Fader de grupo: um controle para vários canais, como todas as vozes.'],
+      ['Equalizador (EQ)', 'Diminui ou aumenta faixas de frequência. Corta graves em excesso ou frequências que apitam.'],
+      ['Gate', 'Fecha o canal quando o som cai abaixo de um nível, para cortar ruído de fundo.'],
+      ['Compressor', 'Diminui as diferenças de volume, deixando a voz mais constante.'],
+      ['Microfonia', 'O apito que sai quando o som da caixa volta para o microfone.'],
+      ['Cena', 'Uma foto de todos os ajustes da mesa, que você pode carregar depois.']
+    ];
+    return {
+      conn: c.map(([name, tag, text]) => ({ name, tag, text, bg: tags[tag][0], fg: tags[tag][1] })),
+      screens: screens.map(([name, text], i) => ({ name, text, border: i < screens.length - 1 ? '1px solid #222A33' : 'none' })),
+      words: w.map(([name, text], i) => ({ name, text, border: i < w.length - 1 ? '1px solid #222A33' : 'none' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

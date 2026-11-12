@@ -1,0 +1,76 @@
+{
+  "titulo": "Problemas comuns",
+  "categoria": "AJUDA",
+  "perguntas": [
+    {
+      "id": "nao-conecta",
+      "titulo": "O painel não conecta à mesa",
+      "aberto_padrao": true,
+      "passos": [
+        "Veja se a mesa está ligada e se o cabo de rede está firme nas duas pontas.",
+        "Feche o app original da mesa em todos os aparelhos. A mesa aceita só um controle por vez.",
+        "Confira o endereço da mesa em Sistema, Rede, e use Mudar endereço se ele for outro."
+      ]
+    },
+    {
+      "id": "fader-nao-responde",
+      "titulo": "O fader não responde ou volta sozinho",
+      "aberto_padrao": false,
+      "passos": [
+        "Veja se a luz \"Mesa conectada\" está verde.",
+        "Se outro aparelho mexeu no mesmo canal, o fader mostra o último valor enviado."
+      ]
+    },
+    {
+      "id": "microfonia",
+      "titulo": "Apito (microfonia)",
+      "aberto_padrao": true,
+      "passos": [
+        "Abaixe o fader do canal que está apitando, ou o envio dele para o retorno.",
+        "Afaste o microfone da caixa e aponte a caixa do retorno para onde o microfone não capta.",
+        "Na tela EQ da saída, corte a frequência que apita (banda estreita, 3 a 6 dB). Corte pouco, de cada vez."
+      ]
+    },
+    {
+      "id": "eco-atraso",
+      "titulo": "Som atrasado ou eco no fundo da igreja",
+      "aberto_padrao": false,
+      "passos": [
+        "Em salão comprido, o som da caixa principal chega atrasado ao fundo.",
+        "Use caixas de apoio no fundo, ligadas a uma saída AUX, e acerte o atraso da saída na tela EQ da saída."
+      ]
+    },
+    {
+      "id": "estalo-48v",
+      "titulo": "Estalo ao ligar o 48 V",
+      "aberto_padrao": false,
+      "passos": [
+        "Mute o canal e só então ligue o 48 V. O painel faz isso sozinho.",
+        "Espere uns 3 segundos antes de desmutar."
+      ]
+    },
+    {
+      "id": "wifi-cai",
+      "titulo": "O Wi-Fi cai no fundo da igreja",
+      "aberto_padrao": false,
+      "passos": [
+        "Faça o teste de cobertura em Rede e Wi-Fi na igreja.",
+        "Coloque o segundo roteador, ligado por cabo, mais perto do fundo."
+      ]
+    },
+    {
+      "id": "identificar-canal",
+      "titulo": "Não sei qual canal é cada microfone",
+      "aberto_padrao": false,
+      "passos": [
+        "Toque no nome do canal e renomeie. As cenas guardam os nomes.",
+        "Use o Solo do canal e ouça nos fones para identificar."
+      ]
+    }
+  ],
+  "suporte": {
+    "titulo": "AINDA NÃO RESOLVEU?",
+    "texto": "Anote o que aconteceu e a hora. Copie as informações abaixo e envie ao responsável técnico.",
+    "botao_texto": "Copiar informações"
+  }
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cenas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="padding:14px 16px 12px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid #222A33">
+<h1 style="margin:0;font-size:22px;font-weight:700">Cenas</h1>
+<span style="font-size:13px;color:#98A2B0">Uma cena guarda a posição de todos os faders, mutes e envios.</span>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0;overflow:hidden">
+
+<sc-for list="{{scenes}}" as="s" hint-placeholder-count="4">
+<div style="border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;background:{{s.bg}};border:{{s.border}}">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+<div style="display:flex;flex-direction:column;gap:3px">
+<span style="font-size:16px;font-weight:700">{{s.name}}</span>
+<span style="font-size:12px;color:#98A2B0">{{s.meta}}</span>
+</div>
+<sc-if value="{{s.active}}" hint-placeholder-val="{{ true }}">
+<span style="font-size:12px;font-weight:700;color:#0F1318;background:#3FCF8E;border-radius:999px;padding:4px 10px">Em uso</span>
+</sc-if>
+</div>
+<sc-if value="{{s.notActive}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:8px">
+<a href="Aviso.dc.html" style="flex:1;min-height:44px;box-sizing:border-box;border-radius:10px;background:#F5B83D;color:#1A1305;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none">Carregar</a>
+<button style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Renomear</button>
+</div>
+</sc-if>
+<sc-if value="{{s.active}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:8px">
+<button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Salvar alterações</button>
+<button style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Renomear</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+
+<button style="min-height:48px;border-radius:12px;border:1.5px dashed #3A4552;background:transparent;color:#C5CDD8;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+Salvar posição atual como nova cena
+</button>
+
+</main>
+
+<nav style="display:flex;border-top:1px solid #222A33;background:#0C1014;padding:6px 8px 10px;gap:4px">
+<a href="Main.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#0C1014"/><circle cx="12" cy="8" r="2" fill="#0C1014"/><circle cx="18" cy="16" r="2" fill="#0C1014"/></svg>
+Mixer</a>
+<a href="Retornos.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
+Retornos</a>
+<a href="Cenas.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#F5B83D;font-size:12px;font-weight:600;border-radius:10px;background:#1A2129">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+Cenas</a>
+<a href="Sistema.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+Sistema</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const data = [
+      { name: 'Culto de domingo', meta: 'Salva domingo, 9h12 · 7 canais ativos', active: true },
+      { name: 'Ensaio', meta: 'Salva quinta, 19h40 · 5 canais ativos', active: false },
+      { name: 'Culto de jovens', meta: 'Salva sexta, 21h05 · 6 canais ativos', active: false }
+    ];
+    return {
+      scenes: data.map((d) => ({
+        name: d.name,
+        meta: d.meta,
+        active: d.active,
+        notActive: !d.active,
+        bg: d.active ? '#17231F' : '#151B22',
+        border: d.active ? '1px solid #2E5E4A' : '1px solid #222A33'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

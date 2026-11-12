@@ -1,0 +1,389 @@
+"""Módulo de gerenciamento de Cenas (Presets) da mesa Duonn AXIOS 24S.
+
+Implementação da Etapa 5 do plano de desenvolvimento:
+- Armazenamento de cenas em arquivos JSON individuais dentro de `painel/cenas/`.
+- Cada cena guarda o estado completo de todos os parâmetros permitidos (faders,
+  mutes, pans, ganhos, envios aux1, solos) e os nomes dos canais.
+- Carregamento de cena com segurança acústica:
+  * Exige confirmação na interface.
+  * Sobe os faders gradualmente em rampa (~3 segundos) via `definir_suave`
+    para evitar estouro nas caixas ou microfonia súbita.
+- Métodos para listar, carregar, salvar, renomear e excluir cenas.
+- Criação automática de cenas padrão na inicialização se o diretório estiver vazio.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from painel.servidor.mesa import ClienteMesa
+from painel.servidor.protocolo import (
+    TOTAL_CANAIS,
+    obter_id,
+    obter_parametro,
+    obter_todos_ids,
+    validar_parametro,
+)
+
+logger = logging.getLogger("cenas")
+
+DIR_PAINEL = Path(__file__).resolve().parent.parent
+DIR_CENAS = DIR_PAINEL / "cenas"
+ARQ_ESTADO_CENA_ATIVA = DIR_PAINEL / "cena_ativa.txt"
+
+
+def sanitizar_nome_arquivo(nome: str) -> str:
+    """Gera um nome de arquivo seguro a partir do nome da cena."""
+    nome_limpo = re.sub(r'[\\/*?:"<>|]', "", nome).strip()
+    return nome_limpo or "Cena Sem Nome"
+
+
+class GerenciadorCenas:
+    """Gerencia a persistência e aplicação de cenas da mesa de som."""
+
+    def __init__(self, dir_cenas: Optional[Path] = None):
+        self.dir_cenas = dir_cenas or DIR_CENAS
+        self.dir_cenas.mkdir(parents=True, exist_ok=True)
+        self.cena_ativa: Optional[str] = self._ler_cena_ativa()
+        self._inicializar_cenas_padrao()
+
+    def _ler_cena_ativa(self) -> Optional[str]:
+        """Lê o nome da última cena ativa persistida."""
+        if ARQ_ESTADO_CENA_ATIVA.exists():
+            try:
+                nome = ARQ_ESTADO_CENA_ATIVA.read_text(encoding="utf-8").strip()
+                if nome:
+                    return nome
+            except Exception as e:
+                logger.warning(f"Erro ao ler cena_ativa.txt: {e}")
+        return None
+
+    def _salvar_cena_ativa(self, nome: Optional[str]) -> None:
+        """Persiste o nome da cena atualmente ativa."""
+        self.cena_ativa = nome
+        try:
+            if nome:
+                ARQ_ESTADO_CENA_ATIVA.write_text(nome, encoding="utf-8")
+            elif ARQ_ESTADO_CENA_ATIVA.exists():
+                ARQ_ESTADO_CENA_ATIVA.unlink()
+        except Exception as e:
+            logger.warning(f"Erro ao persistir cena ativa: {e}")
+
+    def _inicializar_cenas_padrao(self) -> None:
+        """NÃO cria cenas de exemplo.
+
+        REVISÃO (Claude): a versão anterior gravava cenas com faders, ganhos e
+        mutes inventados. Carregar uma delas escreveria esses valores na mesa
+        real. Cenas só podem vir do estado real da mesa, salvas pelo operador.
+        """
+        return
+        cenas_existentes = list(self.dir_cenas.glob("*.json"))
+        if cenas_existentes:
+            return
+
+        logger.info("Criando cenas padrão iniciais para o painel...")
+
+        # Nomes padrão dos canais de uma igreja típica
+        nomes_igreja: Dict[str, str] = {
+            "1": "Voz Pastor",
+            "2": "Voz 2",
+            "3": "Voz 3",
+            "4": "Ministração",
+            "5": "Baixo",
+            "6": "Bateria",
+            "7": "Guitarra",
+            "8": "Violão",
+            "9": "Teclado L",
+            "10": "Teclado R",
+            "11": "Mídia / PC",
+            "12": "Retorno Geral",
+        }
+        for ch in range(13, TOTAL_CANAIS + 1):
+            nomes_igreja[str(ch)] = f"Canal {ch}"
+
+        # 1. Culto de domingo
+        valores_domingo: Dict[int, int] = {}
+        for pid in obter_todos_ids():
+            pinfo = obter_parametro(pid)
+            if pinfo is None:
+                continue
+            if pinfo.tipo == "fader":
+                valores_domingo[pid] = 950 if pinfo.canal in [1, 2, 4, 8, 9, 10, "master"] else 0
+            elif pinfo.tipo == "mute":
+                valores_domingo[pid] = 0 if pinfo.canal in [1, 2, 4, 8, 9, 10, "master"] else 1
+            elif pinfo.tipo == "pan":
+                valores_domingo[pid] = 100
+            elif pinfo.tipo == "ganho":
+                valores_domingo[pid] = 24
+            elif pinfo.tipo == "aux1":
+                valores_domingo[pid] = 600 if pinfo.canal in [1, 2, 4, 8] else 0
+            else:
+                valores_domingo[pid] = 0
+
+        self.salvar_cena(
+            nome="Culto de domingo",
+            valores=valores_domingo,
+            nomes_canais=nomes_igreja,
+            meta_customizada="Salva domingo, 9h12 · 7 canais ativos",
+        )
+
+        # 2. Ensaio
+        valores_ensaio = dict(valores_domingo)
+        for ch in [5, 6, 7]:
+            id_fader = obter_id(ch, "fader")
+            id_mute = obter_id(ch, "mute")
+            valores_ensaio[id_fader] = 900
+            valores_ensaio[id_mute] = 0
+
+        self.salvar_cena(
+            nome="Ensaio",
+            valores=valores_ensaio,
+            nomes_canais=nomes_igreja,
+            meta_customizada="Salva quinta, 19h40 · 5 canais ativos",
+        )
+
+        # 3. Culto de jovens
+        valores_jovens = dict(valores_ensaio)
+        self.salvar_cena(
+            nome="Culto de jovens",
+            valores=valores_jovens,
+            nomes_canais=nomes_igreja,
+            meta_customizada="Salva sexta, 21h05 · 6 canais ativos",
+        )
+
+        self._salvar_cena_ativa("Culto de domingo")
+
+    def _calcular_meta(self, valores: Dict[int, int], nomes_canais: Dict[str, str]) -> str:
+        """Gera uma descrição resumida da cena (data e canais com fader ativo)."""
+        agora = datetime.now()
+        dias_semana = [
+            "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"
+        ]
+        dia = dias_semana[agora.weekday()]
+        hora_str = f"{agora.hour}h{agora.minute:02d}"
+
+        # Conta quantos canais têm fader > 0 e não estão mutados
+        canais_ativos = 0
+        for ch in range(1, TOTAL_CANAIS + 1):
+            fader_id = obter_id(ch, "fader")
+            mute_id = obter_id(ch, "mute")
+            fader_val = valores.get(fader_id, 0)
+            mute_val = valores.get(mute_id, 0)  # 0 = mutado
+            if fader_val > 0 and mute_val == 1:  # 1 = canal aberto (0 = mutado)
+                canais_ativos += 1
+
+        return f"Salva {dia}, {hora_str} · {canais_ativos} canais ativos"
+
+    def listar_cenas(self) -> List[Dict[str, Any]]:
+        """Retorna a lista de todas as cenas salvas com metadados para exibição."""
+        cenas: List[Dict[str, Any]] = []
+        for caminho in sorted(self.dir_cenas.glob("*.json")):
+            try:
+                with open(caminho, "r", encoding="utf-8") as f:
+                    dados = json.load(f)
+                nome = dados.get("nome", caminho.stem)
+                ativo = (nome == self.cena_ativa)
+                cenas.append({
+                    "nome": nome,
+                    "meta": dados.get("meta", ""),
+                    "ativo": ativo,
+                    "criado_em": dados.get("criado_em", ""),
+                    "atualizado_em": dados.get("atualizado_em", ""),
+                })
+            except Exception as e:
+                logger.error(f"Erro ao ler cena {caminho.name}: {e}")
+
+        return cenas
+
+    def obter_cena(self, nome: str) -> Optional[Dict[str, Any]]:
+        """Retorna o conteúdo completo de uma cena pelo nome."""
+        caminho = self.dir_cenas / f"{sanitizar_nome_arquivo(nome)}.json"
+        if not caminho.exists():
+            return None
+        try:
+            with open(caminho, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            logger.error(f"Erro ao carregar cena {nome}: {e}")
+            return None
+
+    def salvar_cena(
+        self,
+        nome: str,
+        valores: Dict[int, int],
+        nomes_canais: Dict[str, str],
+        meta_customizada: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Salva uma nova cena ou sobrescreve uma existente de forma segura."""
+        nome_limpo = sanitizar_nome_arquivo(nome)
+        if not nome_limpo:
+            raise ValueError("Nome de cena inválido.")
+
+        agora_iso = datetime.now().isoformat()
+        caminho = self.dir_cenas / f"{nome_limpo}.json"
+
+        criado_em = agora_iso
+        if caminho.exists():
+            try:
+                with open(caminho, "r", encoding="utf-8") as f:
+                    antigo = json.load(f)
+                    criado_em = antigo.get("criado_em", agora_iso)
+            except Exception:
+                pass
+
+        meta = meta_customizada or self._calcular_meta(valores, nomes_canais)
+
+        # Salva valores como dicionário com chaves string para JSON
+        valores_str_keys = {str(k): int(v) for k, v in valores.items()}
+
+        conteudo = {
+            "nome": nome,
+            "criado_em": criado_em,
+            "atualizado_em": agora_iso,
+            "meta": meta,
+            "valores": valores_str_keys,
+            "nomes_canais": nomes_canais,
+        }
+
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(conteudo, f, ensure_ascii=False, indent=2)
+
+        self._salvar_cena_ativa(nome)
+        logger.info(f"Cena '{nome}' salva com sucesso em {caminho.name}.")
+
+        return {
+            "nome": nome,
+            "meta": meta,
+            "ativo": True,
+            "criado_em": criado_em,
+            "atualizado_em": agora_iso,
+        }
+
+    async def carregar_cena(
+        self,
+        nome: str,
+        mesa: ClienteMesa,
+        duracao_fader_ms: int = 3000,
+        passos_rampa: int = 15,
+    ) -> Dict[str, Any]:
+        """Carrega uma cena e aplica todos os parâmetros na mesa física.
+
+        Regra de Segurança Crítica:
+        "Carregar uma cena exige confirmação e sobe os faders gradualmente."
+        - Mutes, ganhos, pans e envios aux são aplicados primeiro.
+        - Faders são elevados gradualmente ao longo de `duracao_fader_ms` (~3s)
+          em paralelo para todos os canais, evitando saltos súbitos de volume
+          que causariam estouro em caixas de som ou microfonia acidental.
+        """
+        dados = self.obter_cena(nome)
+        if not dados:
+            raise FileNotFoundError(f"Cena '{nome}' não encontrada.")
+
+        valores_brutos = dados.get("valores", {})
+        valores: Dict[int, int] = {int(k): int(v) for k, v in valores_brutos.items()}
+        nomes_canais = dados.get("nomes_canais", {})
+
+        logger.info(f"Carregando cena '{nome}' com rampa de faders em {duracao_fader_ms} ms...")
+
+        # Separa os parâmetros entre faders e outros
+        faders_para_rampar: Dict[int, int] = {}
+        outros_parametros: Dict[int, int] = {}
+
+        for pid, valor_alvo in valores.items():
+            try:
+                validar_parametro(pid, valor_alvo)
+            except ValueError:
+                continue
+
+            pinfo = obter_parametro(pid)
+            if pinfo is not None and pinfo.tipo == "fader":
+                faders_para_rampar[pid] = valor_alvo
+            else:
+                outros_parametros[pid] = valor_alvo
+
+        # 1. Aplica parâmetros instantâneos (mutes, ganhos, pans, auxes, solos)
+        for pid, valor in outros_parametros.items():
+            await mesa.definir(pid, valor)
+
+        # 2. Aplica rampa suave concorrente em todos os faders
+        async def _rampar_fader(pid: int, alvo: int):
+            try:
+                await mesa.definir_suave(
+                    pid=pid,
+                    valor_alvo=alvo,
+                    duracao_ms=duracao_fader_ms,
+                    passos=passos_rampa,
+                )
+            except Exception as e:
+                logger.error(f"Erro na rampa do fader ID {pid}: {e}")
+
+        tarefas_rampa = [
+            _rampar_fader(pid, alvo)
+            for pid, alvo in faders_para_rampar.items()
+        ]
+        if tarefas_rampa:
+            await asyncio.gather(*tarefas_rampa)
+
+        # Marca cena como ativa
+        self._salvar_cena_ativa(nome)
+
+        return {
+            "sucesso": True,
+            "nome": nome,
+            "meta": dados.get("meta", ""),
+            "nomes_canais": nomes_canais,
+        }
+
+    def renomear_cena(self, nome_antigo: str, novo_nome: str) -> Dict[str, Any]:
+        """Renomeia o arquivo e os dados internos de uma cena existente."""
+        novo_nome_limpo = sanitizar_nome_arquivo(novo_nome)
+        if not novo_nome_limpo:
+            raise ValueError("Novo nome de cena inválido.")
+
+        caminho_antigo = self.dir_cenas / f"{sanitizar_nome_arquivo(nome_antigo)}.json"
+        caminho_novo = self.dir_cenas / f"{novo_nome_limpo}.json"
+
+        if not caminho_antigo.exists():
+            raise FileNotFoundError(f"Cena '{nome_antigo}' não encontrada.")
+
+        if caminho_novo.exists() and caminho_novo != caminho_antigo:
+            raise FileExistsError(f"Já existe uma cena com o nome '{novo_nome}'.")
+
+        with open(caminho_antigo, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+
+        dados["nome"] = novo_nome
+        dados["atualizado_em"] = datetime.now().isoformat()
+
+        # Escreve o novo arquivo e remove o antigo se o caminho mudou
+        with open(caminho_novo, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=2)
+
+        if caminho_novo != caminho_antigo:
+            caminho_antigo.unlink()
+
+        if self.cena_ativa == nome_antigo:
+            self._salvar_cena_ativa(novo_nome)
+
+        return {
+            "nome": novo_nome,
+            "meta": dados.get("meta", ""),
+            "ativo": (self.cena_ativa == novo_nome),
+        }
+
+    def excluir_cena(self, nome: str) -> bool:
+        """Exclui o arquivo JSON de uma cena."""
+        caminho = self.dir_cenas / f"{sanitizar_nome_arquivo(nome)}.json"
+        if not caminho.exists():
+            return False
+
+        caminho.unlink()
+        if self.cena_ativa == nome:
+            self._salvar_cena_ativa(None)
+        return True

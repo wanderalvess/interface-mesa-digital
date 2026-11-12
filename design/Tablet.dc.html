@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mixer no tablet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1024px;height:768px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="height:64px;flex:0 0 64px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #222A33">
+<div style="display:flex;align-items:center;gap:8px;flex:0 0 170px">
+<span style="width:10px;height:10px;border-radius:50%;background:#3FCF8E;display:inline-block"></span>
+<span style="font-size:13px;font-weight:600;color:#C5CDD8">Mesa conectada</span>
+</div>
+<nav style="display:flex;gap:6px;flex:1">
+<a href="Tablet.dc.html" style="min-height:44px;padding:0 18px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;background:#1A2129;color:#F5B83D;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #F5B83D">Mixer</a>
+<a href="Retornos.dc.html" style="min-height:44px;padding:0 18px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;color:#C5CDD8;font-size:14px;font-weight:600;text-decoration:none;border:1px solid transparent">Retornos</a>
+<a href="Cenas.dc.html" style="min-height:44px;padding:0 18px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;color:#C5CDD8;font-size:14px;font-weight:600;text-decoration:none;border:1px solid transparent">Cenas</a>
+<a href="Sistema.dc.html" style="min-height:44px;padding:0 18px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;color:#C5CDD8;font-size:14px;font-weight:600;text-decoration:none;border:1px solid transparent">Sistema</a>
+</nav>
+<span style="font-size:12px;color:#98A2B0">Culto de domingo</span>
+<a href="Aviso.dc.html" style="min-height:44px;padding:0 16px;box-sizing:border-box;border-radius:10px;border:1.5px solid #E5686D;color:#FF9A9E;font-size:14px;font-weight:600;display:flex;align-items:center;text-decoration:none">Silenciar tudo</a>
+</header>
+
+<div role="tablist" aria-label="Grupo de canais" style="flex:0 0 auto;display:flex;gap:6px;padding:10px 16px 0">
+<button role="tab" aria-selected="true" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700">Canais 1–8</button>
+<button role="tab" aria-selected="false" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600">9–16</button>
+<button role="tab" aria-selected="false" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600">17–24</button>
+<a href="Grupos.dc.html" style="min-height:44px;padding:0 18px;box-sizing:border-box;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;display:flex;align-items:center;text-decoration:none">DCA</a>
+</div>
+
+<main style="flex:1;display:flex;gap:12px;padding:12px 16px 16px;min-height:0">
+
+<div style="flex:1;display:flex;gap:6px;min-width:0">
+<sc-for list="{{channels}}" as="ch" hint-placeholder-count="8">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;background:{{ch.card}};border:1px solid {{ch.cardBorder}};border-radius:14px;padding:10px 0;box-sizing:border-box;min-width:0">
+<div style="text-align:center;display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center">
+<span style="font-size:11px;color:#98A2B0;font-weight:600;letter-spacing:.04em">CH {{ch.num}}</span>
+<span style="font-size:13px;font-weight:600">{{ch.name}}</span>
+</div>
+<div style="position:relative;width:60px;height:360px">
+<div style="position:absolute;left:27px;top:0;width:6px;height:360px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:27px;bottom:0;width:6px;border-radius:3px;background:{{ch.fill}};height:{{ch.fillH}}"></div>
+<div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:{{ch.thumb}};border:1px solid #0B0F13;box-sizing:border-box;top:{{ch.thumbTop}}"></div>
+</div>
+<span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:{{ch.pctColor}}">{{ch.pct}}%</span>
+<div style="display:flex;gap:6px">
+<button aria-label="Mutar canal {{ch.num}}" style="width:30px;height:44px;border-radius:8px;border:1px solid {{ch.mBorder}};background:{{ch.mBg}};color:{{ch.mFg}};font-size:13px;font-weight:700;padding:0">M</button>
+<button aria-label="Solo canal {{ch.num}}" style="width:30px;height:44px;border-radius:8px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:700;padding:0">S</button>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#1B222B;border:1px solid #3A4552;border-radius:14px;padding:10px 0;box-sizing:border-box">
+<div style="min-height:44px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:2px"><span style="font-size:11px;color:#98A2B0;font-weight:600;letter-spacing:.04em">SAÍDA</span><span style="font-size:13px;font-weight:700">Master</span></div>
+<div style="position:relative;width:60px;height:360px">
+<div style="position:absolute;left:27px;top:0;width:6px;height:360px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:27px;bottom:0;width:6px;height:80%;border-radius:3px;background:#F5B83D"></div>
+<div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;top:66px"></div>
+</div>
+<span style="font-size:13px;font-weight:600;color:#F5B83D">80%</span>
+<button aria-label="Mutar master" style="width:62px;height:44px;border-radius:8px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:700;padding:0">M</button>
+</div>
+
+<aside aria-label="Canal selecionado" style="flex:0 0 260px;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;overflow:hidden">
+<div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px">
+<span style="font-size:11px;font-weight:600;color:#98A2B0;letter-spacing:.04em">CANAL SELECIONADO</span>
+<span style="font-size:18px;font-weight:700">CH 1 · Voz 1</span>
+</div>
+<sc-for list="{{knobs}}" as="k" hint-placeholder-count="6">
+<div style="padding:8px 0;display:flex;flex-direction:column;gap:6px;border-top:1px solid #222A33">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">{{k.label}}</span><span style="font-size:12px;font-weight:600;color:#C5CDD8;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
+<div style="position:relative;height:28px">
+<div style="position:absolute;left:0;right:0;top:11px;height:6px;border-radius:3px;background:#2A333D"></div>
+<div style="position:absolute;left:0;top:11px;height:6px;border-radius:3px;background:#F5B83D;width:{{k.w}}"></div>
+<div style="position:absolute;top:0;width:44px;height:28px;margin-left:-22px;border-radius:9px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.w}}"></div>
+</div>
+</div>
+</sc-for>
+<a href="Canal.dc.html" style="margin-top:auto;min-height:44px;box-sizing:border-box;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">Abrir canal completo</a>
+</aside>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = [
+      ['Voz 1', 77, false], ['Voz 2', 71, false], ['Voz 3', 64, false], ['Voz 4', 69, false],
+      ['Violão', 58, true], ['Baixo', 62, false], ['Bateria', 55, false], ['Mic. fio', 60, false]
+    ];
+    const travel = 360 - 28;
+    const channels = base.map(([name, pct, m], i) => ({
+      num: i + 1,
+      name,
+      pct,
+      card: i === 0 ? '#17202B' : '#151B22',
+      cardBorder: i === 0 ? '#F5B83D' : '#222A33',
+      pctColor: m ? '#98A2B0' : '#E8ECF1',
+      fill: m ? '#4A5562' : '#3FCF8E',
+      fillH: pct + '%',
+      thumb: m ? '#6B7683' : '#E8ECF1',
+      thumbTop: Math.round((1 - pct / 100) * travel) + 'px',
+      mBg: m ? '#C93C42' : '#222A33',
+      mFg: m ? '#FFFFFF' : '#E8ECF1',
+      mBorder: m ? '#C93C42' : '#3A4552'
+    }));
+    const rows = [
+      ['Ganho', '24 de 63', 24 / 63], ['Pan', 'Centro', 0.5],
+      ['Retorno 1', '45%', 0.45], ['Retorno 2', '40%', 0.4],
+      ['Retorno 3', 'Sem envio', 0], ['Retorno 4', '52%', 0.52]
+    ];
+    return {
+      channels,
+      knobs: rows.map(([label, value, p]) => ({ label, value, w: (p * 100).toFixed(1) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

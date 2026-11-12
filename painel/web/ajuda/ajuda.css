@@ -1,0 +1,765 @@
+/* ==========================================================================
+   Estilo da Seção de Ajuda — Mesa Duonn AXIOS 24S
+   Design responsivo (Mobile, Tablet, Desktop) — Tema escuro
+   Tokens: Fundo #0F1318, Cards #151B22, Borda #222A33, Destaque #F5B83D
+   100% offline, sem fontes externas, foco acessível e toque >= 44px.
+   ========================================================================== */
+
+:root {
+  --bg-principal: #0F1318;
+  --bg-card: #151B22;
+  --bg-card-hover: #1A222B;
+  --bg-header: #0C1014;
+  --bg-destaque-suave: #2A2412;
+  --borda-suave: #222A33;
+  --borda-foco: #F5B83D;
+  --borda-destaque: #5A4A1C;
+  --texto-principal: #E8ECF1;
+  --texto-secundario: #98A2B0;
+  --texto-suave: #C5CDD8;
+  --texto-ouro: #F3E6C2;
+  --cor-destaque: #F5B83D;
+  --cor-verde: #3FCF8E;
+  --cor-azul: #7DB4FF;
+  --cor-roxo: #D0A2E0;
+  --raio-card: 14px;
+  --raio-btn: 10px;
+  --altura-min-toque: 44px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-principal);
+  color: var(--texto-principal);
+  min-height: 100vh;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Foco visível acessível */
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--borda-foco);
+  outline-offset: 2px;
+}
+
+/* Container responsivo */
+.ajuda-container {
+  width: 100%;
+  max-width: 760px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 40px;
+}
+
+/* Cabeçalho */
+.ajuda-header {
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--borda-suave);
+  position: sticky;
+  top: 0;
+  background-color: var(--bg-principal);
+  z-index: 10;
+}
+
+.btn-voltar {
+  width: var(--altura-min-toque);
+  height: var(--altura-min-toque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--raio-btn);
+  background: #1A2129;
+  border: 1px solid #2B3540;
+  color: var(--texto-principal);
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn-voltar:hover {
+  background-color: #242E3A;
+  border-color: #3D4A5A;
+}
+
+.header-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.categoria-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--texto-secundario);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.header-titulos h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--texto-principal);
+}
+
+/* Conteúdo Principal */
+.ajuda-conteudo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+/* Campo de Busca */
+.busca-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.busca-label-invisivel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.busca-icone {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--texto-secundario);
+}
+
+.busca-input {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 12px;
+  border: 1.5px solid #3A4552;
+  background: var(--bg-card);
+  color: var(--texto-principal);
+  font-size: 15px;
+  padding: 0 14px 0 44px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.busca-input:focus {
+  outline: none;
+  border-color: var(--cor-destaque);
+  box-shadow: 0 0 0 3px rgba(245, 184, 61, 0.2);
+}
+
+/* Card Primeira Vez (Callout) */
+.card-primeira-vez {
+  background: var(--bg-destaque-suave);
+  border: 1px solid var(--borda-destaque);
+  border-radius: var(--raio-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.etiqueta-destaque {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cor-destaque);
+}
+
+.texto-destaque {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--texto-ouro);
+}
+
+.btn-cta-destaque {
+  min-height: var(--altura-min-toque);
+  border-radius: var(--raio-btn);
+  background: var(--cor-destaque);
+  color: #1A1305;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-cta-destaque:hover {
+  opacity: 0.95;
+}
+
+.btn-cta-destaque:active {
+  transform: scale(0.98);
+}
+
+/* Lista de Tópicos */
+.secao-lista {
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  overflow: hidden;
+}
+
+.item-topico {
+  min-height: 68px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: var(--texto-principal);
+  border-bottom: 1px solid var(--borda-suave);
+  transition: background-color 0.15s;
+}
+
+.item-topico:last-child {
+  border-bottom: none;
+}
+
+.item-topico:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.numero-topico {
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #222A33;
+  color: var(--cor-destaque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.conteudo-topico {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.titulo-topico {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texto-principal);
+}
+
+.subtitulo-topico {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--texto-secundario);
+}
+
+.seta-icone {
+  color: var(--texto-secundario);
+  flex-shrink: 0;
+}
+
+/* Títulos de Seção */
+.secao-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--texto-secundario);
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+/* Cards de Conexão (Página Mesa) */
+.grid-conexoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-conexao {
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.header-conexao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nome-conexao {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texto-principal);
+}
+
+.tag-conexao {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-radius: 999px;
+  padding: 3px 10px;
+  flex-shrink: 0;
+}
+
+.tag-ENTRADA { background-color: #10261C; color: var(--cor-verde); }
+.tag-SAÍDA { background-color: var(--bg-destaque-suave); color: var(--cor-destaque); }
+.tag-DIGITAL { background-color: #13233A; color: var(--cor-azul); }
+.tag-REDE { background-color: #2B1A33; color: var(--cor-roxo); }
+
+.texto-conexao {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+/* Lista de Telas e Vocabulário */
+.lista-itens {
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  padding: 0 16px;
+}
+
+.item-linha {
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-bottom: 1px solid var(--borda-suave);
+}
+
+.item-linha:last-child {
+  border-bottom: none;
+}
+
+.item-nome-destaque {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cor-destaque);
+}
+
+.item-nome-padrao {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto-principal);
+}
+
+.item-descricao {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+/* ==========================================================================
+   Diagrama de Rede em HTML/CSS
+   ========================================================================== */
+
+.card-diagrama {
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.diagrama-wrapper {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+}
+
+/* Linha Superior: Celulares */
+.diagrama-linha-celulares {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-right: 10px;
+}
+
+.caixa-celular {
+  width: 90px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1.5px dashed #4E5D6D;
+  color: var(--texto-suave);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* Linha Central: Mesa, Roteador A, Roteador B */
+.diagrama-linha-equipamentos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+.equipamento-box {
+  width: 90px;
+  min-height: 58px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  z-index: 2;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.equipamento-mesa {
+  background: #222A33;
+  border: 1px solid #3A4552;
+  color: var(--texto-principal);
+}
+
+.equipamento-roteador {
+  background: var(--bg-destaque-suave);
+  border: 1.5px solid var(--cor-destaque);
+  color: var(--cor-destaque);
+}
+
+.equipamento-computador {
+  background: #222A33;
+  border: 1px solid #3A4552;
+  color: var(--texto-principal);
+}
+
+.equipamento-sub {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.equipamento-roteador .equipamento-sub {
+  color: #E7D49A;
+}
+
+/* Conectores do Diagrama */
+.conexao-cabo-horizontal {
+  flex: 1;
+  height: 3px;
+  background-color: var(--cor-verde);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.conexao-cabo-label {
+  position: absolute;
+  top: -18px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--cor-verde);
+  text-transform: uppercase;
+}
+
+.conexao-wifi-vertical {
+  width: 2px;
+  height: 24px;
+  border-left: 2px dashed var(--cor-azul);
+  position: absolute;
+  top: 40px;
+}
+
+.conexao-cabo-vertical {
+  width: 3px;
+  height: 28px;
+  background-color: var(--cor-verde);
+  margin: 0 auto;
+}
+
+/* Linha Inferior: Computador */
+.diagrama-linha-computador {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.legenda-diagrama {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--texto-secundario);
+  margin-top: 4px;
+}
+
+.legenda-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.traco-verde { width: 14px; height: 3px; background: var(--cor-verde); border-radius: 2px; }
+.traco-azul { width: 14px; height: 0; border-top: 2px dashed var(--cor-azul); }
+
+/* Passos Numerados */
+.item-passo {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--borda-suave);
+}
+
+.item-passo:last-child {
+  border-bottom: none;
+}
+
+.numero-passo {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #222A33;
+  color: var(--cor-destaque);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.conteudo-passo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.titulo-passo {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto-principal);
+}
+
+.texto-passo {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+/* Callout Sucesso (Teste de Cobertura) */
+.card-callout-sucesso {
+  background: #12231C;
+  border: 1px solid #1F5A3E;
+  border-radius: var(--raio-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.titulo-sucesso {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cor-verde);
+  text-transform: uppercase;
+}
+
+.texto-sucesso {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #DCEBE3;
+}
+
+/* ==========================================================================
+   Acordeão de FAQ (Página Problemas)
+   ========================================================================== */
+
+.lista-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-faq {
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.card-faq.aberto {
+  border-color: #3A4552;
+}
+
+.btn-faq-pergunta {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  color: var(--texto-principal);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.btn-faq-pergunta:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.icone-seta-faq {
+  flex-shrink: 0;
+  color: var(--texto-secundario);
+  transition: transform 0.25s ease;
+}
+
+.btn-faq-pergunta[aria-expanded="true"] .icone-seta-faq {
+  transform: rotate(180deg);
+}
+
+.faq-resposta {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-linha {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+.faq-numero {
+  color: var(--cor-destaque);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Seção de Suporte e Diagnóstico */
+.card-suporte {
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.caixa-diagnostico {
+  background: var(--bg-principal);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-btn);
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--texto-secundario);
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+
+.btn-copiar {
+  min-height: var(--altura-min-toque);
+  border-radius: 12px;
+  border: 1px solid #3A4552;
+  background: #222A33;
+  color: var(--texto-principal);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn-copiar:hover {
+  background-color: #2D3744;
+  border-color: #4D5C6E;
+}
+
+.btn-copiar.copiado {
+  background-color: #10261C;
+  border-color: var(--cor-verde);
+  color: var(--cor-verde);
+}
+
+/* Rodapé */
+.ajuda-rodape {
+  font-size: 12px;
+  color: var(--texto-secundario);
+  text-align: center;
+  padding: 16px 0;
+}
+
+/* Estado de busca sem resultados */
+.busca-vazio {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--texto-secundario);
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   Responsividade Tablet e Notebook
+   ========================================================================== */
+
+@media (min-width: 640px) {
+  .ajuda-container {
+    padding: 0 24px 60px;
+  }
+
+  .grid-conexoes {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .header-titulos h1 {
+    font-size: 22px;
+  }
+}

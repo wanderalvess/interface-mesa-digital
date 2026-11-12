@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Confirmar 48 V</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;overflow:hidden">
+
+<div style="position:absolute;inset:0;padding:12px 16px;display:flex;flex-direction:column;gap:14px;opacity:.3" aria-hidden="true">
+<div style="height:44px;border-radius:10px;background:#1A2129"></div>
+<div style="height:250px;border-radius:14px;background:#151B22;border:1px solid #222A33"></div>
+<div style="height:360px;border-radius:14px;background:#151B22;border:1px solid #222A33"></div>
+</div>
+<div style="position:absolute;inset:0;background:rgba(5,8,11,.74)"></div>
+
+<div role="dialog" aria-label="Ligar alimentação 48 volts no canal 1" style="position:absolute;left:16px;right:16px;top:96px;background:#171E26;border:1px solid #2F3944;border-radius:18px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+
+<div style="display:flex;align-items:center;gap:12px">
+<div style="width:48px;height:48px;border-radius:14px;background:#3A2E12;color:#F5B83D;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+</div>
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:12px;font-weight:600;color:#98A2B0;letter-spacing:.04em">CANAL 1 · VOZ 1</span>
+<h1 style="margin:0;font-size:21px;font-weight:700">Ligar 48 V?</h1>
+</div>
+</div>
+
+<p style="margin:0;font-size:15px;line-height:1.5;color:#C5CDD8">Essa alimentação é só para microfones condensadores. Em alguns microfones dinâmicos e de fita ela pode causar dano, e ao ligar pode sair um estalo forte nas caixas.</p>
+
+<div style="background:#12171C;border:1px solid #222A33;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#98A2B0">O PAINEL FAZ ISTO PARA VOCÊ</span>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+<div style="display:flex;gap:10px;align-items:center">
+<span style="flex:0 0 26px;height:26px;border-radius:50%;background:#222A33;color:#F5B83D;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{s.n}}</span>
+<span style="font-size:14px;line-height:1.4">{{s.text}}</span>
+</div>
+</sc-for>
+</div>
+
+<label style="display:flex;gap:12px;align-items:flex-start;min-height:44px;font-size:14px;line-height:1.45;color:#E8ECF1">
+<input type="checkbox" style="flex:0 0 auto;width:24px;height:24px;margin:2px 0 0 0;accent-color:#F5B83D">
+<span>Confirmo que o microfone ligado neste canal é condensador e que está conectado.</span>
+</label>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<button style="min-height:52px;border-radius:12px;border:none;background:#F5B83D;color:#1A1305;font-size:16px;font-weight:700">Mutar e ligar 48 V</button>
+<a href="Canal.dc.html" style="min-height:52px;box-sizing:border-box;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">Cancelar</a>
+</div>
+</div>
+
+<div style="position:absolute;left:20px;right:20px;bottom:30px;display:flex;gap:10px;align-items:flex-start;color:#98A2B0;font-size:13px;line-height:1.45">
+<svg style="flex:0 0 auto;margin-top:2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>
+<span>Para desligar o 48 V não precisa de confirmação.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      steps: [
+        { n: 1, text: 'Muta o canal 1 por segurança.' },
+        { n: 2, text: 'Liga o 48 V e espera 3 segundos.' },
+        { n: 3, text: 'Desmuta o canal, se ele não estava mutado antes.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
