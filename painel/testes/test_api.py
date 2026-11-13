@@ -586,3 +586,57 @@ class TestWebSocketTempoReal:
                 assert msg5["tipo"] == "mudanca"
                 assert msg5["id"] == obter_id_mute_group(1, "ativar")
                 assert msg5["valor"] == 1
+
+
+class TestModoDemonstracao:
+    """Testes da funcionalidade de Modo Demonstração (Mesa Virtual)."""
+
+    def test_obter_status_modo_demo_padrao(self, client):
+        resp = client.get("/api/mesa/modo-demo")
+        assert resp.status_code == 200
+        dados = resp.json()
+        assert "modo_demo" in dados
+        assert isinstance(dados["modo_demo"], bool)
+
+    def test_ativar_e_desativar_modo_demo(self, client):
+        # 1. Ativa modo demonstração
+        resp = client.post("/api/mesa/modo-demo", json={"ativo": True})
+        assert resp.status_code == 200
+        dados = resp.json()
+        assert dados["sucesso"] is True
+        assert dados["modo_demo"] is True
+
+        # Verifica status
+        resp_status = client.get("/api/mesa/modo-demo")
+        assert resp_status.json()["modo_demo"] is True
+
+        # 2. Desativa modo demonstração
+        resp_desat = client.post("/api/mesa/modo-demo", json={"ativo": False})
+        assert resp_desat.status_code == 200
+        dados_desat = resp_desat.json()
+        assert dados_desat["sucesso"] is True
+        assert dados_desat["modo_demo"] is False
+
+        # Verifica status
+        resp_status2 = client.get("/api/mesa/modo-demo")
+        assert resp_status2.json()["modo_demo"] is False
+
+    def test_modo_demo_via_websocket(self, client):
+        with client.websocket_connect("/ws") as ws:
+            estado_ini = ws.receive_json()
+            assert estado_ini["tipo"] == "estado_inicial"
+            assert "modo_demo" in estado_ini
+
+            # Ativa modo demo via websocket
+            ws.send_json({"tipo": "modo_demo", "ativo": True})
+            time.sleep(0.1)
+
+            resp_status = client.get("/api/mesa/modo-demo")
+            assert resp_status.json()["modo_demo"] is True
+
+            # Desativa modo demo via websocket
+            ws.send_json({"tipo": "modo_demo", "ativo": False})
+            time.sleep(0.1)
+
+            resp_status2 = client.get("/api/mesa/modo-demo")
+            assert resp_status2.json()["modo_demo"] is False

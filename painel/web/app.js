@@ -183,6 +183,16 @@ function compRatioParaTexto(valor) {
   return `1 : ${n.toFixed(2).replace(/\.?0+$/, "")}`;
 }
 
+function compGanhoParaDb(valor) {
+  const v = valor !== undefined && valor !== null ? Number(valor) : 1200;
+  return (v - 1200) / 10.0;
+}
+
+function dbParaCompGanho(db) {
+  const d = Number(db || 0);
+  return Math.round(1200 + d * 10.0);
+}
+
 function gateThresholdParaDb(valor) {
   return -Number(valor || 0);
 }
@@ -253,18 +263,28 @@ function porcentagemParaFader(pct) {
 const estado = {
   conectado: false,
   estadoLido: false,
+  modoDemo: false,
   ipMesa: "192.168.1.1",
   valores: {},
   nomes: {},
   cenas: [],
   cenaAtiva: "",
   bancoAtivo: "1", // "1", "2", "3", "dca" ou "todos"
+  bancoRetornoAtivo: "1", // "1", "2", "3" ou "todos"
   auxAtivo: 1,     // 1 a 8
   viewAtiva: "mixer",
   viewAnterior: "mixer",
   eqBandaAtiva: "3",
   eqCanalBandaAtiva: "3",
   canalEqAtivo: 1,
+  // Mídia
+  mediaModo: "player",          // "player" | "gravador" | "bluetooth" | "coax"
+  playerEstado: "parado",       // "parado" | "tocando" | "pausado"
+  playerArquivoAtual: "",
+  playerCaminho: "/",
+  gravadorEstado: "pronto",     // "pronto" | "gravando"
+  gravadorSegundos: 0,
+  bluetoothConectado: false,
   dcaAtivo: 1,
   mgAtivo: 1,
   abaGrupoAtiva: "dca",
@@ -297,6 +317,7 @@ const views = {
   retornos: document.getElementById("view-retornos"),
   grupos: document.getElementById("view-grupos"),
   cenas: document.getElementById("view-cenas"),
+  media: document.getElementById("view-media"),
   sistema: document.getElementById("view-sistema"),
   eq_saida: document.getElementById("view-eq-saida"),
   eq_canal: document.getElementById("view-eq-canal"),
@@ -504,6 +525,15 @@ const desconectadoCountdownEl = document.getElementById("desconectado-countdown"
 const btnTentarAgoraEl = document.getElementById("btn-tentar-agora");
 const btnAbrirMudarEnderecoEl = document.getElementById("btn-abrir-mudar-endereco");
 
+// Modo Demonstração
+const bannerModoDemoEl = document.getElementById("banner-modo-demo");
+const btnSairModoDemoEl = document.getElementById("btn-sair-modo-demo");
+const btnEntrarDemoOverlayEl = document.getElementById("btn-entrar-demo-overlay");
+const btnEntrarDemoModalEl = document.getElementById("btn-entrar-demo-modal");
+const btnEntrarDemoTesteEl = document.getElementById("btn-entrar-demo-teste");
+const btnAlternarModoDemoSistemaEl = document.getElementById("btn-alternar-modo-demo-sistema");
+const badgeStatusDemoSistemaEl = document.getElementById("badge-status-demo-sistema");
+
 // PIN e Autenticação (Task 1)
 const telaLoginPinEl = document.getElementById("tela-login-pin");
 const pinDisplayEl = document.getElementById("pin-display");
@@ -530,12 +560,16 @@ function mostrarToast(mensagem, tipo = "info", duracaoMs = 4000) {
   const toast = document.createElement("div");
   toast.className = `toast toast-${tipo}`;
 
-  let icone = "ℹ️";
-  if (tipo === "erro") icone = "⚠️";
-  else if (tipo === "sucesso") icone = "✓";
-  else if (tipo === "aviso") icone = "⚠️";
+  let iconeSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+  if (tipo === "erro") {
+    iconeSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+  } else if (tipo === "sucesso") {
+    iconeSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  } else if (tipo === "aviso") {
+    iconeSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+  }
 
-  toast.innerHTML = `<span>${icone}</span><span>${mensagem}</span>`;
+  toast.innerHTML = `<span class="toast-icone" style="display:inline-flex;align-items:center">${iconeSvg}</span><span>${mensagem}</span>`;
   toastContainerEl.appendChild(toast);
 
   setTimeout(() => {
@@ -753,6 +787,8 @@ function mudarView(nomeView) {
     atualizarTelaEqCanal();
   } else if (nomeView === "grupos") {
     atualizarTelaGrupos();
+  } else if (nomeView === "media") {
+    atualizarViewMedia();
   }
 }
 
@@ -765,6 +801,7 @@ document.querySelectorAll("[data-view]").forEach((btn) => {
 if (btnAbrirEqMasterEl) {
   btnAbrirEqMasterEl.addEventListener("click", () => {
     estado.viewAnterior = "mixer";
+    if (tituloEqSaidaEl) tituloEqSaidaEl.textContent = "Equalizador Saída Master";
     mudarView("eq_saida");
   });
 }
@@ -772,6 +809,7 @@ if (btnAbrirEqMasterEl) {
 if (btnEqRetornoEl) {
   btnEqRetornoEl.addEventListener("click", () => {
     estado.viewAnterior = "retornos";
+    if (tituloEqSaidaEl) tituloEqSaidaEl.textContent = `EQ Gráfico - Retorno AUX ${estado.auxAtivo || 1}`;
     mudarView("eq_saida");
   });
 }
@@ -1211,7 +1249,7 @@ function aplicarParametroNoDOM(id, valor) {
         const rCR = document.getElementById("range-comp-ratio-tela");
         const vCR = document.getElementById("valor-comp-ratio-tela");
         if (rCR && estado.arrastando !== "comp_ratio") rCR.value = valor;
-        if (vCR) vCR.textContent = formatarRatioCompressor(valor);
+        if (vCR) vCR.textContent = compRatioParaTexto(valor);
       }
       return;
     }
@@ -1501,6 +1539,26 @@ function construirTelaRetornos() {
     });
   }
 
+  // Seletor de bancos de canais nos Retornos (1-8, 9-16, 17-24, Todos)
+  const selectorBancoRet = document.getElementById("bancos-retorno-selector");
+  if (selectorBancoRet) {
+    selectorBancoRet.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-banco-ret]");
+      if (btn) {
+        selectorBancoRet.querySelectorAll("[data-banco-ret]").forEach((b) => {
+          b.classList.remove("ativa");
+          b.classList.remove("ativo");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("ativa");
+        btn.classList.add("ativo");
+        btn.setAttribute("aria-selected", "true");
+        estado.bancoRetornoAtivo = btn.dataset.bancoRet;
+        atualizarTelaRetornos();
+      }
+    });
+  }
+
   if (rangeRetornoGeralEl) {
     rangeRetornoGeralEl.addEventListener("input", (e) => {
       if (valorRetornoGeralEl) valorRetornoGeralEl.textContent = `${e.target.value}%`;
@@ -1538,11 +1596,17 @@ function atualizarTelaRetornos() {
     });
   }
 
-  // Constrói lista de canais para envio
+  // Constrói lista de canais para envio respeitando banco ativo
   if (!listaEnviosRetornoEl) return;
   listaEnviosRetornoEl.innerHTML = "";
 
-  for (let c = 1; c <= 24; c++) {
+  const bancoRet = estado.bancoRetornoAtivo || "todos";
+  let cMin = 1, cMax = 24;
+  if (bancoRet === "1") { cMin = 1; cMax = 8; }
+  else if (bancoRet === "2") { cMin = 9; cMax = 16; }
+  else if (bancoRet === "3") { cMin = 17; cMax = 24; }
+
+  for (let c = cMin; c <= cMax; c++) {
     const nome = estado.nomes[c] || `Canal ${c}`;
     const idAux = obterIdCanal(c, `aux${aux}`);
     const valorAtual = estado.valores[idAux] !== undefined ? estado.valores[idAux] : 0;
@@ -2390,17 +2454,11 @@ function construirTelaGrupos() {
     }
   }
 
-  // Limpar canais do DCA ativo
+  // Limpar canais do DCA ativo (abre confirmação)
   if (btnDcaLimparEl) {
     btnDcaLimparEl.addEventListener("click", () => {
       const k = estado.dcaAtivo || 1;
-      enviarComando("dca_limpar", { dca: k });
-      const idLow = obterIdDca(k, "mask_low");
-      const idHigh = obterIdDca(k, "mask_high");
-      estado.valores[idLow] = 0;
-      estado.valores[idHigh] = 0;
-      atualizarTelaGrupos();
-      mostrarToast(`DCA ${k} limpo: nenhum canal associado`, "sucesso", 2000);
+      abrirModalLimparGrupo("dca", k);
     });
   }
 
@@ -2436,17 +2494,11 @@ function construirTelaGrupos() {
     }
   }
 
-  // Limpar canais do Grupo de Mute ativo
+  // Limpar canais do Grupo de Mute ativo (abre confirmação)
   if (btnMgLimparEl) {
     btnMgLimparEl.addEventListener("click", () => {
       const k = estado.mgAtivo || 1;
-      enviarComando("mute_group_limpar", { grupo: k });
-      const idLow = obterIdMuteGroup(k, "mask_low");
-      const idHigh = obterIdMuteGroup(k, "mask_high");
-      estado.valores[idLow] = 0;
-      estado.valores[idHigh] = 0;
-      atualizarTelaGrupos();
-      mostrarToast(`Grupo de Mute ${k} limpo: nenhum canal associado`, "sucesso", 2000);
+      abrirModalLimparGrupo("mg", k);
     });
   }
 
@@ -2484,6 +2536,45 @@ function construirTelaGrupos() {
   if (btnCancelarAtivarMgEl) {
     btnCancelarAtivarMgEl.addEventListener("click", () => {
       if (modalConfirmarMuteGroupEl) modalConfirmarMuteGroupEl.classList.add("oculto");
+    });
+  }
+
+  // Modal Confirmar Limpar Canais de Grupo (DCA ou Mute)
+  const modalConfirmarLimparGrupoEl = document.getElementById("modal-confirmar-limpar-grupo");
+  const modalLimparGrupoNomeEl = document.getElementById("modal-limpar-grupo-nome");
+  const btnConfirmarLimparGrupoExecEl = document.getElementById("btn-confirmar-limpar-grupo-exec");
+  const btnCancelarLimparGrupoEl = document.getElementById("btn-cancelar-limpar-grupo");
+
+  if (btnCancelarLimparGrupoEl) {
+    btnCancelarLimparGrupoEl.addEventListener("click", () => {
+      if (modalConfirmarLimparGrupoEl) modalConfirmarLimparGrupoEl.classList.add("oculto");
+    });
+  }
+
+  if (btnConfirmarLimparGrupoExecEl) {
+    btnConfirmarLimparGrupoExecEl.addEventListener("click", () => {
+      if (modalConfirmarLimparGrupoEl) modalConfirmarLimparGrupoEl.classList.add("oculto");
+      const alvo = estado.grupoParaLimpar;
+      if (!alvo) return;
+      if (alvo.tipo === "dca") {
+        const k = alvo.k;
+        enviarComando("dca_limpar", { dca: k });
+        const idLow = obterIdDca(k, "mask_low");
+        const idHigh = obterIdDca(k, "mask_high");
+        estado.valores[idLow] = 0;
+        estado.valores[idHigh] = 0;
+        atualizarTelaGrupos();
+        mostrarToast(`DCA ${k} limpo: nenhum canal associado`, "sucesso", 2000);
+      } else if (alvo.tipo === "mg") {
+        const k = alvo.k;
+        enviarComando("mute_group_limpar", { grupo: k });
+        const idLow = obterIdMuteGroup(k, "mask_low");
+        const idHigh = obterIdMuteGroup(k, "mask_high");
+        estado.valores[idLow] = 0;
+        estado.valores[idHigh] = 0;
+        atualizarTelaGrupos();
+        mostrarToast(`Grupo de Mute ${k} limpo: nenhum canal associado`, "sucesso", 2000);
+      }
     });
   }
 
@@ -2657,6 +2748,14 @@ function abrirModalConfirmarMuteGroup(k) {
   if (modalConfirmarMuteGroupEl) modalConfirmarMuteGroupEl.classList.remove("oculto");
 }
 
+function abrirModalLimparGrupo(tipo, k) {
+  estado.grupoParaLimpar = { tipo, k };
+  const modal = document.getElementById("modal-confirmar-limpar-grupo");
+  const label = document.getElementById("modal-limpar-grupo-nome");
+  if (label) label.textContent = tipo === "dca" ? `DCA ${k}` : `Grupo de Mute ${k}`;
+  if (modal) modal.classList.remove("oculto");
+}
+
 function atualizarGruposDrawerCanal(canal) {
   if (!canal) canal = estado.canalSelecionado || 1;
 
@@ -2753,7 +2852,14 @@ function atualizarTelaCenas() {
         <button class="btn-cena-secundario" data-renomear="${cena.nome}">Renomear</button>
         ${
           !eAtiva
-            ? `<button class="btn-cena-excluir" data-excluir="${cena.nome}" title="Excluir cena">🗑</button>`
+            ? `<button class="btn-cena-excluir" data-excluir="${cena.nome}" title="Excluir cena" aria-label="Excluir cena">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>`
             : ""
         }
       </div>
@@ -2935,8 +3041,19 @@ btnCancelarRenomearCenaEl.addEventListener("click", () => {
   modalRenomearCenaEl.classList.add("oculto");
 });
 
-async function excluirCena(nome) {
-  if (!confirm(`Tem certeza que deseja excluir a cena "${nome}"?`)) return;
+function abrirModalExcluirCena(nome) {
+  estado.cenaParaExcluir = nome;
+  const modal = document.getElementById("modal-excluir-cena");
+  const labelNome = document.getElementById("modal-excluir-cena-nome");
+  if (labelNome) labelNome.textContent = `"${nome}"`;
+  if (modal) modal.classList.remove("oculto");
+}
+
+function excluirCena(nome) {
+  abrirModalExcluirCena(nome);
+}
+
+async function executarExclusaoCena(nome) {
   try {
     const resp = await fetch(`/api/cenas/${encodeURIComponent(nome)}`, { method: "DELETE" });
     if (resp.status === 401) {
@@ -2944,7 +3061,11 @@ async function excluirCena(nome) {
       return;
     }
     if (resp.ok) {
-      mostrarToast(`Cena "${nome}" excluída.`, "info");
+      if (estado.cenaAtiva === nome) {
+        estado.cenaAtiva = "";
+        atualizarIndicadorCenaTopo();
+      }
+      mostrarToast(`Cena "${nome}" excluída com sucesso!`, "sucesso");
       await carregarListaCenasApi();
     } else {
       const err = await resp.json().catch(() => ({}));
@@ -2956,16 +3077,45 @@ async function excluirCena(nome) {
   }
 }
 
+const btnConfirmarExcluirCenaEl = document.getElementById("btn-confirmar-excluir-cena");
+const btnCancelarExcluirCenaEl = document.getElementById("btn-cancelar-excluir-cena");
+if (btnConfirmarExcluirCenaEl) {
+  btnConfirmarExcluirCenaEl.addEventListener("click", async () => {
+    const modal = document.getElementById("modal-excluir-cena");
+    if (modal) modal.classList.add("oculto");
+    const nome = estado.cenaParaExcluir;
+    if (nome) await executarExclusaoCena(nome);
+  });
+}
+if (btnCancelarExcluirCenaEl) {
+  btnCancelarExcluirCenaEl.addEventListener("click", () => {
+    const modal = document.getElementById("modal-excluir-cena");
+    if (modal) modal.classList.add("oculto");
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 5. Tela de Sistema e Conexão com a Mesa
 // ---------------------------------------------------------------------------
 
 function atualizarTelaSistema() {
   if (sistemaStatusTituloEl) {
-    sistemaStatusTituloEl.textContent = estado.conectado ? "Mesa conectada" : "Mesa desconectada";
+    if (estado.modoDemo) {
+      sistemaStatusTituloEl.textContent = "Modo Demonstração (Mesa Virtual)";
+    } else {
+      sistemaStatusTituloEl.textContent = estado.conectado ? "Mesa conectada" : "Mesa desconectada";
+    }
   }
   if (sistemaStatusSubEl) {
-    sistemaStatusSubEl.textContent = `Duonn AXIOS 24S · cabo de rede · endereço ${estado.ipMesa}:8088`;
+    if (estado.modoDemo) {
+      sistemaStatusSubEl.textContent = "Simulação local ativa · Todos os controles liberados para teste";
+    } else {
+      sistemaStatusSubEl.textContent = `Duonn AXIOS 24S · cabo de rede · endereço ${estado.ipMesa}:8088`;
+    }
+  }
+  if (badgeStatusDemoSistemaEl) {
+    badgeStatusDemoSistemaEl.textContent = estado.modoDemo ? "Ativo" : "Desativado";
+    badgeStatusDemoSistemaEl.className = `badge-status-demo ${estado.modoDemo ? "ativo" : ""}`;
   }
 }
 
@@ -2974,9 +3124,88 @@ btnBloquearTelaMesaEl.addEventListener("click", () => {
   btnBloquearTelaMesaEl.setAttribute("aria-checked", atual ? "false" : "true");
 });
 
-btnResetFabricaEl.addEventListener("click", () => {
-  mostrarToast("Operação protegida. Por segurança, salve uma cena antes de prosseguir.", "aviso");
-});
+// Modal Restaurar Padrões de Fábrica
+function abrirModalResetFabrica() {
+  const modal = document.getElementById("modal-reset-fabrica");
+  const check = document.getElementById("check-confirma-reset");
+  const btnConf = document.getElementById("btn-confirmar-reset-fabrica");
+  if (check) check.checked = false;
+  if (btnConf) btnConf.disabled = true;
+  if (modal) modal.classList.remove("oculto");
+}
+
+if (btnResetFabricaEl) {
+  btnResetFabricaEl.addEventListener("click", () => {
+    abrirModalResetFabrica();
+  });
+}
+
+const checkConfirmaResetEl = document.getElementById("check-confirma-reset");
+const btnConfirmarResetFabricaEl = document.getElementById("btn-confirmar-reset-fabrica");
+const btnCancelarResetFabricaEl = document.getElementById("btn-cancelar-reset-fabrica");
+
+if (checkConfirmaResetEl && btnConfirmarResetFabricaEl) {
+  checkConfirmaResetEl.addEventListener("change", () => {
+    btnConfirmarResetFabricaEl.disabled = !checkConfirmaResetEl.checked;
+  });
+}
+
+if (btnCancelarResetFabricaEl) {
+  btnCancelarResetFabricaEl.addEventListener("click", () => {
+    const modal = document.getElementById("modal-reset-fabrica");
+    if (modal) modal.classList.add("oculto");
+  });
+}
+
+if (btnConfirmarResetFabricaEl) {
+  btnConfirmarResetFabricaEl.addEventListener("click", () => {
+    const modal = document.getElementById("modal-reset-fabrica");
+    if (modal) modal.classList.add("oculto");
+
+    try {
+      // 1. Zera Master Fader
+      enviarComando("definir", { id: ID_MASTER_FADER, valor: 0 });
+      estado.valores[ID_MASTER_FADER] = 0;
+      atualizarFaderVisual(ID_MASTER_FADER, 0);
+
+      // 2. Redefine Canais 1..24
+      for (let c = 1; c <= 24; c++) {
+        const idFader = obterIdCanal(c, "fader");
+        const idGanho = obterIdCanal(c, "ganho");
+        const idPan = obterIdCanal(c, "pan");
+        const idMute = obterIdCanal(c, "mute");
+        const idSolo = obterIdCanal(c, "solo");
+        const id48v = obterIdCanal(c, "48v");
+
+        estado.valores[idFader] = 0;
+        estado.valores[idGanho] = 0;
+        estado.valores[idPan] = 600;
+        estado.valores[idMute] = 0;
+        estado.valores[idSolo] = 0;
+        estado.valores[id48v] = 0;
+
+        enviarComando("definir", { id: idFader, valor: 0 });
+        enviarComando("definir", { id: idMute, valor: 0 });
+        enviarComando("definir", { id: id48v, valor: 0 });
+        atualizarCanalVisual(c);
+      }
+
+      // 3. Limpa DCAs e Mute Groups
+      for (let k = 1; k <= 4; k++) {
+        enviarComando("dca_limpar", { dca: k });
+        estado.valores[obterIdDca(k, "mask_low")] = 0;
+        estado.valores[obterIdDca(k, "mask_high")] = 0;
+        enviarComando("mute_group_limpar", { grupo: k });
+        estado.valores[obterIdMuteGroup(k, "mask_low")] = 0;
+        estado.valores[obterIdMuteGroup(k, "mask_high")] = 0;
+      }
+
+      mostrarToast("Ajustes da mesa restaurados com sucesso!", "sucesso", 3000);
+    } catch (e) {
+      mostrarToast(`Erro ao restaurar: ${e.message}`, "erro");
+    }
+  });
+}
 
 if (btnMenuDcaEl) {
   btnMenuDcaEl.addEventListener("click", () => {
@@ -2996,15 +3225,33 @@ btnFecharModalConectarEl.addEventListener("click", () => {
   modalConectarEl.classList.add("oculto");
 });
 
+function definirIconeStatusIp(tipo) {
+  if (!iconeStatusIpEl) return;
+  if (tipo === "carregando") {
+    iconeStatusIpEl.className = "icone-status-ip buscando";
+    iconeStatusIpEl.innerHTML = '<span class="spinner-ip" aria-hidden="true"></span>';
+  } else if (tipo === "sucesso") {
+    iconeStatusIpEl.className = "icone-status-ip";
+    iconeStatusIpEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  } else if (tipo === "busca") {
+    iconeStatusIpEl.className = "icone-status-ip buscando";
+    iconeStatusIpEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+  } else {
+    iconeStatusIpEl.className = "icone-status-ip erro";
+    iconeStatusIpEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+  }
+}
+
 btnTestarConexaoEl.addEventListener("click", async () => {
   const ip = inputIpMesaEl.value.trim();
   if (!ip) return;
   statusTesteIpEl.classList.remove("oculto");
   statusTesteIpEl.className = "caixa-status-ip resultado-ip-card";
-  if (iconeStatusIpEl) iconeStatusIpEl.textContent = "⏳";
+  definirIconeStatusIp("carregando");
   if (textoTesteTituloEl) textoTesteTituloEl.textContent = "Testando conexão...";
   if (textoTesteModeloEl) textoTesteModeloEl.textContent = "Aguardando resposta da porta 8088...";
   if (textoTesteLatenciaEl) textoTesteLatenciaEl.textContent = "";
+  if (btnEntrarDemoTesteEl) btnEntrarDemoTesteEl.classList.add("oculto");
 
   try {
     const resp = await fetch("/api/mesa/conectar", {
@@ -3022,30 +3269,34 @@ btnTestarConexaoEl.addEventListener("click", async () => {
       const dados = await resp.json();
       if (dados.mesa_encontrada) {
         statusTesteIpEl.className = "caixa-status-ip resultado-ip-card";
-        if (iconeStatusIpEl) iconeStatusIpEl.textContent = "✓";
+        definirIconeStatusIp("sucesso");
         if (textoTesteTituloEl) textoTesteTituloEl.textContent = "Mesa encontrada";
         if (textoTesteModeloEl) textoTesteModeloEl.textContent = `${dados.modelo} · firmware ${dados.firmware}`;
         if (textoTesteLatenciaEl) textoTesteLatenciaEl.textContent = `Resposta em ${dados.tempo_resposta_ms} ms · sinal estável`;
+        if (btnEntrarDemoTesteEl) btnEntrarDemoTesteEl.classList.add("oculto");
       } else {
         statusTesteIpEl.className = "caixa-status-ip resultado-ip-card erro";
-        if (iconeStatusIpEl) iconeStatusIpEl.textContent = "✕";
+        definirIconeStatusIp("erro");
         if (textoTesteTituloEl) textoTesteTituloEl.textContent = "Mesa não respondeu";
         if (textoTesteModeloEl) textoTesteModeloEl.textContent = "Verifique se a mesa está ligada e conectada ao mesmo roteador";
         if (textoTesteLatenciaEl) textoTesteLatenciaEl.textContent = dados.mensagem;
+        if (btnEntrarDemoTesteEl) btnEntrarDemoTesteEl.classList.remove("oculto");
       }
     } else {
       statusTesteIpEl.className = "caixa-status-ip resultado-ip-card erro";
-      if (iconeStatusIpEl) iconeStatusIpEl.textContent = "✕";
+      definirIconeStatusIp("erro");
       if (textoTesteTituloEl) textoTesteTituloEl.textContent = "Falha no teste";
       if (textoTesteModeloEl) textoTesteModeloEl.textContent = "Erro na resposta do servidor local";
       if (textoTesteLatenciaEl) textoTesteLatenciaEl.textContent = "";
+      if (btnEntrarDemoTesteEl) btnEntrarDemoTesteEl.classList.remove("oculto");
     }
   } catch (e) {
     statusTesteIpEl.className = "caixa-status-ip resultado-ip-card erro";
-    if (iconeStatusIpEl) iconeStatusIpEl.textContent = "✕";
+    definirIconeStatusIp("erro");
     if (textoTesteTituloEl) textoTesteTituloEl.textContent = "Erro ao testar";
     if (textoTesteModeloEl) textoTesteModeloEl.textContent = e.message;
     if (textoTesteLatenciaEl) textoTesteLatenciaEl.textContent = "";
+    if (btnEntrarDemoTesteEl) btnEntrarDemoTesteEl.classList.remove("oculto");
   }
 });
 
@@ -3083,7 +3334,7 @@ if (btnProcurarRedeEl) {
   btnProcurarRedeEl.addEventListener("click", () => {
     statusTesteIpEl.classList.remove("oculto");
     statusTesteIpEl.className = "caixa-status-ip resultado-ip-card";
-    if (iconeStatusIpEl) iconeStatusIpEl.textContent = "🔍";
+    definirIconeStatusIp("busca");
     if (textoTesteTituloEl) textoTesteTituloEl.textContent = "Procurando na rede local...";
     if (textoTesteModeloEl) textoTesteModeloEl.textContent = "Varrendo faixas 192.168.0.x e 172.14.45.x";
     if (textoTesteLatenciaEl) textoTesteLatenciaEl.textContent = "";
@@ -3092,6 +3343,58 @@ if (btnProcurarRedeEl) {
       btnTestarConexaoEl.click();
     }, 1000);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Funções do Modo Demonstração (Mesa Virtual Simulada)
+// ---------------------------------------------------------------------------
+
+async function alternarModoDemo(ativo) {
+  try {
+    const resp = await fetch("/api/mesa/modo-demo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ativo: Boolean(ativo) }),
+    });
+
+    if (resp.status === 401) {
+      tratarResposta401();
+      return;
+    }
+
+    if (resp.ok) {
+      const dados = await resp.json();
+      definirModoDemo(dados.modo_demo);
+      if (dados.modo_demo) {
+        mostrarToast("Modo Demonstração ativado! Controles e faders liberados.", "sucesso", 3500);
+        if (modalConectarEl) modalConectarEl.classList.add("oculto");
+        if (overlayDesconectadoEl) overlayDesconectadoEl.classList.add("oculto");
+      } else {
+        mostrarToast("Modo Demonstração desativado. Buscando mesa física...", "info", 3500);
+      }
+      conectarWebSocket();
+    } else {
+      mostrarToast("Não foi possível alterar o Modo Demonstração.", "erro");
+    }
+  } catch (e) {
+    mostrarToast(`Erro ao comunicar com o servidor: ${e.message}`, "erro");
+  }
+}
+
+if (btnEntrarDemoOverlayEl) {
+  btnEntrarDemoOverlayEl.addEventListener("click", () => alternarModoDemo(true));
+}
+if (btnEntrarDemoModalEl) {
+  btnEntrarDemoModalEl.addEventListener("click", () => alternarModoDemo(true));
+}
+if (btnEntrarDemoTesteEl) {
+  btnEntrarDemoTesteEl.addEventListener("click", () => alternarModoDemo(true));
+}
+if (btnSairModoDemoEl) {
+  btnSairModoDemoEl.addEventListener("click", () => alternarModoDemo(false));
+}
+if (btnAlternarModoDemoSistemaEl) {
+  btnAlternarModoDemoSistemaEl.addEventListener("click", () => alternarModoDemo(!estado.modoDemo));
 }
 
 // ---------------------------------------------------------------------------
@@ -3617,6 +3920,92 @@ function vincularEventosTelaCanal() {
     btnRenomear.addEventListener("click", () => abrirModalRenomearCanal(estado.canalSelecionado));
   }
 
+  // Copiar e Colar Ajustes do Canal
+  const btnCopiar = document.getElementById("btn-canal-copiar");
+  if (btnCopiar) {
+    btnCopiar.addEventListener("click", () => {
+      const ch = estado.canalSelecionado || 1;
+      estado.ajustesCopiados = {
+        ganho: estado.valores[obterIdCanal(ch, "ganho")] || 0,
+        pan: estado.valores[obterIdCanal(ch, "pan")] !== undefined ? estado.valores[obterIdCanal(ch, "pan")] : 600,
+        fase: estado.valores[obterIdCanal(ch, "fase")] !== undefined ? estado.valores[obterIdCanal(ch, "fase")] : 1,
+        atraso: estado.valores[obterIdCanal(ch, "atraso")] || 0,
+        gate: estado.valores[obterIdCanal(ch, "gate")] || 0,
+        gate_threshold: estado.valores[obterIdCanal(ch, "gate_threshold")] !== undefined ? estado.valores[obterIdCanal(ch, "gate_threshold")] : 80,
+        compressor: estado.valores[obterIdCanal(ch, "compressor")] || 0,
+        comp_threshold: estado.valores[obterIdCanal(ch, "comp_threshold")] !== undefined ? estado.valores[obterIdCanal(ch, "comp_threshold")] : 80,
+        comp_ratio: estado.valores[obterIdCanal(ch, "comp_ratio")] !== undefined ? estado.valores[obterIdCanal(ch, "comp_ratio")] : 200,
+        comp_attack: estado.valores[obterIdCanal(ch, "comp_attack")] !== undefined ? estado.valores[obterIdCanal(ch, "comp_attack")] : 100,
+        comp_release: estado.valores[obterIdCanal(ch, "comp_release")] !== undefined ? estado.valores[obterIdCanal(ch, "comp_release")] : 2000,
+        comp_ganho: estado.valores[obterIdCanal(ch, "comp_ganho")] !== undefined ? estado.valores[obterIdCanal(ch, "comp_ganho")] : 1200,
+        hp: estado.valores[obterIdEqCanal(ch, "hp")] !== undefined ? estado.valores[obterIdEqCanal(ch, "hp")] : 80,
+        bandas: [1, 2, 3, 4, 5].map((b) => ({
+          b,
+          freq: estado.valores[obterIdEqCanal(ch, "freq", b)],
+          ganho: estado.valores[obterIdEqCanal(ch, "ganho", b)],
+          q: estado.valores[obterIdEqCanal(ch, "q", b)],
+        })),
+      };
+      const btnColar = document.getElementById("btn-canal-colar");
+      if (btnColar) {
+        btnColar.disabled = false;
+        btnColar.removeAttribute("title");
+      }
+      mostrarToast(`Ajustes do CH ${ch} copiados!`, "sucesso", 2000);
+    });
+  }
+
+  const btnColar = document.getElementById("btn-canal-colar");
+  if (btnColar) {
+    btnColar.addEventListener("click", () => {
+      if (!estado.ajustesCopiados) {
+        mostrarToast("Nenhum ajuste copiado ainda.", "aviso");
+        return;
+      }
+      const ch = estado.canalSelecionado || 1;
+      const c = estado.ajustesCopiados;
+
+      const campos = ["ganho", "pan", "fase", "atraso", "gate", "gate_threshold", "compressor", "comp_threshold", "comp_ratio", "comp_attack", "comp_release", "comp_ganho"];
+      campos.forEach((campo) => {
+        if (c[campo] !== undefined) {
+          const id = obterIdCanal(ch, campo);
+          estado.valores[id] = c[campo];
+          enviarComando("definir", { id, valor: c[campo] });
+        }
+      });
+
+      if (c.hp !== undefined) {
+        const idHp = obterIdEqCanal(ch, "hp");
+        estado.valores[idHp] = c.hp;
+        enviarComando("definir", { id: idHp, valor: c.hp });
+      }
+
+      if (c.bandas) {
+        c.bandas.forEach((b) => {
+          if (b.freq !== undefined) {
+            const idF = obterIdEqCanal(ch, "freq", b.b);
+            estado.valores[idF] = b.freq;
+            enviarComando("definir", { id: idF, valor: b.freq });
+          }
+          if (b.ganho !== undefined) {
+            const idG = obterIdEqCanal(ch, "ganho", b.b);
+            estado.valores[idG] = b.ganho;
+            enviarComando("definir", { id: idG, valor: b.ganho });
+          }
+          if (b.q !== undefined) {
+            const idQ = obterIdEqCanal(ch, "q", b.b);
+            estado.valores[idQ] = b.q;
+            enviarComando("definir", { id: idQ, valor: b.q });
+          }
+        });
+      }
+
+      atualizarTelaCanal(ch);
+      atualizarCanalVisual(ch);
+      mostrarToast(`Ajustes colados com sucesso no CH ${ch}!`, "sucesso", 2500);
+    });
+  }
+
   document.querySelectorAll(".subtab-canal-btn").forEach((btn) => {
     btn.addEventListener("click", () => mudarSubtabCanal(btn.dataset.subtab));
   });
@@ -4042,9 +4431,9 @@ function vincularEventosTabletENotebook() {
     btnAbrirNb.addEventListener("click", () => abrirTelaCanal(estado.canalSelecionado));
   }
 
-  const btnSalvarRenomear = document.getElementById("btn-confirmar-renomear-canal");
-  const btnCancelarRenomear = document.getElementById("btn-cancelar-renomear-canal");
-  const inputRenomear = document.getElementById("input-renomear-canal");
+  const btnSalvarRenomear = document.getElementById("btn-modal-salvar-nome") || document.getElementById("btn-confirmar-renomear-canal");
+  const btnCancelarRenomear = document.getElementById("btn-modal-cancelar-nome") || document.getElementById("btn-cancelar-renomear-canal");
+  const inputRenomear = document.getElementById("input-modal-nome-canal") || document.getElementById("input-renomear-canal");
 
   if (btnSalvarRenomear) {
     btnSalvarRenomear.addEventListener("click", confirmarRenomearCanal);
@@ -4073,7 +4462,7 @@ function abrirModalRenomearCanal(c) {
   estado.canalRenomeando = canal;
   const modal = document.getElementById("modal-renomear-canal");
   const titulo = document.getElementById("modal-renomear-titulo");
-  const input = document.getElementById("input-renomear-canal");
+  const input = document.getElementById("input-modal-nome-canal") || document.getElementById("input-renomear-canal");
   if (!modal || !input) return;
   const nomeAtual = estado.nomes[canal] || `Canal ${canal}`;
   if (titulo) titulo.textContent = `Renomear CH ${canal}`;
@@ -4085,7 +4474,7 @@ function abrirModalRenomearCanal(c) {
 
 async function confirmarRenomearCanal() {
   const canal = estado.canalRenomeando || estado.canalSelecionado;
-  const input = document.getElementById("input-renomear-canal");
+  const input = document.getElementById("input-modal-nome-canal") || document.getElementById("input-renomear-canal");
   const modal = document.getElementById("modal-renomear-canal");
   if (!canal || !input) return;
   const novoNome = input.value.trim();
@@ -4488,6 +4877,9 @@ function conectarWebSocket() {
 function processarMensagemServidor(msg) {
   switch (msg.tipo) {
     case "estado_inicial":
+      if (msg.modo_demo !== undefined) {
+        definirModoDemo(msg.modo_demo);
+      }
       definirStatusConexao(msg.conectado, msg.estado_lido);
       if (msg.ip_mesa) estado.ipMesa = msg.ip_mesa;
       if (msg.nomes) {
@@ -4566,9 +4958,29 @@ function processarMensagemServidor(msg) {
       processarMedidores(msg);
       break;
 
+    case "modo_demo":
+      definirModoDemo(msg.ativo);
+      break;
+
     default:
       break;
   }
+}
+
+function definirModoDemo(ativo) {
+  estado.modoDemo = Boolean(ativo);
+  if (bannerModoDemoEl) {
+    if (estado.modoDemo) {
+      bannerModoDemoEl.classList.remove("oculto");
+    } else {
+      bannerModoDemoEl.classList.add("oculto");
+    }
+  }
+  if (badgeStatusDemoSistemaEl) {
+    badgeStatusDemoSistemaEl.textContent = estado.modoDemo ? "Ativo" : "Desativado";
+    badgeStatusDemoSistemaEl.className = `badge-status-demo ${estado.modoDemo ? "ativo" : ""}`;
+  }
+  definirStatusConexao(estado.conectado, estado.estadoLido);
 }
 
 function enviarComando(tipo, dados) {
@@ -4585,24 +4997,33 @@ function definirStatusConexao(conectado, estadoLido) {
     estado.estadoLido = false;
   }
 
-  if (estado.conectado) {
+  if (estado.modoDemo) {
+    statusBadgeEl.classList.remove("conectado");
     statusBadgeEl.classList.remove("desconectado");
+    statusBadgeEl.classList.add("modo-demo");
+    statusTextoEl.textContent = "Modo Demonstração";
+    overlayDesconectadoEl.classList.add("oculto");
+    if (countdownTimer) clearInterval(countdownTimer);
+  } else if (estado.conectado) {
+    statusBadgeEl.classList.remove("desconectado");
+    statusBadgeEl.classList.remove("modo-demo");
     statusBadgeEl.classList.add("conectado");
     statusTextoEl.textContent = "Mesa conectada";
     overlayDesconectadoEl.classList.add("oculto");
   } else {
     statusBadgeEl.classList.remove("conectado");
+    statusBadgeEl.classList.remove("modo-demo");
     statusBadgeEl.classList.add("desconectado");
     statusTextoEl.textContent = "Mesa desconectada";
     overlayDesconectadoEl.classList.remove("oculto");
   }
 
   // Trava de controles até a leitura da mesa (Task 2)
-  if (!estado.conectado) {
+  if (!estado.conectado && !estado.modoDemo) {
     limparMedidores();
     document.body.classList.add("mesa-travada");
     if (bannerLendoMesaEl) bannerLendoMesaEl.classList.add("oculto");
-  } else if (!estado.estadoLido) {
+  } else if (!estado.estadoLido && !estado.modoDemo) {
     document.body.classList.add("mesa-travada");
     if (bannerLendoMesaEl) bannerLendoMesaEl.classList.remove("oculto");
   } else {
@@ -4611,14 +5032,14 @@ function definirStatusConexao(conectado, estadoLido) {
   }
 
   if (rangeEqGanhoEl) {
-    rangeEqGanhoEl.disabled = !estado.estadoLido;
+    rangeEqGanhoEl.disabled = !(estado.estadoLido || estado.modoDemo);
   }
   if (rangeDcaFaderEl) {
-    rangeDcaFaderEl.disabled = !estado.estadoLido;
+    rangeDcaFaderEl.disabled = !(estado.estadoLido || estado.modoDemo);
   }
   if (listaEnviosRetornoEl) {
     listaEnviosRetornoEl.querySelectorAll("input[type=range]").forEach((s) => {
-      s.disabled = !estado.estadoLido;
+      s.disabled = !(estado.estadoLido || estado.modoDemo);
     });
   }
 
@@ -4668,6 +5089,237 @@ function atualizarNomesCanaisDOM() {
 }
 
 // ---------------------------------------------------------------------------
+// Comportamento Universal de Modais e Diálogos
+// ---------------------------------------------------------------------------
+
+// ============================================================
+// VIEW MÍDIA
+// ============================================================
+
+/** Inicializa a view de mídia (chamado uma vez) */
+function construirViewMedia() {
+  // Seletor de modo (tabs)
+  document.querySelectorAll(".media-modo-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.mediaModo = btn.dataset.modo;
+      atualizarViewMedia();
+    });
+  });
+
+  // ── Player ──
+  const btnVoltar  = document.getElementById("btn-player-voltar");
+  const btnPgUp    = document.getElementById("btn-player-pgup");
+  const btnPgDn    = document.getElementById("btn-player-pgdn");
+  const btnLoop    = document.getElementById("btn-player-loop");
+  const btnRefresh = document.getElementById("btn-player-refresh");
+  const btnPlay    = document.getElementById("btn-player-play");
+  const btnAnterior= document.getElementById("btn-player-anterior");
+  const btnProximo = document.getElementById("btn-player-proximo");
+
+  if (btnVoltar)   btnVoltar.addEventListener("click",   () => { /* TODO: media_nav_voltar */ });
+  if (btnPgUp)     btnPgUp.addEventListener("click",     () => { /* TODO: media_nav_pgup   */ });
+  if (btnPgDn)     btnPgDn.addEventListener("click",     () => { /* TODO: media_nav_pgdn   */ });
+  if (btnRefresh)  btnRefresh.addEventListener("click",  () => { /* TODO: media_refresh    */ });
+  if (btnAnterior) btnAnterior.addEventListener("click", () => { /* TODO: media_anterior   */ });
+  if (btnProximo)  btnProximo.addEventListener("click",  () => { /* TODO: media_proximo    */ });
+
+  if (btnLoop) {
+    btnLoop.addEventListener("click", () => {
+      const novoEstado = btnLoop.getAttribute("aria-pressed") !== "true";
+      btnLoop.setAttribute("aria-pressed", String(novoEstado));
+      btnLoop.classList.toggle("ativo", novoEstado);
+      /* TODO: enviarComando("media_loop", { ativo: novoEstado }); */
+    });
+  }
+
+  if (btnPlay) {
+    btnPlay.addEventListener("click", () => {
+      if (estado.playerEstado === "tocando") {
+        estado.playerEstado = "pausado";
+        /* TODO: enviarComando("media_pausar", {}); */
+      } else {
+        estado.playerEstado = "tocando";
+        /* TODO: enviarComando("media_tocar", {}); */
+      }
+      _atualizarBotoesPlayer();
+    });
+  }
+
+  // ── Gravador ──
+  const btnIniciar = document.getElementById("btn-gravador-iniciar");
+  if (btnIniciar) {
+    btnIniciar.addEventListener("click", () => {
+      if (estado.gravadorEstado === "pronto") {
+        estado.gravadorEstado = "gravando";
+        estado._gravadorInterval = setInterval(_tickGravador, 1000);
+        /* TODO: enviarComando("media_gravar_iniciar", {}); */
+      } else {
+        estado.gravadorEstado = "pronto";
+        estado.gravadorSegundos = 0;
+        clearInterval(estado._gravadorInterval);
+        /* TODO: enviarComando("media_gravar_parar", {}); */
+      }
+      _atualizarGravador();
+    });
+  }
+}
+
+function _tickGravador() {
+  if (estado.gravadorEstado !== "gravando") return;
+  estado.gravadorSegundos = (estado.gravadorSegundos || 0) + 1;
+  _atualizarGravador();
+}
+
+function _atualizarGravador() {
+  const statusEl = document.getElementById("gravador-status");
+  const dotEl    = document.getElementById("gravador-status-dot");
+  const timerEl  = document.getElementById("gravador-timer");
+  const btnEl    = document.getElementById("btn-gravador-iniciar");
+  if (!statusEl) return;
+
+  const seg  = estado.gravadorSegundos || 0;
+  const hh   = String(Math.floor(seg / 3600)).padStart(2, "0");
+  const mm   = String(Math.floor((seg % 3600) / 60)).padStart(2, "0");
+  const ss   = String(seg % 60).padStart(2, "0");
+
+  if (estado.gravadorEstado === "gravando") {
+    statusEl.textContent = "Gravando no pendrive...";
+    statusEl.classList.add("gravando");
+    if (dotEl) dotEl.classList.add("gravando");
+    if (timerEl) timerEl.textContent = `${hh}:${mm}:${ss}`;
+    if (btnEl) {
+      btnEl.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Parar e Salvar Gravação</span>`;
+      btnEl.classList.add("parar");
+    }
+  } else {
+    statusEl.textContent = "Pronto para gravar";
+    statusEl.classList.remove("gravando");
+    if (dotEl) dotEl.classList.remove("gravando");
+    if (timerEl) timerEl.textContent = "00:00:00";
+    if (btnEl) {
+      btnEl.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span>Iniciar Gravação Estéreo</span>`;
+      btnEl.classList.remove("parar");
+    }
+  }
+}
+
+function _atualizarBotoesPlayer() {
+  const btnPlay = document.getElementById("btn-player-play");
+  if (!btnPlay) return;
+  const tocando = estado.playerEstado === "tocando";
+  const ico1 = btnPlay.querySelector(".icone-play");
+  const ico2 = btnPlay.querySelector(".icone-pausa");
+  if (ico1) ico1.classList.toggle("oculto", tocando);
+  if (ico2) ico2.classList.toggle("oculto", !tocando);
+
+  // Animação do visualizador de áudio estéreo
+  const visualizer = document.querySelector(".media-visualizer-container");
+  if (visualizer) visualizer.classList.toggle("pausado", !tocando);
+}
+
+function _atualizarBotoesBlueooth() {
+  const statusEl = document.getElementById("bt-status-label");
+  const dotEl    = document.getElementById("bt-status-dot");
+  const circulo  = document.querySelector(".bt-icone-circulo-moderno");
+  const btns     = document.querySelectorAll("#painel-bluetooth .btn-transporte-nav, #painel-bluetooth .btn-transporte-play-destaque");
+  if (!statusEl) return;
+
+  if (estado.bluetoothConectado) {
+    statusEl.textContent = "Dispositivo Conectado";
+    statusEl.classList.add("conectado");
+    if (dotEl) dotEl.style.backgroundColor = "var(--cor-ativo)";
+    if (circulo) circulo.classList.add("conectado");
+    btns.forEach((b) => b.removeAttribute("disabled"));
+  } else {
+    statusEl.textContent = "Aguardando conexão";
+    statusEl.classList.remove("conectado");
+    if (dotEl) dotEl.style.backgroundColor = "var(--texto-secundario)";
+    if (circulo) circulo.classList.remove("conectado");
+    btns.forEach((b) => b.setAttribute("disabled", ""));
+  }
+}
+
+/** Atualiza a view de mídia conforme o modo atual */
+function atualizarViewMedia() {
+  const modo = estado.mediaModo || "player";
+
+  // Atualiza tabs
+  document.querySelectorAll(".media-modo-btn").forEach((btn) => {
+    const ativo = btn.dataset.modo === modo;
+    btn.classList.toggle("ativo", ativo);
+    btn.setAttribute("aria-selected", String(ativo));
+  });
+
+  // Mostra/oculta painéis
+  const paineis = { player: "painel-player", gravador: "painel-gravador", bluetooth: "painel-bluetooth", coax: "painel-coax" };
+  Object.entries(paineis).forEach(([chave, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("oculto", chave !== modo);
+  });
+
+  // Atualiza estado interno de cada painel
+  if (modo === "player")    _atualizarBotoesPlayer();
+  if (modo === "gravador")  _atualizarGravador();
+  if (modo === "bluetooth") _atualizarBotoesBlueooth();
+}
+
+// ============================================================
+
+function inicializarComportamentoUniversalModais() {
+  // 1. Fechar ao clicar no botão X de topo (.btn-modal-fechar-topo)
+  document.querySelectorAll(".btn-modal-fechar-topo").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const modal = btn.closest(".modal-overlay");
+      if (modal) modal.classList.add("oculto");
+    });
+  });
+
+  // 2. Fechar ao clicar fora (backdrop do modal-overlay)
+  document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay && overlay.id !== "overlay-desconectado" && overlay.id !== "tela-login-pin") {
+        overlay.classList.add("oculto");
+      }
+    });
+  });
+
+  // 3. Fechar ao pressionar a tecla Escape
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const modaisAbertos = Array.from(document.querySelectorAll(".modal-overlay:not(.oculto)"))
+        .filter((m) => m.id !== "overlay-desconectado" && m.id !== "tela-login-pin");
+      if (modaisAbertos.length > 0) {
+        modaisAbertos[modaisAbertos.length - 1].classList.add("oculto");
+      }
+    }
+  });
+
+  // 4. Tecla Enter para confirmar em campos de texto de modais
+  const inputNovaCena = document.getElementById("input-nome-nova-cena");
+  if (inputNovaCena) {
+    inputNovaCena.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const btn = document.getElementById("btn-confirmar-salvar-cena");
+        if (btn) btn.click();
+      }
+    });
+  }
+
+  const inputRenomearCena = document.getElementById("input-novo-nome-cena");
+  if (inputRenomearCena) {
+    inputRenomearCena.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const btn = document.getElementById("btn-confirmar-renomear-cena");
+        if (btn) btn.click();
+      }
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Inicialização ao Carregar a Página
 // ---------------------------------------------------------------------------
 
@@ -4697,6 +5349,8 @@ window.addEventListener("resize", () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
+  inicializarComportamentoUniversalModais();
+  construirViewMedia();
   vincularEventosPin();
   verificarAutenticacao();
 });

@@ -126,6 +126,9 @@ class ClienteMesa:
         # Intervalo mínimo entre envios para o mesmo ID (~20 msgs/s = 0.050 s)
         self.intervalo_min_envio = 1.0 / max(1.0, taxa_max_msgs_por_segundo)
 
+        # Evento para forçar reconexão imediata (ex: troca de IP ou modo demo)
+        self._evento_reconectar: asyncio.Event = asyncio.Event()
+
         # Estado da conexão
         self.conectado: bool = False
         self._ativo: bool = False
@@ -297,6 +300,16 @@ class ClienteMesa:
 
         self._log("Cliente da mesa finalizado.")
 
+    def forcar_reconectar(self) -> None:
+        """Interrompe o intervalo de espera ou fecha o websocket atual para reconectar de imediato."""
+        self._evento_reconectar.set()
+        if self._websocket is not None:
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(self._websocket.close(1000, "Reconexão solicitada"))
+            except RuntimeError:
+                pass
+
     async def __aenter__(self) -> ClienteMesa:
         await self.iniciar()
         return self
@@ -379,7 +392,12 @@ class ClienteMesa:
                 break
 
             self._log(f"Aguardando {espera:.1f} s antes de tentar reconectar...")
-            await asyncio.sleep(espera)
+            try:
+                await asyncio.wait_for(self._evento_reconectar.wait(), timeout=espera)
+                self._evento_reconectar.clear()
+                espera = self.reconexao_inicial
+            except (asyncio.TimeoutError, TimeoutError):
+                pass
             espera = min(self.reconexao_max, espera * 2.0)
 
     async def _loop_batimento(self, ws: Any) -> None:
