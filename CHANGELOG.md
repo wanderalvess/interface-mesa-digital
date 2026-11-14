@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 1.1.2 - 2026-11-14
+
+### Correções no Modo Demonstração
+
+- **A mesa virtual agora sempre liga**, mesmo que outro programa do computador esteja usando a porta dela. Antes, o painel ficava "desconectado" e os faders ficavam todos em −∞.
+- **Avisos não se repetem mais**: o mesmo aviso não empilha e aparecem no máximo 3 de uma vez. Antes, dezenas de avisos cobriam o mixer.
+- **O banner amarelo não cobre mais o topo do painel** (título, cena atual e botão Silenciar tudo), no computador e no celular. No celular, o banner ficou mais curto.
+
+### Outros
+
+- As notas de cada versão publicada no GitHub agora trazem a apresentação do painel, as funcionalidades e a autoria.
+
 ## 1.1.1 - 2026-11-14
 
 ### Correções
