@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.1.1 - 2026-11-14
+
+### Correções
+
+- O programa (MesaDigital.exe) agora mostra as notas da versão em "Sobre e novidades". Na 1.1.0 aparecia "Sem notas de versão."
+
 ## 1.1.0 - 2026-11-14
 
 Melhorias na entrada do painel.
