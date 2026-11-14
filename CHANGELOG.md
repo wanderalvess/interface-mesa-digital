@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 1.1.3 - 2026-11-14
+
+### Mixer
+
+- **Fader da mídia no Mixer**: depois do CH24 aparece a faixa **DIGI · Mídia**, por onde entra o som do Player USB, do Bluetooth e do Coaxial. Tem fader, mute e medidor; o lado L e o R se movem juntos, como na mesa. Testado na mesa real. Aparece só para quem pode mexer no Master.
+- **Escala dos faders mais completa**: agora tem as marcas −50, −60 e −70 dB. Abaixo de −70 o fader continua vazio até o −∞ porque a mesa ainda não foi medida nesse trecho.
+
+### Equalizador do canal
+
+- **Gráfico do EQ redesenhado**: grade de dB e de frequência, curva mais nítida e bolinhas numeradas das bandas, sem distorcer quando a tela muda de tamanho. Toque numa bolinha para escolher a banda.
+
 ## 1.1.2 - 2026-11-14
 
 ### Correções no Modo Demonstração
