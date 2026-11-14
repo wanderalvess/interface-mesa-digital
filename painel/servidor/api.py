@@ -309,6 +309,8 @@ class GerenciadorModoDemo:
             logger.info("Ativando Modo Demonstração com simulador local...")
 
             if self.simulador is None:
+                # A porta padrão pode estar ocupada por outro programa (ex.: um Java): usa uma livre.
+                self.porta_simulador = self._escolher_porta_livre()
                 self.simulador = SimuladorMesa(
                     host="127.0.0.1",
                     porta=self.porta_simulador,
@@ -316,7 +318,15 @@ class GerenciadorModoDemo:
                     verbose=False,
                 )
                 self._preparar_estado_demo()
-                await self.simulador.iniciar()
+                try:
+                    await self.simulador.iniciar()
+                except OSError as e:
+                    self.simulador = None
+                    logger.error(f"Não foi possível iniciar a mesa virtual: {e}")
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Não foi possível iniciar a mesa virtual (porta ocupada). Tente de novo.",
+                    )
 
             self.ativo = True
 
@@ -330,6 +340,18 @@ class GerenciadorModoDemo:
 
             await ws_manager.broadcast({"tipo": "modo_demo", "ativo": True})
             return True
+
+    @staticmethod
+    def _escolher_porta_livre(preferida: int = 8089) -> int:
+        """Devolve a porta preferida se estiver livre; senão, qualquer porta livre do sistema."""
+        for porta in (preferida, 0):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                try:
+                    s.bind(("127.0.0.1", porta))
+                    return s.getsockname()[1]
+                except OSError:
+                    continue
+        return preferida
 
     def _preparar_estado_demo(self) -> None:
         if not self.simulador:

@@ -426,6 +426,18 @@ async function inicializarRede() {
     });
   }
 
+  // Sem internet e sem roteador (textContent, sem innerHTML)
+  const containerSemRoteador = document.getElementById("lista-sem-roteador");
+  if (containerSemRoteador && dados.sem_roteador) {
+    containerSemRoteador.textContent = "";
+    dados.sem_roteador.forEach(d => {
+      const item = criarEl("div", "item-linha");
+      item.appendChild(criarEl("span", "item-nome-padrao", d.titulo));
+      item.appendChild(criarEl("span", "item-descricao", d.texto));
+      containerSemRoteador.appendChild(item);
+    });
+  }
+
   // Dicas
   if (containerDicas && dados.dicas) {
     containerDicas.innerHTML = "";

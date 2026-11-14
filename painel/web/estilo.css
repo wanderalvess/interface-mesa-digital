@@ -3461,7 +3461,7 @@ input[type="text"] {
   /* Todas as 24 faixas visíveis em 2 linhas de 12 faixas */
   .grid-canais {
     display: grid !important;
-    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) minmax(0, 1fr) !important;
     grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px;
     padding: 6px;
@@ -5068,7 +5068,6 @@ body.mesa-travada #btn-desmutar-tudo {
   justify-content: space-between;
   padding: 0 4px;
   box-sizing: border-box;
-}
 }
 
 .abas-eq-bandas {
@@ -6733,3 +6732,19 @@ svg circle[stroke="#4DA3FF"] { stroke: var(--cor-eq-curva); }
 .sobre-notas li { margin: 2px 0; }
 .sobre-notas p { margin: 4px 0; }
 .sobre-btn-ajuda { text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+
+/* O banner do Modo Demonstração é fixo no topo: reserva o espaço dele para não cobrir o painel. */
+.app-container {
+  box-sizing: border-box;
+  padding-top: var(--altura-banner-demo, 0px);
+}
+
+@media (max-width: 520px) {
+  .banner-demo-msg { display: none; }
+}
+
+/* Faixa do DIGI (mídia) no Mixer: depois do CH24, ocupa as duas linhas no desktop */
+.canal-strip-digi { border-color: var(--cor-destaque); cursor: default; }
+@media (min-width: 1151px) {
+  .grid-canais .canal-strip-digi { grid-column: 13; grid-row: 1 / span 2; }
+}

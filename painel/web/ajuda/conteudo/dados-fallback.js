@@ -266,6 +266,28 @@ window.DADOS_AJUDA.rede = {
       "texto": "Se não der para passar o cabo, adaptadores de rede pela tomada às vezes funcionam. Teste antes de depender deles."
     }
   ],
+  "sem_roteador": [
+    {
+      "titulo": "Só o celular, sem PC (emergência)",
+      "texto": "Entre no Wi-Fi da própria mesa (nome AXIOS24S, senha 11111111) e abra a página do Modo emergência, que fica salva no celular. Só um aparelho opera por vez, e só tem o essencial: mixer, retornos e master. O alcance do Wi-Fi da mesa é curto. Baixe a página antes, em Sistema > Modo emergência no celular."
+    },
+    {
+      "titulo": "PC e celular, sem roteador (hotspot do Windows)",
+      "texto": "O computador fica ligado à mesa por cabo e cria o próprio Wi-Fi (Configurações do Windows > Rede > Hotspot móvel). O celular entra nesse Wi-Fi e abre http://ENDEREÇO:8000, com o endereço do computador (ipconfig). Precisa de Wi-Fi no computador e o alcance é curto."
+    },
+    {
+      "titulo": "Vários celulares ou igreja grande: leve um roteador",
+      "texto": "Qualquer roteador Wi-Fi simples serve, mesmo usado, e ele não precisa de internet: o painel, a ajuda e as cenas funcionam sem ela. Ligue o roteador à mesa e ao computador por cabo, deixe-o na mesma faixa da mesa (192.168.1.x) e desligue o DHCP dele, porque a mesa e o computador usam endereço fixo. Coloque-o no alto, perto de onde o operador fica."
+    },
+    {
+      "titulo": "Primeira vez na mesa real: só PC e cabo",
+      "texto": "Faça o primeiro teste só com o computador ligado à mesa por cabo. O celular entra depois, num segundo teste."
+    },
+    {
+      "titulo": "Regra para qualquer caso",
+      "texto": "A mesa aceita um único programa ligado a ela por vez. Feche o app original da mesa antes de abrir o painel, e não use dois celulares no modo direto ao mesmo tempo."
+    }
+  ],
   "teste_cobertura": {
     "titulo": "TESTE DE COBERTURA",
     "texto": "Ande pela igreja com o painel aberto e mova um fader sem uso em cada ponto, como o do canal 24. Se aparecer \"Mesa desconectada\" ou o aviso \"Sem conexão com a mesa\", ou se o fader demorar, anote o lugar. Mude o roteador de posição ou use um terceiro ponto de acesso, também por cabo. Volte o fader ao que estava."

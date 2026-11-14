@@ -349,7 +349,6 @@ const navBtns = document.querySelectorAll(".nav-btn");
 
 // Master Strip & EQ Saída
 const btnAbrirEqMasterEl = document.getElementById("btn-abrir-eq-master");
-const btnEqRetornoEl = document.getElementById("btn-eq-retorno");
 const btnVoltarEqSaidaEl = document.getElementById("btn-voltar-eq-saida");
 const tituloEqSaidaEl = document.getElementById("titulo-eq-saida");
 const svgEqCurvaEl = document.getElementById("svg-eq-curva");
@@ -638,7 +637,16 @@ function mostrarToast(mensagem, tipo = "info", duracaoMs = 4000) {
     console.log(`[TOAST ${tipo.toUpperCase()}] ${mensagem}`);
     return;
   }
+  // Não empilha o mesmo aviso e mostra no máximo 3 de uma vez.
+  const jaMostrando = Array.from(toastContainerEl.children).find((t) => t.dataset.msg === mensagem);
+  if (jaMostrando) {
+    clearTimeout(jaMostrando._timer);
+    jaMostrando._timer = setTimeout(() => jaMostrando.remove(), duracaoMs);
+    return;
+  }
+  while (toastContainerEl.children.length >= 3) toastContainerEl.firstElementChild.remove();
   const toast = document.createElement("div");
+  toast.dataset.msg = mensagem;
   toast.className = `toast toast-${tipo}`;
 
   let iconeSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
@@ -653,7 +661,7 @@ function mostrarToast(mensagem, tipo = "info", duracaoMs = 4000) {
   toast.innerHTML = `<span class="toast-icone" style="display:inline-flex;align-items:center">${iconeSvg}</span><span>${mensagem}</span>`;
   toastContainerEl.appendChild(toast);
 
-  setTimeout(() => {
+  toast._timer = setTimeout(() => {
     toast.style.opacity = "0";
     toast.style.transform = "translateY(-10px)";
     setTimeout(() => {
@@ -1658,15 +1666,7 @@ document.querySelectorAll("[data-view]").forEach((btn) => {
 if (btnAbrirEqMasterEl) {
   btnAbrirEqMasterEl.addEventListener("click", () => {
     estado.viewAnterior = "mixer";
-    if (tituloEqSaidaEl) tituloEqSaidaEl.textContent = "Equalizador Saída Master";
-    mudarView("eq_saida");
-  });
-}
-
-if (btnEqRetornoEl) {
-  btnEqRetornoEl.addEventListener("click", () => {
-    estado.viewAnterior = "retornos";
-    if (tituloEqSaidaEl) tituloEqSaidaEl.textContent = `EQ Gráfico - Retorno AUX ${estado.auxAtivo || 1}`;
+    if (tituloEqSaidaEl) tituloEqSaidaEl.textContent = "Principal L & R (interligados)";
     mudarView("eq_saida");
   });
 }
@@ -1749,6 +1749,47 @@ function construirCanais() {
     gridCanaisEl.appendChild(strip);
   }
 
+  // Faixa do DIGI (mídia: Player USB, Bluetooth, Coax). Estéreo: L e R andam juntos.
+  // Sem solo aqui (o ID do solo do DIGI ainda não foi mapeado).
+  const fL = 0x061C, fR = 0x065A, mL = 0x061A, mR = 0x0658; // = ID_DIGI_* (declarados mais abaixo)
+  const digi = document.createElement("div");
+  digi.className = "canal-strip canal-strip-digi";
+  digi.id = "canal-strip-digi";
+  digi.innerHTML = `
+    <div class="canal-cabecalho">
+      <span class="canal-num">DIGI</span>
+      <span class="canal-nome">Mídia</span>
+      <div class="strip-topo-info"><span class="strip-pan-texto">L/R</span></div>
+    </div>
+    <div class="fader-container">
+      <div class="fader-escala-db" aria-hidden="true">
+        <span class="marca-db" style="bottom: 100%;">+10</span>
+        <span class="marca-db" style="bottom: 92.3%;">0</span>
+        <span class="marca-db" style="bottom: 84.6%;">−10</span>
+        <span class="marca-db" style="bottom: 76.9%;">−20</span>
+        <span class="marca-db" style="bottom: 61.5%;">−40</span>
+        <span class="marca-db" style="bottom: 0%;">−∞</span>
+      </div>
+      <div class="fader-trilha">
+        <div class="fader-preenchimento" id="preenchimento-${fL}"></div>
+        <div class="fader-thumb" id="thumb-${fL}"></div>
+      </div>
+      <div class="fader-meter-clip" aria-hidden="true"></div>
+      <div class="fader-meter-bar" aria-hidden="true">
+        <div class="fader-meter-fill" id="meter-fill-digi"></div>
+      </div>
+      <input type="range" class="fader-input" id="range-${fL}" min="0" max="1300" value="0" orient="vertical" data-id="${fL}" data-ids="${fL},${fR}" aria-label="Fader do DIGI (mídia)">
+    </div>
+    <div class="canal-leituras-valores">
+      <span class="canal-db-leitura">Mídia</span>
+      <span class="fader-valor" id="valor-${fL}">−∞</span>
+    </div>
+    <div class="canal-botoes">
+      <button class="btn-mute" id="btn-mute-${mL}" data-id="${mL}" data-ids="${mL},${mR}" title="Mutar DIGI (mídia)">M</button>
+    </div>
+  `;
+  gridCanaisEl.appendChild(digi);
+
   vincularEventosCanais();
   atualizarVisibilidadeAbas();
 }
@@ -1804,13 +1845,14 @@ function vincularEventosCanais() {
 
   document.querySelectorAll(".fader-input").forEach((range) => {
     const id = parseInt(range.dataset.id, 10);
+    // data-ids: faixas estéreo (DIGI) escrevem L e R juntos.
+    const ids = range.dataset.ids ? range.dataset.ids.split(",").map(Number) : [id];
 
     range.addEventListener("input", (e) => {
       const val = parseInt(e.target.value, 10);
       estado.arrastando = id;
-      estado.valores[id] = val;
+      ids.forEach((i) => { estado.valores[i] = val; enviarComando("definir", { id: i, valor: val }); });
       atualizarFaderVisual(id, val);
-      enviarComando("definir", { id: id, valor: val });
     });
 
     range.addEventListener("change", () => {
@@ -1824,9 +1866,11 @@ function vincularEventosCanais() {
   document.querySelectorAll(".btn-mute").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = parseInt(btn.dataset.id, 10);
-      const atual = estado.valores[id] || 0;
-      const novoValor = atual === 1 ? 0 : 1;
-      enviarComando("definir", { id: id, valor: novoValor });
+      const ids = btn.dataset.ids ? btn.dataset.ids.split(",").map(Number) : [id];
+      const atual = estado.valores[id];
+      if (btn.dataset.ids && atual === undefined) return; // DIGI ainda não lido: não chuta
+      const novoValor = (atual || 0) === 1 ? 0 : 1; // 0 = mutado
+      ids.forEach((i) => enviarComando("definir", { id: i, valor: novoValor }));
     });
   });
 
@@ -1996,6 +2040,9 @@ function aplicarParametroNoDOM(id, valor) {
     atualizarMuteVisual(id, valor);
     return;
   }
+  // Faixa do DIGI no Mixer (o lado L comanda a tela)
+  if (id === 0x061C) atualizarFaderVisual(id, valor);
+  if (id === 0x061A) atualizarMuteVisual(id, valor);
 
   // Verifica canais 1 a 24
   for (let c = 1; c <= 24; c++) {
@@ -2399,6 +2446,14 @@ function processarMedidores(msg) {
       }
     }
   }
+
+  // Medidor da faixa do DIGI (maior entre L e R)
+  const fillDigi = document.getElementById("meter-fill-digi");
+  if (fillDigi) {
+    const d = msg.digi || [0, 0];
+    const v = Math.max(0, Math.min(1, Math.max(d[0] || 0, d[1] || 0)));
+    fillDigi.style.clipPath = `inset(${(1 - v) * 100}% 0 0 0)`;
+  }
 }
 
 function limparMedidores() {
@@ -2420,6 +2475,8 @@ function limparMedidores() {
     }
     if (k) k.classList.remove("estourou");
   }
+  const fd = document.getElementById("meter-fill-digi");
+  if (fd) fd.style.clipPath = "inset(100% 0 0 0)";
 }
 
 // ---------------------------------------------------------------------------
@@ -2613,6 +2670,7 @@ function construirTelaEqSaida() {
       estado.valores[idR] = val;
       desenharCurvaEq();
       enviarComando("definir", { id: idL, valor: val });
+      enviarComando("definir", { id: idR, valor: val });
     });
 
     rangeEqGanhoEl.addEventListener("change", () => {
@@ -2632,12 +2690,19 @@ function construirTelaEqSaida() {
       atualizarBypassVisual(novo);
       desenharCurvaEq();
       enviarComando("definir", { id: ID_MASTER_EQ_L_BYPASS, valor: novo });
+      enviarComando("definir", { id: ID_MASTER_EQ_R_BYPASS, valor: novo });
       mostrarToast(`EQ Master: ${novo === 1 ? "Ativo" : "Desligado (bypass)"}`, "sucesso", 2000);
     });
   }
 
   if (btnEqZerarGanhosEl) {
     btnEqZerarGanhosEl.addEventListener("click", async () => {
+      const ok = await confirmarSimples(
+        "Zerar ganhos do EQ?",
+        "Os ganhos das 7 bandas do EQ da saída principal (L e R) voltam para 0,0 dB. O som da igreja muda na hora. Abaixe o volume antes de continuar.",
+        "Zerar ganhos"
+      );
+      if (!ok) return;
       try {
         const resp = await fetch("/api/eq/master/zerar-ganhos", { method: "POST" });
         if (resp.ok) {
@@ -2689,7 +2754,7 @@ function atualizarPainelBandaEq(banda) {
 
   if (banda === "H") {
     if (eqBandaTituloEl) eqBandaTituloEl.textContent = "CORTA-GRAVES (HP)";
-    if (eqBandaTipoBadgeEl) eqBandaTipoBadgeEl.textContent = "Filtro Passa-Altas (somente leitura)";
+    if (eqBandaTipoBadgeEl) eqBandaTipoBadgeEl.textContent = "Filtro Passa-Altas · só leitura";
     if (eqBandaFreqValorEl) eqBandaFreqValorEl.textContent = hp <= 20 ? "Desligado" : `${hp} Hz`;
     if (campoEqGanhoEl) campoEqGanhoEl.style.display = "none";
     if (campoEqQEl) campoEqQEl.style.display = "none";
@@ -2698,7 +2763,7 @@ function atualizarPainelBandaEq(banda) {
 
   if (banda === "L") {
     if (eqBandaTituloEl) eqBandaTituloEl.textContent = "CORTA-AGUDOS (LP)";
-    if (eqBandaTipoBadgeEl) eqBandaTipoBadgeEl.textContent = "Filtro Passa-Baixas (somente leitura)";
+    if (eqBandaTipoBadgeEl) eqBandaTipoBadgeEl.textContent = "Filtro Passa-Baixas · só leitura";
     if (eqBandaFreqValorEl) eqBandaFreqValorEl.textContent = lp >= 20000 ? "Desligado" : `${lp} Hz`;
     if (campoEqGanhoEl) campoEqGanhoEl.style.display = "none";
     if (campoEqQEl) campoEqQEl.style.display = "none";
@@ -2734,13 +2799,13 @@ function atualizarPainelBandaEq(banda) {
 }
 
 function atualizarTelaEqSaida() {
-  const bypass = estado.valores[ID_MASTER_EQ_L_BYPASS] || 0;
-  const delay = estado.valores[ID_MASTER_EQ_L_DELAY] || 0;
+  const bypass = estado.valores[ID_MASTER_EQ_L_BYPASS] !== undefined ? estado.valores[ID_MASTER_EQ_L_BYPASS] : 1;
+  const delay = estado.valores[ID_MASTER_EQ_L_DELAY];
   const hp = estado.valores[ID_MASTER_EQ_L_HP] !== undefined ? estado.valores[ID_MASTER_EQ_L_HP] : 20;
   const lp = estado.valores[ID_MASTER_EQ_L_LP] !== undefined ? estado.valores[ID_MASTER_EQ_L_LP] : 20000;
 
   atualizarBypassVisual(bypass);
-  if (eqDelayValorEl) eqDelayValorEl.textContent = delay === undefined || delay === null ? "não informado" : `${delay} (unidade não confirmada)`;
+  if (eqDelayValorEl) eqDelayValorEl.textContent = delay === undefined || delay === null ? "não informado" : (delay === 0 ? "Sem atraso" : `Com atraso (valor ${delay} na mesa)`);
   if (eqHpValorEl) eqHpValorEl.textContent = hp <= 20 ? "Desligado" : `${hp} Hz`;
   if (eqLpValorEl) eqLpValorEl.textContent = lp >= 20000 ? "Desligado" : `${lp} Hz`;
 
@@ -2949,7 +3014,7 @@ function atualizarPainelBandaEqCanal(banda) {
 
   if (banda === "H") {
     if (eqCanalBandaTituloEl) eqCanalBandaTituloEl.textContent = "CORTA-GRAVES (HP)";
-    if (eqCanalBandaTipoBadgeEl) eqCanalBandaTipoBadgeEl.textContent = "Filtro Passa-Altas (somente leitura)";
+    if (eqCanalBandaTipoBadgeEl) eqCanalBandaTipoBadgeEl.textContent = "Filtro Passa-Altas · só leitura";
     if (campoEqCanalFreqEl) campoEqCanalFreqEl.style.display = "none";
     if (campoEqCanalGanhoEl) campoEqCanalGanhoEl.style.display = "none";
     if (campoEqCanalQEl) campoEqCanalQEl.style.display = "none";
@@ -7000,6 +7065,16 @@ atualizarVisibilidadeAbas = function () {
     else if (banco === "dca") visivel = c <= 4;
     strip.style.display = visivel ? "flex" : "none";
   }
+  // Faixa do DIGI (mídia): só para quem pode mexer no Master; fica no último banco.
+  const digi = document.getElementById("canal-strip-digi");
+  if (digi) {
+    let ver = podeMasterTela();
+    if (ver && !(tam >= 24 || banco === "todos")) {
+      const ultimo = Math.max(0, Math.ceil(permitidos.length / tam) - 1);
+      ver = !!m && parseInt(m[1], 10) === ultimo;
+    }
+    digi.style.display = !ver ? "none" : (tam >= 24 ? "" : "flex");
+  }
 };
 
 (function ligarBancos() {
@@ -7988,3 +8063,15 @@ function atualizarTelaDigiFx() {
   document.addEventListener("DOMContentLoaded", () => document.querySelectorAll('input[type="range"]').forEach(pintarSlider));
   window.pintarSliders = () => document.querySelectorAll('input[type="range"]').forEach(pintarSlider);
 })();
+
+// Mantém o painel abaixo do banner do Modo Demonstração (a altura muda no celular, onde o texto quebra).
+document.addEventListener("DOMContentLoaded", () => {
+  const banner = document.getElementById("banner-modo-demo");
+  if (!banner || typeof ResizeObserver === "undefined") return;
+  const ajustar = () => {
+    document.documentElement.style.setProperty("--altura-banner-demo", `${banner.offsetHeight}px`);
+  };
+  new ResizeObserver(ajustar).observe(banner);
+  new MutationObserver(ajustar).observe(banner, { attributes: true, attributeFilter: ["class"] });
+  ajustar();
+});

@@ -895,6 +895,29 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   .tarefa-card { padding: 20px; }
   .tarefa-passos { font-size: 15px; }
   .ajuda-conteudo:has(#lista-tarefas) > p:first-child { max-width: 75ch; }
+  /* Rede: esquerda = introducao, diagrama e teste; direita = passos, alternativas e dicas */
+  .ajuda-conteudo:has(#lista-passos) {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 32px; row-gap: 22px; align-items: start;
+  }
+  .ajuda-conteudo:has(#lista-passos) > p:first-child { grid-column: 1 / -1; max-width: 90ch; }
+  .ajuda-conteudo:has(#lista-passos) > .card-diagrama { grid-column: 1; }
+  .ajuda-conteudo:has(#lista-passos) > .card-callout-sucesso { grid-column: 1; }
+  .ajuda-conteudo:has(#lista-passos) > section[aria-labelledby="tit-passos"],
+  .ajuda-conteudo:has(#lista-passos) > section[aria-labelledby="tit-sem-roteador"],
+  .ajuda-conteudo:has(#lista-passos) > section[aria-labelledby="tit-dicas"] { grid-column: 2; }
+  .ajuda-conteudo:has(#lista-passos) > .card-diagrama { grid-row: 2; }
+  .ajuda-conteudo:has(#lista-passos) > section[aria-labelledby="tit-passos"] { grid-row: 2 / span 3; }
+  .ajuda-conteudo:has(#lista-passos) > section[aria-labelledby="tit-sem-roteador"] { grid-row: 5; }
+  .ajuda-conteudo:has(#lista-passos) > section[aria-labelledby="tit-dicas"] { grid-row: 6; }
+  .ajuda-conteudo:has(#lista-passos) > .card-callout-sucesso { grid-row: 3; }
+  .ajuda-conteudo:has(#lista-passos) > .ajuda-rodape { grid-column: 1 / -1; grid-row: 7; }
+  .ajuda-conteudo:has(#lista-passos) .lista-itens { grid-template-columns: minmax(0, 1fr); }
+
+  /* Problemas: perguntas em duas colunas */
+  .ajuda-conteudo:has(#lista-faq) .lista-faq {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; align-items: start;
+  }
 }
 
 @media (min-width: 1600px) {

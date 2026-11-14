@@ -8,7 +8,7 @@
   <script>try{var t=localStorage.getItem("tema_painel");if(t)document.documentElement.setAttribute("data-tema",t)}catch(e){}</script>
 </head>
 <body>
-  <div class="ajuda-container">
+  <div class="ajuda-container ajuda-larga">
     <!-- Cabeçalho -->
     <header class="ajuda-header">
       <a href="index.html" class="btn-voltar" aria-label="Voltar à Ajuda" title="Voltar à Ajuda">
@@ -107,6 +107,14 @@
       <section aria-labelledby="tit-passos" style="display: flex; flex-direction: column; gap: 10px;">
         <h2 id="tit-passos" class="secao-titulo">COMO MONTAR, PASSO A PASSO</h2>
         <div id="lista-passos" class="lista-itens">
+          <!-- Renderizado dinamicamente por ajuda.js -->
+        </div>
+      </section>
+
+      <!-- 2b. Sem internet e sem roteador -->
+      <section aria-labelledby="tit-sem-roteador" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 id="tit-sem-roteador" class="secao-titulo">SEM INTERNET E SEM ROTEADOR: O QUE USAR</h2>
+        <div id="lista-sem-roteador" class="lista-itens">
           <!-- Renderizado dinamicamente por ajuda.js -->
         </div>
       </section>

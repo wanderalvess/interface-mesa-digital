@@ -1369,11 +1369,6 @@
       </header>
 
       <div class="secao-conteudo-scroll">
-        <!-- Aviso fixo de segurança -->
-        <div class="aviso-banner-alerta">
-          <span>⚠️ Mexa com o volume baixo</span>
-        </div>
-
         <!-- Gráfico do Equalizador (Curva e Pontos) -->
         <section class="card-painel card-eq-grafico">
           <div class="eq-canvas-container">
@@ -1407,7 +1402,7 @@
 
         <!-- Chips Seletores de Banda (H, 1, 2, 3, 4, 5, 6, 7, L) -->
         <div role="tablist" aria-label="Banda do Equalizador" class="abas-eq-bandas" id="abas-eq-bandas">
-          <button class="chip-eq" data-banda="H" role="tab" aria-selected="false">H</button>
+          <button class="chip-eq" data-banda="H" role="tab" aria-selected="false" aria-label="Corta-graves (HP)">HP</button>
           <button class="chip-eq" data-banda="1" role="tab" aria-selected="false">1</button>
           <button class="chip-eq" data-banda="2" role="tab" aria-selected="false">2</button>
           <button class="chip-eq ativa" data-banda="3" role="tab" aria-selected="true">3</button>
@@ -1415,14 +1410,14 @@
           <button class="chip-eq" data-banda="5" role="tab" aria-selected="false">5</button>
           <button class="chip-eq" data-banda="6" role="tab" aria-selected="false">6</button>
           <button class="chip-eq" data-banda="7" role="tab" aria-selected="false">7</button>
-          <button class="chip-eq" data-banda="L" role="tab" aria-selected="false">L</button>
+          <button class="chip-eq" data-banda="L" role="tab" aria-selected="false" aria-label="Corta-agudos (LP)">LP</button>
         </div>
 
         <!-- Painel de Controles da Banda Selecionada -->
         <section class="card-painel" id="painel-eq-banda">
           <div class="card-painel-header">
             <h2 class="card-titulo" id="eq-banda-titulo">BANDA 3</h2>
-            <span class="tag-sub" id="eq-banda-tipo-badge">Peaking (somente leitura)</span>
+            <span class="tag-sub" id="eq-banda-tipo-badge">Peaking</span>
           </div>
 
           <!-- Frequência (somente leitura) -->
@@ -1431,11 +1426,14 @@
               <span>Frequência:</span>
               <span id="eq-banda-freq-valor" class="campo-valor">400 Hz</span>
             </div>
-            <span class="dica-somente-leitura">Frequência fixa (somente leitura)</span>
+            <span class="dica-somente-leitura">Só leitura · ajuste na mesa</span>
           </div>
 
           <!-- Ganho (-12 a +12 dB, valor 380..620) - GRAVÁVEL -->
           <div class="drawer-campo" id="campo-eq-ganho">
+            <div class="aviso-banner-alerta">
+              <span>Atenção: mexa com o volume baixo</span>
+            </div>
             <div class="campo-label-valor">
               <span>Ganho da Banda:</span>
               <span id="eq-banda-ganho-valor" class="campo-valor valor-destaque">0,0 dB</span>
@@ -1454,7 +1452,7 @@
               <span>Largura (Q):</span>
               <span id="eq-banda-q-valor" class="campo-valor">1,00</span>
             </div>
-            <span class="dica-somente-leitura">Q fixo (somente leitura)</span>
+            <span class="dica-somente-leitura">Só leitura · ajuste na mesa</span>
           </div>
         </section>
 
@@ -1463,12 +1461,12 @@
           <div class="card-painel">
             <span class="tag-sub">CORTA-GRAVES (HP)</span>
             <div class="valor-card-medio" id="eq-hp-valor">Desligado</div>
-            <span class="dica-card">Butterworth · 24 dB (somente leitura)</span>
+            <span class="dica-card">Butterworth · 24 dB · só leitura</span>
           </div>
           <div class="card-painel">
             <span class="tag-sub">CORTA-AGUDOS (LP)</span>
             <div class="valor-card-medio" id="eq-lp-valor">Desligado</div>
-            <span class="dica-card">Butterworth · 24 dB (somente leitura)</span>
+            <span class="dica-card">Butterworth · 24 dB · só leitura</span>
           </div>
         </div>
 
@@ -1481,7 +1479,7 @@
             </div>
             <div class="linha-delay-controles">
               <span id="eq-delay-valor" class="campo-valor">não informado</span>
-              <span class="badge-leitura">somente leitura</span>
+              <span class="badge-leitura">só leitura</span>
             </div>
           </div>
         </section>

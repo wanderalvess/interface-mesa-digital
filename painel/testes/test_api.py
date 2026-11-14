@@ -686,3 +686,28 @@ class TestConectados:
             assert lista == [{"usuario": "Marcos", "papel": "musico", "ip": "192.168.1.50", "tela": "retornos", "desde": "2026-11-13T10:00:00"}]
         finally:
             manager.info_conexoes.clear()
+
+
+class TestModoDemoPortaOcupada:
+    """Regressão: o Modo Demonstração não pode depender da porta 8089 estar livre."""
+
+    def test_escolhe_outra_porta_quando_a_preferida_esta_ocupada(self):
+        import socket
+        from painel.servidor.api import GerenciadorModoDemo
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as ocupada:
+            ocupada.bind(("127.0.0.1", 0))
+            ocupada.listen(1)
+            porta_ocupada = ocupada.getsockname()[1]
+            escolhida = GerenciadorModoDemo._escolher_porta_livre(porta_ocupada)
+            assert escolhida != porta_ocupada
+            assert escolhida > 0
+
+    def test_usa_a_porta_preferida_quando_livre(self):
+        import socket
+        from painel.servidor.api import GerenciadorModoDemo
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            livre = s.getsockname()[1]
+        assert GerenciadorModoDemo._escolher_porta_livre(livre) == livre
