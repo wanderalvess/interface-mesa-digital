@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.1.4 - 2026-11-14
+
+### Equalizador da saída
+
+- **"Zerar ganhos" pede confirmação**: antes zerava as 7 bandas com um toque só. Agora aparece "Zerar ganhos do EQ?" com aviso para abaixar o volume.
+- **Bypass e ganho valem para L e R**: o painel agora manda o comando para os dois lados da saída principal, com o LINK L&R ligado ou não.
+- **Textos mais claros**: chips HP e LP (iguais aos do EQ do canal), título único, aviso "mexa com o volume baixo" junto ao controle de ganho e atraso mostrado como "Sem atraso" ou "Com atraso".
+- **Correção**: o botão de bypass podia mostrar "EQ desligado" antes de ler a mesa; agora começa como "EQ ativo".
+
 ## 1.1.3 - 2026-11-14
 
 ### Mixer
