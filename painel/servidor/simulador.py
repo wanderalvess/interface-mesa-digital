@@ -389,7 +389,14 @@ class SimuladorMesa:
             self.total_escritas += 1
             for pid, valor in quadro.pares:
                 try:
-                    validar_parametro(pid, valor)
+                    # Envios para AUX/FX: o bit 15 da palavra e o PRE/POS (como na mesa real e em mesa.py)
+                    pi = obter_parametro(pid)
+                    eh_envio = (
+                        pi is not None
+                        and pi.tipo.startswith(("aux", "fx", "envio_aux"))
+                        and pi.canal != "master"
+                    )
+                    validar_parametro(pid, valor & 0x7FFF if eh_envio else valor)
                 except ValueError as err:
                     self._log(f"Escrita rejeitada: {err}")
                     continue

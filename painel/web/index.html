@@ -1161,6 +1161,25 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </button>
 
+          <!-- Modo emergencia: pagina autonoma (emergencia.html) que fala direto com a mesa, sem o PC -->
+          <div class="item-menu-sistema sem-clique item-emergencia" id="item-modo-emergencia">
+            <div>
+              <span class="item-titulo">Modo emergência no celular</span>
+              <span class="item-sub">Para quando o PC estiver desligado: só volume, mute, retornos e Master, direto na mesa. Só um aparelho por vez.</span>
+              <ol class="passos-emergencia">
+                <li>Com o PC ligado e o celular neste painel, toque em <strong>Baixar página</strong>.</li>
+                <li>Abra o arquivo <strong>modo-emergencia-mesa.html</strong> na pasta Downloads do celular e teste uma vez.</li>
+                <li>No dia da emergência: conecte o celular na rede da mesa, feche o app original e o painel do PC, e abra esse arquivo.</li>
+              </ol>
+              <span class="item-sub">Adicionar à tela inicial pode não funcionar sem o PC (o celular não guarda páginas http como aplicativo). Por isso guarde o arquivo.</span>
+              <div class="acoes-emergencia">
+                <a class="btn-emergencia primario" href="emergencia.html" download="modo-emergencia-mesa.html">Baixar página</a>
+                <a class="btn-emergencia" href="emergencia.html" target="_blank" rel="noopener">Abrir para ver</a>
+                <a class="btn-emergencia" href="ajuda/guia.html#modo-emergencia">Como usar</a>
+              </div>
+            </div>
+          </div>
+
           <button id="btn-alternar-modo-demo-sistema" class="item-menu-sistema">
             <div>
               <span class="item-titulo" id="titulo-modo-demo-sistema">Modo Demonstração (Mesa Virtual)</span>

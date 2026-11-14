@@ -38,6 +38,16 @@ Anote "OK" ou o que aconteceu. Se algo estranho aparecer, **pare o painel** e us
 - [ ] Ele deve ver **só volume e mute**: sem EQ, ganho, 48 V, cenas, grupos nem usuários.
 - [ ] Apague o usuário de teste (ou deixe para depois do culto).
 
+## 6b. Modo emergência no celular (3 min, com os amplificadores ainda desligados)
+- [ ] Com o PC ligado, no celular: painel > **Sistema > Modo emergência no celular > Baixar página**. Confirme que o arquivo `modo-emergencia-mesa.html` está em Downloads.
+- [ ] **Feche o painel no PC e o app original** (a mesa aceita um controle só). No celular, conectado na rede da mesa, abra o arquivo baixado (não o endereço do PC).
+- [ ] Aparece o aviso amarelo fixo e **"Lendo a mesa..."**, depois **"Pronta"**. Antes de "Pronta" não há controle e a mesa não recebe nada.
+- [ ] Em um canal sem uso: fader em −40 dB e volta a −∞; mute e desmute (**MUTADO = vermelho**). Confira na mesa que o valor é o mesmo.
+- [ ] Aba **Retornos**: escolha um AUX, mexa o envio de um canal sem uso (se o envio era PRE, continua PRE) e o volume geral e o mute do AUX. Volte tudo.
+- [ ] **Mutar tudo**, depois **Desfazer** (os dois pedem confirmação).
+- [ ] Desligue o Wi-Fi do celular por 5 s e religue: aparece "Conexão caída..." e volta sozinha a "Pronta", sem mexer em nada na mesa.
+- [ ] Feche a página e volte ao painel do PC.
+
 ## 7. Só depois de tudo OK
 - [ ] Ligue os amplificadores com o volume baixo e suba devagar. **Nunca ligue 48 V** em canal com microfone dinâmico, fita ou instrumento sem ter certeza.
 - [ ] Deixe o **app original pronto** (`http://192.168.1.1` no celular ou o programa do PC) para o caso de o painel falhar. Para trocar de um para o outro: feche um antes de abrir o outro.

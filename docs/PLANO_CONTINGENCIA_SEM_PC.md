@@ -48,6 +48,19 @@ Por essa razão, o sistema foi projetado com um **servidor centralizador** (que 
 
 ---
 
+### Plano A: o que foi feito (2026-11-14) e por que NÃO é PWA
+
+**Decisão:** o Chrome do Android **não registra service worker em `http://IP`** (contexto inseguro; só vale em HTTPS ou localhost). O painel é servido em `http://IP_DO_PC:8000`, então um PWA com cache offline não funcionaria justamente no dia em que o PC estiver desligado. Em vez disso, o Plano A virou **uma página HTML autônoma**: `painel/web/emergencia.html`.
+
+- **Um único arquivo**, CSS e JS inline, sem CDN, sem `fetch`, sem PIN nem dados do painel. Funciona offline, aberta do armazenamento do celular (`file://`) ou pelo painel (`/emergencia.html`, que o servidor entrega sem login).
+- **Fala direto com a mesa:** `ws://192.168.1.1:8088/` (endereço editável, lembrado no `localStorage`). Implementa em JS o protocolo: batimento de 1 s, CRC-16/MODBUS, leitura inicial em lotes (tipo 0x06), mudanças (0x25) e escrita (0x03) só de uma lista permitida embutida (copiada de `protocolo.py` e conferida por teste), valor validado na faixa, **20 mensagens/s por ID** com coalescência do último valor, reconexão com espera crescente (1, 2, 4, 8 e 10 s) e **nunca escreve ao conectar**. Só libera os controles depois de ler fader e mute dos 24 canais ("Lendo a mesa...").
+- **O que tem (só o essencial, tudo em dB):** aviso fixo "só um aparelho por vez", estado da conexão, Mixer de 24 canais (4 por página; fader −∞ a +10 dB, mute com 0 = mutado, "Mutar tudo" e "Desfazer" com confirmação), Retornos (AUX 1 a 8: volume geral, mute e envio de cada canal, preservando o PRE) e Master L/R (com LINK = 16 os dois lados andam juntos).
+- **O que não tem de propósito:** 48 V, EQ, cenas, preamp, nomes de canal e medidores. Na tela: "Use o painel do PC para o resto".
+- **Como guardar no celular:** painel > Sistema > **Modo emergência no celular** > **Baixar página** (link com `download`); abrir o arquivo `modo-emergencia-mesa.html` em Downloads. "Adicionar à tela inicial" pode não funcionar offline, por isso a orientação é guardar o arquivo.
+- **Limites:** só um aparelho por vez (a mesa derruba o outro); o celular precisa estar na rede da mesa (Wi-Fi do roteador da mesa ou cabo); testado só contra o simulador, **ainda não testado na mesa real** (ver item 6b do `ROTEIRO_ANTES_DO_CULTO.md`).
+
+---
+
 ### 🔹 Plano B: Mini PC / Microdispositivo no Rack (Sempre Ligado / "Always-On")
 *A solução definitiva e profissional para eliminar de vez a dependência do notebook do operador.*
 
@@ -82,7 +95,7 @@ Por essa razão, o sistema foi projetado com um **servidor centralizador** (que 
 
 ---
 
-## 🛠️ 4. Roteiro Técnico para o Modo Direto (Plano A)
+## 🛠️ 4. Roteiro Técnico para o Modo Direto (Plano A) — SUBSTITUÍDO por `painel/web/emergencia.html` (ver acima; sem PWA, sem service worker)
 
 Para que o celular consiga operar diretamente a mesa sem o PC, o desenvolvimento do Modo Direto no frontend segue os seguintes passos:
 

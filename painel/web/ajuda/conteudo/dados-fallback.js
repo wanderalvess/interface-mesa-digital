@@ -1257,6 +1257,18 @@ window.DADOS_AJUDA.guia = {
       "busca": "demonstração treino simulador"
     },
     {
+      "id": "modo-emergencia",
+      "cat": "sistema",
+      "nome": "Modo emergência (sem PC)",
+      "o_que_e": "Uma página única (emergencia.html) que o celular guarda e abre sozinha, sem o PC. Ela fala direto com a mesa (ws://192.168.1.1:8088) e mostra só o essencial: fader e mute dos 24 canais (4 por página), Mutar tudo e Desfazer, retornos AUX 1 a 8 (volume geral, mute e envio de cada canal) e Master L/R. Tudo em dB.",
+      "serve": "Culto ou ensaio com o PC desligado ou travado. Um ajuste rápido de volume, mute ou retorno.",
+      "faixa": "Fader: −∞ a +10 dB (valor − 1200) / 10. Mute: 0 = MUTADO. Envio ao AUX: −∞ a 0 dB, e o PRE (antes do fader) é preservado. Endereço da mesa editável (padrão 192.168.1.1, porta 8088). Não tem medidores, 48 V, EQ, cenas nem preamp: para isso, use o painel do PC.",
+      "cuidado": "PERIGO: a mesa aceita só um controle por vez. Feche o app original e o painel do PC antes de abrir a página. A página só libera os controles depois de LER a mesa (\"Lendo a mesa...\") e nunca escreve ao conectar. Guarde o arquivo no celular com Sistema > Modo emergência no celular > Baixar página: sem o PC não dá para baixar, e \"Adicionar à tela inicial\" não funciona offline em endereço http. Teste uma vez antes do culto.",
+      "painel": "O painel controla em parte",
+      "tela": "Sistema > Modo emergência no celular (Baixar página); no celular, o arquivo modo-emergencia-mesa.html",
+      "busca": "modo emergência emergencia sem pc desligado celular offline pagina baixar direto mesa um aparelho"
+    },
+    {
       "id": "perfil-admin",
       "cat": "acesso",
       "nome": "Perfil: Administrador",

@@ -6636,3 +6636,17 @@ svg circle[stroke="#4DA3FF"] { stroke: var(--cor-eq-curva); }
   .btn-player-loop, .btn-player-refresh, #btn-player-loop, #btn-player-refresh { min-width: 44px; }
 }
 @media (max-width: 700px) { .btn-transporte-secundario { min-width: 44px; } }
+
+/* Sistema: Modo emergencia no celular (instrucoes e links de download) */
+.item-emergencia { align-items: flex-start; }
+.passos-emergencia { margin: 8px 0 6px; padding-left: 20px; font-size: 14px; color: var(--texto-suave); line-height: 1.4; }
+.passos-emergencia li { margin: 4px 0; }
+.acoes-emergencia { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn-emergencia {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--altura-min-toque, 44px); padding: 8px 14px;
+  border-radius: var(--raio-btn); border: 1px solid var(--borda-controle);
+  background: var(--bg-card-hover); color: var(--texto-principal);
+  font-weight: 700; font-size: 14px; text-decoration: none;
+}
+.btn-emergencia.primario { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }

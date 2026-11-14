@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Modo emergência - Mesa AXIOS 24S</title>
+<!--
+  MODO EMERGENCIA (sem o PC). Pagina autonoma: um unico arquivo, sem CDN, sem fetch, sem PIN.
+  Abre WebSocket DIRETO na mesa (ws://IP:8088/). So volume, mute, retornos (AUX) e Master.
+  So um aparelho por vez pode falar com a mesa. Ver docs/PLANO_CONTINGENCIA_SEM_PC.md.
+-->
+<style>
+:root {
+  /* Tema Classico do painel (copiado de painel/web/estilo.css) */
+  --bg-principal: #0B2236;
+  --bg-card: #11304A;
+  --bg-card-hover: #164161;
+  --bg-header: #08192A;
+  --bg-modal: #0F2B44;
+  --borda-suave: #1B5079;
+  --borda-foco: #4AA3E6;
+  --texto-principal: #E6F1FA;
+  --texto-secundario: #9FB9CE;
+  --texto-suave: #C4D8E8;
+  --cor-destaque: #1A74BC;
+  --cor-destaque-bg: #12395A;
+  --cor-aviso: #E6A100;
+  --cor-aviso-bg: #3A2C05;
+  --cor-aviso-borda: #B07A00;
+  --cor-aviso-texto: #FFE9B0;
+  --cor-nivel: #1FA55A;
+  --cor-nivel-bg: #0E3A2A;
+  --cor-perigo: #D6403F;
+  --cor-perigo-borda: #C0302F;
+  --cor-perigo-bg: #3A1D20;
+  --cor-perigo-suave: #FF9A9A;
+  --trilha-fader: #061522;
+  --thumb-fader: #D9E2EA;
+  --cor-destaque-fg: #6CC1FF;
+  --cor-nivel-fg: #4ADE80;
+  --on-destaque: #FFFFFF;
+  --on-perigo: #FFFFFF;
+  --borda-controle: #5483AB;
+  --desab-bg: #0D2A40;
+  --desab-texto: #8FB0C8;
+  --raio-card: 14px;
+  --raio-btn: 10px;
+  --altura-min-toque: 44px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-principal);
+  color: var(--texto-principal);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, .fader:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 3px solid var(--borda-foco);
+  outline-offset: 2px;
+}
+.limite { max-width: 960px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+
+/* ---------- Topo fixo: aviso, estado, abas ---------- */
+.topo {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--borda-suave);
+  padding-top: env(safe-area-inset-top);
+}
+.aviso {
+  background: var(--cor-aviso-bg);
+  color: var(--cor-aviso-texto);
+  border-bottom: 2px solid var(--cor-aviso-borda);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.3;
+  padding: 8px 16px;
+  text-align: center;
+}
+.estado-linha { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+.bolinha { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--cor-aviso); border: 2px solid var(--texto-principal); }
+body[data-fase="pronta"] .bolinha { background: var(--cor-nivel-fg); }
+body[data-fase="caida"] .bolinha { background: var(--cor-perigo); }
+.estado-texto { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+.btn {
+  min-height: var(--altura-min-toque); min-width: var(--altura-min-toque);
+  padding: 8px 14px;
+  border-radius: var(--raio-btn);
+  border: 1px solid var(--borda-controle);
+  background: var(--bg-card);
+  color: var(--texto-principal);
+  font-weight: 600;
+}
+.btn:hover { background: var(--bg-card-hover); }
+.btn.primario { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+.btn.perigo { background: var(--cor-perigo-borda); border-color: var(--cor-perigo-borda); color: var(--on-perigo); }
+.btn:disabled { background: var(--desab-bg); color: var(--desab-texto); border-style: dashed; cursor: not-allowed; }
+.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: 8px; }
+.aba { min-height: 48px; border-radius: var(--raio-btn); border: 1px solid var(--borda-controle); background: var(--bg-card); font-weight: 700; }
+.aba[aria-selected="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+
+/* ---------- Bloqueio (lendo / caida) ---------- */
+.bloqueio {
+  margin: 24px 0; padding: 24px 16px; text-align: center;
+  background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card);
+  font-size: 18px; font-weight: 600;
+}
+.bloqueio small { display: block; margin-top: 8px; font-weight: 400; font-size: 15px; color: var(--texto-suave); }
+.oculto { display: none !important; }
+
+/* ---------- Barra de acoes ---------- */
+.barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 12px; padding-bottom: 4px; }
+.barra .grande { flex: 1 1 160px; }
+.paginas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+.pagina { min-height: 46px; padding: 0 2px; border-radius: var(--raio-btn); border: 1px solid var(--borda-controle); background: var(--bg-card); font-size: 14px; font-weight: 700; }
+.pagina[aria-current="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+
+/* ---------- Faixas de canal ---------- */
+.faixas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-top: 4px; padding-bottom: 12px; }
+.faixas.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; margin: 0 auto; }
+.strip { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 8px 4px 8px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+.strip-nome { text-align: center; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip-db { text-align: center; font-size: 14px; font-weight: 700; color: var(--cor-destaque-fg); font-variant-numeric: tabular-nums; min-height: 20px; white-space: nowrap; }
+.strip.mutado .strip-db { color: var(--texto-secundario); }
+.passo { min-height: var(--altura-min-toque); border-radius: var(--raio-btn); border: 1px solid var(--borda-controle); background: var(--bg-card-hover); font-weight: 700; font-size: 15px; padding: 0; }
+.fader { position: relative; height: clamp(160px, 28vh, 320px); width: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.fader .trilha { position: absolute; left: 50%; top: 20px; bottom: 20px; width: 10px; margin-left: -5px; border-radius: 5px; background: var(--trilha-fader); border: 1px solid var(--borda-controle); }
+.fader .preench { position: absolute; left: 50%; margin-left: -4px; width: 8px; bottom: 21px; height: calc((100% - 42px) * var(--p, 0)); background: var(--cor-destaque); border-radius: 4px; }
+.strip.mutado .fader .preench { background: var(--borda-controle); }
+.fader .polegar { position: absolute; left: 50%; width: 100%; max-width: 64px; transform: translateX(-50%); height: 40px; border-radius: 8px; background: var(--thumb-fader); border: 2px solid var(--borda-foco); bottom: calc((100% - 40px) * var(--p, 0)); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.fader .polegar::after { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 3px; margin-top: -1px; background: #0B2236; border-radius: 2px; }
+.fader .marca { position: absolute; left: 4px; width: 9px; height: 1px; bottom: calc(20px + (100% - 40px) * var(--p, 0)); background: var(--texto-secundario); }
+.fader .marca.zero { width: 13px; height: 2px; background: var(--texto-principal); }
+.fader .rotulo { position: absolute; right: 2px; bottom: calc(14px + (100% - 40px) * var(--p, 0)); font-size: 11px; line-height: 12px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.mute { min-height: 56px; border-radius: var(--raio-btn); border: 2px solid var(--cor-nivel); background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); font-weight: 800; font-size: 14px; padding: 0 2px; }
+.mute[aria-pressed="true"] { background: var(--cor-perigo-borda); border-color: var(--cor-perigo-suave); color: var(--on-perigo); }
+.mute:disabled { background: var(--desab-bg); color: var(--desab-texto); border-color: var(--borda-suave); border-style: dashed; }
+
+/* ---------- Retornos ---------- */
+.cartao { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 12px; margin: 10px 0; }
+.cartao h2 { margin: 0 0 8px; font-size: 17px; }
+.escolha-aux { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.btn-aux { min-height: 48px; border-radius: var(--raio-btn); border: 1px solid var(--borda-controle); background: var(--bg-card); font-weight: 700; }
+.btn-aux[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+.linha-master { display: grid; grid-template-columns: 1fr 96px; gap: 10px; align-items: center; }
+.rot-db { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cor-destaque-fg); }
+.linha-envio { display: grid; grid-template-columns: 74px 1fr 76px; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid var(--borda-suave); }
+.linha-envio:first-of-type { border-top: 0; }
+.linha-envio .rot-db { text-align: right; font-size: 14px; }
+.linha-envio .nome { font-size: 14px; font-weight: 700; }
+.tag-pre { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); border: 1px solid var(--cor-aviso-borda); vertical-align: middle; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--trilha-fader); border: 1px solid var(--borda-controle); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; margin-top: -14px; border-radius: 50%; background: var(--thumb-fader); border: 2px solid var(--borda-foco); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: var(--trilha-fader); border: 1px solid var(--borda-controle); }
+input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--thumb-fader); border: 2px solid var(--borda-foco); }
+input[type=range]:disabled { opacity: .45; }
+
+/* ---------- Rodape e configuracao ---------- */
+.nota { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 12px; margin: 10px 0; font-size: 15px; color: var(--texto-suave); }
+.nota a { color: var(--cor-destaque-fg); font-weight: 700; display: inline-block; min-height: 44px; line-height: 44px; }
+details.config { margin: 10px 0 24px; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
+details.config summary { min-height: 48px; display: flex; align-items: center; padding: 0 14px; font-weight: 700; cursor: pointer; }
+details.config .corpo { padding: 0 14px 14px; display: grid; gap: 8px; }
+.campo { display: grid; gap: 4px; font-size: 14px; color: var(--texto-suave); }
+.campo input[type=text] { min-height: 48px; border-radius: var(--raio-btn); border: 1px solid var(--borda-controle); background: var(--trilha-fader); color: var(--texto-principal); padding: 0 12px; font-size: 16px; width: 100%; }
+.msg { min-height: 20px; font-size: 14px; color: var(--cor-perigo-suave); }
+
+/* ---------- Dialogo de confirmacao ---------- */
+.fundo-dlg { position: fixed; inset: 0; z-index: 50; background: rgba(3, 12, 20, .82); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dlg { background: var(--bg-modal); border: 2px solid var(--borda-foco); border-radius: var(--raio-card); padding: 18px; max-width: 420px; width: 100%; }
+.dlg h2 { margin: 0 0 8px; font-size: 19px; }
+.dlg p { margin: 0 0 16px; color: var(--texto-suave); }
+.dlg .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dlg .acoes .btn { min-height: 52px; }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; background: var(--cor-perigo-bg); border: 1px solid var(--cor-perigo-borda); color: var(--texto-principal); padding: 12px 14px; border-radius: var(--raio-btn); font-weight: 600; max-width: 520px; margin: 0 auto; }
+
+@media (min-width: 700px) {
+  .fader { height: clamp(260px, 42vh, 420px); }
+  .strip { padding: 10px 10px; }
+  .strip-nome, .strip-db { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .polegar, .preench { transition: none; }
+}
+</style>
+</head>
+<body data-fase="conectando">
+
+<header class="topo">
+  <div class="aviso" id="aviso">MODO EMERGÊNCIA: só um aparelho por vez controla a mesa. Feche o app original e o painel do PC.</div>
+  <div class="limite">
+    <div class="estado-linha">
+      <span class="bolinha" aria-hidden="true"></span>
+      <span class="estado-texto" id="estado-texto" role="status" aria-live="polite">Conectando...</span>
+      <button class="btn" id="btn-reconectar" type="button">Reconectar</button>
+    </div>
+    <div class="abas" role="tablist" aria-label="Telas">
+      <button class="aba" role="tab" id="aba-mixer" data-tela="mixer" aria-selected="true" type="button">Mixer</button>
+      <button class="aba" role="tab" id="aba-retornos" data-tela="retornos" aria-selected="false" type="button">Retornos</button>
+      <button class="aba" role="tab" id="aba-master" data-tela="master" aria-selected="false" type="button">Master</button>
+    </div>
+  </div>
+</header>
+
+<main class="limite" id="principal">
+  <div class="bloqueio" id="bloqueio" role="status">Conectando...</div>
+  <section id="tela" class="oculto" aria-live="off"></section>
+
+  <div class="nota">
+    Modo emergência é só volume, mute, retorno (AUX) e Master, tudo em dB.
+    Sem 48 V, EQ, cenas e preamp.
+    <a id="link-painel" href="/">Use o painel do PC para o resto</a>
+  </div>
+
+  <details class="config" id="config">
+    <summary>Endereço da mesa e do painel</summary>
+    <div class="corpo">
+      <label class="campo" for="campo-mesa">Endereço da mesa (IP, ou IP:porta). Padrão: 192.168.1.1, porta 8088.
+        <input type="text" id="campo-mesa" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.1">
+      </label>
+      <div class="msg" id="msg-config" role="status"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primario" id="btn-salvar-mesa" type="button">Salvar e reconectar</button>
+        <button class="btn" id="btn-padrao-mesa" type="button">Voltar ao padrão</button>
+      </div>
+      <label class="campo" for="campo-painel">Endereço do painel do PC (opcional, só para o link acima), ex.: http://192.168.1.50:8000
+        <input type="text" id="campo-painel" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.50:8000">
+      </label>
+      <button class="btn" id="btn-salvar-painel" type="button">Salvar endereço do painel</button>
+      <div class="campo" id="url-atual"></div>
+    </div>
+  </details>
+</main>
+
+<div class="fundo-dlg oculto" id="fundo-dlg">
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
+    <h2 id="dlg-titulo"></h2>
+    <p id="dlg-texto"></p>
+    <div class="acoes">
+      <button class="btn" id="dlg-cancelar" type="button">Cancelar</button>
+      <button class="btn perigo" id="dlg-ok" type="button">OK</button>
+    </div>
+  </div>
+</div>
+<div class="toast oculto" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   NUCLEO DO PROTOCOLO (sem DOM; testado em Node por painel/testes/test_emergencia_protocolo.py)
+   Quadro: 80 | LEN | TIPO | dados | CRC16 (big-endian). LEN = total - 2.
+   Tipos: 0x03 escrita (cliente->mesa, eco), 0x06 leitura/batimento, 0x25 mudanca.
+   ========================================================================== */
+const CABECALHO = 0x80;
+const TIPO_ESCRITA = 0x03;
+const TIPO_LEITURA = 0x06;
+const TIPO_MUDANCA = 0x25;
+const PASSO_CANAL = 62;
+const TOTAL_CANAIS = 24;
+const TOTAL_AUX = 8;
+const TAM_LOTE = 30;                 // IDs por pedido de leitura (igual ao painel)
+const INTERVALO_MIN_ESCRITA_MS = 50; // 20 msg/s por ID
+const ID_LINK_MAIN = 0x0BF0;         // somente leitura: 16 = MAIN L/R ligados
+const LINK_LIGADO = 16;
+const ID_MAIN = { faderL: 0x09F4, faderR: 0x0A61, muteL: 0x09F6, muteR: 0x0A63 };
+const PORTA_PADRAO = 8088;
+const IP_PADRAO = "192.168.1.1";
+
+/* Lista permitida de ESCRITA: [id, minimo, maximo, tipo] (copiada de painel/servidor/protocolo.py).
+   Tipos: f = fader (0..1300), m = mute (0 = MUTADO, 1 = aberto), e = envio do canal para AUX (0..1200;
+   o bit 15 e o PRE/POS e so pode ser PRESERVADO, nunca ligado por esta pagina).
+   Conferida por teste contra PARAMETROS_PERMITIDOS. */
+const TABELA_ESCRITA = [
+/*TABELA_INICIO*/
+  [0x004C,0,1300,"f"],
+  [0x004A,0,1,"m"],
+  [0x004D,0,1200,"e"],
+  [0x004E,0,1200,"e"],
+  [0x004F,0,1200,"e"],
+  [0x0050,0,1200,"e"],
+  [0x0051,0,1200,"e"],
+  [0x0052,0,1200,"e"],
+  [0x0053,0,1200,"e"],
+  [0x0054,0,1200,"e"],
+  [0x008A,0,1300,"f"],
+  [0x0088,0,1,"m"],
+  [0x008B,0,1200,"e"],
+  [0x008C,0,1200,"e"],
+  [0x008D,0,1200,"e"],
+  [0x008E,0,1200,"e"],
+  [0x008F,0,1200,"e"],
+  [0x0090,0,1200,"e"],
+  [0x0091,0,1200,"e"],
+  [0x0092,0,1200,"e"],
+  [0x00C8,0,1300,"f"],
+  [0x00C6,0,1,"m"],
+  [0x00C9,0,1200,"e"],
+  [0x00CA,0,1200,"e"],
+  [0x00CB,0,1200,"e"],
+  [0x00CC,0,1200,"e"],
+  [0x00CD,0,1200,"e"],
+  [0x00CE,0,1200,"e"],
+  [0x00CF,0,1200,"e"],
+  [0x00D0,0,1200,"e"],
+  [0x0106,0,1300,"f"],
+  [0x0104,0,1,"m"],
+  [0x0107,0,1200,"e"],
+  [0x0108,0,1200,"e"],
+  [0x0109,0,1200,"e"],
+  [0x010A,0,1200,"e"],
+  [0x010B,0,1200,"e"],
+  [0x010C,0,1200,"e"],
+  [0x010D,0,1200,"e"],
+  [0x010E,0,1200,"e"],
+  [0x0144,0,1300,"f"],
+  [0x0142,0,1,"m"],
+  [0x0145,0,1200,"e"],
+  [0x0146,0,1200,"e"],
+  [0x0147,0,1200,"e"],
+  [0x0148,0,1200,"e"],
+  [0x0149,0,1200,"e"],
+  [0x014A,0,1200,"e"],
+  [0x014B,0,1200,"e"],
+  [0x014C,0,1200,"e"],
+  [0x0182,0,1300,"f"],
+  [0x0180,0,1,"m"],
+  [0x0183,0,1200,"e"],
+  [0x0184,0,1200,"e"],
+  [0x0185,0,1200,"e"],
+  [0x0186,0,1200,"e"],
+  [0x0187,0,1200,"e"],
+  [0x0188,0,1200,"e"],
+  [0x0189,0,1200,"e"],
+  [0x018A,0,1200,"e"],
+  [0x01C0,0,1300,"f"],
+  [0x01BE,0,1,"m"],
+  [0x01C1,0,1200,"e"],
+  [0x01C2,0,1200,"e"],
+  [0x01C3,0,1200,"e"],
+  [0x01C4,0,1200,"e"],
+  [0x01C5,0,1200,"e"],
+  [0x01C6,0,1200,"e"],
+  [0x01C7,0,1200,"e"],
+  [0x01C8,0,1200,"e"],
+  [0x01FE,0,1300,"f"],
+  [0x01FC,0,1,"m"],
+  [0x01FF,0,1200,"e"],
+  [0x0200,0,1200,"e"],
+  [0x0201,0,1200,"e"],
+  [0x0202,0,1200,"e"],
+  [0x0203,0,1200,"e"],
+  [0x0204,0,1200,"e"],
+  [0x0205,0,1200,"e"],
+  [0x0206,0,1200,"e"],
+  [0x023C,0,1300,"f"],
+  [0x023A,0,1,"m"],
+  [0x023D,0,1200,"e"],
+  [0x023E,0,1200,"e"],
+  [0x023F,0,1200,"e"],
+  [0x0240,0,1200,"e"],
+  [0x0241,0,1200,"e"],
+  [0x0242,0,1200,"e"],
+  [0x0243,0,1200,"e"],
+  [0x0244,0,1200,"e"],
+  [0x027A,0,1300,"f"],
+  [0x0278,0,1,"m"],
+  [0x027B,0,1200,"e"],
+  [0x027C,0,1200,"e"],
+  [0x027D,0,1200,"e"],
+  [0x027E,0,1200,"e"],
+  [0x027F,0,1200,"e"],
+  [0x0280,0,1200,"e"],
+  [0x0281,0,1200,"e"],
+  [0x0282,0,1200,"e"],
+  [0x02B8,0,1300,"f"],
+  [0x02B6,0,1,"m"],
+  [0x02B9,0,1200,"e"],
+  [0x02BA,0,1200,"e"],
+  [0x02BB,0,1200,"e"],
+  [0x02BC,0,1200,"e"],
+  [0x02BD,0,1200,"e"],
+  [0x02BE,0,1200,"e"],
+  [0x02BF,0,1200,"e"],
+  [0x02C0,0,1200,"e"],
+  [0x02F6,0,1300,"f"],
+  [0x02F4,0,1,"m"],
+  [0x02F7,0,1200,"e"],
+  [0x02F8,0,1200,"e"],
+  [0x02F9,0,1200,"e"],
+  [0x02FA,0,1200,"e"],
+  [0x02FB,0,1200,"e"],
+  [0x02FC,0,1200,"e"],
+  [0x02FD,0,1200,"e"],
+  [0x02FE,0,1200,"e"],
+  [0x0334,0,1300,"f"],
+  [0x0332,0,1,"m"],
+  [0x0335,0,1200,"e"],
+  [0x0336,0,1200,"e"],
+  [0x0337,0,1200,"e"],
+  [0x0338,0,1200,"e"],
+  [0x0339,0,1200,"e"],
+  [0x033A,0,1200,"e"],
+  [0x033B,0,1200,"e"],
+  [0x033C,0,1200,"e"],
+  [0x0372,0,1300,"f"],
+  [0x0370,0,1,"m"],
+  [0x0373,0,1200,"e"],
+  [0x0374,0,1200,"e"],
+  [0x0375,0,1200,"e"],
+  [0x0376,0,1200,"e"],
+  [0x0377,0,1200,"e"],
+  [0x0378,0,1200,"e"],
+  [0x0379,0,1200,"e"],
+  [0x037A,0,1200,"e"],
+  [0x03B0,0,1300,"f"],
+  [0x03AE,0,1,"m"],
+  [0x03B1,0,1200,"e"],
+  [0x03B2,0,1200,"e"],
+  [0x03B3,0,1200,"e"],
+  [0x03B4,0,1200,"e"],
+  [0x03B5,0,1200,"e"],
+  [0x03B6,0,1200,"e"],
+  [0x03B7,0,1200,"e"],
+  [0x03B8,0,1200,"e"],
+  [0x03EE,0,1300,"f"],
+  [0x03EC,0,1,"m"],
+  [0x03EF,0,1200,"e"],
+  [0x03F0,0,1200,"e"],
+  [0x03F1,0,1200,"e"],
+  [0x03F2,0,1200,"e"],
+  [0x03F3,0,1200,"e"],
+  [0x03F4,0,1200,"e"],
+  [0x03F5,0,1200,"e"],
+  [0x03F6,0,1200,"e"],
+  [0x042C,0,1300,"f"],
+  [0x042A,0,1,"m"],
+  [0x042D,0,1200,"e"],
+  [0x042E,0,1200,"e"],
+  [0x042F,0,1200,"e"],
+  [0x0430,0,1200,"e"],
+  [0x0431,0,1200,"e"],
+  [0x0432,0,1200,"e"],
+  [0x0433,0,1200,"e"],
+  [0x0434,0,1200,"e"],
+  [0x046A,0,1300,"f"],
+  [0x0468,0,1,"m"],
+  [0x046B,0,1200,"e"],
+  [0x046C,0,1200,"e"],
+  [0x046D,0,1200,"e"],
+  [0x046E,0,1200,"e"],
+  [0x046F,0,1200,"e"],
+  [0x0470,0,1200,"e"],
+  [0x0471,0,1200,"e"],
+  [0x0472,0,1200,"e"],
+  [0x04A8,0,1300,"f"],
+  [0x04A6,0,1,"m"],
+  [0x04A9,0,1200,"e"],
+  [0x04AA,0,1200,"e"],
+  [0x04AB,0,1200,"e"],
+  [0x04AC,0,1200,"e"],
+  [0x04AD,0,1200,"e"],
+  [0x04AE,0,1200,"e"],
+  [0x04AF,0,1200,"e"],
+  [0x04B0,0,1200,"e"],
+  [0x04E6,0,1300,"f"],
+  [0x04E4,0,1,"m"],
+  [0x04E7,0,1200,"e"],
+  [0x04E8,0,1200,"e"],
+  [0x04E9,0,1200,"e"],
+  [0x04EA,0,1200,"e"],
+  [0x04EB,0,1200,"e"],
+  [0x04EC,0,1200,"e"],
+  [0x04ED,0,1200,"e"],
+  [0x04EE,0,1200,"e"],
+  [0x0524,0,1300,"f"],
+  [0x0522,0,1,"m"],
+  [0x0525,0,1200,"e"],
+  [0x0526,0,1200,"e"],
+  [0x0527,0,1200,"e"],
+  [0x0528,0,1200,"e"],
+  [0x0529,0,1200,"e"],
+  [0x052A,0,1200,"e"],
+  [0x052B,0,1200,"e"],
+  [0x052C,0,1200,"e"],
+  [0x0562,0,1300,"f"],
+  [0x0560,0,1,"m"],
+  [0x0563,0,1200,"e"],
+  [0x0564,0,1200,"e"],
+  [0x0565,0,1200,"e"],
+  [0x0566,0,1200,"e"],
+  [0x0567,0,1200,"e"],
+  [0x0568,0,1200,"e"],
+  [0x0569,0,1200,"e"],
+  [0x056A,0,1200,"e"],
+  [0x05A0,0,1300,"f"],
+  [0x059E,0,1,"m"],
+  [0x05A1,0,1200,"e"],
+  [0x05A2,0,1200,"e"],
+  [0x05A3,0,1200,"e"],
+  [0x05A4,0,1200,"e"],
+  [0x05A5,0,1200,"e"],
+  [0x05A6,0,1200,"e"],
+  [0x05A7,0,1200,"e"],
+  [0x05A8,0,1200,"e"],
+  [0x05DE,0,1300,"f"],
+  [0x05DC,0,1,"m"],
+  [0x05DF,0,1200,"e"],
+  [0x05E0,0,1200,"e"],
+  [0x05E1,0,1200,"e"],
+  [0x05E2,0,1200,"e"],
+  [0x05E3,0,1200,"e"],
+  [0x05E4,0,1200,"e"],
+  [0x05E5,0,1200,"e"],
+  [0x05E6,0,1200,"e"],
+  [0x068C,0,1300,"f"],
+  [0x068E,0,1,"m"],
+  [0x06F9,0,1300,"f"],
+  [0x06FB,0,1,"m"],
+  [0x0766,0,1300,"f"],
+  [0x0768,0,1,"m"],
+  [0x07D3,0,1300,"f"],
+  [0x07D5,0,1,"m"],
+  [0x0840,0,1300,"f"],
+  [0x0842,0,1,"m"],
+  [0x08AD,0,1300,"f"],
+  [0x08AF,0,1,"m"],
+  [0x091A,0,1300,"f"],
+  [0x091C,0,1,"m"],
+  [0x0987,0,1300,"f"],
+  [0x0989,0,1,"m"],
+  [0x09F4,0,1300,"f"],
+  [0x0A61,0,1300,"f"],
+  [0x09F6,0,1,"m"],
+  [0x0A63,0,1,"m"],
+/*TABELA_FIM*/
+];
+const REGRAS = new Map(TABELA_ESCRITA.map(function (r) { return [r[0], { min: r[1], max: r[2], tipo: r[3] }]; }));
+
+function idFader(c) { return 0x004C + PASSO_CANAL * (c - 1); }
+function idMute(c) { return 0x004A + PASSO_CANAL * (c - 1); }
+function idEnvioAux(c, k) { return 0x004D + (k - 1) + PASSO_CANAL * (c - 1); }
+function idAuxFader(k) { return 0x068C + 0x6D * (k - 1); }
+function idAuxMute(k) { return idAuxFader(k) + 2; }
+
+function crc16(bytes) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let j = 0; j < 8; j++) crc = (crc & 1) ? ((crc >> 1) ^ 0xA001) : (crc >> 1);
+  }
+  return crc & 0xFFFF;
+}
+
+function montarQuadro(tipo, palavras) {
+  const len = 3 + 2 * palavras.length;
+  if (len > 255) throw new Error("Quadro grande demais");
+  const b = new Uint8Array(len + 2);
+  b[0] = CABECALHO; b[1] = len; b[2] = tipo;
+  for (let i = 0; i < palavras.length; i++) {
+    b[3 + 2 * i] = (palavras[i] >> 8) & 0xFF;
+    b[4 + 2 * i] = palavras[i] & 0xFF;
+  }
+  const crc = crc16(b.subarray(0, len));
+  b[len] = (crc >> 8) & 0xFF; b[len + 1] = crc & 0xFF;
+  return b;
+}
+function quadroEscrita(id, valor) { return montarQuadro(TIPO_ESCRITA, [id, valor]); }
+function quadroLeitura(ids) {
+  if (!ids.length) throw new Error("Lista de IDs vazia");
+  return montarQuadro(TIPO_LEITURA, ids);
+}
+function quadroBatimento() { return quadroLeitura([0, 0]); } // 80 07 06 00 00 00 00 7f 13
+
+/* Le 1 ou mais quadros colados. Devolve [{tipo, pares:[[id,valor],...]}]; ignora CRC invalido. */
+function lerQuadros(bytes) {
+  const saida = [];
+  let o = 0;
+  while (o + 5 <= bytes.length) {
+    if (bytes[o] !== CABECALHO) break;
+    const total = bytes[o + 1] + 2;
+    if (total < 5 || o + total > bytes.length) break;
+    const q = bytes.subarray(o, o + total);
+    const crc = crc16(q.subarray(0, total - 2));
+    if (((crc >> 8) & 0xFF) === q[total - 2] && (crc & 0xFF) === q[total - 1]) {
+      const tipo = q[2];
+      if (tipo === TIPO_ESCRITA || tipo === TIPO_LEITURA || tipo === TIPO_MUDANCA) {
+        const pares = [];
+        for (let i = 3; i + 4 <= total - 2; i += 4) {
+          pares.push([(q[i] << 8) | q[i + 1], (q[i + 2] << 8) | q[i + 3]]);
+        }
+        saida.push({ tipo: tipo, pares: pares });
+      }
+    }
+    o += total;
+  }
+  return saida;
+}
+
+/* Valida ID e valor da escrita. 'atual' = valor que a mesa tem (para preservar o PRE). Lanca Error se recusar. */
+function validarEscrita(id, valor, atual) {
+  const r = REGRAS.get(id);
+  if (!r) throw new Error("ID 0x" + id.toString(16) + " fora da lista permitida");
+  if (!Number.isInteger(valor) || valor < 0 || valor > 0xFFFF) throw new Error("Valor inválido");
+  let base = valor;
+  if (r.tipo === "e") {
+    if ((valor & 0x8000) && !((atual || 0) & 0x8000)) throw new Error("Esta página não liga o PRE");
+    base = valor & 0x7FFF;
+  }
+  if (base < r.min || base > r.max) throw new Error("Valor " + valor + " fora da faixa " + r.min + ".." + r.max);
+  return true;
+}
+
+/* Posicao do fader (0 = menos infinito; 1..801 = valor 500..1300, ou seja -70 a +10 dB). */
+const POS_MAX = 801;
+const POS_MAX_ENVIO = 701; // 1200 = 0 dB
+function valorParaPos(v) { return v <= 0 ? 0 : Math.max(1, Math.min(POS_MAX, v - 499)); }
+function posParaValor(p) { p = Math.round(p); return p <= 0 ? 0 : Math.min(1300, 499 + p); }
+function dbDoValor(v) { return v <= 0 ? -Infinity : (v - 1200) / 10; }
+function fmtDb(v) {
+  if (v <= 0) return "−∞ dB";
+  const d = (v - 1200) / 10;
+  const t = Math.abs(d).toFixed(1).replace(".", ",");
+  return (d < 0 ? "−" : (d > 0 ? "+" : "")) + t + " dB";
+}
+function passoValor(v, delta, maximo) { // delta em unidades (10 = 1 dB)
+  if (delta > 0) return v <= 0 ? 500 : Math.min(maximo, v + delta);
+  const n = v + delta;
+  return n < 500 ? 0 : n;
+}
+
+/* Limitador: no maximo 1 envio a cada 'intervalo' ms por ID; guarda so o ULTIMO valor pedido. */
+function criarEscritor(enviar, agora, agendar, cancelar, intervalo) {
+  const ultimo = new Map(), pend = new Map(), timers = new Map();
+  function disparar(id) {
+    timers.delete(id);
+    if (!pend.has(id)) return;
+    const v = pend.get(id); pend.delete(id);
+    ultimo.set(id, agora());
+    enviar(id, v);
+  }
+  return {
+    definir: function (id, v) {
+      const t = agora(), u = ultimo.get(id);
+      if (!timers.has(id) && (u === undefined || t - u >= intervalo)) { ultimo.set(id, t); enviar(id, v); return; }
+      pend.set(id, v);
+      if (!timers.has(id)) timers.set(id, agendar(function () { disparar(id); }, Math.max(1, intervalo - (t - (u || 0)))));
+    },
+    pendente: function (id) { return pend.has(id); },
+    limpar: function () { timers.forEach(function (h) { cancelar(h); }); timers.clear(); pend.clear(); }
+  };
+}
+
+/* Endereco digitado: "192.168.1.1", "192.168.1.1:8088", "ws://host:porta/". Devolve {host, porta} ou null. */
+function interpretarEndereco(txt) {
+  let t = String(txt || "").trim().replace(/^ws:\/\//i, "").replace(/\/+$/, "");
+  const m = /^([A-Za-z0-9.\-]+)(?::(\d{1,5}))?$/.exec(t);
+  if (!m) return null;
+  const porta = m[2] ? parseInt(m[2], 10) : PORTA_PADRAO;
+  if (porta < 1 || porta > 65535) return null;
+  return { host: m[1], porta: porta };
+}
+
+/* IDs lidos antes de liberar os controles. */
+function idsLeituraInicial() {
+  const ids = [];
+  for (let c = 1; c <= TOTAL_CANAIS; c++) { ids.push(idFader(c)); ids.push(idMute(c)); }
+  for (let k = 1; k <= TOTAL_AUX; k++) { ids.push(idAuxFader(k)); ids.push(idAuxMute(k)); }
+  ids.push(ID_MAIN.faderL, ID_MAIN.faderR, ID_MAIN.muteL, ID_MAIN.muteR, ID_LINK_MAIN);
+  return ids;
+}
+function idsObrigatorios() {
+  const ids = [];
+  for (let c = 1; c <= TOTAL_CANAIS; c++) { ids.push(idFader(c)); ids.push(idMute(c)); }
+  return ids;
+}
+
+/* ==========================================================================
+   INTERFACE (so roda no navegador)
+   ========================================================================== */
+function iniciarInterface() {
+  const $ = function (id) { return document.getElementById(id); };
+  const S = {
+    fase: "conectando", ws: null, geracao: 0, tentativa: 0,
+    estado: new Map(), lidos: new Set(),
+    tela: "mixer", pagina: 0, aux: 1,
+    ultimoRx: 0, timerBat: null, timerRetry: null, timerReconexao: null, timerContagem: null,
+    desfazer: null, // canais que estavam abertos antes de "Mutar tudo"
+    enviadoEm: new Map(), ultimoEnviado: new Map(), timerEnvios: null
+  };
+  let ouvintes = new Map();
+  const INICIAIS = new Set(idsLeituraInicial());
+
+  /* ----- armazenamento seguro ----- */
+  function lerArm(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function gravarArm(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function enderecoMesa() {
+    let h = null;
+    try { h = /[#&]mesa=([^&]+)/.exec(window.location.hash || ""); } catch (e) { h = null; }
+    if (h) { const e1 = interpretarEndereco(decodeURIComponent(h[1])); if (e1) return e1; }
+    return interpretarEndereco(lerArm("emerg_mesa")) || { host: IP_PADRAO, porta: PORTA_PADRAO };
+  }
+  function urlMesa() { const e = enderecoMesa(); return "ws://" + e.host + ":" + e.porta + "/"; }
+
+  /* ----- mensagens ----- */
+  let timerToast = null;
+  function aviso(txt) {
+    const t = $("toast"); t.textContent = txt; t.classList.remove("oculto");
+    clearTimeout(timerToast); timerToast = setTimeout(function () { t.classList.add("oculto"); }, 3500);
+  }
+  function confirmar(titulo, texto, rotuloOk, perigo) {
+    return new Promise(function (resolve) {
+      $("dlg-titulo").textContent = titulo; $("dlg-texto").textContent = texto;
+      const ok = $("dlg-ok"), can = $("dlg-cancelar");
+      ok.textContent = rotuloOk; ok.className = "btn " + (perigo ? "perigo" : "primario");
+      $("fundo-dlg").classList.remove("oculto");
+      can.focus();
+      function fechar(v) { $("fundo-dlg").classList.add("oculto"); ok.onclick = can.onclick = null; document.removeEventListener("keydown", tecla); resolve(v); }
+      function tecla(e) { if (e.key === "Escape") fechar(false); }
+      document.addEventListener("keydown", tecla);
+      ok.onclick = function () { fechar(true); };
+      can.onclick = function () { fechar(false); };
+    });
+  }
+
+  /* ----- escrita ----- */
+  const escritor = criarEscritor(
+    function (id, v) {
+      try {
+        validarEscrita(id, v, S.estado.get(id));
+        if (S.fase !== "pronta") return;               // NUNCA escreve fora do estado Pronta
+        enviarBruto(quadroEscrita(id, v));
+        S.enviadoEm.set(id, Date.now()); S.ultimoEnviado.set(id, v);
+      } catch (e) { aviso("Comando recusado: " + e.message); }
+    },
+    function () { return Date.now(); },
+    function (f, ms) { return setTimeout(f, ms); },
+    function (h) { clearTimeout(h); },
+    INTERVALO_MIN_ESCRITA_MS
+  );
+  function enviarBruto(u8) {
+    if (S.ws && S.ws.readyState === 1) { S.ws.send(u8); return true; }
+    return false;
+  }
+  function definirValor(id, v) {
+    if (S.fase !== "pronta") return false;
+    try { validarEscrita(id, v, S.estado.get(id)); } catch (e) { aviso("Comando recusado: " + e.message); return false; }
+    S.estado.set(id, v);
+    refletir(id);
+    escritor.definir(id, v);
+    return true;
+  }
+  function valorEnvio(id, nivel) { return (nivel & 0x7FFF) | ((S.estado.get(id) || 0) & 0x8000); } // preserva PRE
+  function masterLigado() { return S.estado.get(ID_LINK_MAIN) === LINK_LIGADO; }
+
+  /* ----- leitura ----- */
+  function pedirLeitura(ids) {
+    for (let i = 0, n = 0; i < ids.length; i += TAM_LOTE, n++) {
+      const lote = ids.slice(i, i + TAM_LOTE), g = S.geracao;
+      setTimeout(function () { if (g === S.geracao) enviarBruto(quadroLeitura(lote)); }, n * 40);
+    }
+  }
+  function faltando(ids) { return ids.filter(function (id) { return !S.lidos.has(id); }); }
+  function receber(bytes) {
+    S.ultimoRx = Date.now();
+    lerQuadros(bytes).forEach(function (q) {
+      q.pares.forEach(function (p) { aplicarPar(p[0], p[1]); });
+    });
+    if (S.fase === "lendo") {
+      if (!faltando(idsObrigatorios()).length) {
+        S.fase = "pronta"; S.tentativa = 0;
+        clearInterval(S.timerRetry); S.timerRetry = null;
+      }
+      mostrarFase();
+    }
+  }
+  function aplicarPar(id, v) {
+    if (id === ID_LINK_MAIN) { S.lidos.add(id); S.estado.set(id, v); refletir(id); return; }
+    if (!REGRAS.has(id) && !INICIAIS.has(id)) return;
+    const primeira = !S.lidos.has(id);
+    S.lidos.add(id);
+    if (!primeira) { // eco/resposta atrasada: nao brigar com o que o usuario acabou de mandar
+      if (escritor.pendente(id)) return;
+      if (Date.now() - (S.enviadoEm.get(id) || 0) < 250 && v !== S.ultimoEnviado.get(id)) return;
+    }
+    if (S.estado.get(id) !== v || primeira) { S.estado.set(id, v); refletir(id); }
+  }
+
+  /* ----- conexao ----- */
+  function mostrarFase() {
+    document.body.dataset.fase = S.fase;
+    const txt = $("estado-texto"), bloq = $("bloqueio"), tela = $("tela");
+    let msg = "";
+    if (S.fase === "conectando") msg = "Conectando à mesa (" + urlMesa() + ")...";
+    else if (S.fase === "lendo") {
+      const falta = faltando(idsObrigatorios()).length;
+      msg = "Lendo a mesa... (" + (idsObrigatorios().length - falta) + " de " + idsObrigatorios().length + ")";
+    } else if (S.fase === "pronta") msg = "Pronta: controlando a mesa";
+    else if (S.fase === "caida") msg = S.msgCaida || "Conexão caída. Tentando de novo...";
+    txt.textContent = msg;
+    if (S.fase === "pronta") {
+      bloq.classList.add("oculto"); tela.classList.remove("oculto");
+      if (!tela.dataset.montada) { tela.dataset.montada = "1"; renderTela(); }
+    } else {
+      tela.classList.add("oculto"); delete tela.dataset.montada;
+      bloq.classList.remove("oculto");
+      bloq.textContent = "";
+      const t1 = document.createElement("div"); t1.textContent = S.fase === "caida" ? "Sem conexão com a mesa" : (S.fase === "lendo" ? "Lendo a mesa..." : "Conectando...");
+      const t2 = document.createElement("small");
+      t2.textContent = S.fase === "caida" ? msg + " Os controles voltam sozinhos quando a mesa responder. Confira se o celular está na rede da mesa e se o app original e o painel do PC estão fechados."
+        : "Os controles aparecem quando todos os canais forem lidos. Nada é enviado à mesa antes disso.";
+      bloq.appendChild(t1); bloq.appendChild(t2);
+    }
+  }
+  function limparTimers() {
+    clearInterval(S.timerBat); clearInterval(S.timerRetry); clearTimeout(S.timerReconexao); clearInterval(S.timerContagem);
+    S.timerBat = S.timerRetry = S.timerReconexao = S.timerContagem = null;
+  }
+  function derrubar(ws) {
+    S.geracao++;
+    escritor.limpar();
+    limparTimers();
+    if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch (e) { /* ignora */ } }
+    if (S.ws === ws) S.ws = null;
+  }
+  function agendarReconexao() {
+    S.tentativa++;
+    const espera = Math.min(10, Math.pow(2, S.tentativa - 1)); // 1, 2, 4, 8, 10, 10...
+    let resta = espera;
+    function texto() { S.msgCaida = "Conexão caída. Nova tentativa em " + resta + " s (tentativa " + S.tentativa + ")."; mostrarFase(); }
+    S.fase = "caida"; texto();
+    S.timerContagem = setInterval(function () { resta = Math.max(0, resta - 1); texto(); }, 1000);
+    S.timerReconexao = setTimeout(conectar, espera * 1000);
+  }
+  function conectar() {
+    derrubar(S.ws);
+    S.estado.clear(); S.lidos.clear(); S.ultimoRx = Date.now();
+    S.fase = "conectando"; mostrarFase();
+    const g = ++S.geracao;
+    let ws;
+    try { ws = new WebSocket(urlMesa()); } catch (e) { agendarReconexao(); return; }
+    ws.binaryType = "arraybuffer";
+    S.ws = ws;
+    ws.onopen = function () {
+      if (g !== S.geracao) return;
+      S.fase = "lendo"; S.ultimoRx = Date.now(); mostrarFase();
+      enviarBruto(quadroBatimento());
+      S.timerBat = setInterval(function () {
+        if (g !== S.geracao) return;
+        if (Date.now() - S.ultimoRx > 6000) { derrubar(ws); agendarReconexao(); return; }
+        enviarBruto(quadroBatimento());
+      }, 1000);
+      pedirLeitura(idsLeituraInicial());
+      S.timerRetry = setInterval(function () {
+        if (g !== S.geracao || S.fase !== "lendo") return;
+        pedirLeitura(faltando(idsLeituraInicial()));
+      }, 1500);
+    };
+    ws.onmessage = function (ev) {
+      if (g !== S.geracao || !(ev.data instanceof ArrayBuffer)) return;
+      receber(new Uint8Array(ev.data));
+    };
+    ws.onclose = function () { if (g !== S.geracao) return; derrubar(ws); agendarReconexao(); };
+    ws.onerror = function () { /* o onclose vem em seguida */ };
+  }
+
+  /* ----- ligacao estado -> tela ----- */
+  function ligar(id, fn) { if (!ouvintes.has(id)) ouvintes.set(id, []); ouvintes.get(id).push(fn); }
+  function refletir(id) { const l = ouvintes.get(id); if (l) l.forEach(function (f) { f(); }); }
+
+  /* ----- componentes ----- */
+  function criar(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+
+  function criarFaixa(o) { // o: {nome, idFader, idMute, mudarFader(v), alternarMute()}
+    const el = criar("div", "strip");
+    const nome = criar("div", "strip-nome", o.nome);
+    const db = criar("div", "strip-db");
+    const mais = criar("button", "passo", "+1"); mais.type = "button"; mais.setAttribute("aria-label", o.nome + ": subir 1 dB");
+    const menos = criar("button", "passo", "−1"); menos.type = "button"; menos.setAttribute("aria-label", o.nome + ": descer 1 dB");
+    const fader = criar("div", "fader"); fader.tabIndex = 0; fader.setAttribute("role", "slider");
+    fader.setAttribute("aria-orientation", "vertical"); fader.setAttribute("aria-label", "Volume do " + o.nome);
+    fader.setAttribute("aria-valuemin", "0"); fader.setAttribute("aria-valuemax", "1300");
+    fader.appendChild(criar("div", "trilha")); fader.appendChild(criar("div", "preench"));
+    [10, 0, -10, -20, -30, -40, -50, -60, -70].forEach(function (d) {
+      const m = criar("i", "marca" + (d === 0 ? " zero" : "")); m.style.setProperty("--p", String((1200 + d * 10 - 499) / POS_MAX));
+      fader.appendChild(m);
+      if (d === 0 || d === -20 || d === -40 || d === -60) {
+        const r = criar("span", "rotulo", String(d)); r.style.setProperty("--p", String((1200 + d * 10 - 499) / POS_MAX)); r.setAttribute("aria-hidden", "true");
+        fader.appendChild(r);
+      }
+    });
+    const polegar = criar("div", "polegar"); fader.appendChild(polegar);
+    const mute = criar("button", "mute"); mute.type = "button";
+
+    function valor() { return S.estado.get(o.idFader); }
+    function atualizar() {
+      const v = valor(), m = S.estado.get(o.idMute);
+      const conhecido = v !== undefined;
+      fader.style.setProperty("--p", conhecido ? String(valorParaPos(v) / POS_MAX) : "0");
+      db.textContent = conhecido ? fmtDb(v) : "—";
+      fader.setAttribute("aria-valuenow", conhecido ? String(v) : "0");
+      fader.setAttribute("aria-valuetext", conhecido ? fmtDb(v) : "lendo");
+      const mutado = m === 0;
+      el.classList.toggle("mutado", mutado);
+      mute.setAttribute("aria-pressed", mutado ? "true" : "false");
+      mute.textContent = m === undefined ? "..." : (mutado ? "MUTADO" : "Aberto");
+      mute.setAttribute("aria-label", o.nome + (mutado ? ": mutado. Tocar para abrir" : ": aberto. Tocar para mutar"));
+      mute.disabled = m === undefined;
+    }
+    ligar(o.idFader, atualizar); ligar(o.idMute, atualizar); atualizar();
+
+    mais.onclick = function () { if (valor() !== undefined) o.mudarFader(passoValor(valor(), 10, 1300)); };
+    menos.onclick = function () { if (valor() !== undefined) o.mudarFader(passoValor(valor(), -10, 1300)); };
+    mute.onclick = function () { o.alternarMute(); };
+
+    let arrastando = false, deslocamento = 0, ultimo = null;
+    function geom() { const r = fader.getBoundingClientRect(); return { r: r, h: Math.max(1, r.height - 40) }; }
+    fader.addEventListener("pointerdown", function (e) {
+      if (valor() === undefined) return;
+      const g = geom(), p = valorParaPos(valor()) / POS_MAX;
+      const centro = g.r.bottom - 20 - g.h * p;
+      if (Math.abs(e.clientY - centro) > 36) return; // so pega pelo polegar: tocar na trilha nao faz o volume pular
+      arrastando = true; deslocamento = e.clientY - centro; ultimo = valor();
+      try { fader.setPointerCapture(e.pointerId); } catch (x) { /* ignora */ }
+      e.preventDefault();
+    });
+    fader.addEventListener("pointermove", function (e) {
+      if (!arrastando) return;
+      const g = geom();
+      let p = (g.r.bottom - 20 - (e.clientY - deslocamento)) / g.h;
+      p = Math.max(0, Math.min(1, p));
+      const v = posParaValor(p * POS_MAX);
+      if (v !== ultimo) { ultimo = v; o.mudarFader(v); }
+    });
+    function soltar() { arrastando = false; }
+    fader.addEventListener("pointerup", soltar); fader.addEventListener("pointercancel", soltar);
+    fader.addEventListener("keydown", function (e) {
+      const v = valor(); if (v === undefined) return;
+      let d = 0;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") d = e.shiftKey ? 1 : 10;
+      else if (e.key === "ArrowDown" || e.key === "ArrowLeft") d = e.shiftKey ? -1 : -10;
+      else if (e.key === "PageUp") d = 50; else if (e.key === "PageDown") d = -50;
+      if (!d) return;
+      e.preventDefault();
+      o.mudarFader(d > 0 ? (v <= 0 ? 500 : Math.min(1300, v + d)) : (v + d < 500 ? 0 : v + d));
+    });
+    [nome, db, mais, fader, menos, mute].forEach(function (x) { el.appendChild(x); });
+    return el;
+  }
+
+  /* ----- Mixer ----- */
+  function alternarMute(idM, extras) {
+    const atual = S.estado.get(idM); if (atual === undefined) return;
+    const novo = atual === 0 ? 1 : 0;
+    definirValor(idM, novo);
+    (extras || []).forEach(function (x) { definirValor(x, novo); });
+  }
+  function renderMixer(raiz) {
+    const barra = criar("div", "barra");
+    const bt = criar("button", "btn perigo grande", S.desfazer ? "Desfazer (reabrir canais)" : "Mutar tudo");
+    bt.type = "button"; bt.id = "btn-mutar-tudo";
+    if (S.desfazer) bt.className = "btn primario grande";
+    bt.onclick = S.desfazer ? desfazerMutarTudo : mutarTudo;
+    barra.appendChild(bt); raiz.appendChild(barra);
+    const pags = criar("div", "paginas"); pags.setAttribute("role", "group"); pags.setAttribute("aria-label", "Páginas de canais");
+    for (let p = 0; p < TOTAL_CANAIS / 4; p++) {
+      const b = criar("button", "pagina", (p * 4 + 1) + "–" + (p * 4 + 4)); b.type = "button";
+      b.setAttribute("aria-label", "Canais " + (p * 4 + 1) + " a " + (p * 4 + 4));
+      if (p === S.pagina) b.setAttribute("aria-current", "true");
+      b.onclick = function () { S.pagina = p; renderTela(); };
+      pags.appendChild(b);
+    }
+    raiz.appendChild(pags);
+    const faixas = criar("div", "faixas");
+    for (let i = 1; i <= 4; i++) {
+      const c = S.pagina * 4 + i;
+      faixas.appendChild(criarFaixa({
+        nome: "Canal " + c, idFader: idFader(c), idMute: idMute(c),
+        mudarFader: function (v) { definirValor(idFader(c), v); },
+        alternarMute: function () { alternarMute(idMute(c)); }
+      }));
+    }
+    raiz.appendChild(faixas);
+  }
+  async function mutarTudo() {
+    const abertos = [];
+    for (let c = 1; c <= TOTAL_CANAIS; c++) if (S.estado.get(idMute(c)) === 1) abertos.push(c);
+    if (!abertos.length) { aviso("Todos os canais já estão mutados."); return; }
+    const ok = await confirmar("Mutar os 24 canais?", "Os " + abertos.length + " canais abertos ficam mutados. Os faders não mudam. O botão Desfazer reabre só esses canais.", "Mutar tudo", true);
+    if (!ok || S.fase !== "pronta") return;
+    S.desfazer = abertos.slice();
+    abertos.forEach(function (c, i) { setTimeout(function () { definirValor(idMute(c), 0); }, i * 20); });
+    renderTela();
+  }
+  async function desfazerMutarTudo() {
+    const lista = (S.desfazer || []).slice();
+    const ok = await confirmar("Reabrir os canais?", "Reabre os " + lista.length + " canais que estavam abertos antes de Mutar tudo. Cuidado com microfonia.", "Reabrir canais", false);
+    if (!ok || S.fase !== "pronta") return;
+    S.desfazer = null;
+    lista.forEach(function (c, i) { setTimeout(function () { definirValor(idMute(c), 1); }, i * 20); });
+    renderTela();
+  }
+
+  /* ----- Retornos ----- */
+  function criarEnvio(c, k) {
+    const id = idEnvioAux(c, k);
+    const linha = criar("div", "linha-envio");
+    const nome = criar("div", "nome", "Canal " + c); const tag = criar("span", "tag-pre", "PRE"); tag.setAttribute("title", "Envio antes do fader (PRE)");
+    const rng = criar("input"); rng.type = "range"; rng.min = "0"; rng.max = String(POS_MAX_ENVIO); rng.step = "1";
+    rng.setAttribute("aria-label", "Envio do Canal " + c + " para o AUX " + k);
+    const db = criar("div", "rot-db");
+    let ativo = false;
+    function atualizar() {
+      const v = S.estado.get(id);
+      if (v === undefined) { rng.disabled = true; db.textContent = "lendo"; tag.classList.add("oculto"); return; }
+      rng.disabled = false;
+      const nivel = v & 0x7FFF;
+      if (!ativo) rng.value = String(valorParaPos(nivel));
+      db.textContent = fmtDb(nivel);
+      rng.setAttribute("aria-valuetext", fmtDb(nivel) + ((v & 0x8000) ? ", PRE" : ""));
+      tag.classList.toggle("oculto", !(v & 0x8000));
+    }
+    rng.addEventListener("input", function () {
+      ativo = true;
+      const nivel = Math.min(1200, posParaValor(parseInt(rng.value, 10)));
+      definirValor(id, valorEnvio(id, nivel));
+    });
+    rng.addEventListener("change", function () { ativo = false; atualizar(); });
+    rng.addEventListener("blur", function () { ativo = false; atualizar(); });
+    ligar(id, atualizar); atualizar();
+    nome.appendChild(tag);
+    linha.appendChild(nome); linha.appendChild(rng); linha.appendChild(db);
+    return linha;
+  }
+  function garantirEnvios(k) {
+    clearInterval(S.timerEnvios);
+    const ids = []; for (let c = 1; c <= TOTAL_CANAIS; c++) ids.push(idEnvioAux(c, k));
+    function pedir() {
+      const f = faltando(ids);
+      if (!f.length || S.fase !== "pronta" || S.tela !== "retornos" || S.aux !== k) { clearInterval(S.timerEnvios); S.timerEnvios = null; return; }
+      pedirLeitura(f);
+    }
+    pedir();
+    if (faltando(ids).length) S.timerEnvios = setInterval(pedir, 1500);
+  }
+  function renderRetornos(raiz) {
+    const k = S.aux;
+    const esc = criar("div", "cartao"); esc.appendChild(criar("h2", "", "Escolha o retorno (AUX)"));
+    const grade = criar("div", "escolha-aux"); grade.setAttribute("role", "group"); grade.setAttribute("aria-label", "Retornos AUX 1 a 8");
+    for (let i = 1; i <= TOTAL_AUX; i++) {
+      const b = criar("button", "btn-aux", "AUX " + i); b.type = "button"; b.setAttribute("aria-pressed", i === k ? "true" : "false");
+      b.onclick = function () { S.aux = i; renderTela(); };
+      grade.appendChild(b);
+    }
+    esc.appendChild(grade); raiz.appendChild(esc);
+
+    const m = criar("div", "cartao"); m.appendChild(criar("h2", "", "Volume geral do AUX " + k));
+    const linha = criar("div", "linha-master");
+    const colunaA = criar("div");
+    const rng = criar("input"); rng.type = "range"; rng.min = "0"; rng.max = String(POS_MAX); rng.step = "1"; rng.setAttribute("aria-label", "Volume geral do AUX " + k);
+    const db = criar("div", "rot-db"); db.style.marginTop = "2px";
+    colunaA.appendChild(rng); colunaA.appendChild(db);
+    const mute = criar("button", "mute"); mute.type = "button";
+    linha.appendChild(colunaA); linha.appendChild(mute); m.appendChild(linha);
+    const idF = idAuxFader(k), idM = idAuxMute(k);
+    let ativo = false;
+    function atualizar() {
+      const v = S.estado.get(idF), mu = S.estado.get(idM);
+      rng.disabled = v === undefined;
+      if (v !== undefined) { if (!ativo) rng.value = String(valorParaPos(v)); db.textContent = fmtDb(v); rng.setAttribute("aria-valuetext", fmtDb(v)); } else db.textContent = "lendo";
+      const mutado = mu === 0;
+      mute.setAttribute("aria-pressed", mutado ? "true" : "false");
+      mute.textContent = mu === undefined ? "..." : (mutado ? "MUTADO" : "Aberto");
+      mute.setAttribute("aria-label", "AUX " + k + (mutado ? ": mutado. Tocar para abrir" : ": aberto. Tocar para mutar"));
+      mute.disabled = mu === undefined;
+    }
+    rng.addEventListener("input", function () { ativo = true; definirValor(idF, posParaValor(parseInt(rng.value, 10))); });
+    rng.addEventListener("change", function () { ativo = false; atualizar(); });
+    rng.addEventListener("blur", function () { ativo = false; atualizar(); });
+    mute.onclick = function () { alternarMute(idM); };
+    ligar(idF, atualizar); ligar(idM, atualizar); atualizar();
+    raiz.appendChild(m);
+
+    const e = criar("div", "cartao"); e.appendChild(criar("h2", "", "Envio dos canais para o AUX " + k));
+    const ajuda = criar("div", "campo", "Só o nível muda. Se o envio é PRE (antes do fader), continua PRE."); ajuda.style.marginBottom = "6px";
+    e.appendChild(ajuda);
+    for (let c = 1; c <= TOTAL_CANAIS; c++) e.appendChild(criarEnvio(c, k));
+    raiz.appendChild(e);
+    garantirEnvios(k);
+  }
+
+  /* ----- Master ----- */
+  function renderMaster(raiz) {
+    const nota = criar("div", "nota");
+    function textoLink() { nota.textContent = masterLigado() ? "LINK ligado: mexer em um lado move os dois (MAIN L e MAIN R juntos)." : "LINK desligado: MAIN L e MAIN R são independentes."; }
+    textoLink(); ligar(ID_LINK_MAIN, textoLink);
+    raiz.appendChild(nota);
+    const faixas = criar("div", "faixas duas");
+    function lado(nome, idF, idM, idFo, idMo) {
+      return criarFaixa({
+        nome: nome, idFader: idF, idMute: idM,
+        mudarFader: function (v) { definirValor(idF, v); if (masterLigado()) definirValor(idFo, v); },
+        alternarMute: function () { alternarMute(idM, masterLigado() ? [idMo] : []); }
+      });
+    }
+    faixas.appendChild(lado("MAIN L", ID_MAIN.faderL, ID_MAIN.muteL, ID_MAIN.faderR, ID_MAIN.muteR));
+    faixas.appendChild(lado("MAIN R", ID_MAIN.faderR, ID_MAIN.muteR, ID_MAIN.faderL, ID_MAIN.muteL));
+    raiz.appendChild(faixas);
+  }
+
+  function renderTela() {
+    const raiz = $("tela");
+    ouvintes = new Map();
+    clearInterval(S.timerEnvios); S.timerEnvios = null;
+    raiz.textContent = "";
+    document.querySelectorAll(".aba").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tela === S.tela ? "true" : "false"); });
+    if (S.tela === "mixer") renderMixer(raiz); else if (S.tela === "retornos") renderRetornos(raiz); else renderMaster(raiz);
+  }
+
+  /* ----- configuracao ----- */
+  function mostrarUrl() { $("url-atual").textContent = "Conectando em " + urlMesa(); $("campo-mesa").value = enderecoMesa().host + (enderecoMesa().porta === PORTA_PADRAO ? "" : ":" + enderecoMesa().porta); }
+  function ajustarLinkPainel() {
+    const a = $("link-painel"), salvo = lerArm("emerg_painel");
+    const proto = window.location.protocol;
+    if (proto === "http:" || proto === "https:") a.href = "/";
+    else if (salvo && /^https?:\/\/[A-Za-z0-9.\-]+(:\d{1,5})?\/?$/.test(salvo)) a.href = salvo;
+    else a.removeAttribute("href");
+    $("campo-painel").value = salvo || "";
+  }
+
+  document.querySelectorAll(".aba").forEach(function (b) {
+    b.onclick = function () { S.tela = b.dataset.tela; if (S.fase === "pronta") renderTela(); };
+  });
+  $("btn-reconectar").onclick = function () { S.tentativa = 0; conectar(); };
+  $("btn-salvar-mesa").onclick = function () {
+    const e = interpretarEndereco($("campo-mesa").value);
+    if (!e) { $("msg-config").textContent = "Endereço inválido. Use só números e pontos, ex.: 192.168.1.1"; return; }
+    gravarArm("emerg_mesa", e.host + ":" + e.porta);
+    $("msg-config").textContent = ""; mostrarUrl(); S.tentativa = 0; conectar();
+  };
+  $("btn-padrao-mesa").onclick = function () { gravarArm("emerg_mesa", IP_PADRAO + ":" + PORTA_PADRAO); $("msg-config").textContent = ""; mostrarUrl(); S.tentativa = 0; conectar(); };
+  $("btn-salvar-painel").onclick = function () {
+    const v = $("campo-painel").value.trim();
+    if (v && !/^https?:\/\/[A-Za-z0-9.\-]+(:\d{1,5})?\/?$/.test(v)) { $("msg-config").textContent = "Endereço do painel inválido. Exemplo: http://192.168.1.50:8000"; return; }
+    gravarArm("emerg_painel", v); $("msg-config").textContent = ""; ajustarLinkPainel();
+  };
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && S.fase === "caida") { S.tentativa = 0; conectar(); } });
+  window.addEventListener("online", function () { if (S.fase === "caida") { S.tentativa = 0; conectar(); } });
+  window.addEventListener("pagehide", function () { derrubar(S.ws); });
+
+  /* gancho de leitura para testes */
+  window.__emergencia = { fase: function () { return S.fase; }, valor: function (id) { return S.estado.get(id); }, url: urlMesa };
+
+  mostrarUrl(); ajustarLinkPainel(); mostrarFase();
+  conectar();
+}
+if (typeof window !== "undefined" && typeof document !== "undefined" && document.getElementById("estado-texto")) iniciarInterface();
+</script>
+</body>
+</html>
