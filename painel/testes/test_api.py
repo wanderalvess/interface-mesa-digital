@@ -90,11 +90,12 @@ class TestEndpointsRest:
     def test_info_endpoint_publico(self, client):
         """Valida que /api/info é público e devolve diagnóstico para a Ajuda."""
         from starlette.testclient import TestClient
+        from painel.servidor.versao import VERSAO
         with TestClient(app) as unauth_client:
             resp = unauth_client.get("/api/info")
             assert resp.status_code == 200
             dados = resp.json()
-            assert dados["versao_painel"] == "1.0.0"
+            assert dados["versao_painel"] == VERSAO
             assert "conectado" in dados
             assert "ip_mesa" not in dados  # só aparece com sessão (revisão do Claude)
             assert "porta_mesa" not in dados
