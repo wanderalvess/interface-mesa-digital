@@ -107,7 +107,13 @@ class TestRenomearCanal:
             with c.websocket_connect(f"/ws?token={tok}") as ws:
                 ws.receive_json()
                 ws.send_json({"tipo": "renomear_canal", "canal": 2, "nome": "X"})
-                assert ws.receive_json()["tipo"] == "erro_permissao"
+                # Mensagens de medidores podem chegar antes da resposta: ignora até achar a resposta.
+                msg = ws.receive_json()
+                for _ in range(50):
+                    if msg.get("tipo") != "medidores":
+                        break
+                    msg = ws.receive_json()
+                assert msg["tipo"] == "erro_permissao"
 
 
 class TestWebSocketEntradaInvalida:

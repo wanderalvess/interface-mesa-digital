@@ -385,7 +385,7 @@ class TestArquivosEstaticos:
     def test_app_js(self, client):
         resp = client.get("/app.js")
         assert resp.status_code == 200
-        assert "text/javascript" in resp.headers["content-type"]
+        assert "javascript" in resp.headers["content-type"]  # text/javascript ou application/javascript, conforme o sistema
         assert "construirCanais" in resp.text
 
     def test_app_js_contem_logica_pin_e_trava(self, client):
