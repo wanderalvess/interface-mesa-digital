@@ -57,10 +57,12 @@ jobs:
         shell: pwsh
         run: |
           $v = ($env:GITHUB_REF_NAME -replace '^v','')
-          $txt = Get-Content CHANGELOG.md -Raw -ErrorAction SilentlyContinue
+          $txt = (Get-Content CHANGELOG.md -Raw -ErrorAction SilentlyContinue) -replace "`r`n","`n"
           $m = [regex]::Match($txt, "(?s)## $([regex]::Escape($v)) [^\n]*\n\n(.*?)(?=\n## |\z)")
-          $nota = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Ver CHANGELOG.md" }
-          $nota += "`n`n**Instalacao:** baixe o .zip, extraia no PC da igreja (ex.: C:\MesaDigital) e abra MesaDigital.exe. Feche o app original antes. Ao atualizar, nao apague canais.json, usuarios.json nem a pasta cenas."
+          $nota = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Veja o historico completo no CHANGELOG.md." }
+          $cab = (Get-Content .github/release-cabecalho.md -Raw) -replace "`r`n","`n"
+          $nota = $cab + "## Novidades da versao $v`n`n" + $nota
+          $nota += "`n`n---`n`nHistorico completo: [CHANGELOG.md](https://github.com/wanderalvess/interface-mesa-digital/blob/main/CHANGELOG.md)`n`n**Instalacao:** baixe o .zip, extraia no PC da igreja (ex.: C:\MesaDigital) e abra MesaDigital.exe. Feche o app original antes. Ao atualizar, nao apague canais.json, usuarios.json nem a pasta cenas."
           Set-Content -Path notas.md -Value $nota -Encoding utf8
 
       - name: Publicar Release
