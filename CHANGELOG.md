@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 1.1.0 - 2026-11-14
+
+Melhorias na entrada do painel.
+
+### Novidades
+
+- **Tela de abertura** com o nome do painel, a versão e o que está acontecendo ("Conferindo seu acesso..."). Antes, aparecia por um instante o painel vazio antes do login.
+- **Ajuda direto no login**: dá para abrir a ajuda antes de entrar.
+- **Sobre e novidades no login**: mostra a versão instalada, se a mesa está conectada e o histórico de versões.
+- Notas da versão escritas em linguagem de quem opera.
+
 ## 1.0.0 - 2026-11-14
 
 Primeira versão estável do painel da mesa Duonn AXIOS 24S.
