@@ -6180,7 +6180,14 @@ body.mesa-travada #btn-desmutar-tudo {
 .geq-acoes .btn-acao { min-height: 44px; }
 .modal-card-geq .btn-modal-fechar-topo { width: 44px; height: 44px; top: 8px; right: 8px; }
 .modal-card-geq .modal-texto-bloco { padding-right: 44px; }
-/* Celular: o seletor Pós/Pré-fader do master do AUX só muda a aparência (não envia nada); some para dar lugar a mute, solo e GEQ */
-@media (max-width: 700px) {
-  .retorno-master-acoes .botoes-toggle-duplo-vertical { display: none; }
-}
+
+
+/* O que o perfil não pode usar nem aparece (a API continua validando no servidor) */
+.oculto-perfil { display: none !important; }
+
+/* Leitura: o Mixer aparece só para olhar (faders e mutes sem toque) */
+body.modo-leitura #view-mixer .grid-canais,
+body.modo-leitura #view-mixer .master-strip { pointer-events: none; }
+body.modo-leitura #view-mixer .fader-input,
+body.modo-leitura #view-mixer .btn-mute,
+body.modo-leitura #view-mixer .btn-solo { opacity: 0.7; cursor: default; }

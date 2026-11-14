@@ -18,7 +18,9 @@ function extrairFuncao(src, nome) {
 
 const src = fs.readFileSync(process.argv[2], "utf8");
 const casos = JSON.parse(fs.readFileSync(0, "utf8"));
-const nomes = [...new Set(casos.map((c) => c.fn))];
+// Funcoes de apoio que as outras chamam (extraidas junto quando existem)
+const APOIO = ["perfilSomenteLeitura", "perfilPodeVer"];
+const nomes = [...new Set([...casos.map((c) => c.fn), ...APOIO.filter((n) => src.includes("function " + n + "("))])];
 const ctx = vm.createContext({});
 vm.runInContext(nomes.map((n) => extrairFuncao(src, n)).join("\n"), ctx);
 const saida = casos.map((c) => ctx[c.fn](...c.args));

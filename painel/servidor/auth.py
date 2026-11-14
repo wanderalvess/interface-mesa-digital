@@ -62,7 +62,7 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
         "admin": False,
     },
     "basico": {
-        "master": True,
+        "master": False,
         "canais": "*",
         "retornos": "*",
         "equalizador": False,
@@ -70,7 +70,7 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
         "preamp": False,
         "mute_groups": False,
         "cenas_salvar": False,
-        "cenas_carregar": True,
+        "cenas_carregar": False,
         "admin": False,
     },
     "musico": {

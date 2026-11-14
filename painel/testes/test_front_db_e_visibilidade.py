@@ -94,13 +94,13 @@ class TestVisibilidadePerfil:
     def test_operador_ve_tudo(self):
         assert all(self.mapa("operador").values())
 
-    def test_basico_nao_ve_eq_saida(self):
+    def test_basico_so_volume_e_mute(self):
+        """Voluntario: so Mixer e Retornos; nada de EQ, DIGI/FX, Grupos, Cenas nem Midia."""
         m = self.mapa("basico")
-        assert m["eq_saida"] is False
         assert m["mixer"] and m["retornos"]
-        # Comportamento ATUAL: basico tem master=True e cenas_carregar=True, entao ve grupos,
-        # cenas e media. Se a regra do usuario for "voluntario nao ve cenas", e divergencia.
-        assert m["cenas"] is True
+        for v in ["eq_saida", "grupos", "cenas", "media"]:
+            assert m[v] is False, v
+        assert js([("perfilPodeVer", ["digifx", PERMISSOES_PADRAO["basico"], False])])[0] is False
 
     def test_musico_so_ve_retornos(self):
         m = self.mapa("musico")
@@ -108,17 +108,29 @@ class TestVisibilidadePerfil:
         for v in ["mixer", "eq_saida", "grupos", "cenas", "media"]:
             assert m[v] is False, v
 
-    def test_leitura_nao_ve_o_que_exige_edicao(self):
+    def test_leitura_ve_o_mixer_so_para_olhar(self):
         m = self.mapa("leitura")
-        for v in ["mixer", "retornos", "eq_saida", "grupos", "cenas", "media"]:
+        assert m["mixer"] is True
+        for v in ["retornos", "eq_saida", "grupos", "cenas", "media"]:
             assert m[v] is False, v
+        p = PERMISSOES_PADRAO["leitura"]
+        assert js([("perfilSomenteLeitura", [p, False])])[0] is True
+        assert js([("perfilPodeVer", ["canal", p, False])])[0] is False
+
+    def test_somente_leitura_so_para_quem_nao_pode_nada(self):
+        for papel in ("admin", "operador", "basico", "musico"):
+            p = PERMISSOES_PADRAO[papel]
+            assert js([("perfilSomenteLeitura", [p, p.get("admin") is True])])[0] is False, papel
+        # perfil de leitura com um unico direito deixa de ser "somente leitura"
+        p = dict(PERMISSOES_PADRAO["leitura"], cenas_carregar=True)
+        assert js([("perfilSomenteLeitura", [p, False])])[0] is False
 
     def test_borda_admin_flag_ignora_perms(self):
         assert js([("perfilPodeVer", ["eq_saida", {}, True])])[0] is True
 
     def test_borda_permissoes_vazias(self):
-        res = js([("perfilPodeVer", [v, {}, False]) for v in ["mixer", "retornos", "cenas", "ajuda"]])
-        assert res == [False, False, False, True]
+        res = js([("perfilPodeVer", [v, {}, False]) for v in ["retornos", "cenas", "ajuda"]])
+        assert res == [False, False, True]
 
     def test_borda_retornos_lista_vazia_vs_curinga(self):
         res = js([("perfilPodeVer", ["retornos", {"retornos": []}, False]),

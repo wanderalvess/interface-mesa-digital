@@ -861,7 +861,7 @@ async def obter_canais(_token: str = Depends(exigir_autenticacao)):
 @app.post("/api/canal/nome")
 async def renomear_canal(cmd: ComandoRenomearCanal, _token: str = Depends(exigir_autenticacao)):
     """Atualiza o nome de um canal e notifica todos os clientes conectados."""
-    if 1 <= cmd.canal <= TOTAL_CANAIS and not (gerenciador_auth.verificar_permissao(_token, "canal", cmd.canal) and gerenciador_auth.verificar_permissao(_token, "preamp", cmd.canal)):
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
         raise _negar_sem_permissao()
     if not (1 <= cmd.canal <= TOTAL_CANAIS):
         raise HTTPException(status_code=400, detail="Número de canal inválido (1..24).")
@@ -1551,15 +1551,22 @@ async def websocket_endpoint(websocket: WebSocket):
                 pid = msg.get("id")
                 valor = msg.get("valor")
                 if pid is not None and valor is not None and mesa_cliente is not None:
-                    if not validar_permissao_parametro(token, int(pid)):
+                    try:
+                        pid, valor = int(pid), int(valor)
+                    except (TypeError, ValueError, OverflowError):
+                        await websocket.send_text(json.dumps({
+                            "tipo": "erro", "mensagem": "Parâmetro ou valor inválido.",
+                        }, ensure_ascii=False))
+                        continue
+                    if not validar_permissao_parametro(token, pid):
                         await websocket.send_text(json.dumps({
                             "tipo": "erro_permissao",
                             "mensagem": "Você não tem permissão para alterar este controle.",
                         }, ensure_ascii=False))
                         continue
                     try:
-                        validar_parametro(int(pid), int(valor))
-                        await mesa_cliente.definir(int(pid), int(valor))
+                        validar_parametro(pid, valor)
+                        await mesa_cliente.definir(pid, valor)
                     except ValueError as e:
                         logger.warning(f"Comando rejeitado por segurança: {e}")
                     except MesaDesconectadaError as e:
@@ -1571,15 +1578,22 @@ async def websocket_endpoint(websocket: WebSocket):
                 valor = msg.get("valor")
                 duracao = msg.get("duracao_ms", 500)
                 if pid is not None and valor is not None and mesa_cliente is not None:
-                    if not validar_permissao_parametro(token, int(pid)):
+                    try:
+                        pid, valor = int(pid), int(valor)
+                    except (TypeError, ValueError, OverflowError):
+                        await websocket.send_text(json.dumps({
+                            "tipo": "erro", "mensagem": "Parâmetro ou valor inválido.",
+                        }, ensure_ascii=False))
+                        continue
+                    if not validar_permissao_parametro(token, pid):
                         await websocket.send_text(json.dumps({
                             "tipo": "erro_permissao",
                             "mensagem": "Você não tem permissão para alterar este controle.",
                         }, ensure_ascii=False))
                         continue
                     try:
-                        validar_parametro(int(pid), int(valor))
-                        await mesa_cliente.definir_suave(int(pid), int(valor), duracao_ms=duracao)
+                        validar_parametro(pid, valor)
+                        await mesa_cliente.definir_suave(pid, valor, duracao_ms=duracao)
                     except ValueError as e:
                         logger.warning(f"Comando suave rejeitado por segurança: {e}")
                     except MesaDesconectadaError as e:
@@ -1587,9 +1601,12 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # Ação: renomear canal
             elif tipo_msg == "renomear_canal":
-                canal = msg.get("canal")
-                nome = msg.get("nome", "").strip()[:30]
-                if canal and 1 <= int(canal) <= TOTAL_CANAIS:
+                try:
+                    canal = int(msg.get("canal"))
+                except (TypeError, ValueError, OverflowError):
+                    canal = 0
+                nome = str(msg.get("nome") or "").strip()[:30]
+                if 1 <= canal <= TOTAL_CANAIS:
                     if not gerenciador_auth.verificar_permissao(token, "admin"):
                         await websocket.send_text(json.dumps({
                             "tipo": "erro_permissao",

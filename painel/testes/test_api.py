@@ -364,7 +364,7 @@ class TestArquivosEstaticos:
         assert "btn-executar-48v" in resp.text
         assert "view-eq-saida" in resp.text
         assert "btn-abrir-eq-master" in resp.text
-        assert "btn-eq-retorno" in resp.text
+        assert "btn-eq-retorno" not in resp.text  # o botao abria o EQ do Master por engano
 
     def test_estilo_css(self, client):
         resp = client.get("/estilo.css")

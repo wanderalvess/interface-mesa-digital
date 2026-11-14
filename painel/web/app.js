@@ -440,8 +440,6 @@ const labelRetornoTagEl = document.getElementById("label-retorno-tag");
 const labelRetornoNomeEl = document.getElementById("label-retorno-nome");
 const valorRetornoGeralEl = document.getElementById("valor-retorno-geral");
 const rangeRetornoGeralEl = document.getElementById("range-retorno-geral");
-const btnPosFaderEl = document.getElementById("btn-pos-fader");
-const btnPreFaderEl = document.getElementById("btn-pre-fader");
 const avisoAuxPendenteEl = document.getElementById("aviso-aux-pendente");
 const listaEnviosRetornoEl = document.getElementById("lista-envios-retorno");
 
@@ -879,10 +877,13 @@ function vincularEventosPin() {
       localStorage.removeItem("axios24s_token");
       tokenSessao = null;
       usuarioLogado = null;
+      if (countdownTimer) clearInterval(countdownTimer);
       if (ws) {
-        ws.close();
-        ws = null;
+        const velho = ws;
+        ws = null; // o onclose do socket antigo se ignora (ws !== sock)
+        try { velho.close(); } catch (_) { /* já fechado */ }
       }
+      if (overlayDesconectadoEl) overlayDesconectadoEl.classList.add("oculto");
       if (telaLoginPinEl) telaLoginPinEl.classList.remove("oculto");
       limparPin();
       mostrarToast("Sessão encerrada.", "info");
@@ -914,6 +915,8 @@ function tratarResposta401() {
   localStorage.removeItem("axios24s_token");
   tokenSessao = null;
   usuarioLogado = null;
+  if (countdownTimer) clearInterval(countdownTimer);
+  if (overlayDesconectadoEl) overlayDesconectadoEl.classList.add("oculto");
   if (telaLoginPinEl) telaLoginPinEl.classList.remove("oculto");
   limparPin();
   mostrarErroPin("Sessão expirada. Faça login novamente para continuar.");
@@ -974,7 +977,7 @@ function aplicarPermissoesUsuario() {
 
   // Bloqueio do Master Fader
   const podeMaster = isAdmin || perms.master === true;
-  const colMaster = document.getElementById("coluna-master");
+  const colMaster = document.querySelector(".master-strip");
   if (colMaster) {
     if (!podeMaster) {
       colMaster.classList.add("controle-bloqueado");
@@ -1434,7 +1437,7 @@ async function salvarUsuarioForm(e) {
 }
 
 async function confirmarExcluirUsuario(uid, nome) {
-  if (!confirm(`Tem certeza que deseja excluir o usuário "${nome || uid}"? Esta ação não pode ser desfeita.`)) {
+  if (!(await confirmarSimples("Excluir usuário", `Tem certeza que deseja excluir o usuário "${nome || uid}"? Esta ação não pode ser desfeita.`, "Excluir"))) {
     return;
   }
 
@@ -1664,11 +1667,13 @@ function construirCanais() {
 }
 
 function vincularEventosCanais() {
-  document.querySelectorAll(".canal-strip").forEach((strip) => {
+  // Só as faixas de canal de verdade (as faixas do Master e do Master do AUX não têm data-canal).
+  document.querySelectorAll(".canal-strip[data-canal]").forEach((strip) => {
     const canal = parseInt(strip.dataset.canal, 10);
+    if (!Number.isInteger(canal)) return;
 
     strip.addEventListener("click", (e) => {
-      if (e.target.closest(".fader-input") || e.target.closest(".btn-mute") || e.target.closest(".btn-solo")) {
+      if (e.target.closest(".fader-input") || e.target.closest(".btn-mute") || e.target.closest(".btn-solo") || e.target.closest("button, input, select, a")) {
         return;
       }
       selecionarCanal(canal);
@@ -1682,9 +1687,10 @@ function vincularEventosCanais() {
     });
   });
 
-  document.querySelectorAll(".canal-cabecalho").forEach((header) => {
+  document.querySelectorAll(".canal-cabecalho[data-canal]").forEach((header) => {
     header.addEventListener("click", (e) => {
       const canal = parseInt(header.dataset.canal, 10);
+      if (!Number.isInteger(canal)) return;
       selecionarCanal(canal);
       if (window.innerWidth <= 700) {
         abrirTelaCanal(canal);
@@ -2355,23 +2361,6 @@ function construirTelaRetornos() {
         estado.bancoRetornoAtivo = btn.dataset.bancoRet;
         atualizarTelaRetornos();
       }
-    });
-  }
-
-
-  if (btnPosFaderEl && btnPreFaderEl) {
-    btnPosFaderEl.addEventListener("click", () => {
-      btnPosFaderEl.classList.add("ativo");
-      btnPosFaderEl.setAttribute("aria-pressed", "true");
-      btnPreFaderEl.classList.remove("ativo");
-      btnPreFaderEl.setAttribute("aria-pressed", "false");
-    });
-
-    btnPreFaderEl.addEventListener("click", () => {
-      btnPreFaderEl.classList.add("ativo");
-      btnPreFaderEl.setAttribute("aria-pressed", "true");
-      btnPosFaderEl.classList.remove("ativo");
-      btnPosFaderEl.setAttribute("aria-pressed", "false");
     });
   }
 }
@@ -3672,11 +3661,14 @@ function atualizarIndicadorCenaTopo() {
 
 function atualizarTelaCenas() {
   listaCardsCenasEl.innerHTML = "";
+  const pc = (typeof permsTela === "function") ? permsTela() : null;
+  const podeCarregarCena = !pc || pc.admin || pc.perms.cenas_carregar === true;
+  const podeSalvarCena = !pc || pc.admin || pc.perms.cenas_salvar === true;
 
   if (!estado.cenas || estado.cenas.length === 0) {
     listaCardsCenasEl.innerHTML = `
       <div style="padding: 20px; text-align: center; color: var(--texto-secundario);">
-        Nenhuma cena encontrada. Clique abaixo para salvar a posição atual.
+        ${podeSalvarCena ? "Nenhuma cena encontrada. Clique abaixo para salvar a posição atual." : "Nenhuma cena encontrada."}
       </div>
     `;
     return;
@@ -3699,12 +3691,12 @@ function atualizarTelaCenas() {
       <div class="card-cena-acoes">
         ${
           !eAtiva
-            ? `<button class="btn-cena-carregar" data-nome="${cena.nome}">Carregar</button>`
-            : `<button class="btn-cena-secundario" data-salvar="${cena.nome}">Salvar alterações</button>`
+            ? (podeCarregarCena ? `<button class="btn-cena-carregar" data-nome="${cena.nome}">Carregar</button>` : "")
+            : (podeSalvarCena ? `<button class="btn-cena-secundario" data-salvar="${cena.nome}">Salvar alterações</button>` : "")
         }
-        <button class="btn-cena-secundario" data-renomear="${cena.nome}">Renomear</button>
+        ${podeSalvarCena ? `<button class="btn-cena-secundario" data-renomear="${cena.nome}">Renomear</button>` : ""}
         ${
-          !eAtiva
+          !eAtiva && podeSalvarCena
             ? `<button class="btn-cena-excluir" data-excluir="${cena.nome}" title="Excluir cena" aria-label="Excluir cena">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="3 6 5 6 21 6"></polyline>
@@ -5284,6 +5276,10 @@ function vincularEventosTabletENotebook() {
 }
 
 function abrirModalRenomearCanal(c) {
+  if (typeof usuarioLogado !== "undefined" && usuarioLogado) {
+    const pm = usuarioLogado.permissoes || {};
+    if (!(usuarioLogado.papel === "admin" || pm.admin === true)) return; // só administrador renomeia canais
+  }
   const canal = c || estado.canalSelecionado || 1;
   estado.canalRenomeando = canal;
   const modal = document.getElementById("modal-renomear-canal");
@@ -5673,7 +5669,11 @@ function conectarWebSocket() {
     ? `${protocoloWs}//${window.location.host}/ws?token=${encodeURIComponent(tokenSessao)}`
     : `${protocoloWs}//${window.location.host}/ws`;
 
-  ws = new WebSocket(urlWs);
+  // Sem login (tela de entrada aberta) não há o que reconectar.
+  if (telaLoginPinEl && !telaLoginPinEl.classList.contains("oculto")) return;
+  if (ws && ws.readyState <= 1) { try { ws.onclose = null; ws.close(); } catch (_) { /* já fechado */ } }
+  const sock = new WebSocket(urlWs);
+  ws = sock;
 
   ws.onopen = () => {
     estado.reconexaoTentativa = 0;
@@ -5692,15 +5692,18 @@ function conectarWebSocket() {
   };
 
   ws.onclose = (evento) => {
+    if (ws !== sock) return; // socket antigo (troca de usuário ou sessão encerrada)
     definirStatusConexao(false, false);
     if (evento && evento.code === 1008) {
       tratarResposta401();
       return;
     }
+    if (telaLoginPinEl && !telaLoginPinEl.classList.contains("oculto")) return; // login aberto: não reconecta em laço
     agendarReconexao();
   };
 
   ws.onerror = () => {
+    if (ws !== sock) return;
     definirStatusConexao(false, false);
   };
 }
@@ -6551,14 +6554,25 @@ document.addEventListener("DOMContentLoaded", () => {
 // O que o perfil não pode fazer nem aparece na tela (regra do usuário).
 // Só esconde atalhos e faixas; a API continua validando tudo no servidor.
 // ==========================================================================
+function perfilSomenteLeitura(perms, isAdmin) {
+  if (isAdmin) return false;
+  const temRetorno = perms.retornos === "*" || (Array.isArray(perms.retornos) && perms.retornos.length > 0);
+  const temCanais = perms.canais === "*" || (Array.isArray(perms.canais) && perms.canais.length > 0);
+  return !temRetorno && !temCanais && perms.master !== true && perms.mute_groups !== true &&
+    perms.cenas_carregar !== true && perms.cenas_salvar !== true && perms.equalizador !== true &&
+    perms.dinamica !== true && perms.preamp !== true;
+}
+
 function perfilPodeVer(view, perms, isAdmin) {
   if (isAdmin) return true;
   const temRetorno = perms.retornos === "*" || (Array.isArray(perms.retornos) && perms.retornos.length > 0);
   const temCanais = perms.canais === "*" || (Array.isArray(perms.canais) && perms.canais.length > 0);
   switch (view) {
-    case "mixer": return temCanais || perms.master === true;
+    case "mixer": return temCanais || perms.master === true || perfilSomenteLeitura(perms, isAdmin);
+    case "canal": return temCanais;
     case "retornos": return temRetorno;
     case "eq_saida": return perms.master === true && perms.equalizador === true;
+    case "eq_canal": return temCanais && perms.equalizador === true;
     case "digifx": return perms.master === true;
     case "grupos": return perms.master === true || perms.mute_groups === true;
     case "cenas": return perms.cenas_carregar === true || perms.cenas_salvar === true;
@@ -6567,10 +6581,42 @@ function perfilPodeVer(view, perms, isAdmin) {
   }
 }
 
+// Primeira tela que o perfil pode usar (Leitura e Voluntário abrem no Mixer; Músico no retorno).
+function viewInicialDoPerfil(perms, isAdmin) {
+  const ordem = ["mixer", "retornos", "digifx", "grupos", "cenas", "media"];
+  for (const v of ordem) if (perfilPodeVer(v, perms, isAdmin)) return v;
+  return "sistema";
+}
+
+// Garante que a tela aberta é permitida; com forcar=true (entrada nova) vai sempre para a tela inicial.
+function garantirViewDoPerfil(forcar) {
+  if (!usuarioLogado || typeof mudarView !== "function") return;
+  const perms = usuarioLogado.permissoes || {};
+  const isAdmin = usuarioLogado.papel === "admin" || perms.admin === true;
+  const atual = estado.viewAtiva || "mixer";
+  const permitida = atual === "sistema" || perfilPodeVer(atual, perms, isAdmin);
+  const ro = perfilSomenteLeitura(perms, isAdmin);
+  const ehTelaDeCanal = atual === "canal" || atual === "eq_canal";
+  if (forcar || !permitida || (ro && ehTelaDeCanal)) {
+    const alvo = viewInicialDoPerfil(perms, isAdmin);
+    if (forcar || alvo !== atual) mudarView(alvo);
+  }
+}
+
+// Alterna a visibilidade de um elemento por permissão (classe própria, não mexe nas outras regras de exibição).
+function mostrarPorPerfil(alvo, pode) {
+  const lista = typeof alvo === "string" ? document.querySelectorAll(alvo) : [alvo];
+  lista.forEach((el) => { if (el) el.classList.toggle("oculto-perfil", !pode); });
+}
+
 function aplicarVisibilidadePorPerfil() {
   if (!usuarioLogado) return;
   const perms = usuarioLogado.permissoes || {};
   const isAdmin = usuarioLogado.papel === "admin" || perms.admin === true;
+  const cap = (k) => isAdmin || perms[k] === true;
+  const ro = perfilSomenteLeitura(perms, isAdmin);
+
+  document.body.classList.toggle("modo-leitura", ro);
 
   document.querySelectorAll("[data-view]").forEach((el) => {
     const v = el.getAttribute("data-view");
@@ -6585,13 +6631,78 @@ function aplicarVisibilidadePorPerfil() {
   const btnPerfis = document.getElementById("btn-menu-perfis");
   if (btnPerfis) btnPerfis.classList.toggle("oculto", !isAdmin);
 
-  // Músico: abre direto no próprio retorno.
-  const semMixer = !isAdmin && perms.master !== true && Array.isArray(perms.canais) && perms.canais.length === 0;
-  if (usuarioLogado.papel === "musico" || semMixer) {
-    if (perfilPodeVer("retornos", perms, isAdmin) && estado.viewAtiva !== "retornos") {
-      mudarView("retornos");
+  // B1: o retorno ativo precisa ser um retorno permitido
+  if (!podeRetornoTela(estado.auxAtivo || 1)) {
+    let primeiro = null;
+    for (let k = 1; k <= 8; k++) if (podeRetornoTela(k)) { primeiro = k; break; }
+    if (primeiro !== null) {
+      estado.auxAtivo = primeiro;
+      if (sessaoIniciada) atualizarTelaRetornos();
     }
+  } else if (sessaoIniciada) {
+    atualizarTelaRetornos();
   }
+
+  // Mixer: topo, Master e painéis laterais
+  mostrarPorPerfil("#btn-silenciar-tudo, #btn-desmutar-tudo", cap("mute_groups"));
+  mostrarPorPerfil("#btn-abrir-eq-master", cap("master") && cap("equalizador"));
+  mostrarPorPerfil("#btn-atalho-cena", perfilPodeVer("cenas", perms, isAdmin));
+  mostrarPorPerfil(".master-strip", cap("master") || ro);
+  mostrarPorPerfil("#aside-canal-tablet, #footer-canal-notebook", !ro && perfilPodeVer("canal", perms, isAdmin));
+  const rangeGanhoTablet = document.getElementById("tablet-range-ganho");
+  if (rangeGanhoTablet && rangeGanhoTablet.closest(".controle-linha")) mostrarPorPerfil(rangeGanhoTablet.closest(".controle-linha"), cap("preamp"));
+  mostrarPorPerfil("#tablet-btn-48v, #nb-footer-48v, #nb-footer-ganho", cap("preamp"));
+  const rangeAux1Tablet = document.getElementById("tablet-range-aux1");
+  if (rangeAux1Tablet && rangeAux1Tablet.closest(".controle-linha")) mostrarPorPerfil(rangeAux1Tablet.closest(".controle-linha"), podeRetornoTela(1));
+  mostrarPorPerfil("#nb-footer-aux1", podeRetornoTela(1));
+  document.querySelectorAll("#view-mixer .fader-input, #view-mixer .btn-mute, #view-mixer .btn-solo").forEach((el) => {
+    if (ro) el.setAttribute("inert", ""); else el.removeAttribute("inert");
+  });
+
+  // Cenas
+  mostrarPorPerfil("#btn-abrir-modal-nova-cena", cap("cenas_salvar"));
+
+  // Grupos
+  mostrarPorPerfil("#tab-tipo-dca", cap("master"));
+  mostrarPorPerfil("#tab-tipo-mg", cap("mute_groups"));
+  if (!cap("master") && cap("mute_groups") && estado.abaGrupoAtiva !== "mg") estado.abaGrupoAtiva = "mg";
+  if (!cap("mute_groups") && estado.abaGrupoAtiva === "mg") estado.abaGrupoAtiva = "dca";
+
+  // Tela do canal
+  const eq = cap("equalizador"), din = cap("dinamica"), pre = cap("preamp");
+  mostrarPorPerfil("#btn-renomear-canal-view", isAdmin);
+  const linhaGanho = document.getElementById("range-ganho-canal-tela");
+  if (linhaGanho && linhaGanho.closest(".controle-linha")) mostrarPorPerfil(linhaGanho.closest(".controle-linha"), pre);
+  const linhaFase = document.getElementById("btn-fase-canal-tela");
+  if (linhaFase && linhaFase.parentElement) mostrarPorPerfil(linhaFase.parentElement, pre);
+  mostrarPorPerfil("#seletor-origem-canal", pre);
+  mostrarPorPerfil(".card-canal-eq", eq);
+  mostrarPorPerfil(".linha-dinamica", din);
+  mostrarPorPerfil(".canal-coluna-b", eq || din);
+  mostrarPorPerfil('.subtab-canal-btn[data-subtab="eq"]', eq);
+  mostrarPorPerfil('.subtab-canal-btn[data-subtab="dinamica"]', din);
+  if ((!eq && estado.subtabCanalAtiva === "eq") || (!din && estado.subtabCanalAtiva === "dinamica")) {
+    estado.subtabCanalAtiva = "entrada";
+    if (typeof mudarSubtabCanal === "function") mudarSubtabCanal("entrada");
+  }
+  // Grupos na tela do canal: DCA exige Master, Mute exige grupos de mute; copiar/colar escreve EQ, dinâmica e preamp.
+  const chipsDca = document.getElementById("chips-dca-canal-tela");
+  const chipsMg = document.getElementById("chips-mg-canal-tela");
+  if (chipsDca && chipsDca.parentElement) mostrarPorPerfil(chipsDca.parentElement, cap("master"));
+  if (chipsMg && chipsMg.parentElement) mostrarPorPerfil(chipsMg.parentElement, cap("mute_groups"));
+  const copiarColar = eq && din && pre;
+  mostrarPorPerfil(".linha-acoes-canal-extra", copiarColar);
+  mostrarPorPerfil(".card-canal-grupos", cap("master") || cap("mute_groups") || copiarColar);
+
+  // Sistema
+  mostrarPorPerfil("#btn-abrir-conectar-mesa, #btn-alternar-modo-demo-sistema, #btn-abrir-mudar-endereco", isAdmin);
+  mostrarPorPerfil("#btn-menu-dca", perfilPodeVer("grupos", perms, isAdmin));
+  mostrarPorPerfil("#btn-abrir-modal-48v", pre);
+
+  // A lista de cenas se redesenha conforme a permissão
+  if (sessaoIniciada) { try { atualizarTelaCenas(); } catch (_) { /* tela ainda não montada */ } }
+
+  if (sessaoIniciada) garantirViewDoPerfil(false);
 }
 
 (function ligarVisibilidadePorPerfil() {
@@ -6599,6 +6710,13 @@ function aplicarVisibilidadePorPerfil() {
   aplicarPermissoesUsuario = function () {
     original();
     aplicarVisibilidadePorPerfil();
+  };
+  // Depois que as telas existem (primeiro login ou novo login): reaplica e abre a tela inicial do perfil.
+  const iniciar = iniciarSessaoPainel;
+  iniciarSessaoPainel = function () {
+    iniciar();
+    aplicarVisibilidadePorPerfil();
+    garantirViewDoPerfil(true);
   };
 })();
 
@@ -6618,6 +6736,7 @@ function canalPermitidoNaTela(c) {
   if (typeof usuarioLogado === "undefined" || !usuarioLogado) return true;
   const perms = usuarioLogado.permissoes || {};
   if (usuarioLogado.papel === "admin" || perms.admin === true) return true;
+  if (perfilSomenteLeitura(perms, false)) return true; // Leitura vê todos os canais (só leitura)
   const canais = perms.canais || "*";
   return canais === "*" || (Array.isArray(canais) && canais.map(Number).includes(c));
 }
@@ -6649,12 +6768,16 @@ function reconstruirAbasBanco() {
     b.textContent = lista.length === 1 ? `${lista[0]}` : `${lista[0]}–${lista[lista.length - 1]}`;
     nav.appendChild(b);
   });
-  const dca = document.createElement("button");
-  dca.className = "aba-btn" + (estado.bancoAtivo === "dca" ? " ativa" : "");
-  dca.dataset.banco = "dca";
-  dca.setAttribute("role", "tab");
-  dca.textContent = "DCA";
-  nav.appendChild(dca);
+  if (podeMasterTela()) {
+    const dca = document.createElement("button");
+    dca.className = "aba-btn" + (estado.bancoAtivo === "dca" ? " ativa" : "");
+    dca.dataset.banco = "dca";
+    dca.setAttribute("role", "tab");
+    dca.textContent = "DCA";
+    nav.appendChild(dca);
+  } else if (estado.bancoAtivo === "dca") {
+    estado.bancoAtivo = "b0"; // DCA exige Master
+  }
   nav.querySelectorAll(".aba-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       nav.querySelectorAll(".aba-btn").forEach((x) => { x.classList.remove("ativa"); x.setAttribute("aria-selected", "false"); });
@@ -6709,7 +6832,7 @@ atualizarVisibilidadeAbas = function () {
 const ROTULO_PERFIL = {
   admin: ["Administrador", "Tudo, inclusive usuários e perfis."],
   operador: ["Operador", "Culto inteiro: canais, retornos, EQ, cenas e grupos."],
-  basico: ["Voluntário", "Sobe e desce volume e muta. Sem EQ, ganho nem configurações."],
+  basico: ["Voluntário", "Sobe e desce volume e muta. Sem EQ, ganho, cenas nem configurações."],
   musico: ["Músico", "Só o próprio retorno (AUX)."],
   leitura: ["Leitura", "Só olha, sem mexer."],
 };
@@ -6731,6 +6854,50 @@ function descreverPermissoes(p) {
     ["Salvar cenas", p.cenas_salvar === true, ""],
     ["Usuários e perfis", p.admin === true, ""],
   ];
+}
+
+// Confirmação própria (no lugar do window.confirm): devolve uma Promise<boolean>. Só textContent.
+function confirmarSimples(titulo, texto, rotuloOk) {
+  return new Promise((resolver) => {
+    const fundo = document.createElement("div");
+    fundo.className = "modal-overlay";
+    fundo.setAttribute("role", "dialog");
+    fundo.setAttribute("aria-modal", "true");
+    fundo.setAttribute("aria-label", titulo);
+    const card = document.createElement("div");
+    card.className = "modal-card";
+    const bloco = document.createElement("div");
+    bloco.className = "modal-texto-bloco";
+    const h = document.createElement("h2");
+    h.textContent = titulo;
+    const p = document.createElement("p");
+    p.textContent = texto;
+    bloco.append(h, p);
+    const acoes = document.createElement("div");
+    acoes.className = "modal-acoes-verticais";
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = "btn-modal-destaque";
+    ok.textContent = rotuloOk || "Confirmar";
+    const nao = document.createElement("button");
+    nao.type = "button";
+    nao.className = "btn-modal-secundario";
+    nao.textContent = "Cancelar";
+    acoes.append(ok, nao);
+    card.append(bloco, acoes);
+    fundo.appendChild(card);
+    const fechar = (valor) => {
+      document.removeEventListener("keydown", aoTeclar, true);
+      fundo.remove();
+      resolver(valor);
+    };
+    const aoTeclar = (e) => { if (e.key === "Escape") { e.stopPropagation(); fechar(false); } };
+    document.addEventListener("keydown", aoTeclar, true);
+    ok.addEventListener("click", () => fechar(true));
+    nao.addEventListener("click", () => fechar(false));
+    document.body.appendChild(fundo);
+    nao.focus();
+  });
 }
 
 // Editor de um perfil (o administrador liga/desliga o que cada perfil pode fazer).
@@ -6859,7 +7026,7 @@ function montarEditorPerfil(chave, perms) {
   });
 
   restaurar.addEventListener("click", async () => {
-    if (!window.confirm("Voltar este perfil ao padrão de fábrica?")) return;
+    if (!(await confirmarSimples("Restaurar padrão", "Voltar este perfil ao padrão de fábrica? As mudanças que você fez nele serão perdidas.", "Restaurar"))) return;
     try {
       const r = await fetch(`/api/auth/perfis/${encodeURIComponent(chave)}`, { method: "DELETE" });
       const d = await r.json().catch(() => ({}));
@@ -6929,6 +7096,7 @@ function verComoPerfil(chave, nome, perms) {
   if (modal) modal.classList.add("oculto");
   document.querySelectorAll("[data-view]").forEach((el) => { el.style.display = ""; });
   aplicarPermissoesUsuario();
+  garantirViewDoPerfil(true); // a prévia abre na tela inicial do perfil
   let faixa = document.getElementById("faixa-previa-perfil");
   if (!faixa) {
     faixa = document.createElement("div");
@@ -6953,6 +7121,7 @@ function sairDaPreviaPerfil() {
   perfilPreviaSelecionado = null;
   document.querySelectorAll("[data-view]").forEach((el) => { el.style.display = ""; });
   aplicarPermissoesUsuario();
+  garantirViewDoPerfil(true);
   const faixa = document.getElementById("faixa-previa-perfil");
   if (faixa) faixa.classList.add("oculto");
 }
@@ -7095,7 +7264,7 @@ function desenharAuxMaster() {
   const preench = document.getElementById("preenchimento-retorno-geral");
   const thumb = document.getElementById("thumb-retorno-geral");
   const txt = document.getElementById("valor-retorno-geral");
-  range.disabled = v === undefined || !estado.estadoLido;
+  range.disabled = v === undefined || !estado.estadoLido || !podeRetornoTela(estado.auxAtivo || 1);
   const n = v === undefined ? 0 : v;
   if (estado.arrastando !== id) range.value = n;
   const pct = Math.min(100, Math.max(0, (n / 1300) * 100));
@@ -7584,5 +7753,18 @@ function atualizarTelaDigiFx() {
       atualizarOrigemCanal();
       if (estado.viewAtiva === "digifx") atualizarTelaDigiFx();
     } catch (e) { /* telas ainda não montadas */ }
+  };
+})();
+
+// Defesa extra: mesmo que algo chame uma tela proibida, o perfil cai na tela inicial dele.
+(function bloquearTelaProibida() {
+  const mv = mudarView;
+  mudarView = function (nome) {
+    if (usuarioLogado && nome !== "sistema") {
+      const perms = usuarioLogado.permissoes || {};
+      const isAdmin = usuarioLogado.papel === "admin" || perms.admin === true;
+      if (!perfilPodeVer(nome, perms, isAdmin)) nome = viewInicialDoPerfil(perms, isAdmin);
+    }
+    mv(nome);
   };
 })();
