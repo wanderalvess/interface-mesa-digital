@@ -86,10 +86,13 @@ from painel.servidor.protocolo import (
     porcentagem_para_envio,
     quadro_batimento,
     quadro_leitura,
+    quadro_media,
     quadro_set,
     validar_parametro,
+    COMANDOS_MEDIA,
     TIPO_CONSULTA,
     TIPO_ESCRITA,
+    TIPO_MEDIA,
     TIPO_METERS,
     TIPO_MUDANCA,
 )
@@ -515,8 +518,21 @@ class ClienteMesa:
             atual = self.estado.get(pid, 0)
             valor = (valor & 0x7FFF) | (atual & 0x8000)
 
+        # Envios AUX/FX: o bit 15 da palavra é o PRE/POS do envio (confirmado na mesa real em
+        # 2026-11-13). Ao mexer só no nível, preserva o PRE/POS que a mesa já tem.
+        # Inclui os envios dos retornos FX1/FX2 para os AUX (tipo "envio_aux<k>").
+        pinfo_envio = obter_parametro(pid)
+        eh_envio = (
+            pinfo_envio is not None
+            and pinfo_envio.tipo.startswith(("aux", "fx", "envio_aux"))
+            and pinfo_envio.canal != "master"
+        )
+        if eh_envio:
+            atual_envio = self.estado.get(pid, 0)
+            valor = (valor & 0x7FFF) | (atual_envio & 0x8000)
+
         # Validação estrita de segurança (Seção 4 do plano)
-        validar_parametro(pid, valor)
+        validar_parametro(pid, valor & 0x7FFF if eh_envio else valor)
 
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("A mesa está desconectada: o comando não foi enviado.")
@@ -1093,6 +1109,33 @@ class ClienteMesa:
             self._mascaras_pendentes[id_mhigh] = 0
             await self.definir(id_mlow, 0)
             await self.definir(id_mhigh, 0)
+
+    # -----------------------------------------------------------------------
+    # Mídia & Gravação (USB Player, Gravador, Bluetooth e Coaxial)
+    # -----------------------------------------------------------------------
+
+    async def enviar_comando_media(self, comando: str) -> bytes:
+        """Envia um comando de transporte de mídia (tipo 0xF2) para a mesa.
+
+        Comandos suportados: play_pause, proximo, anterior, loop,
+        nav_voltar, nav_pgup, nav_pgdn, refresh, gravar_iniciar, gravar_parar.
+        """
+        quadro = quadro_media(comando)
+        # REVISÃO (Claude): sem conexão, não finge sucesso (mesma regra de definir()).
+        if not self.conectado and not self.permitir_estado_local:
+            raise MesaDesconectadaError("A mesa está desconectada: o comando de mídia não foi enviado.")
+        if self._websocket is not None and self.conectado:
+            try:
+                async with self._lock_envio:
+                    await self._websocket.send(quadro)
+                self.total_envios_escrita += 1
+                self._log(f"Comando de mídia enviado para a mesa: '{comando}' (quadro={quadro.hex()})")
+            except Exception as e:
+                self._log(f"Falha ao enviar comando de mídia '{comando}': {e}")
+                raise
+        else:
+            self._log(f"Comando de mídia simulado localmente (modo de testes): '{comando}'")
+        return quadro
 
     # -----------------------------------------------------------------------
     # Medidores de Nível Reais (VU)

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Canal no tablet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1024px;height:768px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="flex:0 0 64px;box-sizing:border-box;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #222A33">
+<a href="Tablet.dc.html" style="min-height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:#1A2129;border:1px solid #2B3540;color:#E8ECF1;font-size:14px;font-weight:600;display:flex;align-items:center;text-decoration:none">‹ Mixer</a>
+<div style="display:flex;flex-direction:column;gap:1px;flex:0 0 130px"><span style="font-size:11px;font-weight:600;color:#98A2B0;letter-spacing:.04em">CANAL 1</span><span style="font-size:18px;font-weight:700">Voz 1</span></div>
+<div role="tablist" aria-label="Trocar de canal" style="display:flex;gap:3px;flex:1;min-width:0">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="24">
+<button role="tab" aria-selected="{{c.sel}}" style="flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;padding:0;font-size:11px;font-weight:700;border:1px solid {{c.border}};background:{{c.bg}};color:{{c.fg}}">{{c.n}}</button>
+</sc-for>
+</div>
+<span style="width:10px;height:10px;border-radius:50%;background:#3FCF8E;display:inline-block" title="Mesa conectada"></span>
+</header>
+
+<main style="flex:1;display:flex;gap:12px;padding:12px 14px 14px;min-height:0">
+
+<section style="flex:0 0 330px;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px;display:flex;gap:12px">
+<div style="flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:4px">
+<span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">VOLUME</span>
+<span style="font-size:17px;font-weight:700;font-variant-numeric:tabular-nums">−14,0 dB</span>
+<div style="position:relative;width:64px;height:200px">
+<div style="position:absolute;left:26px;top:0;width:8px;height:200px;border-radius:4px;background:#2A333D"></div>
+<div style="position:absolute;left:26px;bottom:0;width:8px;height:47%;border-radius:4px;background:#3A4552"></div>
+<div style="position:absolute;left:6px;width:52px;height:34px;border-radius:9px;background:#E8ECF1;border:1px solid #0B0F13;box-sizing:border-box;top:84px"></div>
+<div style="position:absolute;left:54px;top:0;width:6px;height:200px;border-radius:3px;background:#1B222A;overflow:hidden"><div style="position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#38BDF8 70%,#38BDF8 90%,#E5484D 90%);background-size:100% 200px;background-position:left bottom"></div></div>
+</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center">
+<button style="min-height:52px;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:15px;font-weight:700">Mutar</button>
+<button style="min-height:52px;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:15px;font-weight:700">Solo</button>
+</div>
+</div>
+
+<div style="flex:1;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:4px 14px;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;padding:8px 0 0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">ENTRADA</h2>
+<sc-for list="{{entrada}}" as="k" hint-placeholder-count="2">
+<div style="padding:7px 0;display:flex;flex-direction:column;gap:3px;border-bottom:1px solid #222A33">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">{{k.label}}</span><span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
+<div style="position:relative;height:26px"><div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div><div style="position:absolute;top:0;width:40px;height:26px;margin-left:-20px;border-radius:8px;background:#38BDF8;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div></div>
+</div>
+</sc-for>
+<div style="padding:7px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #222A33"><span style="font-size:13px;font-weight:600">Atraso</span>
+<div style="display:flex;align-items:center;gap:6px"><button aria-label="Diminuir" style="width:40px;height:40px;border-radius:9px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:18px;padding:0">−</button><span style="min-width:56px;text-align:center;font-size:13px;font-weight:700">0,0 ms</span><button aria-label="Aumentar" style="width:40px;height:40px;border-radius:9px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:18px;padding:0">+</button></div></div>
+<div style="padding:8px 0;display:flex;gap:8px"><button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Fase: normal</button><button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #0284C7;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700">48 V: desligado</button></div>
+</div>
+</section>
+
+<section style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div role="tablist" aria-label="Seção do canal" style="display:flex;gap:6px">
+<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700">Equalizador</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600">Dinâmica</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600">Envios</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600">Grupos</button>
+</div>
+<div style="flex:1;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-height:0">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">EQUALIZADOR DO CANAL</h2>
+<div role="tablist" aria-label="Banda" style="display:flex;gap:6px"><sc-for list="{{bands}}" as="b" hint-placeholder-count="5"><button role="tab" aria-selected="{{b.sel}}" style="min-width:44px;min-height:40px;border-radius:9px;padding:0 10px;font-size:13px;font-weight:700;border:1px solid {{b.border}};background:{{b.bg}};color:{{b.fg}}">{{b.n}}</button></sc-for></div></div>
+<div style="position:relative;flex:1;border-radius:10px;background:#07090B;overflow:hidden;min-height:0">
+<svg width="100%" height="100%" viewBox="0 0 560 300" preserveAspectRatio="none" style="position:absolute;inset:0" role="img" aria-label="Curva do equalizador, plana em 0 dB"><path d="M0 75H560M0 150H560M0 225H560" stroke="#1D252E" stroke-width="1"/><path d="M56 0V300M112 0V300M168 0V300M280 0V300M336 0V300M392 0V300M448 0V300" stroke="#1D252E" stroke-width="1"/><path d="M0 150H560" stroke="#7DB4FF" stroke-width="2"/></svg>
+<sc-for list="{{pts}}" as="p" hint-placeholder-count="5"><div style="position:absolute;top:50%;margin-top:-12px;width:24px;height:24px;margin-left:-12px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;border:2px solid {{p.ring}};background:#7A3C86;left:{{p.x}}">{{p.n}}</div></sc-for>
+</div>
+<div style="display:flex;gap:14px">
+<sc-for list="{{bandCtl}}" as="k" hint-placeholder-count="3"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><div style="display:flex;justify-content:space-between"><span style="font-size:12px;font-weight:600;color:#C5CDD8">{{k.label}}</span><span style="font-size:13px;font-weight:700">{{k.value}}</span></div><div style="position:relative;height:26px"><div style="position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#2A333D"></div><div style="position:absolute;top:0;width:40px;height:26px;margin-left:-20px;border-radius:8px;background:#38BDF8;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div></div></div></sc-for>
+</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const chips = [];
+    for (let n = 1; n <= 24; n++) { const s = n === 1; chips.push({ n, sel: s ? 'true' : 'false', bg: s ? '#0C2538' : '#1A2129', fg: s ? '#38BDF8' : '#C5CDD8', border: s ? '#38BDF8' : '#2B3540' }); }
+    const bands = [1, 2, 3, 4, 5].map((n) => ({ n, sel: n === 3 ? 'true' : 'false', bg: n === 3 ? '#0C2538' : '#1A2129', fg: n === 3 ? '#38BDF8' : '#C5CDD8', border: n === 3 ? '#38BDF8' : '#2B3540' }));
+    const W = 560; const fx = (f) => Math.max(3, Math.min(97, Math.log10(f / 20) / 3 * 100));
+    const pts = [[1, 80], [2, 400], [3, 1000], [4, 4000], [5, 12000]].map(([n, f]) => ({ n, x: fx(f).toFixed(1) + '%', ring: n === 3 ? '#38BDF8' : '#C79AD6' }));
+    const sl = (label, value, p) => ({ label, value, pos: (p * 100).toFixed(1) + '%' });
+    return {
+      chips, bands, pts,
+      entrada: [sl('Ganho de entrada', '0 dB', 0), sl('Pan', 'Centro', 0.5)],
+      bandCtl: [sl('Frequência', '1000 Hz', 0.567), sl('Ganho', '0,0 dB', 0.5), sl('Q', '1,00', 0.1)]
+    };
+  }
+}
+</script>
+</body>
+</html>

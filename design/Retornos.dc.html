@@ -39,7 +39,7 @@ button{font-family:inherit;cursor:pointer}
 <a href="EqSaida.dc.html" style="min-height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600;display:flex;align-items:center;text-decoration:none">EQ do retorno</a>
 </div>
 <div style="display:flex;flex-direction:column;gap:8px">
-<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">Volume geral deste retorno</span><span style="font-size:13px;font-weight:600;color:#C5CDD8">69%</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">Volume geral deste retorno</span><span style="font-size:13px;font-weight:600;color:#C5CDD8">−37,2 dB</span></div>
 <div style="position:relative;height:34px">
 <div style="position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:#2A333D"></div>
 <div style="position:absolute;left:0;top:14px;height:6px;width:69%;border-radius:3px;background:#3FCF8E"></div>
@@ -47,7 +47,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 <div style="display:flex;gap:8px">
-<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700">Depois do fader</button>
+<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700">Depois do fader</button>
 <button aria-pressed="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Antes do fader</button>
 </div>
 </section>
@@ -59,8 +59,8 @@ button{font-family:inherit;cursor:pointer}
 <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">{{s.name}}</span><span style="font-size:13px;font-weight:600;color:{{s.valColor}};font-variant-numeric:tabular-nums">{{s.value}}</span></div>
 <div style="position:relative;height:30px">
 <div style="position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#2A333D"></div>
-<div style="position:absolute;left:0;top:12px;height:6px;border-radius:3px;background:#F5B83D;width:{{s.w}}"></div>
-<div style="position:absolute;top:0;width:44px;height:30px;margin-left:-22px;border-radius:9px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{s.w}}"></div>
+<div style="position:absolute;left:0;top:12px;height:6px;border-radius:3px;background:#38BDF8;width:{{s.w}}"></div>
+<div style="position:absolute;top:0;width:44px;height:30px;margin-left:-22px;border-radius:9px;background:#38BDF8;border:1px solid #0B0F13;box-sizing:border-box;left:{{s.w}}"></div>
 </div>
 </div>
 </sc-for>
@@ -73,7 +73,7 @@ button{font-family:inherit;cursor:pointer}
 <a href="Main.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#0C1014"/><circle cx="12" cy="8" r="2" fill="#0C1014"/><circle cx="18" cy="16" r="2" fill="#0C1014"/></svg>
 Mixer</a>
-<a href="Retornos.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#F5B83D;font-size:12px;font-weight:600;border-radius:10px;background:#1A2129">
+<a href="Retornos.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#38BDF8;font-size:12px;font-weight:600;border-radius:10px;background:#1A2129">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
 Retornos</a>
 <a href="Cenas.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
@@ -93,9 +93,9 @@ class Component extends DCLogic {
     const auxes = labels.map((l, i) => ({
       label: l,
       sel: i === 0 ? 'true' : 'false',
-      bg: i === 0 ? '#2A2412' : '#1A2129',
-      fg: i === 0 ? '#F5B83D' : '#C5CDD8',
-      border: i === 0 ? '#F5B83D' : '#2B3540'
+      bg: i === 0 ? '#0C2538' : '#1A2129',
+      fg: i === 0 ? '#38BDF8' : '#C5CDD8',
+      border: i === 0 ? '#38BDF8' : '#2B3540'
     }));
     const data = [
       ['Voz 1', 45], ['Voz 2', 40], ['Voz 3', 0], ['Voz 4', 52],

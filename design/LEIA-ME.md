@@ -24,6 +24,15 @@ Arquivos `*.dc.html`: uma tela cada (HTML estático com marcação `{{...}}` e u
 | CanalNotebook | 19 · Tela do canal no notebook: 3 colunas, tudo visível, SEM rolagem nem gaveta (volume/entrada | EQ, gate, compressor | envios e grupos) | notebook 1440x900 |
 | Medidores | 18 · Medidores de nível: como ler (verde/amarelo/vermelho, pico, entrada x saída). O mixer (Main) já mostra a barra ao lado do fader | celular |
 | AjudaProblemas | 17 · Problemas comuns (perguntas que abrem e fecham) + copiar informações | celular |
+| Login | 20 · Entrar (PIN e usuário/senha, modo demonstração) | celular |
+| CanalTablet | 21 · Canal no tablet, 2 colunas | tablet 1024x768 |
+| EqSaidaNotebook | 22 · EQ da saída no notebook | notebook |
+| GruposNotebook | 23 · DCA e mute no notebook | notebook |
+| CenasNotebook | 24 · Cenas no notebook | notebook |
+| MidiaNotebook | 25 · Mídia e gravação no notebook | notebook |
+| UsuariosNotebook | 26 · Usuários e permissões (só administrador) | notebook |
+
+O canvas está dividido em páginas: Celular, Tablet, Notebook e Ajuda.
 
 ## Tokens visuais (tema escuro)
 - Fundo `#0F1318`; cartões `#151B22` com borda `#222A33`; rodapé/lateral `#0C1014`.

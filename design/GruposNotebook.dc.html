@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Grupos no notebook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;overflow:hidden">
+
+<aside style="flex:0 0 200px;box-sizing:border-box;background:#0C1014;border-right:1px solid #222A33;padding:16px 12px;display:flex;flex-direction:column;gap:6px">
+<div style="padding:4px 8px 14px;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:700">Painel da mesa</span><span style="font-size:12px;color:#98A2B0">AXIOS 24S</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="#" style="min-height:48px;padding:0 12px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;font-size:14px;font-weight:600;text-decoration:none;background:{{n.bg}};color:{{n.fg}}">{{n.t}}</a>
+</sc-for>
+<div style="margin-top:auto;padding:12px;border:1px solid #222A33;border-radius:12px;display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:#3FCF8E;display:inline-block"></span><span style="font-size:13px;font-weight:600">Mesa conectada</span></div>
+</aside>
+
+<div style="flex:1;display:flex;flex-direction:column;min-width:0">
+<header style="flex:0 0 64px;box-sizing:border-box;padding:0 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #222A33">
+<div style="display:flex;flex-direction:column;gap:1px;flex:1"><span style="font-size:11px;font-weight:600;color:#98A2B0;letter-spacing:.04em">GRUPOS E CONTROLES GLOBAIS</span><h1 style="margin:0;font-size:20px;font-weight:700">Grupos</h1></div>
+<div role="tablist" aria-label="Tipo de grupo" style="display:flex;gap:6px">
+<button role="tab" aria-selected="true" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700">Volume (DCA)</button>
+<button role="tab" aria-selected="false" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600">Mute</button>
+</div>
+<button style="min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #E5686D;background:transparent;color:#FF9A9E;font-size:14px;font-weight:600">Silenciar tudo</button>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:14px;padding:16px 20px;min-height:0">
+<div role="tablist" aria-label="Escolher DCA" style="display:flex;gap:8px">
+<sc-for list="{{dcas}}" as="d" hint-placeholder-count="4">
+<button role="tab" aria-selected="{{d.sel}}" style="flex:1;min-height:48px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid {{d.border}};background:{{d.bg}};color:{{d.fg}}">{{d.t}}</button>
+</sc-for>
+</div>
+
+<div style="flex:1;display:flex;gap:16px;min-height:0">
+
+<section style="flex:0 0 340px;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:11px;font-weight:600;color:#98A2B0;letter-spacing:.04em">DCA 1</span><span style="font-size:18px;font-weight:700">Vozes</span></div>
+<button role="switch" aria-checked="true" aria-label="DCA ligado" style="width:52px;height:30px;border-radius:15px;border:none;background:#3FCF8E;position:relative;padding:0"><span style="position:absolute;left:25px;top:3px;width:24px;height:24px;border-radius:50%;background:#0F1318"></span></button>
+</div>
+<div style="display:flex;gap:16px;flex:1;min-height:0">
+<div style="position:relative;width:90px;flex:0 0 90px">
+<div style="position:absolute;left:40px;top:0;bottom:0;width:8px;border-radius:4px;background:#2A333D"></div>
+<div style="position:absolute;left:40px;bottom:0;height:60%;width:8px;border-radius:4px;background:#3FCF8E"></div>
+<div style="position:absolute;left:14px;width:60px;height:36px;border-radius:9px;background:#E8ECF1;border:1px solid #0B0F13;box-sizing:border-box;top:36%"></div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:#98A2B0;font-variant-numeric:tabular-nums"><span>+10 dB</span><span>0</span><span>−10</span><span>−20</span><span>−40</span><span>−∞</span></div>
+</div>
+<div style="text-align:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">−20,0 dB</div>
+<span style="font-size:12px;line-height:1.45;color:#98A2B0;text-align:center">Move o volume dos canais do grupo ao mesmo tempo.</span>
+</section>
+
+<section style="flex:1;background:#151B22;border:1px solid #222A33;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">CANAIS NESTE GRUPO</h2><span style="font-size:13px;font-weight:600;color:#C5CDD8">4 selecionados</span></div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px">
+<sc-for list="{{chans}}" as="c" hint-placeholder-count="24">
+<button aria-pressed="{{c.on}}" style="min-height:64px;border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid {{c.border}};background:{{c.bg}};color:{{c.fg}}"><span style="font-size:11px;font-weight:600;opacity:.8">CH {{c.n}}</span><span style="font-size:13px;font-weight:700">{{c.name}}</span></button>
+</sc-for>
+</div>
+<div style="display:flex;gap:10px;margin-top:auto">
+<button style="min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:600">Selecionar todos</button>
+<button style="min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid #E5686D;background:transparent;color:#FF9A9E;font-size:14px;font-weight:600">Limpar este grupo</button>
+</div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nav = ['Mixer', 'Retornos', 'EQ das saídas', 'Grupos', 'Cenas', 'Mídia', 'Sistema'].map((t) => ({
+      t, bg: t === 'Grupos' ? '#1A2129' : 'transparent', fg: t === 'Grupos' ? '#38BDF8' : '#C5CDD8'
+    }));
+    const dcas = [1, 2, 3, 4].map((n) => ({ t: 'DCA ' + n, sel: n === 1 ? 'true' : 'false', bg: n === 1 ? '#0C2538' : '#1A2129', fg: n === 1 ? '#38BDF8' : '#C5CDD8', border: n === 1 ? '#38BDF8' : '#2B3540' }));
+    const names = ['Voz 1', 'Voz 2', 'Voz 3', 'Voz 4'];
+    const chans = [];
+    for (let n = 1; n <= 24; n++) {
+      const on = n <= 4;
+      chans.push({ n, name: n <= 4 ? names[n - 1] : '—', on: on ? 'true' : 'false', bg: on ? '#0C2538' : '#1A2129', fg: on ? '#38BDF8' : '#C5CDD8', border: on ? '#38BDF8' : '#2B3540' });
+    }
+    return { nav, dcas, chans };
+  }
+}
+</script>
+</body>
+</html>

@@ -32,7 +32,7 @@ button{font-family:inherit;cursor:pointer}
 </header>
 
 <div role="tablist" aria-label="Grupo de canais" style="display:flex;gap:6px;padding:10px 12px 0">
-<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700;padding:0">Canais 1–8</button>
+<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700;padding:0">Canais 1–8</button>
 <button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;padding:0">9–16</button>
 <button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;padding:0">17–24</button>
 <a href="Grupos.dc.html" style="flex:1;min-height:44px;box-sizing:border-box;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">DCA</a>
@@ -51,7 +51,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="position:absolute;left:27px;bottom:0;width:6px;border-radius:3px;background:{{ch.fill}};height:{{ch.fillH}}"></div>
 <div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:{{ch.thumb}};border:1px solid #0B0F13;box-sizing:border-box;top:{{ch.thumbTop}}"></div>
 <div role="img" aria-label="Nível de entrada do canal {{ch.num}}: {{ch.lvlText}}" style="position:absolute;left:54px;top:0;width:6px;height:340px;border-radius:3px;background:#1B222A;overflow:hidden">
-<div style="position:absolute;left:0;right:0;bottom:0;height:{{ch.lvl}};background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#F5B83D 70%,#F5B83D 90%,#E5484D 90%,#E5484D 100%);background-size:100% 340px;background-position:left bottom"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:{{ch.lvl}};background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#38BDF8 70%,#38BDF8 90%,#E5484D 90%,#E5484D 100%);background-size:100% 340px;background-position:left bottom"></div>
 </div>
 <div style="position:absolute;left:54px;width:6px;height:2px;background:#E8ECF1;bottom:{{ch.pk}}"></div>
 </div>
@@ -72,17 +72,17 @@ button{font-family:inherit;cursor:pointer}
 </div>
 <div style="position:relative;width:60px;height:340px">
 <div style="position:absolute;left:27px;top:0;width:6px;height:340px;border-radius:3px;background:#2A333D"></div>
-<div style="position:absolute;left:27px;bottom:0;width:6px;height:{{masterFillH}};border-radius:3px;background:#F5B83D"></div>
-<div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;top:{{masterTop}}"></div>
+<div style="position:absolute;left:27px;bottom:0;width:6px;height:{{masterFillH}};border-radius:3px;background:#38BDF8"></div>
+<div style="position:absolute;left:8px;width:44px;height:28px;border-radius:8px;background:#38BDF8;border:1px solid #0B0F13;box-sizing:border-box;top:{{masterTop}}"></div>
 </div>
-<span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#F5B83D">{{masterPct}}%</span>
+<span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#38BDF8">{{masterPct}}%</span>
 <button aria-label="Mutar master" style="width:60px;height:44px;border-radius:8px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:700">M</button>
 </div>
 </div>
 </main>
 
 <nav style="display:flex;border-top:1px solid #222A33;background:#0C1014;padding:6px 8px 10px;gap:4px">
-<a href="Main.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#F5B83D;font-size:12px;font-weight:600;border-radius:10px;background:#1A2129">
+<a href="Main.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#38BDF8;font-size:12px;font-weight:600;border-radius:10px;background:#1A2129">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#1A2129"/><circle cx="12" cy="8" r="2" fill="#1A2129"/><circle cx="18" cy="16" r="2" fill="#1A2129"/></svg>
 Mixer</a>
 <a href="Retornos.dc.html" style="flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#98A2B0;font-size:12px;font-weight:600">
@@ -134,9 +134,9 @@ class Component extends DCLogic {
         mBg: m ? '#C93C42' : '#222A33',
         mFg: m ? '#FFFFFF' : '#E8ECF1',
         mBorder: m ? '#C93C42' : '#3A4552',
-        sBg: s ? '#F5B83D' : '#222A33',
-        sFg: s ? '#1A1305' : '#E8ECF1',
-        sBorder: s ? '#F5B83D' : '#3A4552',
+        sBg: s ? '#38BDF8' : '#222A33',
+        sFg: s ? '#04141F' : '#E8ECF1',
+        sBorder: s ? '#38BDF8' : '#3A4552',
         muteAria: m ? 'true' : 'false',
         soloAria: s ? 'true' : 'false',
         toggleMute: () => this.setState({ mute: { ...mute, [c.num]: !m } }),

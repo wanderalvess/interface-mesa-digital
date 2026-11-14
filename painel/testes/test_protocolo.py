@@ -201,8 +201,10 @@ class TestMapaIDs:
         # Master: 2 faders, 2 mutes, 4 solos, 2 atrasos, 2 bypasses, 2 HP, 2 LP, 56 bandas = 72 controles
         # DCA 1..4: 4 * 4 (liga, fader, mask 1..16, mask 17..24) = 16 controles
         # Grupos de Mute 1..4: 4 * 3 (ativar, mask 1..16, mask 17..24) = 12 controles
-        # Total = 1300 parâmetros permitidos
-        assert len(todos) == 1300
+        # Mídia: 3 controles (status, trava, modo) = 3 controles
+        # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
+        # Total = 1338 parâmetros permitidos
+        assert len(todos) == 1605
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -950,3 +952,110 @@ def test_mute_group_ativar():
             validar_parametro(id_ativar, 2)
         with pytest.raises(ValueError):
             validar_parametro(id_ativar, -1)
+
+
+def test_quadro_media_comandos():
+    """Valida montagem e integridade CRC dos quadros de transporte de mídia (tipo 0xF2)."""
+    from painel.servidor.protocolo import (
+        COMANDOS_MEDIA,
+        TIPO_MEDIA,
+        decodificar_quadro,
+        quadro_media,
+        validar_crc,
+    )
+
+    for nome, payload in COMANDOS_MEDIA.items():
+        q = quadro_media(nome)
+        assert len(q) == 8
+        assert q[0] == 0x80
+        assert q[1] == 0x06
+        assert q[2] == TIPO_MEDIA
+        assert q[3:6] == payload
+        assert validar_crc(q) is True
+
+        dec = decodificar_quadro(q)
+        assert dec.eh_media is True
+        assert dec.tipo == TIPO_MEDIA
+
+    # Payload direto em bytes
+    q_bytes = quadro_media(bytes([0x00, 0x00, 0xA8]))
+    assert validar_crc(q_bytes) is True
+    assert q_bytes[3:6] == b"\x00\x00\xa8"
+
+    # Erros esperados
+    with pytest.raises(ValueError):
+        quadro_media("comando_inexistente")
+    with pytest.raises(ValueError):
+        quadro_media(b"\x00\x01")  # comprimento errado (2 bytes em vez de 3)
+    with pytest.raises(TypeError):
+        quadro_media(12345)
+
+
+def test_parametros_media_permitidos():
+    """Valida presença e faixas dos parâmetros de mídia (0x0C75, 0x0C76, 0x0C68)."""
+    from painel.servidor.protocolo import (
+        ID_MEDIA_MODO,
+        ID_MEDIA_STATUS,
+        ID_MEDIA_TRAVA,
+        eh_id_permitido,
+        obter_parametro,
+        validar_parametro,
+    )
+
+    assert eh_id_permitido(ID_MEDIA_STATUS) is True
+    assert eh_id_permitido(ID_MEDIA_TRAVA) is True
+    assert eh_id_permitido(ID_MEDIA_MODO) is True
+
+    p_trava = obter_parametro(ID_MEDIA_TRAVA)
+    assert p_trava.min_val == 0
+    assert p_trava.max_val == 1
+    assert p_trava.somente_leitura is True
+    with pytest.raises(ValueError):
+        validar_parametro(ID_MEDIA_TRAVA, 1)
+
+    p_modo = obter_parametro(ID_MEDIA_MODO)
+    assert p_modo.min_val == 0
+    assert p_modo.max_val == 10
+    validar_parametro(ID_MEDIA_MODO, 0)
+    validar_parametro(ID_MEDIA_MODO, 3)
+
+
+class TestMapeamentoAppNativo:
+    """IDs mapeados com o app nativo em 2026-11-13 (GEQ, Hi-Z, LINKs)."""
+
+    def test_geq_ids_bandas_e_lado_direito(self):
+        from painel.servidor.protocolo import BASE_GEQ_L, OFFSET_GEQ_R, NUM_BANDAS_GEQ, obter_parametro
+        assert BASE_GEQ_L == 0x0A27
+        assert BASE_GEQ_L + 4 * (NUM_BANDAS_GEQ - 1) == 0x0A5F       # banda 15 (L)
+        assert BASE_GEQ_L + 4 * (NUM_BANDAS_GEQ - 1) + OFFSET_GEQ_R == 0x0ACC  # banda 15 (R)
+        assert obter_parametro(0x0A94).nome == "GEQ_R_B1"
+
+    def test_geq_valida_faixa_e_on(self):
+        import pytest
+        from painel.servidor.protocolo import validar_parametro, GEQ_ZERO
+        validar_parametro(0x0A27, GEQ_ZERO)
+        validar_parametro(0x0A02, 1)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0A27, 2000)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0A02, 2)
+
+    def test_hiz_so_nos_canais_1_e_2_e_links_somente_leitura(self):
+        import pytest
+        from painel.servidor.protocolo import validar_parametro, obter_parametro, ID_LINK_MAIN, ID_LINK_CANAIS
+        validar_parametro(0x0040, 1)
+        validar_parametro(0x0040 + 62, 1)             # CH2 (confirmado: 0x007E)
+        assert obter_parametro(0x0040 + 62 * 2) is None  # CH3 nao tem Hi-Z
+        for pid in (ID_LINK_MAIN, ID_LINK_CANAIS):
+            with pytest.raises(ValueError):
+                validar_parametro(pid, 0)
+
+
+class TestAuxMasterFader:
+    def test_ids_confirmados(self):
+        from servidor.protocolo import PARAMETROS_PERMITIDOS, BASE_AUX_MASTER_FADER, PASSO_AUX_MASTER
+        assert BASE_AUX_MASTER_FADER == 0x068C
+        assert BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER == 0x06F9
+        for k in range(1, 9):
+            p = PARAMETROS_PERMITIDOS[BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER * (k - 1)]
+            assert p.canal == f"auxm{k}" and p.max_val == 1300 and not p.somente_leitura

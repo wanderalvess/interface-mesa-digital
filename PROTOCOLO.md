@@ -220,3 +220,66 @@ O passo do gate (threshold -40 dB) mexeu no mesmo ID `0x0061` do compressor (`0x
 
 ### Ratio do compressor — tabela confirmada (2026-11-12)
 `ratio = valor / 100` para valores de 100 a 2024 (1:1 a 1:20.24), com 2 casas decimais. Valores **maiores que 2024 aparecem como "Infinity"** no app; o teto é **6000**. Para o painel: mostrar "1 : N" (N = valor/100, até 2 casas) ou "∞" quando valor > 2024; escrever só 100..2024, ou 6000 para "Infinity".
+
+## Mapeamento automático com o app nativo (sessão atual)
+- Método: abrir `software-original/Veio com mesa/AX24S.25.09.12.001.APP .exe`, conectar em 192.168.1.1; `ferramentas/capturar_acao.py` escuta (só leitura) enquanto um script (`win.ps1` no scratchpad) dá cliques reais de mouse na janela. O app web no Chrome/navegador embutido NÃO serve: o canvas ignora cliques sintéticos.
+- Validação: M do CH21 → ID 0x0522 (0 ↔ 1), igual ao mute já mapeado (0 = mutado). Desfeito.
+- **LINK L&R do master → ID 0x0BF0**: observado 0 → 16 ao alternar (ligado = 16 é o provável, pois o app estava ligado no início; confirmar a polaridade lendo o valor com o LINK ligado). Voltou ao estado original.
+- Pendentes: Hi-Z, DCA (fader/mute/solo), envios AUX/FX dos demais canais, GEQ.
+- **LINK de canais em par (CH23&24) → ID 0x0BEF**: máscara com 1 bit por par (par 12 = canais 23&24 → 2048 = bit 11); ligar também copia o pan do canal 24 (IDs 0x059F e 0x05DD, valores 100/200). Alternado duas vezes e restaurado (ligado→desligado, pan central).
+- Tela do canal do app original (CH24): GAIN, DELAY, PHASE, 48v, PAN, PEQ, GATE, COMP, DCA GROUP 1–4, MUTE GROUP 1–4, LINK, COPY/PASTE, SELECT (PARAMETERS/FADER), 10 envios (AUX1–8, FX1–2) com POS/PRE e LEFT/RIGHT. **POS/PRE por envio** ainda não mapeado. Hi-Z não aparece como botão nessa tela (talvez dentro do quadro GAIN).
+- **Hi-Z do canal 1 → ID 0x0040** (1 = Hi-Z ligado, 0 = desligado; alternado duas vezes e restaurado). O botão HI-Z só existe nos canais com entrada Hi-Z (CH1 tem; CH24 não tem). A tela do CH1 também mostra a cadeia de entrada (INPUT 50% → REC1 IN → INPUT → MIC/LINE 1 → GAIN), ainda não mapeada.
+- **PRE/POS do envio AUX1 do canal 24 → ID 0x05DF**: bit 15 (32768) = PRE, 0 = POS. Os outros envios provavelmente usam os bits vizinhos (AUX2 = bit 14...); confirmar um a um. Restaurado para POS.
+- Pendentes: DCA 2–4 e grupos de mute 2–4, fader/mute/solo dos DCA, envios dos demais canais, GEQ, cadeia de entrada.
+- **DCA 1–4 e grupos de mute 1–4 do canal 24** (cada um alternado ligado→desligado e restaurado; valor 128 = bit do canal 24 no byte dos canais 17–24): DCA1 `0x0BD0`, DCA2 `0x0BD9`, DCA3 `0x0BE2`, DCA4 `0x0BEB` (passo de 9 IDs por DCA); grupo de mute 1 `0x0BF3`, 2 `0x0BF8`, 3 `0x0BFD`, 4 `0x0C02` (passo de 5). Cada grupo ocupa vários IDs consecutivos (um byte por bloco de 8 canais); os bytes dos canais 1–8 e 9–16 ainda não foram mapeados.
+- **Atribuição aos DCA (tela DCA1–4 do app, DCA1 como exemplo; cada item alternado e restaurado):** a pertinência é uma máscara de 32 bits em 2 IDs por DCA: `0x0BCF` = canais 1–16 (CH1 = bit 0 → 1; CH9 = bit 8 → 256) e `0x0BD0` = canais 17–24 (bits 0–7; CH24 = 128), DIGI L+R (bits 8–9 → 768), FX1 (bit 10 → 1024), FX2 (bit 11) e AUX1 (bit 12 → 4096; AUX2–8 seguem). Os demais DCA usam passo de 9 IDs (DCA2 = `0x0BD8`/`0x0BD9`, DCA3 = `0x0BE1`/`0x0BE2`, DCA4 = `0x0BEA`/`0x0BEB`), coerente com o que foi medido no canal 24.
+- **Botão ON/OFF do DCA1 → ID 0x0BCB** (1 ↔ 0; provável "DCA desligado/mutado", confirmar a polaridade). DCA2–4 devem usar passo de 1 ou de 9 (a confirmar).
+- Pendentes: fader do DCA (ver abaixo), solo do DCA (a mesa tem "FADER" e "PARAM" na tela), envios dos demais canais (ids de AUX/FX por canal), GEQ, cadeia de entrada do CH1.
+- **Fader do DCA 1 → ID 0x0BCC** (0..1150 na captura, mesma escala do fader de canal; restaurado a 0). DCA2–4 devem andar de 9 em 9 IDs (a confirmar). A tela de DCA do app só tem PARAM (atribuição + OFF) e FADER; não há solo de DCA.
+- **Envios por canal (confirmado no CH1):** cada canal ocupa 62 IDs (0x3E). `id(canal c, controle X) = id(canal 24, X) − (24 − c) × 0x3E`. Prova: AUX2 do CH1 = **0x004E** (= 0x004D, que é o AUX1 do CH1, + 1) e a leitura do envio mostrou −99,8 dB para o valor 202, batendo com dB = (v − 1200)/10. Logo os mapas do canal 24 (`mapa_ids.json`: AUX2 0x05E0 … AUX8 0x05E6, MAIN L 0x05E7, MAIN R 0x05E8, FX1 0x05EB, FX2 0x05EC) valem para os 24 canais pela fórmula acima. Restaurado a −∞.
+- **CORREÇÃO sobre PRE/POS:** o valor 32768 lido em 0x05DF (AUX1 do CH24) é o **bit 15 da própria palavra do envio** (PRE = 0x8000 + nível), não uma máscara separada. Cuidado: escrever só o nível em um envio apaga o PRE desse envio (volta para POS).
+- Pendentes: GEQ, cadeia de entrada do CH1 (INPUT → REC1 IN → MIC/LINE), mapear POS/PRE dos demais envios pela mesma regra (bit 15), polaridade do LINK L&R e do OFF dos DCA.
+- **GEQ da saída (MAIN LEFT; RIGHT = +0x6D)**: 15 bandas de ±12 dB (25, 40, 63, 100, 163, 250, 400, 630, 1k, 1,6k, 2,5k, 4k, 6,3k, 10k, 12k Hz). Banda 1 = **0x0A27** (R: 0x0A94), banda 2 = 0x0A2B (R: 0x0A98), **banda 15 = 0x0A5F** (R: 0x0ACC); passo de 4 IDs por banda. Valor central (0 dB) = **498**; arrastando o fader o valor subiu até 564 (escala a calibrar). **GEQ ON → 0x0A02** (R: 0x0A6F), 1 = ligado. O botão "GEQ" do app só troca a vista (não envia nada). Todas as bandas e o ON foram restaurados.
+- Tela de saída (MAIN > LEFT) do app: DELAY, PHASE, GEQ/PEQ (7 bandas + HP/LP com FILTER e SLOPE), BYPASS, RESET, "SENDS ON FADERS" (CH1-8 / CH9-16 / CH17-24 / DIGI-FX com POS/PRE), COMP da saída.
+- Pendente: cadeia de entrada do CH1 (INPUT → REC1 IN → MIC/LINE), compressor da saída, fader dos DCA 2–4 e OFF dos DCA 2–4 (confirmar o passo de 9 IDs).
+- **Hi-Z existe só nos canais 1 e 2** (informado pelo usuário e confirmado na mesa): CH1 = 0x0040, CH2 = 0x007E (1 = ligado). Alternado e restaurado.
+- **CORREÇÃO (revisão):** o zero do GEQ é **500** (a varredura `varreduras/base.json` mostra as 30 bandas em 500; o 498 visto antes era só a posição do fader ao começar a arrastar). Faixa adotada 380..620 (±12 dB, mesma escala do EQ do master). **LINK L&R do master confirmado:** 0x0BF0 = 16 com o LINK ligado (varredura base), 0 desligado; LINK de pares 0x0BEF = 0 sem pares.
+
+- **Envios em dB (conferido na tela do app original):** o app mostra os envios em dB com o mesmo cálculo do fader, mas a escala vai só até 0 dB. LEFT/RIGHT em 1200 aparecem como `0.0`, AUX em 0 aparecem como `-∞`, e o envio AUX2 do CH1 com valor 202 mostrou −99,8 dB. Fórmula: dB = (valor − 1200) / 10, topo = 1200 = 0 dB.
+
+- **Fader master dos AUX (confirmado na mesa, 2026-11-13):** AUX1 = **0x068C**, AUX2 = **0x06F9**; passo 0x6D (109) como o MAIN; AUX3..8 por sequência (AUX8 = 0x0987, não confirmado). Escala do fader do canal: dB = (valor − 1200) / 10, 0..1300 (o app mostrou −32,9 dB para 871 e −∞ para 0). AUX1 e AUX2 estão com LINK ligado no app, mas mover o AUX1 mudou só o 0x068C. Valores devolvidos: AUX1 −35,7 dB, AUX2 −∞.
+
+- **Calibração dos medidores (2026-11-13, comparando com o medidor do app original, DIGI com Bluetooth):** dB ≈ byte − 252 (cerca de 1 dB por unidade, ±2 dB). Observado: byte 222 ≈ −30 dB (base da escala), 231 ≈ −21, 238 ≈ −14. A escala do app original vai de −30 a +14 dB. Limite: o sinal de teste chegou no máximo a ≈ −13 dB, então a parte de 0 dB para cima é extrapolada. O painel usa essa escala para a barra e para o texto do VU da tela Mídia.
+
+- **Pendência da calibração dos medidores:** validada só de −30 a cerca de −11 dB (Bluetooth no DIGI no volume máximo e áudio no CH24 deram no máximo o byte 240). Não se sabe se o byte trava em 240 ou se o sinal só não passou disso. O DIGI não tem ganho. Falta repetir com microfone ou instrumento no CH24, subindo o ganho (0, 10, 20, 30) com o fader em −∞, e comparar com a barra do app original. Até lá a faixa acima de ≈ −11 dB é extrapolada.
+
+## Mapeamento complementar com o app nativo (2026-11-13)
+- **DCA 2, 3 e 4, fader:** 0x0BD5, 0x0BDE, 0x0BE7 (passo 9, confirmado nos três). **Liga/OFF do DCA 2:** 0x0BD4 (1 = ON, verde; 0 = OFF); DCA 3 e 4 por passo 9 (0x0BDD, 0x0BE6), não testados.
+- **Origem dos canais 1 e 2** (botão laranja "INPUT" na tela do canal): **CH1 = 0x0B1F, CH2 = 0x0B20**; 1 = entrada analógica (INPUT), 0 = retorno USB (REC1/REC2 PLAY). As barras "INPUT 50%" e "REC 50%" na tela são só leitura (arrastar não escreve nada). Os outros canais não têm esse botão.
+- **Compressor da saída MAIN** (L; R = L + 0x6D): ON = **0x09FA** (1 = ligado; testado), ratio 0x09FB (100 = 1:1), attack 0x09FC (0,1 ms; faixa vista 30..2532 = 3,0..253,2 ms; testado), release 0x09FD (5000 = 500 ms), threshold 0x09FE, gain 0x09FF (1200 = 0 dB). Ratio, release, threshold e gain foram só lidos com os valores de fábrica batendo com a tela. O RESET da tela volta o compressor ao padrão.
+- **PRE/POS dos envios:** bit 15 da própria palavra do envio vale para todos: AUX2 e AUX3 do CH2 (0x008C e 0x008D), FX1 do CH2 (0x0097) e MAIN L do CH2 (0x0093, 0x8000 + 1200 = 33968 em PRE). POS = bit 15 desligado.
+- **Faixa real do GEQ da saída:** **380..620** (500 = 0 dB, ±12 dB, passo 0,1 dB), confirmado arrastando a banda 1 ao fundo e ao topo. O RESET do GEQ escreve 122 IDs de uma vez e volta tudo a 500.
+- **Ainda sem mapa:** COPY/PASTE (função do próprio app), tela DIGI-FX (envios do DIGI e dos FX), aba SYSTEM, ratio/release/threshold/gain do compressor da saída com faixas medidas, polaridade dos botões DCA 3 e 4.
+
+### Barramentos AUX 1 a 8 (2026-11-13, ID por escrita/leitura no AUX1 e AUX2, restaurado)
+Cada AUX k tem o mesmo layout do MAIN a partir do fader **F = 0x068C + 0x6D·(k−1)** (AUX1 0x068C, AUX2 0x06F9, … AUX8 0x0987; fader 0..1300 em dB = (v−1200)/10):
+| Controle | ID | Observação |
+|---|---|---|
+| Mute | F+2 | 0 = mutado, 1 = aberto (visto no app: botão M vermelho com 0) |
+| Atraso | F+5 | só leitura |
+| Compressor ON / ratio / attack / release / threshold / ganho | F+6 … F+11 | ON escrito e lido no AUX1; os valores de fábrica batem com a tela |
+| Solo | F+12 e F+13 | 1200 = solo ligado, 0 = desligado (só leitura no painel) |
+| GEQ ligado | F+0xE | 1 = ligado, escrito e lido no AUX1 |
+| Bypass do EQ | F+0xF | só leitura |
+| GEQ banda b (1..15) | F+0x33+4·(b−1) | 380..620 (500 = 0 dB), escrito e lido no AUX1 banda 1 |
+**MAIN:** com o LINK L&R ligado (0x0BF0 = 16), mutar o L muda também o R (0x09F6 e 0x0A63 juntos). Solo do MAIN: 0x0A00 e 0x0A6E (1200 = ligado). IDs de mute dos AUX 1 a 8 confirmados no app: 0x068E, 0x06FB, 0x0768, 0x07D5, 0x0842, 0x08AF, 0x091C, 0x0989; faders dos AUX 2 a 8 também confirmados no app (0x06F9, 0x0766, 0x07D3, 0x0840, 0x08AD, 0x091A, 0x0987).
+
+### DIGI e retornos FX (2026-11-13, IDs vistos no app, tudo restaurado)
+- **DIGI** é estéreo (canais 25 = L e 26 = R, layout dos canais com passo 0x3E): mute **0x061A / 0x0658** (os dois mudam juntos), pan 0x061B, fader **0x061C / 0x065A** (valor 1183 = −1,7 dB lido na mesa), envios AUX1..8 0x061D..0x0624, MAIN L 0x0625 (33968 = PRE + 1200). O DIGI tem solo ligado na mesa (S verde no app, estado de antes do teste, não mexido).
+- **FX1:** fader **0x0B53**, mute **0x0B54**, envios AUX1..8 **0x0B55..0x0B5C** (só o AUX1 foi mexido), solo **0x0B5F/0x0B60** (1200 = ligado). **FX2 = FX1 + 0x2D:** fader 0x0B80, mute 0x0B81, AUX1 0x0B82, solo 0x0B8C/0x0B8D.
+
+### Aba SYSTEM do app original (2026-11-13) — o que existe e o que foi mapeado
+- **Menu lateral:** SYSTEM, SCENE, COPY, MUTE GROUP, PHANTOM GROUP, SIGNAL. Em SYSTEM: NETWORK, RESET, LOCK, RECORD, PHONES, LANGUAGE, VERSION, INPUT, OUTPUT.
+- **INPUT** (mapeamento de canais de entrada, canal físico → canal lógico CH1..CH24) e **OUTPUT** (AUX1..AUX8): só olhei, estão em identidade. **Não mapeei** os IDs: mexer no mapeamento muda o roteamento da mesa e a única volta é o RESET (que escreve muita coisa).
+- **PHONES** (monitor de fones, PRE/POST por fonte: CH1..CH24, DIGI, FX1, FX2, AUX1..AUX8, MAIN L/R, mais botões de grupo CH1-8, CH9-16, CH17-24, DIGI-FX, AUX1-8): todos em POST (verde) de fábrica. Observado: o par de IDs do canal c é **0x57 + 0x3E·(c−1)** e o seguinte (CH1 0x57/0x58, CH2 0x95/0x96, CH24 0x5E9/0x5EA), valor 32768 = estado de fábrica POST, e o clique em PRE zera o par. A semântica exata (qual ID é PRE e qual é POST) **não foi confirmada**; os cliques foram desfeitos (tela com todos os POST verdes).
+- **Não mexidos de propósito:** NETWORK (muda a rede da mesa), RESET, LOCK, LANGUAGE, SCENE (grava na memória da mesa), SIGNAL (gerador de sinal), RECORD, COPY/PASTE, PHANTOM GROUP, VERSION. O painel já cobre cenas e grupos de mute por conta própria.

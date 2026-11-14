@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mídia e gravação no notebook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;overflow:hidden">
+
+<aside style="flex:0 0 200px;box-sizing:border-box;background:#0C1014;border-right:1px solid #222A33;padding:16px 12px;display:flex;flex-direction:column;gap:6px">
+<div style="padding:4px 8px 14px;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:700">Painel da mesa</span><span style="font-size:12px;color:#98A2B0">AXIOS 24S</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="#" style="min-height:48px;padding:0 12px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;font-size:14px;font-weight:600;text-decoration:none;background:{{n.bg}};color:{{n.fg}}">{{n.t}}</a>
+</sc-for>
+<div style="margin-top:auto;padding:12px;border:1px solid #222A33;border-radius:12px;display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:#3FCF8E;display:inline-block"></span><span style="font-size:13px;font-weight:600">Mesa conectada</span></div>
+</aside>
+
+<div style="flex:1;display:flex;flex-direction:column;min-width:0">
+<header style="flex:0 0 64px;box-sizing:border-box;padding:0 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #222A33">
+<div style="display:flex;flex-direction:column;gap:1px;flex:1"><h1 style="margin:0;font-size:20px;font-weight:700">Mídia e gravação</h1><span style="font-size:12px;color:#98A2B0">Tocar músicas, gravar a saída principal e escolher a entrada digital.</span></div>
+<button style="min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #E5686D;background:transparent;color:#FF9A9E;font-size:14px;font-weight:600">Silenciar tudo</button>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:14px;padding:16px 20px;min-height:0">
+<div role="tablist" aria-label="Fonte" style="display:flex;gap:8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button role="tab" aria-selected="{{t.sel}}" style="flex:1;min-height:48px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid {{t.border}};background:{{t.bg}};color:{{t.fg}}">{{t.t}}</button>
+</sc-for>
+</div>
+
+<div style="flex:1;display:flex;gap:16px;min-height:0">
+<section style="flex:1;display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:#151B22;border:1px solid #222A33;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;gap:18px;align-items:center">
+<div style="flex:0 0 120px;height:120px;border-radius:16px;background:#0F1318;border:1px solid #222A33;display:flex;align-items:center;justify-content:center;color:#38BDF8">
+<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3"/></svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+<span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">REPRODUÇÃO PARADA · PORTA USB FRONTAL</span>
+<span style="font-size:22px;font-weight:700">Nenhum arquivo em reprodução</span>
+<span style="font-size:13px;color:#98A2B0">Escolha uma música na lista ao lado. Saída: principal L e R.</span>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="position:relative;height:8px;border-radius:4px;background:#2A333D"><div style="position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:4px;background:#38BDF8"></div></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#98A2B0;font-variant-numeric:tabular-nums"><span>00:00</span><span>00:00</span></div>
+</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:14px">
+<button aria-label="Repetir" style="width:52px;height:52px;border-radius:14px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;padding:0">⟲</button>
+<button aria-label="Anterior" style="width:52px;height:52px;border-radius:14px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;padding:0">⏮</button>
+<button aria-label="Tocar" style="width:72px;height:72px;border-radius:50%;border:none;background:#38BDF8;color:#04141F;font-size:28px;padding:0">▶</button>
+<button aria-label="Próxima" style="width:52px;height:52px;border-radius:14px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;padding:0">⏭</button>
+<button aria-label="Aleatório" style="width:52px;height:52px;border-radius:14px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;padding:0">⤮</button>
+</div>
+</div>
+
+<div style="background:#151B22;border:1px solid #222A33;border-radius:16px;padding:16px 20px;display:flex;align-items:center;gap:16px">
+<span style="width:14px;height:14px;border-radius:50%;background:#C93C42;flex:0 0 auto"></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:700">Gravador estéreo</span><span style="font-size:12px;color:#98A2B0">Grava a saída principal no pendrive · parado · 00:00:00</span></div>
+<button style="min-height:48px;padding:0 20px;border-radius:12px;border:none;background:#C93C42;color:#fff;font-size:14px;font-weight:700">Gravar</button>
+</div>
+</section>
+
+<aside style="flex:0 0 420px;background:#151B22;border:1px solid #222A33;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:0">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98A2B0">ARQUIVOS DO PENDRIVE</h2>
+<button style="min-height:40px;padding:0 14px;border-radius:9px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Subir pasta</button></div>
+<sc-for list="{{files}}" as="f" hint-placeholder-count="8">
+<button style="min-height:52px;border-radius:10px;border:1px solid #222A33;background:#12171C;color:#E8ECF1;display:flex;align-items:center;gap:12px;padding:0 14px;text-align:left;font-size:14px;font-weight:600"><span style="color:#38BDF8">{{f.i}}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{f.n}}</span><span style="font-size:12px;color:#98A2B0;font-weight:400">{{f.d}}</span></button>
+</sc-for>
+<span style="font-size:12px;line-height:1.5;color:#98A2B0;margin-top:auto">Exemplo de lista. Quando não houver pendrive, aparece: "Conecte um pendrive na porta USB da mesa."</span>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nav = ['Mixer', 'Retornos', 'EQ das saídas', 'Grupos', 'Cenas', 'Mídia', 'Sistema'].map((t) => ({
+      t, bg: t === 'Mídia' ? '#1A2129' : 'transparent', fg: t === 'Mídia' ? '#38BDF8' : '#C5CDD8'
+    }));
+    const tabs = ['Player USB', 'Gravador estéreo', 'Bluetooth', 'Coaxial S/PDIF'].map((t, i) => ({
+      t, sel: i === 0 ? 'true' : 'false', bg: i === 0 ? '#0C2538' : '#1A2129', fg: i === 0 ? '#38BDF8' : '#C5CDD8', border: i === 0 ? '#38BDF8' : '#2B3540'
+    }));
+    const files = [['›', 'Hinos', 'pasta'], ['›', 'Cantata', 'pasta'], ['♪', 'Abertura.mp3', '3:12'], ['♪', 'Prelúdio.mp3', '2:48'], ['♪', 'Ofertório.mp3', '4:05'], ['♪', 'Encerramento.mp3', '3:30']]
+      .map(([i, n, d]) => ({ i, n, d }));
+    return { nav, tabs, files };
+  }
+}
+</script>
+</body>
+</html>

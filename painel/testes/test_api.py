@@ -640,3 +640,48 @@ class TestModoDemonstracao:
 
             resp_status2 = client.get("/api/mesa/modo-demo")
             assert resp_status2.json()["modo_demo"] is False
+
+    def test_comando_media_rest_e_ws(self, client):
+        """Valida envio de comandos de mídia via REST e sincronização via WebSocket."""
+        # 1. Envio via REST
+        resp = client.post("/api/media/comando", json={"comando": "play_pause"})
+        assert resp.status_code == 200
+        dados = resp.json()
+        assert dados["sucesso"] is True
+        assert dados["comando"] == "play_pause"
+        assert dados["quadro"] == "8006f20000a8dda4"
+
+        # Comando inválido
+        resp_inv = client.post("/api/media/comando", json={"comando": "inexistente"})
+        assert resp_inv.status_code == 400
+
+        # 2. Envio via WebSocket (zera o limitador de taxa de mídia)
+        from painel.servidor import api as api_mod
+        api_mod._ultimo_comando_media = 0.0
+        with client.websocket_connect("/ws") as ws:
+            ws.receive_json()  # estado_inicial
+            ws.send_json({"tipo": "comando_media", "comando": "proximo"})
+            msg = ws.receive_json()
+            assert msg["tipo"] == "comando_media_executado"
+            assert msg["comando"] == "proximo"
+
+
+class TestConectados:
+    """GET /api/conectados: lista de aparelhos, só administrador."""
+
+    def test_exige_autenticacao(self):
+        from fastapi.testclient import TestClient
+        from painel.servidor.api import app
+        with TestClient(app) as c:
+            assert c.get("/api/conectados").status_code in (401, 403)
+
+    def test_lista_aparelhos_registrados(self):
+        import asyncio
+        from painel.servidor.api import manager
+        manager.info_conexoes.clear()
+        manager.info_conexoes["x"] = {"usuario": "Marcos", "papel": "musico", "ip": "192.168.1.50", "tela": "retornos", "desde": "2026-11-13T10:00:00"}
+        try:
+            lista = manager.listar_conectados()
+            assert lista == [{"usuario": "Marcos", "papel": "musico", "ip": "192.168.1.50", "tela": "retornos", "desde": "2026-11-13T10:00:00"}]
+        finally:
+            manager.info_conexoes.clear()

@@ -31,9 +31,16 @@ from painel.servidor.protocolo import (
     validar_parametro,
 )
 
+import sys
+
 logger = logging.getLogger("cenas")
 
-DIR_PAINEL = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    DIR_BASE = Path(sys.executable).resolve().parent
+    DIR_PAINEL = DIR_BASE / "painel" if (DIR_BASE / "painel").exists() else DIR_BASE
+else:
+    DIR_PAINEL = Path(__file__).resolve().parent.parent
+
 DIR_CENAS = DIR_PAINEL / "cenas"
 ARQ_ESTADO_CENA_ATIVA = DIR_PAINEL / "cena_ativa.txt"
 
@@ -83,81 +90,6 @@ class GerenciadorCenas:
         real. Cenas só podem vir do estado real da mesa, salvas pelo operador.
         """
         return
-        cenas_existentes = list(self.dir_cenas.glob("*.json"))
-        if cenas_existentes:
-            return
-
-        logger.info("Criando cenas padrão iniciais para o painel...")
-
-        # Nomes padrão dos canais de uma igreja típica
-        nomes_igreja: Dict[str, str] = {
-            "1": "Voz Pastor",
-            "2": "Voz 2",
-            "3": "Voz 3",
-            "4": "Ministração",
-            "5": "Baixo",
-            "6": "Bateria",
-            "7": "Guitarra",
-            "8": "Violão",
-            "9": "Teclado L",
-            "10": "Teclado R",
-            "11": "Mídia / PC",
-            "12": "Retorno Geral",
-        }
-        for ch in range(13, TOTAL_CANAIS + 1):
-            nomes_igreja[str(ch)] = f"Canal {ch}"
-
-        # 1. Culto de domingo
-        valores_domingo: Dict[int, int] = {}
-        for pid in obter_todos_ids():
-            pinfo = obter_parametro(pid)
-            if pinfo is None:
-                continue
-            if pinfo.tipo == "fader":
-                valores_domingo[pid] = 950 if pinfo.canal in [1, 2, 4, 8, 9, 10, "master"] else 0
-            elif pinfo.tipo == "mute":
-                valores_domingo[pid] = 0 if pinfo.canal in [1, 2, 4, 8, 9, 10, "master"] else 1
-            elif pinfo.tipo == "pan":
-                valores_domingo[pid] = 100
-            elif pinfo.tipo == "ganho":
-                valores_domingo[pid] = 24
-            elif pinfo.tipo == "aux1":
-                valores_domingo[pid] = 600 if pinfo.canal in [1, 2, 4, 8] else 0
-            else:
-                valores_domingo[pid] = 0
-
-        self.salvar_cena(
-            nome="Culto de domingo",
-            valores=valores_domingo,
-            nomes_canais=nomes_igreja,
-            meta_customizada="Salva domingo, 9h12 · 7 canais ativos",
-        )
-
-        # 2. Ensaio
-        valores_ensaio = dict(valores_domingo)
-        for ch in [5, 6, 7]:
-            id_fader = obter_id(ch, "fader")
-            id_mute = obter_id(ch, "mute")
-            valores_ensaio[id_fader] = 900
-            valores_ensaio[id_mute] = 0
-
-        self.salvar_cena(
-            nome="Ensaio",
-            valores=valores_ensaio,
-            nomes_canais=nomes_igreja,
-            meta_customizada="Salva quinta, 19h40 · 5 canais ativos",
-        )
-
-        # 3. Culto de jovens
-        valores_jovens = dict(valores_ensaio)
-        self.salvar_cena(
-            nome="Culto de jovens",
-            valores=valores_jovens,
-            nomes_canais=nomes_igreja,
-            meta_customizada="Salva sexta, 21h05 · 6 canais ativos",
-        )
-
-        self._salvar_cena_ativa("Culto de domingo")
 
     def _calcular_meta(self, valores: Dict[int, int], nomes_canais: Dict[str, str]) -> str:
         """Gera uma descrição resumida da cena (data e canais com fader ativo)."""

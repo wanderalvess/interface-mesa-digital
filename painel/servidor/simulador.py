@@ -84,6 +84,50 @@ class SimuladorMesa:
         self.total_consultas: int = 0
         self.total_crc_invalidos: int = 0
 
+    @staticmethod
+    def _valor_inicial_novos_ids(pinfo) -> Optional[int]:
+        """Valores iniciais coerentes para AUX master, DIGI, FX, compressor da saída e origem (None = regra geral)."""
+        canal, tipo = pinfo.canal, pinfo.tipo
+        if tipo.startswith("comp_saida_"):
+            return {"on": 1, "ratio": 100, "attack": 100, "release": 5000,
+                    "threshold": 0, "gain": 1200}.get(tipo[len("comp_saida_"):])
+        if tipo == "origem":
+            return 1  # entrada analógica
+        if not isinstance(canal, str):
+            return None
+        if canal.startswith("auxm"):
+            if tipo == "fader":
+                return 0
+            if tipo == "mute":
+                return 1
+            if tipo == "comp_on":
+                return 1
+            if tipo == "comp_ratio":
+                return 100
+            if tipo == "comp_attack":
+                return 100
+            if tipo == "comp_release":
+                return 5000
+            if tipo == "comp_threshold":
+                return 0
+            if tipo == "comp_gain":
+                return 1200
+            if tipo == "geq_ganho":
+                return 500
+            if tipo == "geq_on":
+                return 1
+            if tipo in ("solo_a", "solo_b"):
+                return 0
+            return None
+        if canal == "digi":
+            return 1183 if tipo == "fader" else (1 if tipo == "mute" else None)
+        if canal in ("fx1", "fx2"):
+            if tipo == "mute":
+                return 1
+            if tipo == "fader" or tipo.startswith("envio_aux") or tipo.startswith("solo_"):
+                return 0
+        return None
+
     def _inicializar_estado_padrao(self) -> None:
         """Inicializa os parâmetros permitidos com valores padrão seguros."""
         freqs_padrao = {1: 63, 2: 150, 3: 400, 4: 1000, 5: 2500, 6: 6300, 7: 16000}
@@ -92,7 +136,10 @@ class SimuladorMesa:
             pinfo = obter_parametro(pid)
             if pinfo is None:
                 continue
-            if pinfo.tipo == "pan":
+            novo = self._valor_inicial_novos_ids(pinfo)
+            if novo is not None:
+                self.estado[pid] = novo
+            elif pinfo.tipo == "pan":
                 self.estado[pid] = 100  # Centro
             elif pinfo.tipo == "fase":
                 self.estado[pid] = 1    # 1 = normal ("+")
@@ -130,6 +177,10 @@ class SimuladorMesa:
                 self.estado[pid] = 1     # 1 = ligado
             elif pinfo.tipo == "mute_group_ativar":
                 self.estado[pid] = 0     # 0 = desativado
+            elif pinfo.tipo == "geq_ganho":
+                self.estado[pid] = 500   # 0 dB (valor da varredura na mesa real)
+            elif pinfo.tipo == "geq_on":
+                self.estado[pid] = 1     # GEQ ligado
             else:
                 self.estado[pid] = 0    # Fader em zero, mute em zero, ganho zero
 
@@ -357,6 +408,10 @@ class SimuladorMesa:
             for pid, valor in quadro.pares:
                 if eh_id_permitido(pid):
                     self.estado[pid] = valor
+
+        # 4. Transporte de Mídia (Tipo 0xF2)
+        elif quadro.eh_media:
+            self._log(f"Comando de mídia recebido: {quadro.bruto.hex()}")
 
 
 def main() -> None:

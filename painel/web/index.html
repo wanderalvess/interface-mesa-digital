@@ -27,8 +27,8 @@
     </div>
   </div>
 
-  <!-- Tela de Login com PIN (Task 1) -->
-  <div id="tela-login-pin" class="tela-login-pin oculto" role="dialog" aria-modal="true" aria-label="Acesso por PIN">
+  <!-- Tela de Login com Senha / PIN e Lembrar credenciais -->
+  <div id="tela-login-pin" class="tela-login-pin oculto" role="dialog" aria-modal="true" aria-label="Acesso ao Painel">
     <div class="card-login-pin">
       <div class="login-icone-topo">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -37,38 +37,73 @@
         </svg>
       </div>
       <h1 class="login-titulo">Painel Mesa AXIOS 24S</h1>
-      <p class="login-subtitulo">Digite o PIN de 6 dígitos para acessar os controles da mesa.</p>
+      <p class="login-subtitulo">Acesse os controles com seu usuário/senha ou digite o PIN rápido.</p>
 
-      <div class="pin-display" id="pin-display" aria-label="Dígitos do PIN">
-        <span class="pin-dot" id="pin-dot-1"></span>
-        <span class="pin-dot" id="pin-dot-2"></span>
-        <span class="pin-dot" id="pin-dot-3"></span>
-        <span class="pin-dot" id="pin-dot-4"></span>
-        <span class="pin-dot" id="pin-dot-5"></span>
-        <span class="pin-dot" id="pin-dot-6"></span>
+      <!-- Abas de Modo de Login -->
+      <div class="login-abas" role="tablist">
+        <button type="button" class="login-aba ativa" id="tab-login-credenciais" role="tab" aria-selected="true">Usuário &amp; Senha</button>
+        <button type="button" class="login-aba" id="tab-login-pin" role="tab" aria-selected="false">PIN Rápido</button>
       </div>
 
       <div id="pin-erro" class="pin-erro oculto" role="alert"></div>
 
-      <div class="teclado-pin" id="teclado-pin">
-        <button type="button" class="btn-tecla" data-digito="1">1</button>
-        <button type="button" class="btn-tecla" data-digito="2">2</button>
-        <button type="button" class="btn-tecla" data-digito="3">3</button>
-        <button type="button" class="btn-tecla" data-digito="4">4</button>
-        <button type="button" class="btn-tecla" data-digito="5">5</button>
-        <button type="button" class="btn-tecla" data-digito="6">6</button>
-        <button type="button" class="btn-tecla" data-digito="7">7</button>
-        <button type="button" class="btn-tecla" data-digito="8">8</button>
-        <button type="button" class="btn-tecla" data-digito="9">9</button>
-        <button type="button" class="btn-tecla btn-tecla-acao" id="btn-pin-limpar" title="Limpar">C</button>
-        <button type="button" class="btn-tecla" data-digito="0">0</button>
-        <button type="button" class="btn-tecla btn-tecla-acao" id="btn-pin-apagar" title="Apagar dígito">⌫</button>
+      <!-- Modo 1: Usuário e Senha (com salvar senha nativo do navegador) -->
+      <form id="form-login-credenciais" class="form-login-credenciais" autocomplete="on">
+        <div class="campo-login">
+          <label for="login-usuario">Usuário</label>
+          <input type="text" id="login-usuario" name="username" class="input-modal-texto" placeholder="ex: admin ou operador" autocomplete="username" required>
+        </div>
+        <div class="campo-login">
+          <label for="login-senha">Senha ou PIN</label>
+          <input type="password" id="login-senha" name="password" class="input-modal-texto" placeholder="Sua senha ou PIN" autocomplete="current-password" required>
+        </div>
+        <div class="linha-lembrar-login">
+          <label class="label-checkbox-lembrar">
+            <input type="checkbox" id="login-lembrar-cred" checked>
+            <span>Salvar senha e lembrar neste aparelho</span>
+          </label>
+        </div>
+        <button type="submit" id="btn-login-cred-entrar" class="btn-pin-entrar">Entrar no Painel</button>
+      </form>
+
+      <!-- Modo 2: Teclado Virtual de PIN (touchscreen e celulares) -->
+      <div id="painel-login-pin" class="painel-login-pin oculto">
+        <div class="pin-display" id="pin-display" aria-label="Dígitos do PIN">
+          <span class="pin-dot" id="pin-dot-1"></span>
+          <span class="pin-dot" id="pin-dot-2"></span>
+          <span class="pin-dot" id="pin-dot-3"></span>
+          <span class="pin-dot" id="pin-dot-4"></span>
+          <span class="pin-dot" id="pin-dot-5"></span>
+          <span class="pin-dot" id="pin-dot-6"></span>
+        </div>
+
+        <div class="teclado-pin" id="teclado-pin">
+          <button type="button" class="btn-tecla" data-digito="1">1</button>
+          <button type="button" class="btn-tecla" data-digito="2">2</button>
+          <button type="button" class="btn-tecla" data-digito="3">3</button>
+          <button type="button" class="btn-tecla" data-digito="4">4</button>
+          <button type="button" class="btn-tecla" data-digito="5">5</button>
+          <button type="button" class="btn-tecla" data-digito="6">6</button>
+          <button type="button" class="btn-tecla" data-digito="7">7</button>
+          <button type="button" class="btn-tecla" data-digito="8">8</button>
+          <button type="button" class="btn-tecla" data-digito="9">9</button>
+          <button type="button" class="btn-tecla btn-tecla-acao" id="btn-pin-limpar" title="Limpar">C</button>
+          <button type="button" class="btn-tecla" data-digito="0">0</button>
+          <button type="button" class="btn-tecla btn-tecla-acao" id="btn-pin-apagar" title="Apagar dígito">⌫</button>
+        </div>
+
+        <div class="linha-lembrar-login">
+          <label class="label-checkbox-lembrar">
+            <input type="checkbox" id="login-lembrar-pin" checked>
+            <span>Lembrar este dispositivo (30 dias)</span>
+          </label>
+        </div>
+
+        <button type="button" id="btn-pin-entrar" class="btn-pin-entrar" disabled>Entrar com PIN</button>
       </div>
 
-      <button type="button" id="btn-pin-entrar" class="btn-pin-entrar" disabled>Entrar</button>
-
       <div class="login-rodape">
-        <span>O PIN foi gerado pelo servidor e está anotado no terminal ou em <code>config.json</code>.</span>
+        <span>Entre com seu usuário e senha ou pelo PIN. A senha inicial do admin aparece na janela do painel.</span>
       </div>
     </div>
   </div>
@@ -92,6 +127,10 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
             <span>Retornos</span>
           </button>
+          <button class="nav-sidebar-btn" data-view="digifx">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+            <span>DIGI e FX</span>
+          </button>
           <button class="nav-sidebar-btn" data-view="eq_saida">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c3 0 3-6 6-6s3 12 6 12 3-6 6-6"/></svg>
             <span>EQ das saídas</span>
@@ -104,6 +143,10 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
             <span>Cenas</span>
           </button>
+          <button class="nav-sidebar-btn" data-view="media">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+            <span>Mídia</span>
+          </button>
           <button class="nav-sidebar-btn" data-view="sistema">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
             <span>Sistema</span>
@@ -111,11 +154,10 @@
         </nav>
 
         <div class="sidebar-desktop-status">
-          <div class="sidebar-status-topo">
+          <div class="sidebar-status-topo status-badge desconectado">
             <span class="status-dot"></span>
-            <span class="sidebar-status-titulo">Mesa conectada</span>
+            <span class="sidebar-status-titulo status-badge-texto">Conectando...</span>
           </div>
-          <span class="sidebar-status-sub" id="sidebar-status-sub">Rede estável</span>
         </div>
       </aside>
 
@@ -133,13 +175,14 @@
                 <span class="status-dot"></span>
                 <span id="status-texto">Mesa conectada</span>
               </div>
-              <span id="label-cena-topo" class="badge-cena-topo">Culto de domingo</span>
+              <span id="label-cena-topo" class="badge-cena-topo">Nenhuma cena</span>
             </div>
 
             <!-- Navegação Tablet no Topo (700px a 1150px) -->
             <nav class="nav-tablet" id="nav-tablet" aria-label="Navegação tablet">
               <button class="nav-tablet-btn ativo" data-view="mixer">Mixer</button>
               <button class="nav-tablet-btn" data-view="retornos">Retornos</button>
+              <button class="nav-tablet-btn" data-view="digifx">DIGI e FX</button>
               <button class="nav-tablet-btn" data-view="eq_saida">EQ Saída</button>
               <button class="nav-tablet-btn" data-view="grupos">Grupos</button>
               <button class="nav-tablet-btn" data-view="cenas">Cenas</button>
@@ -149,7 +192,7 @@
 
             <div class="top-bar-right">
               <button id="btn-atalho-cena" class="btn-acao btn-cena-header" title="Ver ou trocar cena">
-                Cena: <span id="btn-atalho-cena-nome">Culto de domingo</span>
+                Cena:&nbsp;<span id="btn-atalho-cena-nome">Nenhuma</span>
               </button>
               <button id="btn-silenciar-tudo" class="btn-acao btn-perigo" title="Silenciar todos os canais imediatamente">
                 Silenciar tudo
@@ -210,7 +253,6 @@
 
               <div class="master-leituras-valores">
                 <span class="fader-valor" id="valor-master">−∞</span>
-                <span class="fader-pct" id="pct-master">0%</span>
               </div>
 
               <div class="canal-botoes">
@@ -223,7 +265,7 @@
             <aside id="aside-canal-tablet" class="aside-canal-tablet" aria-label="Canal selecionado">
               <div class="tablet-canal-header">
                 <span class="tag-sub">CANAL SELECIONADO</span>
-                <h2 id="tablet-canal-titulo" class="tablet-canal-nome">CH 1 · Voz 1</h2>
+                <h2 id="tablet-canal-titulo" class="tablet-canal-nome">CH 1 · Canal 1</h2>
               </div>
 
               <div class="tablet-canal-knobs">
@@ -246,7 +288,7 @@
                 <div class="controle-linha">
                   <div class="controle-linha-header">
                     <span>Retorno 1:</span>
-                    <span id="tablet-aux1-val" class="valor-destaque">0%</span>
+                    <span id="tablet-aux1-val" class="valor-destaque">−∞</span>
                   </div>
                   <input type="range" id="tablet-range-aux1" min="0" max="1200" value="0" class="slider-horizontal" aria-label="Retorno 1">
                 </div>
@@ -273,10 +315,10 @@
           <!-- Barra Inferior Notebook: Resumo do Canal Selecionado (≥ 1150px) -->
           <footer id="footer-canal-notebook" class="footer-canal-notebook">
             <div class="footer-canal-info">
-              <span class="footer-ch-nome" id="nb-footer-ch-nome">CH 1 · Voz 1</span>
+              <span class="footer-ch-nome" id="nb-footer-ch-nome">CH 1 · Canal 1</span>
               <span id="nb-footer-ganho">Ganho 0 dB</span>
               <span id="nb-footer-pan">Pan: C</span>
-              <span id="nb-footer-aux1">Retorno 1: 0%</span>
+              <span id="nb-footer-aux1">Retorno 1: −∞</span>
               <span id="nb-footer-48v">48 V: desligado</span>
             </div>
             <button id="btn-abrir-canal-notebook" class="btn-abrir-canal-completo">Abrir canal completo</button>
@@ -298,7 +340,7 @@
             <div class="canal-identificacao">
               <span class="canal-num-tag" id="view-canal-num">CANAL 1</span>
               <div class="canal-nome-edit-wrap">
-                <h1 class="canal-nome-titulo" id="view-canal-nome">Voz 1</h1>
+                <h1 class="canal-nome-titulo" id="view-canal-nome">Canal 1</h1>
                 <button id="btn-renomear-canal-view" class="btn-icone-editar" title="Renomear canal" aria-label="Renomear canal">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 </button>
@@ -334,7 +376,6 @@
                 <div class="canal-vol-fader-bloco">
                   <span class="tag-sub">VOLUME</span>
                   <span class="valor-db-destaque" id="canal-fader-db-texto">0,0 dB</span>
-                  <span class="fader-valor-sub" id="canal-fader-pct-texto">80%</span>
 
                   <div class="fader-container fader-container-grande">
                     <!-- Escala em dB -->
@@ -611,72 +652,113 @@
         </div>
 
     <!-- ====================================================================
-         2. VIEW: RETORNOS (AUX)
+         2. VIEW: RETORNOS (AUX) - SENDS ON FADER VERTICAIS PADRÃO MESA
          ==================================================================== -->
     <div id="view-retornos" class="view-secao">
       <header class="secao-cabecalho">
-        <h1>Retornos</h1>
-        <span>Quanto de cada canal vai para cada caixa de retorno do palco.</span>
+        <div>
+          <h1>Retornos (Auxiliares)</h1>
+          <span>Quanto de cada canal vai para cada caixa de retorno do palco (Sends on Fader).</span>
+        </div>
       </header>
 
-      <!-- Abas de AUX 1 a 8 -->
-      <div role="tablist" aria-label="Escolher retorno" class="abas-auxes" id="abas-auxes">
-        <button class="aba-aux ativa" data-aux="1" role="tab" aria-selected="true">AUX 1</button>
-        <button class="aba-aux" data-aux="2" role="tab" aria-selected="false">AUX 2</button>
-        <button class="aba-aux" data-aux="3" role="tab" aria-selected="false">AUX 3</button>
-        <button class="aba-aux" data-aux="4" role="tab" aria-selected="false">AUX 4</button>
-        <button class="aba-aux" data-aux="5" role="tab" aria-selected="false">AUX 5</button>
-        <button class="aba-aux" data-aux="6" role="tab" aria-selected="false">AUX 6</button>
-        <button class="aba-aux" data-aux="7" role="tab" aria-selected="false">AUX 7</button>
-        <button class="aba-aux" data-aux="8" role="tab" aria-selected="false">AUX 8</button>
+      <!-- Barra Superior de Controle: Escolha de Retorno e Bancos de Canais -->
+      <div class="retornos-top-barra">
+        <div class="retornos-grupo-aux">
+          <span class="tag-sub">RETORNO:</span>
+          <!-- Abas de AUX 1 a 8 -->
+          <div role="tablist" aria-label="Escolher retorno" class="abas-auxes" id="abas-auxes">
+            <button class="aba-aux ativa" data-aux="1" role="tab" aria-selected="true">AUX 1</button>
+            <button class="aba-aux" data-aux="2" role="tab" aria-selected="false">AUX 2</button>
+            <button class="aba-aux" data-aux="3" role="tab" aria-selected="false">AUX 3</button>
+            <button class="aba-aux" data-aux="4" role="tab" aria-selected="false">AUX 4</button>
+            <button class="aba-aux" data-aux="5" role="tab" aria-selected="false">AUX 5</button>
+            <button class="aba-aux" data-aux="6" role="tab" aria-selected="false">AUX 6</button>
+            <button class="aba-aux" data-aux="7" role="tab" aria-selected="false">AUX 7</button>
+            <button class="aba-aux" data-aux="8" role="tab" aria-selected="false">AUX 8</button>
+          </div>
+        </div>
+
+        <div class="retornos-grupo-bancos">
+          <span class="tag-sub">CANAIS DE ENVIO:</span>
+          <div class="bancos-retorno-selector" id="bancos-retorno-selector" role="tablist" aria-label="Bancos de canais para envio">
+            <button class="banco-retorno-btn ativa" data-banco-ret="1" role="tab" aria-selected="true">1–8</button>
+            <button class="banco-retorno-btn" data-banco-ret="2" role="tab" aria-selected="false">9–16</button>
+            <button class="banco-retorno-btn" data-banco-ret="3" role="tab" aria-selected="false">17–24</button>
+            <button class="banco-retorno-btn" data-banco-ret="todos" role="tab" aria-selected="false">Todos</button>
+          </div>
+        </div>
       </div>
 
-      <div class="secao-conteudo-scroll">
-        <!-- Card Geral do Retorno Selecionado -->
-        <section class="card-painel">
-          <div class="card-painel-header">
-            <div>
-              <span class="tag-sub" id="label-retorno-tag">AUX 1</span>
-              <h2 class="card-titulo" id="label-retorno-nome">Retorno palco 1</h2>
-            </div>
-            <button class="btn-secundario" id="btn-eq-retorno" title="Ver equalização deste retorno">EQ do retorno</button>
+      <!-- Layout de Mixagem dos Retornos: Faixas Verticais + Master do Retorno -->
+      <div class="layout-mixagem-retorno">
+        <!-- Grade de Faixas Verticais de Envio (Canais 1..24) -->
+        <main id="lista-envios-retorno" class="grade-envios-retorno" aria-label="Envios dos canais">
+          <!-- Gerado dinamicamente com faders verticais por app.js -->
+        </main>
+
+        <!-- Faixa Fixa do Master do Retorno Selecionado -->
+        <aside class="canal-strip retorno-master-strip" id="card-retorno-master" aria-label="Master do retorno ativo">
+          <div class="canal-cabecalho">
+            <span class="canal-num" id="label-retorno-tag">AUX 1</span>
+            <span class="canal-nome" id="label-retorno-nome">AUX 1</span>
           </div>
 
-          <div class="slider-bloco">
-            <div class="slider-linha-texto">
-              <span>Volume geral deste retorno</span>
-              <span id="valor-retorno-geral" class="valor-destaque">69%</span>
+          <span class="tag-sub" style="font-size: 8px; letter-spacing: 0.05em; color: var(--cor-destaque);">MASTER AUX</span>
+
+          <div class="fader-container fader-container-master">
+            <div class="fader-escala-db" aria-hidden="true">
+              <span class="marca-db" style="bottom: 100%;">+10</span>
+              <span class="marca-db" style="bottom: 92.3%;">0</span>
+              <span class="marca-db" style="bottom: 84.6%;">−10</span>
+              <span class="marca-db" style="bottom: 76.9%;">−20</span>
+              <span class="marca-db" style="bottom: 61.5%;">−40</span>
+              <span class="marca-db" style="bottom: 0%;">−∞</span>
             </div>
-            <input type="range" id="range-retorno-geral" min="0" max="100" value="69" class="slider-horizontal" aria-label="Volume geral do retorno">
+
+            <div class="fader-trilha" id="trilha-retorno-geral">
+              <div class="fader-preenchimento" id="preenchimento-retorno-geral" style="height: 0%;"></div>
+              <div class="fader-thumb" id="thumb-retorno-geral" style="bottom: 0%;"></div>
+            </div>
+
+            <input type="range" class="fader-input" id="range-retorno-geral" min="0" max="1300" value="0" disabled orient="vertical" aria-label="Volume geral do retorno">
           </div>
 
-          <div class="botoes-toggle-duplo">
-            <button class="btn-toggle ativo" id="btn-pos-fader" aria-pressed="true">Depois do fader</button>
-            <button class="btn-toggle" id="btn-pre-fader" aria-pressed="false">Antes do fader</button>
+          <div class="master-leituras-valores">
+            <span class="fader-valor" id="valor-retorno-geral">—</span>
+            <span class="fader-pct">Volume Geral</span>
           </div>
-        </section>
 
-        <!-- Lista de Envios de Canais para este Retorno -->
-        <section class="card-painel">
-          <div class="card-painel-header">
-            <h3 class="card-subtitulo">ENVIO DE CADA CANAL PARA ESTE RETORNO</h3>
-            <div class="bancos-retorno-selector" id="bancos-retorno-selector" role="tablist" aria-label="Bancos de canais para envio">
-              <button class="banco-retorno-btn ativa" data-banco-ret="1" role="tab" aria-selected="true">1–8</button>
-              <button class="banco-retorno-btn" data-banco-ret="2" role="tab" aria-selected="false">9–16</button>
-              <button class="banco-retorno-btn" data-banco-ret="3" role="tab" aria-selected="false">17–24</button>
-              <button class="banco-retorno-btn" data-banco-ret="todos" role="tab" aria-selected="false">Todos</button>
+          <div class="retorno-master-extras" id="retorno-master-extras">
+            <button type="button" class="btn-acao btn-aux-mute" id="btn-aux-mute" aria-pressed="false" disabled>Mute: —</button>
+            <span class="aux-solo-indicador" id="aux-solo-indicador">Solo: —</span>
+          </div>
+
+          <div class="retorno-master-acoes">
+            <div class="botoes-toggle-duplo botoes-toggle-duplo-vertical">
+              <button class="btn-toggle ativo" id="btn-pos-fader" aria-pressed="true" title="Modo pós-fader">Pós-fader</button>
+              <button class="btn-toggle" id="btn-pre-fader" aria-pressed="false" title="Modo pré-fader">Pré-fader</button>
             </div>
+            <button class="btn-secundario" id="btn-aux-ajustes" title="GEQ e compressor deste retorno">GEQ e comp.</button>
+            <button class="btn-secundario btn-eq-retorno-strip" id="btn-eq-retorno" title="Ver equalização deste retorno">EQ Retorno</button>
           </div>
-          <div id="lista-envios-retorno" class="lista-envios-retorno">
-            <!-- Gerado dinamicamente por app.js -->
-          </div>
-        </section>
+        </aside>
       </div>
     </div>
 
     <!-- ====================================================================
          3. VIEW: MÍDIA & GRAVAÇÃO (DESIGN AUTÊNTICO AXIOS 24S)
          ==================================================================== -->
+    <div id="view-digifx" class="view-secao">
+      <header class="secao-cabecalho">
+        <div>
+          <h1>DIGI e FX</h1>
+          <span>Entrada digital estéreo (DIGI) e retornos de efeito (FX1 e FX2). Níveis em dB.</span>
+        </div>
+      </header>
+      <div class="secao-conteudo-scroll" id="digifx-conteudo"></div>
+    </div>
+
     <div id="view-media" class="view-secao">
       <header class="secao-cabecalho">
         <h1>Mídia &amp; Gravação</h1>
@@ -718,15 +800,15 @@
                 <span class="status-texto-destaque" id="player-status-conexao">Porta USB Frontal</span>
               </div>
               <div class="media-badges-grupo">
-                <span class="badge-tipo-formato" id="player-meta-fmt">MP3 320 kbps</span>
-                <span class="tag-sub" id="player-meta-count">Faixa 1 de 4</span>
+                <span class="badge-tipo-formato" id="player-meta-fmt">--</span>
+                <span class="tag-sub" id="player-meta-count">--</span>
               </div>
             </div>
 
             <!-- Display do Player: Informações da Faixa + Visualizador de Onda Estéreo -->
             <div class="media-player-visor-moderno">
               <!-- Visualizador animado em barras (estilo console de som) -->
-              <div class="media-visualizer-container" id="player-disco-svg" aria-hidden="true">
+              <div class="media-visualizer-container pausado" id="player-disco-svg" aria-hidden="true">
                 <div class="vis-barra b1"></div>
                 <div class="vis-barra b2"></div>
                 <div class="vis-barra b3"></div>
@@ -738,13 +820,12 @@
               </div>
 
               <div class="media-faixa-dados">
-                <span class="tag-sub">REPRODUÇÃO ATIVA</span>
-                <h2 class="media-faixa-titulo" id="player-faixa-nome">01 - Abertura e Louvor.mp3</h2>
-                <span class="media-faixa-sub" id="player-caminho">/USB/Musicas/Culto/</span>
-                <div class="media-faixa-chips">
-                  <span class="chip-info">44.1 kHz Estéreo</span>
-                  <span class="chip-info">USB 2.0 High-Speed</span>
-                  <span class="chip-info">Saída USB Direta</span>
+                <span class="tag-sub" id="player-tag-status">REPRODUÇÃO PARADA</span>
+                <h2 class="media-faixa-titulo" id="player-faixa-nome">Nenhum arquivo em reprodução</h2>
+                <span class="media-faixa-sub" id="player-caminho">/</span>
+                <div class="media-faixa-chips" id="player-chips">
+                  <span class="chip-info">Porta USB Frontal</span>
+                  <span class="chip-info">Saída Estéreo</span>
                 </div>
               </div>
             </div>
@@ -752,11 +833,11 @@
             <!-- Barra de Progresso com SeekBar Ampla -->
             <div class="player-progresso-bloco">
               <div class="player-progresso-tempos">
-                <span class="player-tempo" id="player-tempo-atual">01:24</span>
-                <span class="player-tempo-restante" id="player-tempo-total">04:32</span>
+                <span class="player-tempo" id="player-tempo-atual">00:00</span>
+                <span class="player-tempo-restante" id="player-tempo-total">00:00</span>
               </div>
-              <div class="player-progresso-track" id="player-seekbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="31" aria-label="Progresso da música">
-                <div class="player-progresso-fill" id="player-progresso-fill" style="width: 31%;"></div>
+              <div class="player-progresso-track" id="player-seekbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso da música">
+                <div class="player-progresso-fill" id="player-progresso-fill" style="width: 0%;"></div>
               </div>
             </div>
 
@@ -789,7 +870,7 @@
           <section class="card-painel media-card-arquivos">
             <div class="card-painel-header">
               <div class="media-caminho-bloco">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cor-destaque)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span class="media-caminho-label">Arquivos do Pendrive</span>
               </div>
               <div class="media-nav-botoes-topo">
@@ -806,44 +887,10 @@
               </div>
             </div>
 
-            <!-- Lista de Arquivos com Layout Moderno de Áudio -->
+            <!-- Lista de Arquivos do Pendrive -->
             <ul class="player-lista-arquivos" id="player-lista" aria-label="Lista de arquivos no pendrive" aria-live="polite">
-              <li class="player-lista-item ativo">
-                <div class="item-arquivo-icone">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                </div>
-                <div class="item-arquivo-info">
-                  <span class="item-arquivo-nome">01 - Abertura e Louvor.mp3</span>
-                  <span class="item-arquivo-detalhes">04:32 · 10.4 MB · MP3 320 kbps</span>
-                </div>
-                <span class="badge-status-reproducao">TOCANDO</span>
-              </li>
-              <li class="player-lista-item">
-                <div class="item-arquivo-icone">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                </div>
-                <div class="item-arquivo-info">
-                  <span class="item-arquivo-nome">02 - Fundo Musical Pregacao.mp3</span>
-                  <span class="item-arquivo-detalhes">12:15 · 28.1 MB · MP3 320 kbps</span>
-                </div>
-              </li>
-              <li class="player-lista-item">
-                <div class="item-arquivo-icone">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                </div>
-                <div class="item-arquivo-info">
-                  <span class="item-arquivo-nome">03 - Encerramento e Agradecimentos.wav</span>
-                  <span class="item-arquivo-detalhes">03:40 · 36.8 MB · WAV 24-bit PCM</span>
-                </div>
-              </li>
-              <li class="player-lista-item">
-                <div class="item-arquivo-icone">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                </div>
-                <div class="item-arquivo-info">
-                  <span class="item-arquivo-nome">04 - Playback Especial Coro.mp3</span>
-                  <span class="item-arquivo-detalhes">05:12 · 11.9 MB · MP3 320 kbps</span>
-                </div>
+              <li class="player-lista-vazia" style="padding: 28px 16px; text-align: center; color: var(--texto-secundario); font-size: 13px;">
+                Conecte um pendrive na porta USB da mesa para navegar pelos arquivos de áudio.
               </li>
             </ul>
           </section>
@@ -868,8 +915,8 @@
               <span class="tag-sub">TEMPO DECORRIDO</span>
               <span class="gravador-timer-digital" id="gravador-timer">00:00:00</span>
               <div class="gravador-meta-linha">
-                <span class="gravador-arquivo-gerado">Arquivo: <strong>REC_20261112_001.WAV</strong></span>
-                <span class="gravador-espaco-sub">Pendrive 32 GB · ~42 horas livres</span>
+                <span class="gravador-arquivo-gerado" id="gravador-arquivo-gerado">Arquivo: <strong>--</strong></span>
+                <span class="gravador-espaco-sub" id="gravador-espaco-sub">Gravação direta na saída Master L/R</span>
               </div>
             </div>
 
@@ -878,16 +925,16 @@
               <div class="vumeter-linha">
                 <span class="vumeter-canal-label">MASTER L</span>
                 <div class="vumeter-barra-fundo">
-                  <div class="vumeter-barra-preenchimento" style="width: 68%;"></div>
+                  <div class="vumeter-barra-preenchimento" id="gravador-vu-l" style="width: 0%;"></div>
                 </div>
-                <span class="vumeter-db-label">-6 dB</span>
+                <span class="vumeter-db-label" id="gravador-vu-db-l">Sem sinal</span>
               </div>
               <div class="vumeter-linha">
                 <span class="vumeter-canal-label">MASTER R</span>
                 <div class="vumeter-barra-fundo">
-                  <div class="vumeter-barra-preenchimento" style="width: 65%;"></div>
+                  <div class="vumeter-barra-preenchimento" id="gravador-vu-r" style="width: 0%;"></div>
                 </div>
-                <span class="vumeter-db-label">-8 dB</span>
+                <span class="vumeter-db-label" id="gravador-vu-db-r">Sem sinal</span>
               </div>
             </div>
 
@@ -995,7 +1042,7 @@
 
             <div class="media-coax-corpo">
               <div class="coax-icone-badge" aria-hidden="true">
-                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--cor-destaque)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/>
                   <circle cx="12" cy="12" r="4"/>
                   <line x1="12" y1="2" x2="12" y2="5"/>
@@ -1015,16 +1062,16 @@
               <div class="vumeter-linha">
                 <span class="vumeter-canal-label">CH 23 (L)</span>
                 <div class="vumeter-barra-fundo">
-                  <div class="vumeter-barra-preenchimento" style="width: 60%;"></div>
+                  <div class="vumeter-barra-preenchimento" id="coax-vu-l" style="width: 0%;"></div>
                 </div>
-                <span class="vumeter-db-label">-12 dB</span>
+                <span class="vumeter-db-label" id="coax-vu-db-l">Sem sinal</span>
               </div>
               <div class="vumeter-linha">
                 <span class="vumeter-canal-label">CH 24 (R)</span>
                 <div class="vumeter-barra-fundo">
-                  <div class="vumeter-barra-preenchimento" style="width: 60%;"></div>
+                  <div class="vumeter-barra-preenchimento" id="coax-vu-r" style="width: 0%;"></div>
                 </div>
-                <span class="vumeter-db-label">-12 dB</span>
+                <span class="vumeter-db-label" id="coax-vu-db-r">Sem sinal</span>
               </div>
             </div>
           </section>
@@ -1143,9 +1190,73 @@
           <div class="item-menu-sistema sem-clique">
             <div>
               <span class="item-titulo">Idioma e versão</span>
-              <span class="item-sub">Português do Brasil · Firmware 25.09.12</span>
+              <span class="item-sub">Português do Brasil</span>
             </div>
           </div>
+
+          <!-- Seletor de Tema Visual: Clássico (padrão), Palco, Claro, Alto contraste -->
+          <div class="item-menu-sistema card-tema-container sem-hover-linha">
+            <div class="card-tema-info">
+              <span class="item-titulo">Tema Visual da Mesa</span>
+              <span class="item-sub">O tema muda só as cores; os controles ficam no mesmo lugar</span>
+              <div class="grid-selecao-tema" role="radiogroup" aria-label="Tema visual">
+                <button type="button" class="btn-opcao-tema ativo" data-tema-val="classico" id="btn-tema-classico" role="radio" aria-checked="true">
+                  <span class="preview-cor-tema preview-classico" aria-hidden="true"></span>
+                  <div class="tema-info-texto">
+                    <span class="tema-nome">Clássico (padrão)</span>
+                    <span class="tema-desc">Azul-marinho, igual ao software original da mesa</span>
+                  </div>
+                  <span class="badge-tema-ativo">Ativo</span>
+                </button>
+                <button type="button" class="btn-opcao-tema" data-tema-val="palco" id="btn-tema-palco" role="radio" aria-checked="false">
+                  <span class="preview-cor-tema preview-palco" aria-hidden="true"></span>
+                  <div class="tema-info-texto">
+                    <span class="tema-nome">Palco</span>
+                    <span class="tema-desc">Escuro moderno com destaque ciano</span>
+                  </div>
+                  <span class="badge-tema-ativo">Ativo</span>
+                </button>
+                <button type="button" class="btn-opcao-tema" data-tema-val="claro" id="btn-tema-claro" role="radio" aria-checked="false">
+                  <span class="preview-cor-tema preview-claro" aria-hidden="true"></span>
+                  <div class="tema-info-texto">
+                    <span class="tema-nome">Claro</span>
+                    <span class="tema-desc">Para sala bem iluminada ou sol</span>
+                  </div>
+                  <span class="badge-tema-ativo">Ativo</span>
+                </button>
+                <button type="button" class="btn-opcao-tema" data-tema-val="contraste" id="btn-tema-contraste" role="radio" aria-checked="false">
+                  <span class="preview-cor-tema preview-contraste" aria-hidden="true"></span>
+                  <div class="tema-info-texto">
+                    <span class="tema-nome">Alto contraste</span>
+                    <span class="tema-desc">Preto e amarelo, para ler de longe ou com vista cansada</span>
+                  </div>
+                  <span class="badge-tema-ativo">Ativo</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-menu-conectados" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Aparelhos conectados</span>
+              <span class="item-sub">Veja quem está usando o painel agora</span>
+            </div>
+          </button>
+
+          <button id="btn-menu-perfis" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Perfis de acesso</span>
+              <span class="item-sub">O que cada perfil pode fazer; veja a tela como ele vê</span>
+            </div>
+          </button>
+
+          <button id="btn-menu-usuarios" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Gestão de Usuários e Permissões</span>
+              <span class="item-sub">Controle quem pode mexer nos canais, auxiliares e Master</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
 
           <button id="btn-logout" class="item-menu-sistema">
             <div>
@@ -1491,21 +1602,46 @@
               </button>
             </div>
 
-            <!-- Volume do Grupo DCA -->
-            <div class="drawer-campo">
-              <div class="campo-label-valor">
-                <span>Volume do grupo:</span>
-                <div>
-                  <span id="valor-dca-pct" class="campo-valor valor-destaque">0%</span>
-                  <span id="valor-dca-db" class="campo-sub-valor" style="margin-left: 6px; font-size:12px; color:#98A2B0;">(-∞ dB)</span>
+            <!-- Volume do Grupo DCA com Fader Vertical Padrão Mesa -->
+            <div class="dca-fader-area">
+              <div class="dca-fader-strip">
+                <span class="tag-sub" style="font-size: 9px; letter-spacing: 0.05em;">FADER DCA</span>
+                <div class="fader-container fader-container-grande">
+                  <div class="fader-escala-db" aria-hidden="true">
+                    <span class="marca-db db-p10" style="bottom: 100%;">+10</span>
+                    <span class="marca-db db-0" style="bottom: 92.3%;">0</span>
+                    <span class="marca-db db-m10" style="bottom: 84.6%;">−10</span>
+                    <span class="marca-db db-m20" style="bottom: 76.9%;">−20</span>
+                    <span class="marca-db db-m40" style="bottom: 61.5%;">−40</span>
+                    <span class="marca-db db-minf" style="bottom: 0%;">−∞</span>
+                  </div>
+
+                  <div class="fader-trilha" id="trilha-dca-fader">
+                    <div class="fader-preenchimento" id="preenchimento-dca-fader" style="height: 0%;"></div>
+                    <div class="fader-thumb" id="thumb-dca-fader" style="bottom: 0%;"></div>
+                  </div>
+
+                  <input type="range" class="fader-input" id="range-dca-fader" min="0" max="1300" value="0" orient="vertical" aria-label="Volume do grupo DCA">
+                </div>
+
+                <div class="master-leituras-valores">
+                  <span id="valor-dca-db" class="fader-valor" style="font-size: 13px;">−∞</span>
                 </div>
               </div>
-              <input type="range" id="range-dca-fader" min="0" max="1300" value="0" class="slider-horizontal" aria-label="Volume do grupo DCA">
-              <div class="slider-escala">
-                <span>-∞</span>
-                <span>-20 dB</span>
-                <span>0 dB (77%)</span>
-                <span>+10 dB</span>
+
+              <div class="dca-fader-info-card">
+                <div class="dca-info-item">
+                  <span class="dca-info-label">Controle mestre de volume:</span>
+                  <span class="dca-info-val">Atenua ou reforça proporcionalmente todos os canais associados a este DCA.</span>
+                </div>
+                <div class="dca-info-item">
+                  <span class="dca-info-label">Nível de referência 0 dB:</span>
+                  <span class="dca-info-val">Volume natural dos canais sem atenuação ou ganho adicional.</span>
+                </div>
+                <div class="dca-info-item">
+                  <span class="dca-info-label">Faixa dinâmica:</span>
+                  <span class="dca-info-val">De −∞ dB (silêncio total) até +10 dB (reforço máximo de saída).</span>
+                </div>
               </div>
             </div>
           </section>
@@ -1583,6 +1719,11 @@
         <span>Retornos</span>
       </button>
 
+      <button class="nav-btn" data-view="digifx" aria-label="Aba DIGI e FX">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        <span>DIGI/FX</span>
+      </button>
+
       <button class="nav-btn" data-view="grupos" aria-label="Aba Grupos">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         <span>Grupos</span>
@@ -1623,6 +1764,15 @@
     <!-- ====================================================================
          7. MODAIS E DIÁLOGOS DE CONFIRMAÇÃO
          ==================================================================== -->
+
+    <!-- Modal Ajustes do AUX (GEQ e compressor) -->
+    <div id="modal-aux-ajustes" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Ajustes do retorno">
+      <div class="modal-card modal-card-geq">
+        <button class="btn-modal-fechar-topo" aria-label="Fechar" id="btn-fechar-aux-ajustes">&times;</button>
+        <div class="modal-texto-bloco"><h2 id="aux-ajustes-titulo">Ajustes do AUX 1</h2></div>
+        <div id="aux-ajustes-corpo" class="aux-ajustes-corpo"></div>
+      </div>
+    </div>
 
     <!-- Modal Confirmar Ativação do Grupo de Mute -->
     <div id="modal-confirmar-mute-group" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Confirmar ativação do grupo de mute">
@@ -1686,7 +1836,7 @@
           <h2>Salvar nova cena</h2>
           <p>Guarda a posição de todos os 24 faders, mutes, pans e envios atuais.</p>
         </div>
-        <input type="text" id="input-nome-nova-cena" maxlength="35" class="input-modal-texto" placeholder="Ex.: Culto de domingo manhã">
+        <input type="text" id="input-nome-nova-cena" maxlength="35" class="input-modal-texto" placeholder="Nome da cena">
         <div class="modal-acoes-verticais">
           <button id="btn-confirmar-salvar-cena" class="btn-modal-destaque">Salvar cena</button>
           <button id="btn-cancelar-salvar-cena" class="btn-modal-secundario">Cancelar</button>
@@ -1893,51 +2043,355 @@
       </div>
     </div>
 
-    <!-- Overlay de Mesa Desconectada (Desconectado.dc.html) -->
+    <!-- Overlay de Mesa Desconectada -->
     <div id="overlay-desconectado" class="overlay-desconectado oculto" role="alert" aria-live="assertive">
       <div class="card-desconectado">
-        <div class="desconectado-topo">
-          <div class="modal-icone-perigo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/></svg>
+        <div class="desconectado-cabecalho">
+          <div class="desconectado-icone-wrapper">
+            <div class="desconectado-icone-pulso" aria-hidden="true"></div>
+            <div class="modal-icone-perigo desconectado-icone">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+                <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+                <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+                <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+                <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                <line x1="12" y1="20" x2="12.01" y2="20"></line>
+              </svg>
+            </div>
           </div>
-          <div>
+          <div class="desconectado-titulos">
             <h2>Sem conexão com a mesa</h2>
-            <span class="desconectado-sub" id="desconectado-countdown">Tentando reconectar automaticamente...</span>
+            <div class="desconectado-status-badge">
+              <span class="status-ping-dot" aria-hidden="true"></span>
+              <span class="desconectado-sub" id="desconectado-countdown">Tentando reconectar automaticamente...</span>
+            </div>
           </div>
         </div>
 
-        <p class="desconectado-aviso">
-          Os controles ficam bloqueados para não enviar ajuste sem a mesa. O som continua como estava.
-        </p>
+        <div class="desconectado-seguranca-grid">
+          <div class="seguranca-card audio-ativo">
+            <div class="seguranca-icone audio">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+            </div>
+            <div class="seguranca-texto">
+              <span class="seguranca-titulo">O som continua tocando</span>
+              <span class="seguranca-desc">Nenhum canal foi mutado na mesa física</span>
+            </div>
+          </div>
 
-        <div class="botoes-lado-a-lado">
-          <button id="btn-tentar-agora" class="btn-modal-destaque">Tentar agora</button>
-          <button id="btn-abrir-mudar-endereco" class="btn-modal-secundario">Mudar endereço</button>
+          <div class="seguranca-card trava-ativa">
+            <div class="seguranca-icone trava">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <div class="seguranca-texto">
+              <span class="seguranca-titulo">Painel bloqueado</span>
+              <span class="seguranca-desc">Evita enviar comandos sem retorno da mesa</span>
+            </div>
+          </div>
         </div>
 
-        <button id="btn-entrar-demo-overlay" class="btn-modal-secundario btn-demo-overlay" type="button">
-          Entrar em Modo Demonstração (Mesa Virtual)
-        </button>
+        <div class="desconectado-acoes">
+          <div class="botoes-lado-a-lado">
+            <button id="btn-tentar-agora" class="btn-modal-destaque btn-reconectar-agora">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Tentar agora</span>
+            </button>
+            <button id="btn-abrir-mudar-endereco" class="btn-modal-secundario btn-mudar-ip">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Mudar endereço</span>
+            </button>
+          </div>
+
+          <button id="btn-entrar-demo-overlay" class="btn-demo-overlay-destaque" type="button">
+            <div class="btn-demo-conteudo">
+              <div class="btn-demo-icone">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </div>
+              <div class="btn-demo-textos">
+                <span class="btn-demo-titulo">Entrar em Modo Demonstração (Mesa Virtual)</span>
+                <span class="btn-demo-sub">Liberar faders e botões para teste simulado sem conexão física</span>
+              </div>
+            </div>
+            <span class="btn-demo-badge">Simulador</span>
+          </button>
+        </div>
 
         <section class="checklist-desconectado">
-          <h3>VERIFIQUE NESTA ORDEM:</h3>
-          <div class="check-item">
-            <span class="check-num">1</span>
-            <div><strong>A mesa está ligada?</strong> Veja a luz da mesa e se a tela acendeu.</div>
+          <div class="checklist-cabecalho">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <h3>VERIFIQUE NESTA ORDEM</h3>
           </div>
-          <div class="check-item">
-            <span class="check-num">2</span>
-            <div><strong>O cabo de rede está firme?</strong> Confira nas duas pontas: mesa e roteador.</div>
-          </div>
-          <div class="check-item">
-            <span class="check-num">3</span>
-            <div><strong>Outro aparelho usa a mesa?</strong> A mesa aceita só um controle por vez. Feche o app original.</div>
-          </div>
-          <div class="check-item">
-            <span class="check-num">4</span>
-            <div><strong>O endereço mudou?</strong> Se trocou de roteador, clique em Mudar endereço.</div>
+          
+          <div class="checklist-itens">
+            <div class="check-item">
+              <span class="check-num">1</span>
+              <div class="check-corpo">
+                <strong class="check-titulo">A mesa física está ligada?</strong>
+                <span class="check-desc">Veja se os botões iluminados e a tela principal da mesa acenderam.</span>
+              </div>
+            </div>
+
+            <div class="check-item">
+              <span class="check-num">2</span>
+              <div class="check-corpo">
+                <strong class="check-titulo">O cabo de rede está firme?</strong>
+                <span class="check-desc">Confira se o conector RJ45 travou com o clique na mesa e no roteador.</span>
+              </div>
+            </div>
+
+            <div class="check-item">
+              <span class="check-num">3</span>
+              <div class="check-corpo">
+                <strong class="check-titulo">Outro aparelho controlando a mesa?</strong>
+                <span class="check-desc">A mesa aceita apenas 1 conexão simultânea. Feche o app oficial no celular ou tablet.</span>
+              </div>
+            </div>
+
+            <div class="check-item">
+              <span class="check-num">4</span>
+              <div class="check-corpo">
+                <strong class="check-titulo">O endereço IP mudou?</strong>
+                <span class="check-desc">Se trocou de rede ou o roteador reiniciou, clique em <em>Mudar endereço</em> acima.</span>
+              </div>
+            </div>
           </div>
         </section>
+      </div>
+    </div>
+
+    <!-- Modal de Gestão de Usuários e Permissões (RBAC) -->
+    <div id="modal-gestao-usuarios" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-usuarios">
+      <div class="modal-card modal-card-usuarios">
+        <button id="btn-fechar-modal-usuarios" class="btn-modal-fechar-topo" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+
+        <div class="modal-cabecalho-usuarios">
+          <div class="modal-icone-destaque">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="modal-texto-bloco">
+            <h2 id="titulo-modal-usuarios">Gestão de Usuários e Permissões</h2>
+            <p>Controle quem tem acesso e defina exatamente quais canais, retornos e recursos cada operador pode mexer.</p>
+          </div>
+        </div>
+
+        <div class="modal-barra-acoes-usuarios">
+          <button id="btn-abrir-novo-usuario" class="btn-modal-destaque btn-novo-usuario">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Novo Usuário</span>
+          </button>
+          <div class="badge-usuario-atual" id="badge-usuario-atual-sessao">Conectado como: Admin</div>
+        </div>
+
+        <div class="lista-usuarios-container" id="lista-usuarios-container">
+          <!-- Renderizado dinamicamente via JS -->
+          <div class="spinner-carregando-usuarios">Carregando usuários...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Perfis de acesso -->
+    <div id="modal-perfis" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-perfis">
+      <div class="modal-card modal-card-usuarios">
+        <button id="btn-fechar-modal-perfis" class="btn-modal-fechar-topo" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-texto-bloco">
+          <h2 id="titulo-modal-perfis">Perfis de acesso</h2>
+          <p>Marque o que cada perfil pode fazer. O que não for permitido nem aparece na tela da pessoa. O Administrador é fixo. Para ajustar uma pessoa em particular, use "Gestão de Usuários".</p>
+        </div>
+        <div class="lista-perfis" id="lista-perfis"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Aparelhos conectados (somente administrador) -->
+    <div id="modal-conectados" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-conectados">
+      <div class="modal-card modal-card-usuarios">
+        <button id="btn-fechar-modal-conectados" class="btn-modal-fechar-topo" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-texto-bloco">
+          <h2 id="titulo-modal-conectados">Aparelhos conectados</h2>
+          <p id="conectados-resumo">Carregando...</p>
+        </div>
+        <div class="lista-conectados" id="lista-conectados"></div>
+      </div>
+    </div>
+
+    <!-- Modal de Criação / Edição de Usuário e Permissões -->
+    <div id="modal-editor-usuario" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-editor-usuario">
+      <div class="modal-card modal-card-editor-usuario">
+        <button id="btn-fechar-editor-usuario" class="btn-modal-fechar-topo" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+
+        <div class="modal-texto-bloco">
+          <h2 id="titulo-editor-usuario">Configurar Usuário</h2>
+          <p id="subtitulo-editor-usuario">Defina login, senha e selecione o que este usuário pode controlar.</p>
+        </div>
+
+        <form id="form-editor-usuario" class="form-editor-usuario">
+          <input type="hidden" id="editor-usuario-modo" value="criar">
+
+          <div class="grid-campos-usuario">
+            <div class="campo-usuario">
+              <label for="editor-usuario-id">Identificador (Login)</label>
+              <input type="text" id="editor-usuario-id" class="input-modal-texto" placeholder="ex: musico_violao" required>
+            </div>
+            <div class="campo-usuario">
+              <label for="editor-usuario-nome">Nome de exibição</label>
+              <input type="text" id="editor-usuario-nome" class="input-modal-texto" placeholder="Nome da pessoa" required>
+            </div>
+          </div>
+
+          <div class="grid-campos-usuario">
+            <div class="campo-usuario">
+              <label for="editor-usuario-senha">Senha de acesso <small id="dica-senha-editor">(obrigatória para novo)</small></label>
+              <input type="password" id="editor-usuario-senha" class="input-modal-texto" placeholder="Mínimo 4 caracteres" autocomplete="new-password">
+            </div>
+            <div class="campo-usuario">
+              <label for="editor-usuario-pin">PIN rápido de 4 a 6 dígitos <small>(opcional)</small></label>
+              <input type="text" id="editor-usuario-pin" class="input-modal-texto" placeholder="ex: 1234" maxlength="6" pattern="[0-9]*" inputmode="numeric">
+            </div>
+          </div>
+
+          <div class="campo-usuario">
+            <label for="editor-usuario-papel">Perfil / Papel pré-definido</label>
+            <select id="editor-usuario-papel" class="input-modal-texto select-papel">
+              <option value="admin">Administrador (Acesso total)</option>
+              <option value="operador" selected>Operador Completo (Mixa som, mas não muda sistema)</option>
+              <option value="musico">Músico / Retorno Individual (Controla só seu fone AUX)</option>
+              <option value="basico">Operador Básico (Só faders e mutes, sem EQ/Ganho)</option>
+              <option value="leitura">Somente Leitura (Apenas visualiza níveis)</option>
+              <option value="custom">Personalizado (Permissões sob medida)</option>
+            </select>
+          </div>
+
+          <!-- Permissões Granulares Específicas -->
+          <div class="secao-permissoes-granulares" id="secao-permissoes-granulares">
+            <span class="titulo-secao-permissoes">O que este usuário pode mexer:</span>
+
+            <div class="grid-checkboxes-permissoes">
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-master" checked>
+                <span>Master L/R (Volume do PA)</span>
+              </label>
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-eq" checked>
+                <span>Equalizador (EQ Paramétrico)</span>
+              </label>
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-dinamica" checked>
+                <span>Compressor e Gate</span>
+              </label>
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-preamp" checked>
+                <span>Ganho Pré-amp &amp; 48V Phantom</span>
+              </label>
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-mute-groups" checked>
+                <span>Grupos Mute &amp; Silenciar Tudo</span>
+              </label>
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-cenas-salvar" checked>
+                <span>Salvar novas cenas de culto</span>
+              </label>
+              <label class="item-checkbox-permissao">
+                <input type="checkbox" id="perm-cenas-carregar" checked>
+                <span>Carregar cenas salvas</span>
+              </label>
+            </div>
+
+            <!-- Canais de Entrada Liberados -->
+            <div class="bloco-selecao-recursos">
+              <div class="linha-cabecalho-recursos">
+                <label>Canais de Entrada Liberados:</label>
+                <div class="botoes-atalho-selecao">
+                  <button type="button" class="btn-atalho-sel" id="btn-todos-canais">Todos</button>
+                  <button type="button" class="btn-atalho-sel" id="btn-nenhum-canal">Nenhum</button>
+                </div>
+              </div>
+              <div class="grid-pills-selecao" id="grid-pills-canais">
+                <!-- Preenchido via JS de 1 a 24 -->
+              </div>
+            </div>
+
+            <!-- Retornos AUX Liberados -->
+            <div class="bloco-selecao-recursos">
+              <div class="linha-cabecalho-recursos">
+                <label>Retornos / Envios de Monitor (AUX) Liberados:</label>
+                <div class="botoes-atalho-selecao">
+                  <button type="button" class="btn-atalho-sel" id="btn-todos-retornos">Todos</button>
+                  <button type="button" class="btn-atalho-sel" id="btn-nenhum-retorno">Nenhum</button>
+                </div>
+              </div>
+              <div class="grid-pills-selecao" id="grid-pills-retornos">
+                <!-- Preenchido via JS de AUX 1 a AUX 8 -->
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-acoes-horizontais">
+            <button type="button" id="btn-cancelar-editor-usuario" class="btn-modal-secundario">Cancelar</button>
+            <button type="submit" id="btn-salvar-editor-usuario" class="btn-modal-destaque">Salvar Usuário</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal de Redefinir Senha / PIN -->
+    <div id="modal-redefinir-senha" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-redefinir">
+      <div class="modal-card">
+        <button id="btn-fechar-modal-redefinir" class="btn-modal-fechar-topo" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+
+        <div class="modal-texto-bloco">
+          <h2 id="titulo-modal-redefinir">Redefinir Credenciais</h2>
+          <p id="subtitulo-modal-redefinir">Informe uma nova senha e/ou PIN para o usuário.</p>
+        </div>
+
+        <form id="form-redefinir-senha" class="form-editor-usuario">
+          <input type="hidden" id="redefinir-usuario-id">
+
+          <div class="campo-usuario">
+            <label for="redefinir-nova-senha">Nova Senha</label>
+            <input type="password" id="redefinir-nova-senha" class="input-modal-texto" placeholder="Digite a nova senha">
+          </div>
+
+          <div class="campo-usuario">
+            <label for="redefinir-novo-pin">Novo PIN numérico (4 a 6 dígitos)</label>
+            <input type="text" id="redefinir-novo-pin" class="input-modal-texto" placeholder="ex: 1234" maxlength="6" pattern="[0-9]*" inputmode="numeric">
+          </div>
+
+          <div class="modal-acoes-horizontais">
+            <button type="button" id="btn-cancelar-redefinir" class="btn-modal-secundario">Cancelar</button>
+            <button type="submit" id="btn-salvar-redefinir" class="btn-modal-destaque">Atualizar</button>
+          </div>
+        </form>
       </div>
     </div>
 

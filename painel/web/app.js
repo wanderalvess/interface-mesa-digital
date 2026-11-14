@@ -5,6 +5,7 @@
  */
 
 // Constantes do protocolo correspondentes a protocolo.py
+const TOTAL_CANAIS = 24;
 const PASSO_CANAL = 62;
 const BASE_48V = 0x0041;
 const BASE_GATE = 0x0042;
@@ -212,6 +213,22 @@ function envioParaPorcentagem(valor) {
   return Math.round((v / 1200) * 100);
 }
 
+// Envio (0..1200): mesmo cálculo do fader; 1200 = 0,0 dB (topo no app original), 0 = −∞.
+function envioParaDbTexto(valor) {
+  const v = Math.max(0, Math.min(1200, (Number(valor) || 0) & 0x7FFF));
+  if (v === 0) return "−∞";
+  if (v < 500) return "< −70 dB";
+  return `${((v - 1200) / 10).toFixed(1).replace(".", ",")} dB`;
+}
+
+// A posição 0..1 vem da escala do app original (−30 dB embaixo, +14 dB em cima);
+// o dB é aproximado (±2 dB), calibrado contra o medidor do app original.
+function textoNivelMedidor(pct) {
+  if (pct <= 0) return "Sem sinal";
+  const db = Math.round(-30 + (pct / 100) * 44);
+  return `${db > 0 ? "+" : ""}${db} dB`.replace("-", "−");
+}
+
 function atrasoParaMsTexto(valor) {
   const v = Math.max(0, Math.min(ATRASO_CANAL_MAX, valor || 0));
   return `${(v / 10).toFixed(1).replace(".", ",")} ms`;
@@ -254,6 +271,11 @@ function faderParaDbTexto(valor) {
 function porcentagemParaFader(pct) {
   const p = Math.max(0, Math.min(100, pct || 0));
   return Math.round((p / 100) * 1300);
+}
+
+function calcularPosicaoFaderThumb(pct) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  return `calc((100% - var(--fader-thumb-altura, 28px)) * ${p / 100})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -320,6 +342,7 @@ const views = {
   media: document.getElementById("view-media"),
   sistema: document.getElementById("view-sistema"),
   eq_saida: document.getElementById("view-eq-saida"),
+  digifx: document.getElementById("view-digifx"),
   eq_canal: document.getElementById("view-eq-canal"),
 };
 const navBtns = document.querySelectorAll(".nav-btn");
@@ -534,7 +557,7 @@ const btnEntrarDemoTesteEl = document.getElementById("btn-entrar-demo-teste");
 const btnAlternarModoDemoSistemaEl = document.getElementById("btn-alternar-modo-demo-sistema");
 const badgeStatusDemoSistemaEl = document.getElementById("badge-status-demo-sistema");
 
-// PIN e Autenticação (Task 1)
+// Autenticação, Usuários e RBAC
 const telaLoginPinEl = document.getElementById("tela-login-pin");
 const pinDisplayEl = document.getElementById("pin-display");
 const pinErroEl = document.getElementById("pin-erro");
@@ -543,6 +566,66 @@ const btnPinEntrarEl = document.getElementById("btn-pin-entrar");
 const btnPinLimparEl = document.getElementById("btn-pin-limpar");
 const btnPinApagarEl = document.getElementById("btn-pin-apagar");
 const btnLogoutEl = document.getElementById("btn-logout");
+
+// Elementos de Login por Credenciais / Abas
+const tabLoginCredenciaisEl = document.getElementById("tab-login-credenciais");
+const tabLoginPinEl = document.getElementById("tab-login-pin");
+const formLoginCredenciaisEl = document.getElementById("form-login-credenciais");
+const painelLoginPinEl = document.getElementById("painel-login-pin");
+const inputLoginUsuarioEl = document.getElementById("login-usuario");
+const inputLoginSenhaEl = document.getElementById("login-senha");
+const checkLoginLembrarCredEl = document.getElementById("login-lembrar-cred");
+const checkLoginLembrarPinEl = document.getElementById("login-lembrar-pin");
+
+// Elementos de Gestão de Usuários
+const btnMenuUsuariosEl = document.getElementById("btn-menu-usuarios");
+const modalGestaoUsuariosEl = document.getElementById("modal-gestao-usuarios");
+const btnFecharModalUsuariosEl = document.getElementById("btn-fechar-modal-usuarios");
+const btnAbrirNovoUsuarioEl = document.getElementById("btn-abrir-novo-usuario");
+const listaUsuariosContainerEl = document.getElementById("lista-usuarios-container");
+const badgeUsuarioAtualSessaoEl = document.getElementById("badge-usuario-atual-sessao");
+
+// Modal Editor de Usuário
+const modalEditorUsuarioEl = document.getElementById("modal-editor-usuario");
+const btnFecharEditorUsuarioEl = document.getElementById("btn-fechar-editor-usuario");
+const formEditorUsuarioEl = document.getElementById("form-editor-usuario");
+const editorUsuarioModoEl = document.getElementById("editor-usuario-modo");
+const editorUsuarioIdEl = document.getElementById("editor-usuario-id");
+const editorUsuarioNomeEl = document.getElementById("editor-usuario-nome");
+const editorUsuarioSenhaEl = document.getElementById("editor-usuario-senha");
+const editorUsuarioPinEl = document.getElementById("editor-usuario-pin");
+const editorUsuarioPapelEl = document.getElementById("editor-usuario-papel");
+const btnCancelarEditorUsuarioEl = document.getElementById("btn-cancelar-editor-usuario");
+const dicaSenhaEditorEl = document.getElementById("dica-senha-editor");
+
+// Permissões e Pills
+const permMasterEl = document.getElementById("perm-master");
+const permEqEl = document.getElementById("perm-eq");
+const permDinamicaEl = document.getElementById("perm-dinamica");
+const permPreampEl = document.getElementById("perm-preamp");
+const permMuteGroupsEl = document.getElementById("perm-mute-groups");
+const permCenasSalvarEl = document.getElementById("perm-cenas-salvar");
+const permCenasCarregarEl = document.getElementById("perm-cenas-carregar");
+const gridPillsCanaisEl = document.getElementById("grid-pills-canais");
+const gridPillsRetornosEl = document.getElementById("grid-pills-retornos");
+const btnTodosCanaisEl = document.getElementById("btn-todos-canais");
+const btnNenhumCanalEl = document.getElementById("btn-nenhum-canal");
+const btnTodosRetornosEl = document.getElementById("btn-todos-retornos");
+const btnNenhumRetornoEl = document.getElementById("btn-nenhum-retorno");
+
+// Modal Redefinir Senha
+const modalRedefinirSenhaEl = document.getElementById("modal-redefinir-senha");
+const btnFecharModalRedefinirEl = document.getElementById("btn-fechar-modal-redefinir");
+const formRedefinirSenhaEl = document.getElementById("form-redefinir-senha");
+const redefinirUsuarioIdEl = document.getElementById("redefinir-usuario-id");
+const redefinirNovaSenhaEl = document.getElementById("redefinir-nova-senha");
+const redefinirNovoPinEl = document.getElementById("redefinir-novo-pin");
+const btnCancelarRedefinirEl = document.getElementById("btn-cancelar-redefinir");
+
+// Estado do Usuário e Permissões
+let usuarioLogado = null; // { id, nome, papel, permissoes }
+let tokenSessao = localStorage.getItem("axios24s_token") || null;
+let listaUsuariosCache = [];
 
 // Avisos Toast e Trava (Task 2)
 const toastContainerEl = document.getElementById("toast-container");
@@ -582,7 +665,19 @@ function mostrarToast(mensagem, tipo = "info", duracaoMs = 4000) {
 }
 
 // ---------------------------------------------------------------------------
-// Autenticação por PIN (Task 1)
+// Helpers de Requisições Autenticadas
+// ---------------------------------------------------------------------------
+
+function obterHeadersAuth(extras = {}) {
+  const h = { "Content-Type": "application/json", ...extras };
+  if (tokenSessao) {
+    h["Authorization"] = `Bearer ${tokenSessao}`;
+  }
+  return h;
+}
+
+// ---------------------------------------------------------------------------
+// Autenticação (PIN e Credenciais com Salvar Senha / Lembrar)
 // ---------------------------------------------------------------------------
 
 let pinAtual = "";
@@ -599,7 +694,7 @@ function atualizarDisplayPin() {
     }
   }
   if (btnPinEntrarEl) {
-    btnPinEntrarEl.disabled = pinAtual.length !== 6;
+    btnPinEntrarEl.disabled = pinAtual.length < 4 || pinAtual.length > 6;
   }
 }
 
@@ -632,22 +727,100 @@ function mostrarErroPin(mensagem) {
   }
 }
 
-async function submeterPin() {
-  if (pinAtual.length !== 6) return;
-  if (btnPinEntrarEl) btnPinEntrarEl.disabled = true;
+function alternarAbaLogin(modo) {
+  if (modo === "credenciais") {
+    if (tabLoginCredenciaisEl) {
+      tabLoginCredenciaisEl.classList.add("ativa");
+      tabLoginCredenciaisEl.setAttribute("aria-selected", "true");
+    }
+    if (tabLoginPinEl) {
+      tabLoginPinEl.classList.remove("ativa");
+      tabLoginPinEl.setAttribute("aria-selected", "false");
+    }
+    if (formLoginCredenciaisEl) formLoginCredenciaisEl.classList.remove("oculto");
+    if (painelLoginPinEl) painelLoginPinEl.classList.add("oculto");
+    if (inputLoginUsuarioEl) inputLoginUsuarioEl.focus();
+  } else {
+    if (tabLoginPinEl) {
+      tabLoginPinEl.classList.add("ativa");
+      tabLoginPinEl.setAttribute("aria-selected", "true");
+    }
+    if (tabLoginCredenciaisEl) {
+      tabLoginCredenciaisEl.classList.remove("ativa");
+      tabLoginCredenciaisEl.setAttribute("aria-selected", "false");
+    }
+    if (formLoginCredenciaisEl) formLoginCredenciaisEl.classList.add("oculto");
+    if (painelLoginPinEl) painelLoginPinEl.classList.remove("oculto");
+  }
+  if (pinErroEl) pinErroEl.classList.add("oculto");
+}
+
+async function submeterCredenciais(e) {
+  if (e) e.preventDefault();
+  const usuario = inputLoginUsuarioEl ? inputLoginUsuarioEl.value.trim() : "";
+  const senha = inputLoginSenhaEl ? inputLoginSenhaEl.value : "";
+  const lembrar = checkLoginLembrarCredEl ? checkLoginLembrarCredEl.checked : true;
+
+  if (!usuario || !senha) return;
   if (pinErroEl) pinErroEl.classList.add("oculto");
 
   try {
     const resp = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin: pinAtual }),
+      body: JSON.stringify({ usuario, senha, lembrar }),
     });
 
     if (resp.ok) {
+      const dados = await resp.json();
+      tokenSessao = dados.token;
+      if (lembrar && dados.token) {
+        localStorage.setItem("axios24s_token", dados.token);
+      } else {
+        localStorage.removeItem("axios24s_token");
+      }
+      usuarioLogado = dados.usuario;
+      if (telaLoginPinEl) telaLoginPinEl.classList.add("oculto");
+      mostrarToast(`Bem-vindo, ${usuarioLogado ? usuarioLogado.nome : usuario}!`, "sucesso");
+      aplicarPermissoesUsuario();
+      iniciarSessaoPainel();
+    } else if (resp.status === 429) {
+      const err = await resp.json().catch(() => ({}));
+      mostrarErroPin(err.detail || "Muitas tentativas erradas. Bloqueado por 60 segundos.");
+    } else {
+      mostrarErroPin("Usuário ou senha incorretos.");
+    }
+  } catch (err) {
+    mostrarErroPin(`Erro de conexão: ${err.message}`);
+  }
+}
+
+async function submeterPin() {
+  if (pinAtual.length < 4 || pinAtual.length > 6) return;
+  if (btnPinEntrarEl) btnPinEntrarEl.disabled = true;
+  if (pinErroEl) pinErroEl.classList.add("oculto");
+  const lembrar = checkLoginLembrarPinEl ? checkLoginLembrarPinEl.checked : true;
+
+  try {
+    const resp = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: pinAtual, lembrar }),
+    });
+
+    if (resp.ok) {
+      const dados = await resp.json();
+      tokenSessao = dados.token;
+      if (lembrar && dados.token) {
+        localStorage.setItem("axios24s_token", dados.token);
+      } else {
+        localStorage.removeItem("axios24s_token");
+      }
+      usuarioLogado = dados.usuario;
       if (telaLoginPinEl) telaLoginPinEl.classList.add("oculto");
       limparPin();
-      mostrarToast("Acesso autorizado com sucesso!", "sucesso");
+      mostrarToast(`Acesso autorizado! (${usuarioLogado ? usuarioLogado.nome : "OK"})`, "sucesso");
+      aplicarPermissoesUsuario();
       iniciarSessaoPainel();
     } else if (resp.status === 429) {
       const err = await resp.json().catch(() => ({}));
@@ -661,11 +834,23 @@ async function submeterPin() {
     mostrarErroPin(`Erro de conexão com o painel: ${e.message}`);
     limparPin();
   } finally {
-    if (btnPinEntrarEl) btnPinEntrarEl.disabled = pinAtual.length !== 6;
+    if (btnPinEntrarEl) btnPinEntrarEl.disabled = pinAtual.length < 4;
   }
 }
 
 function vincularEventosPin() {
+  // Abas de login
+  if (tabLoginCredenciaisEl) {
+    tabLoginCredenciaisEl.addEventListener("click", () => alternarAbaLogin("credenciais"));
+  }
+  if (tabLoginPinEl) {
+    tabLoginPinEl.addEventListener("click", () => alternarAbaLogin("pin"));
+  }
+  if (formLoginCredenciaisEl) {
+    formLoginCredenciaisEl.addEventListener("submit", submeterCredenciais);
+  }
+
+  // Teclado PIN
   if (tecladoPinEl) {
     tecladoPinEl.querySelectorAll(".btn-tecla[data-digito]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -689,8 +874,11 @@ function vincularEventosPin() {
   if (btnLogoutEl) {
     btnLogoutEl.addEventListener("click", async () => {
       try {
-        await fetch("/api/logout", { method: "POST" });
+        await fetch("/api/logout", { method: "POST", headers: obterHeadersAuth() });
       } catch (_) {}
+      localStorage.removeItem("axios24s_token");
+      tokenSessao = null;
+      usuarioLogado = null;
       if (ws) {
         ws.close();
         ws = null;
@@ -703,40 +891,615 @@ function vincularEventosPin() {
 
   window.addEventListener("keydown", (e) => {
     if (telaLoginPinEl && !telaLoginPinEl.classList.contains("oculto")) {
-      if (e.key >= "0" && e.key <= "9") {
-        adicionarDigitoPin(e.key);
-      } else if (e.key === "Backspace") {
-        apagarDigitoPin();
-      } else if (e.key === "Escape") {
-        limparPin();
-      } else if (e.key === "Enter" && pinAtual.length === 6) {
-        submeterPin();
+      // Se a aba de PIN estiver ativa
+      if (painelLoginPinEl && !painelLoginPinEl.classList.contains("oculto")) {
+        if (e.key >= "0" && e.key <= "9") {
+          adicionarDigitoPin(e.key);
+        } else if (e.key === "Backspace") {
+          apagarDigitoPin();
+        } else if (e.key === "Escape") {
+          limparPin();
+        } else if (e.key === "Enter" && pinAtual.length >= 4) {
+          submeterPin();
+        }
       }
     }
   });
+
+  // Eventos de Gestão de Usuários
+  vincularEventosUsuarios();
 }
 
 function tratarResposta401() {
+  localStorage.removeItem("axios24s_token");
+  tokenSessao = null;
+  usuarioLogado = null;
   if (telaLoginPinEl) telaLoginPinEl.classList.remove("oculto");
   limparPin();
-  mostrarErroPin("Sessão expirada. Digite o PIN para continuar.");
+  mostrarErroPin("Sessão expirada. Faça login novamente para continuar.");
 }
 
 async function verificarAutenticacao() {
   try {
-    const resp = await fetch("/api/auth/status");
+    const headers = {};
+    if (tokenSessao) {
+      headers["Authorization"] = `Bearer ${tokenSessao}`;
+    }
+    const resp = await fetch("/api/auth/me", { headers });
     if (resp.ok) {
       const dados = await resp.json();
-      if (dados.autenticado) {
-        if (telaLoginPinEl) telaLoginPinEl.classList.add("oculto");
-        iniciarSessaoPainel();
-        return;
-      }
+      usuarioLogado = {
+        id: dados.id,
+        nome: dados.nome,
+        papel: dados.papel,
+        permissoes: dados.permissoes,
+      };
+      if (telaLoginPinEl) telaLoginPinEl.classList.add("oculto");
+      aplicarPermissoesUsuario();
+      iniciarSessaoPainel();
+      return;
+    } else if (resp.status === 401 && tokenSessao) {
+      localStorage.removeItem("axios24s_token");
+      tokenSessao = null;
     }
   } catch (e) {
     console.warn("Falha ao checar status de autenticação:", e);
   }
   if (telaLoginPinEl) telaLoginPinEl.classList.remove("oculto");
+}
+
+// ---------------------------------------------------------------------------
+// Aplicação e Bloqueio Visual de Permissões na Interface (RBAC)
+// ---------------------------------------------------------------------------
+
+function aplicarPermissoesUsuario() {
+  if (!usuarioLogado) return;
+
+  const perms = usuarioLogado.permissoes || {};
+  const isAdmin = usuarioLogado.papel === "admin" || perms.admin === true;
+
+  // Atualiza badge de usuário na sessão
+  if (badgeUsuarioAtualSessaoEl) {
+    badgeUsuarioAtualSessaoEl.textContent = `Conectado como: ${usuarioLogado.nome} (${usuarioLogado.papel.toUpperCase()})`;
+  }
+
+  // Botão de menu Gestão de Usuários: visível apenas para Admin
+  if (btnMenuUsuariosEl) {
+    if (isAdmin) {
+      btnMenuUsuariosEl.classList.remove("oculto");
+    } else {
+      btnMenuUsuariosEl.classList.add("oculto");
+    }
+  }
+
+  // Bloqueio do Master Fader
+  const podeMaster = isAdmin || perms.master === true;
+  const colMaster = document.getElementById("coluna-master");
+  if (colMaster) {
+    if (!podeMaster) {
+      colMaster.classList.add("controle-bloqueado");
+      colMaster.setAttribute("title", "Controle do Master bloqueado para este usuário.");
+    } else {
+      colMaster.classList.remove("controle-bloqueado");
+      colMaster.removeAttribute("title");
+    }
+  }
+
+  // Bloqueio por Canais específicos
+  const canaisPermitidos = isAdmin ? "*" : perms.canais || "*";
+  for (let c = 1; c <= TOTAL_CANAIS; c++) {
+    const colCanal = document.getElementById(`canal-strip-${c}`);
+    if (colCanal) {
+      const canalLiberado =
+        canaisPermitidos === "*" ||
+        (Array.isArray(canaisPermitidos) && canaisPermitidos.map(Number).includes(c));
+
+      if (!canalLiberado) {
+        colCanal.classList.add("controle-bloqueado");
+        colCanal.setAttribute("title", "Canal bloqueado pelo administrador.");
+      } else {
+        colCanal.classList.remove("controle-bloqueado");
+        colCanal.removeAttribute("title");
+      }
+    }
+  }
+
+  // Cenas: botão de salvar nova cena
+  const btnSalvarNovaCena = document.getElementById("btn-abrir-modal-nova-cena");
+  if (btnSalvarNovaCena) {
+    const podeSalvarCena = isAdmin || perms.cenas_salvar === true;
+    if (!podeSalvarCena) {
+      btnSalvarNovaCena.classList.add("oculto");
+    } else {
+      btnSalvarNovaCena.classList.remove("oculto");
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Módulo de Gestão de Usuários (Frontend CRUD)
+// ---------------------------------------------------------------------------
+
+function vincularEventosUsuarios() {
+  if (btnMenuUsuariosEl) {
+    btnMenuUsuariosEl.addEventListener("click", () => {
+      if (modalGestaoUsuariosEl) {
+        modalGestaoUsuariosEl.classList.remove("oculto");
+        carregarListaUsuarios();
+      }
+    });
+  }
+
+  if (btnFecharModalUsuariosEl) {
+    btnFecharModalUsuariosEl.addEventListener("click", () => {
+      if (modalGestaoUsuariosEl) modalGestaoUsuariosEl.classList.add("oculto");
+    });
+  }
+
+  if (btnAbrirNovoUsuarioEl) {
+    btnAbrirNovoUsuarioEl.addEventListener("click", () => {
+      abrirEditorUsuario("criar");
+    });
+  }
+
+  if (btnFecharEditorUsuarioEl) {
+    btnFecharEditorUsuarioEl.addEventListener("click", () => {
+      if (modalEditorUsuarioEl) modalEditorUsuarioEl.classList.add("oculto");
+    });
+  }
+
+  if (btnCancelarEditorUsuarioEl) {
+    btnCancelarEditorUsuarioEl.addEventListener("click", () => {
+      if (modalEditorUsuarioEl) modalEditorUsuarioEl.classList.add("oculto");
+    });
+  }
+
+  if (editorUsuarioPapelEl) {
+    editorUsuarioPapelEl.addEventListener("change", (e) => {
+      ajustarPermissoesPorPapel(e.target.value);
+    });
+  }
+
+  if (formEditorUsuarioEl) {
+    formEditorUsuarioEl.addEventListener("submit", salvarUsuarioForm);
+  }
+
+  // Atalhos de seleção de canais
+  if (btnTodosCanaisEl) {
+    btnTodosCanaisEl.addEventListener("click", () => alternarTodosPills("canais", true));
+  }
+  if (btnNenhumCanalEl) {
+    btnNenhumCanalEl.addEventListener("click", () => alternarTodosPills("canais", false));
+  }
+
+  // Atalhos de seleção de retornos
+  if (btnTodosRetornosEl) {
+    btnTodosRetornosEl.addEventListener("click", () => alternarTodosPills("retornos", true));
+  }
+  if (btnNenhumRetornoEl) {
+    btnNenhumRetornoEl.addEventListener("click", () => alternarTodosPills("retornos", false));
+  }
+
+  // Redefinir senha
+  if (btnFecharModalRedefinirEl) {
+    btnFecharModalRedefinirEl.addEventListener("click", () => {
+      if (modalRedefinirSenhaEl) modalRedefinirSenhaEl.classList.add("oculto");
+    });
+  }
+  if (btnCancelarRedefinirEl) {
+    btnCancelarRedefinirEl.addEventListener("click", () => {
+      if (modalRedefinirSenhaEl) modalRedefinirSenhaEl.classList.add("oculto");
+    });
+  }
+  if (formRedefinirSenhaEl) {
+    formRedefinirSenhaEl.addEventListener("submit", salvarRedefinirSenhaForm);
+  }
+}
+
+async function carregarListaUsuarios() {
+  if (!listaUsuariosContainerEl) return;
+  listaUsuariosContainerEl.innerHTML = '<div class="spinner-carregando-usuarios">Carregando usuários...</div>';
+
+  try {
+    const resp = await fetch("/api/usuarios", { headers: obterHeadersAuth() });
+    if (resp.status === 401) {
+      tratarResposta401();
+      return;
+    }
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      listaUsuariosContainerEl.innerHTML = `<div class="pin-erro">${err.detail || "Erro ao carregar usuários."}</div>`;
+      return;
+    }
+
+    const dados = await resp.json();
+    listaUsuariosCache = dados.usuarios || [];
+    renderizarListaUsuarios(listaUsuariosCache);
+  } catch (err) {
+    listaUsuariosContainerEl.innerHTML = `<div class="pin-erro">Falha de conexão: ${err.message}</div>`;
+  }
+}
+
+function renderizarListaUsuarios(usuarios) {
+  if (!listaUsuariosContainerEl) return;
+  if (!usuarios || usuarios.length === 0) {
+    listaUsuariosContainerEl.innerHTML = '<div class="pin-erro">Nenhum usuário cadastrado.</div>';
+    return;
+  }
+
+  listaUsuariosContainerEl.innerHTML = "";
+  usuarios.forEach((u) => {
+    const item = document.createElement("div");
+    const ehLogado = usuarioLogado && usuarioLogado.id === u.id;
+    item.className = `card-usuario-item ${ehLogado ? "usuario-logado" : ""}`;
+
+    const inicial = (u.nome || u.id || "U").charAt(0).toUpperCase();
+    const papelClasse = `avatar-${u.papel || "operador"}`;
+    const badgePapelClasse = `papel-badge-${u.papel || "operador"}`;
+
+    // Monta resumo das permissões
+    let resumo = "";
+    const p = u.permissoes || {};
+    if (u.papel === "admin" || p.admin) {
+      resumo = "Acesso irrestrito a todos os recursos";
+    } else {
+      const partes = [];
+      if (p.master) partes.push("Master");
+      if (p.canais === "*") partes.push("Canais 1-24");
+      else if (Array.isArray(p.canais)) partes.push(`Canais [${p.canais.join(", ")}]`);
+      if (p.retornos === "*") partes.push("Todos Auxiliares");
+      else if (Array.isArray(p.retornos)) partes.push(`AUX [${p.retornos.join(", ")}]`);
+      if (p.equalizador) partes.push("EQ");
+      if (p.dinamica) partes.push("Dinâmica");
+      resumo = partes.length > 0 ? `Pode mexer: ${partes.join(" · ")}` : "Apenas visualização";
+    }
+
+    item.innerHTML = `
+      <div class="usuario-info-esquerda">
+        <div class="usuario-avatar ${papelClasse}">${inicial}</div>
+        <div class="usuario-detalhes">
+          <div class="usuario-nome-linha">
+            <span class="usuario-nome-texto">${u.nome || u.id}</span>
+            <span class="usuario-id-texto">@${u.id}</span>
+            <span class="usuario-papel-badge ${badgePapelClasse}">${u.papel}</span>
+          </div>
+          <div class="usuario-resumo-permissoes">${resumo}</div>
+        </div>
+      </div>
+      <div class="usuario-acoes-botoes">
+        <button type="button" class="btn-acao-usuario btn-editar-usr" data-id="${u.id}" title="Editar permissões">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+        </button>
+        <button type="button" class="btn-acao-usuario btn-reset-usr" data-id="${u.id}" title="Redefinir senha ou PIN">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </button>
+        ${
+          u.papel !== "admin" || usuarios.filter((x) => x.papel === "admin").length > 1
+            ? `<button type="button" class="btn-acao-usuario perigo btn-excluir-usr" data-id="${u.id}" title="Excluir usuário">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </button>`
+            : ""
+        }
+      </div>
+    `;
+
+    // Vincular botões do item
+    const btnEdit = item.querySelector(".btn-editar-usr");
+    if (btnEdit) btnEdit.addEventListener("click", () => abrirEditorUsuario("editar", u));
+
+    const btnReset = item.querySelector(".btn-reset-usr");
+    if (btnReset) btnReset.addEventListener("click", () => abrirModalRedefinir(u.id));
+
+    const btnDel = item.querySelector(".btn-excluir-usr");
+    if (btnDel) btnDel.addEventListener("click", () => confirmarExcluirUsuario(u.id, u.nome));
+
+    listaUsuariosContainerEl.appendChild(item);
+  });
+}
+
+function montarPillsSelecao(tipo, selecionados) {
+  const container = tipo === "canais" ? gridPillsCanaisEl : gridPillsRetornosEl;
+  if (!container) return;
+  container.innerHTML = "";
+
+  const total = tipo === "canais" ? TOTAL_CANAIS : 8;
+  const isTodos = selecionados === "*";
+  const lista = Array.isArray(selecionados) ? selecionados.map(Number) : [];
+
+  for (let i = 1; i <= total; i++) {
+    const pill = document.createElement("button");
+    pill.type = "button";
+    const marcado = isTodos || lista.includes(i);
+    pill.className = `pill-recurso ${marcado ? "selecionado" : ""}`;
+    pill.textContent = tipo === "canais" ? `CH ${i}` : `AUX ${i}`;
+    pill.dataset.id = i;
+
+    pill.addEventListener("click", () => {
+      pill.classList.toggle("selecionado");
+      if (editorUsuarioPapelEl && editorUsuarioPapelEl.value !== "custom") {
+        editorUsuarioPapelEl.value = "custom";
+      }
+    });
+
+    container.appendChild(pill);
+  }
+}
+
+function alternarTodosPills(tipo, selecionar) {
+  const container = tipo === "canais" ? gridPillsCanaisEl : gridPillsRetornosEl;
+  if (!container) return;
+  container.querySelectorAll(".pill-recurso").forEach((pill) => {
+    if (selecionar) pill.classList.add("selecionado");
+    else pill.classList.remove("selecionado");
+  });
+  if (editorUsuarioPapelEl && editorUsuarioPapelEl.value !== "custom") {
+    editorUsuarioPapelEl.value = "custom";
+  }
+}
+
+function obterPillsSelecionados(tipo) {
+  const container = tipo === "canais" ? gridPillsCanaisEl : gridPillsRetornosEl;
+  if (!container) return "*";
+  const selecionados = [];
+  container.querySelectorAll(".pill-recurso.selecionado").forEach((p) => {
+    selecionados.push(parseInt(p.dataset.id, 10));
+  });
+  const total = tipo === "canais" ? TOTAL_CANAIS : 8;
+  if (selecionados.length === total) return "*";
+  return selecionados;
+}
+
+function ajustarPermissoesPorPapel(papel) {
+  if (papel === "admin") {
+    if (permMasterEl) permMasterEl.checked = true;
+    if (permEqEl) permEqEl.checked = true;
+    if (permDinamicaEl) permDinamicaEl.checked = true;
+    if (permPreampEl) permPreampEl.checked = true;
+    if (permMuteGroupsEl) permMuteGroupsEl.checked = true;
+    if (permCenasSalvarEl) permCenasSalvarEl.checked = true;
+    if (permCenasCarregarEl) permCenasCarregarEl.checked = true;
+    alternarTodosPills("canais", true);
+    alternarTodosPills("retornos", true);
+  } else if (papel === "operador") {
+    if (permMasterEl) permMasterEl.checked = true;
+    if (permEqEl) permEqEl.checked = true;
+    if (permDinamicaEl) permDinamicaEl.checked = true;
+    if (permPreampEl) permPreampEl.checked = true;
+    if (permMuteGroupsEl) permMuteGroupsEl.checked = true;
+    if (permCenasSalvarEl) permCenasSalvarEl.checked = true;
+    if (permCenasCarregarEl) permCenasCarregarEl.checked = true;
+    alternarTodosPills("canais", true);
+    alternarTodosPills("retornos", true);
+  } else if (papel === "musico") {
+    if (permMasterEl) permMasterEl.checked = false;
+    if (permEqEl) permEqEl.checked = false;
+    if (permDinamicaEl) permDinamicaEl.checked = false;
+    if (permPreampEl) permPreampEl.checked = false;
+    if (permMuteGroupsEl) permMuteGroupsEl.checked = false;
+    if (permCenasSalvarEl) permCenasSalvarEl.checked = false;
+    if (permCenasCarregarEl) permCenasCarregarEl.checked = false;
+    alternarTodosPills("canais", true);
+    // Músico: por padrão apenas AUX 1
+    alternarTodosPills("retornos", false);
+    const primeiroAux = gridPillsRetornosEl ? gridPillsRetornosEl.querySelector('[data-id="1"]') : null;
+    if (primeiroAux) primeiroAux.classList.add("selecionado");
+  } else if (papel === "basico") {
+    if (permMasterEl) permMasterEl.checked = true;
+    if (permEqEl) permEqEl.checked = false;
+    if (permDinamicaEl) permDinamicaEl.checked = false;
+    if (permPreampEl) permPreampEl.checked = false;
+    if (permMuteGroupsEl) permMuteGroupsEl.checked = false;
+    if (permCenasSalvarEl) permCenasSalvarEl.checked = false;
+    if (permCenasCarregarEl) permCenasCarregarEl.checked = true;
+    alternarTodosPills("canais", true);
+    alternarTodosPills("retornos", true);
+  } else if (papel === "leitura") {
+    if (permMasterEl) permMasterEl.checked = false;
+    if (permEqEl) permEqEl.checked = false;
+    if (permDinamicaEl) permDinamicaEl.checked = false;
+    if (permPreampEl) permPreampEl.checked = false;
+    if (permMuteGroupsEl) permMuteGroupsEl.checked = false;
+    if (permCenasSalvarEl) permCenasSalvarEl.checked = false;
+    if (permCenasCarregarEl) permCenasCarregarEl.checked = false;
+    alternarTodosPills("canais", false);
+    alternarTodosPills("retornos", false);
+  }
+}
+
+function abrirEditorUsuario(modo, usuario = null) {
+  if (!modalEditorUsuarioEl) return;
+  if (editorUsuarioModoEl) editorUsuarioModoEl.value = modo;
+
+  const tituloEl = document.getElementById("titulo-editor-usuario");
+
+  if (modo === "criar") {
+    if (tituloEl) tituloEl.textContent = "Novo Usuário";
+    if (editorUsuarioIdEl) {
+      editorUsuarioIdEl.value = "";
+      editorUsuarioIdEl.disabled = false;
+    }
+    if (editorUsuarioNomeEl) editorUsuarioNomeEl.value = "";
+    if (editorUsuarioSenhaEl) {
+      editorUsuarioSenhaEl.value = "";
+      editorUsuarioSenhaEl.required = true;
+    }
+    if (editorUsuarioPinEl) editorUsuarioPinEl.value = "";
+    if (dicaSenhaEditorEl) dicaSenhaEditorEl.textContent = "(obrigatória para novo usuário)";
+    if (editorUsuarioPapelEl) editorUsuarioPapelEl.value = "operador";
+    ajustarPermissoesPorPapel("operador");
+  } else {
+    if (tituloEl) tituloEl.textContent = `Editar Usuário: ${usuario.nome || usuario.id}`;
+    if (editorUsuarioIdEl) {
+      editorUsuarioIdEl.value = usuario.id;
+      editorUsuarioIdEl.disabled = true; // Não altera o ID
+    }
+    if (editorUsuarioNomeEl) editorUsuarioNomeEl.value = usuario.nome || "";
+    if (editorUsuarioSenhaEl) {
+      editorUsuarioSenhaEl.value = "";
+      editorUsuarioSenhaEl.required = false; // Opcional se for manter
+    }
+    if (editorUsuarioPinEl) editorUsuarioPinEl.value = "";
+    if (dicaSenhaEditorEl) dicaSenhaEditorEl.textContent = "(deixe em branco para manter a atual)";
+    if (editorUsuarioPapelEl) editorUsuarioPapelEl.value = usuario.papel || "operador";
+
+    const p = usuario.permissoes || {};
+    if (permMasterEl) permMasterEl.checked = Boolean(p.master);
+    if (permEqEl) permEqEl.checked = Boolean(p.equalizador);
+    if (permDinamicaEl) permDinamicaEl.checked = Boolean(p.dinamica);
+    if (permPreampEl) permPreampEl.checked = Boolean(p.preamp);
+    if (permMuteGroupsEl) permMuteGroupsEl.checked = Boolean(p.mute_groups);
+    if (permCenasSalvarEl) permCenasSalvarEl.checked = Boolean(p.cenas_salvar);
+    if (permCenasCarregarEl) permCenasCarregarEl.checked = Boolean(p.cenas_carregar);
+
+    montarPillsSelecao("canais", p.canais !== undefined ? p.canais : "*");
+    montarPillsSelecao("retornos", p.retornos !== undefined ? p.retornos : "*");
+  }
+
+  modalEditorUsuarioEl.classList.remove("oculto");
+}
+
+async function salvarUsuarioForm(e) {
+  if (e) e.preventDefault();
+
+  const modo = editorUsuarioModoEl ? editorUsuarioModoEl.value : "criar";
+  const id = editorUsuarioIdEl ? editorUsuarioIdEl.value.trim().toLowerCase() : "";
+  const nome = editorUsuarioNomeEl ? editorUsuarioNomeEl.value.trim() : "";
+  const senha = editorUsuarioSenhaEl ? editorUsuarioSenhaEl.value.trim() : "";
+  const pin = editorUsuarioPinEl ? editorUsuarioPinEl.value.trim() : "";
+  const papel = editorUsuarioPapelEl ? editorUsuarioPapelEl.value : "operador";
+
+  if (!id || id.length < 3) {
+    mostrarToast("O identificador do usuário deve ter pelo menos 3 caracteres.", "aviso");
+    return;
+  }
+
+  if (pin && (pin.length < 4 || pin.length > 6 || !/^\d+$/.test(pin))) {
+    mostrarToast("O PIN rápido deve conter entre 4 e 6 números.", "aviso");
+    return;
+  }
+
+  const permissoes = {
+    master: permMasterEl ? permMasterEl.checked : true,
+    equalizador: permEqEl ? permEqEl.checked : true,
+    dinamica: permDinamicaEl ? permDinamicaEl.checked : true,
+    preamp: permPreampEl ? permPreampEl.checked : true,
+    mute_groups: permMuteGroupsEl ? permMuteGroupsEl.checked : true,
+    cenas_salvar: permCenasSalvarEl ? permCenasSalvarEl.checked : true,
+    cenas_carregar: permCenasCarregarEl ? permCenasCarregarEl.checked : true,
+    canais: obterPillsSelecionados("canais"),
+    retornos: obterPillsSelecionados("retornos"),
+    admin: papel === "admin",
+  };
+
+  const payload = {
+    nome: nome || id,
+    papel: papel,
+    permissoes: permissoes,
+  };
+
+  if (senha) payload.senha = senha;
+  if (pin) payload.pin = pin;
+
+  try {
+    let url = "/api/usuarios";
+    let metodo = "POST";
+
+    if (modo === "criar") {
+      payload.id = id;
+    } else {
+      url = `/api/usuarios/${encodeURIComponent(id)}`;
+      metodo = "PUT";
+    }
+
+    const resp = await fetch(url, {
+      method: metodo,
+      headers: obterHeadersAuth(),
+      body: JSON.stringify(payload),
+    });
+
+    if (resp.ok) {
+      if (modalEditorUsuarioEl) modalEditorUsuarioEl.classList.add("oculto");
+      mostrarToast(
+        modo === "criar" ? `Usuário "${nome || id}" criado com sucesso!` : `Usuário "${nome || id}" atualizado!`,
+        "sucesso"
+      );
+      carregarListaUsuarios();
+    } else {
+      const err = await resp.json().catch(() => ({}));
+      mostrarToast(err.detail || "Erro ao salvar usuário.", "erro");
+    }
+  } catch (err) {
+    mostrarToast(`Erro de conexão: ${err.message}`, "erro");
+  }
+}
+
+async function confirmarExcluirUsuario(uid, nome) {
+  if (!confirm(`Tem certeza que deseja excluir o usuário "${nome || uid}"? Esta ação não pode ser desfeita.`)) {
+    return;
+  }
+
+  try {
+    const resp = await fetch(`/api/usuarios/${encodeURIComponent(uid)}`, {
+      method: "DELETE",
+      headers: obterHeadersAuth(),
+    });
+
+    if (resp.ok) {
+      mostrarToast(`Usuário "${nome || uid}" excluído com sucesso.`, "sucesso");
+      carregarListaUsuarios();
+    } else {
+      const err = await resp.json().catch(() => ({}));
+      mostrarToast(err.detail || "Erro ao excluir usuário.", "erro");
+    }
+  } catch (err) {
+    mostrarToast(`Erro de conexão: ${err.message}`, "erro");
+  }
+}
+
+function abrirModalRedefinir(uid) {
+  if (!modalRedefinirSenhaEl) return;
+  if (redefinirUsuarioIdEl) redefinirUsuarioIdEl.value = uid;
+  if (redefinirNovaSenhaEl) redefinirNovaSenhaEl.value = "";
+  if (redefinirNovoPinEl) redefinirNovoPinEl.value = "";
+  const sub = document.getElementById("subtitulo-modal-redefinir");
+  if (sub) sub.textContent = `Informe uma nova senha e/ou PIN para @${uid}`;
+  modalRedefinirSenhaEl.classList.remove("oculto");
+}
+
+async function salvarRedefinirSenhaForm(e) {
+  if (e) e.preventDefault();
+  const uid = redefinirUsuarioIdEl ? redefinirUsuarioIdEl.value : "";
+  const novaSenha = redefinirNovaSenhaEl ? redefinirNovaSenhaEl.value.trim() : "";
+  const novoPin = redefinirNovoPinEl ? redefinirNovoPinEl.value.trim() : "";
+
+  if (!novaSenha && !novoPin) {
+    mostrarToast("Digite ao menos uma nova senha ou um novo PIN.", "aviso");
+    return;
+  }
+
+  if (novoPin && (novoPin.length < 4 || novoPin.length > 6 || !/^\d+$/.test(novoPin))) {
+    mostrarToast("O PIN rápido deve conter entre 4 e 6 números.", "aviso");
+    return;
+  }
+
+  try {
+    const resp = await fetch(`/api/usuarios/${encodeURIComponent(uid)}/redefinir-senha`, {
+      method: "POST",
+      headers: obterHeadersAuth(),
+      body: JSON.stringify({ nova_senha: novaSenha || null, novo_pin: novoPin || null }),
+    });
+
+    if (resp.ok) {
+      if (modalRedefinirSenhaEl) modalRedefinirSenhaEl.classList.add("oculto");
+      mostrarToast("Credenciais atualizadas com sucesso!", "sucesso");
+      carregarListaUsuarios();
+    } else {
+      const err = await resp.json().catch(() => ({}));
+      mostrarToast(err.detail || "Erro ao redefinir credenciais.", "erro");
+    }
+  } catch (err) {
+    mostrarToast(`Erro de conexão: ${err.message}`, "erro");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -746,6 +1509,7 @@ async function verificarAutenticacao() {
 function mudarView(nomeView) {
   if (!views[nomeView]) return;
   estado.viewAtiva = nomeView;
+  document.body.dataset.view = nomeView; // o CSS usa isto para mostrar a barra de baixo no tablet
 
   // Atualiza classes das views
   Object.keys(views).forEach((v) => {
@@ -766,7 +1530,10 @@ function mudarView(nomeView) {
   });
 
   // Ações específicas ao abrir cada tela
-  if (nomeView === "mixer" || nomeView === "canal") {
+  // Informa qual tela está aberta (aparece em "Aparelhos conectados"). Vem antes de
+  // mixer_ativo porque o servidor também liga/desliga os medidores a partir dela.
+  enviarComando("tela_ativa", { tela: nomeView });
+  if (nomeView === "mixer" || nomeView === "canal" || nomeView === "media") {
     enviarComando("mixer_ativo", { ativo: true });
   } else {
     enviarComando("mixer_ativo", { ativo: false });
@@ -1039,6 +1806,7 @@ function atualizarVisibilidadeAbas() {
 
 function atualizarFaderVisual(id, valor) {
   const pct = faderParaPorcentagem(valor);
+  const bottomThumb = calcularPosicaoFaderThumb(pct);
 
   if (id === ID_MASTER_FADER_L || id === ID_MASTER_FADER_R) {
     if (estado.arrastando !== ID_MASTER_FADER_L) {
@@ -1048,7 +1816,7 @@ function atualizarFaderVisual(id, valor) {
     const pctMasterEl = document.getElementById("pct-master");
     if (pctMasterEl) pctMasterEl.textContent = `${pct}%`;
     preenchimentoMasterEl.style.height = `${pct}%`;
-    thumbMasterEl.style.bottom = `${pct}%`;
+    thumbMasterEl.style.bottom = bottomThumb;
     return;
   }
 
@@ -1062,7 +1830,7 @@ function atualizarFaderVisual(id, valor) {
   }
   if (valEl) valEl.textContent = faderParaDbTexto(valor);
   if (fill) fill.style.height = `${pct}%`;
-  if (thumb) thumb.style.bottom = `${pct}%`;
+  if (thumb) thumb.style.bottom = bottomThumb;
 
   // Atualiza leitura dB e tela cheia do canal
   for (let c = 1; c <= 24; c++) {
@@ -1081,7 +1849,7 @@ function atualizarFaderVisual(id, valor) {
         if (dbCanalTela) dbCanalTela.textContent = faderParaDbTexto(valor);
         if (pctCanalTela) pctCanalTela.textContent = `${pct}%`;
         if (fillCanalTela) fillCanalTela.style.height = `${pct}%`;
-        if (thumbCanalTela) thumbCanalTela.style.bottom = `${pct}%`;
+        if (thumbCanalTela) thumbCanalTela.style.bottom = bottomThumb;
       }
       break;
     }
@@ -1298,19 +2066,19 @@ function aplicarParametroNoDOM(id, valor) {
         const pctAux = envioParaPorcentagem(valor);
         if (k === 1 && c === estado.canalSelecionado) {
           if (rangeAux1El) rangeAux1El.value = valor;
-          if (valorAux1El) valorAux1El.textContent = `${pctAux}%`;
+          if (valorAux1El) valorAux1El.textContent = envioParaDbTexto(valor);
           const tRangeAux1 = document.getElementById("tablet-range-aux1");
           const tValAux1 = document.getElementById("tablet-aux1-val");
           if (tRangeAux1 && estado.arrastando !== "tablet-aux1") tRangeAux1.value = pctAux;
-          if (tValAux1) tValAux1.textContent = `${pctAux}%`;
+          if (tValAux1) tValAux1.textContent = envioParaDbTexto(valor);
           const nbAux1 = document.getElementById("nb-footer-aux1");
-          if (nbAux1) nbAux1.textContent = `Retorno 1: ${pctAux}%`;
+          if (nbAux1) nbAux1.textContent = `Retorno 1: ${envioParaDbTexto(valor)}`;
         }
         if (c === estado.canalSelecionado) {
           const rEnv = document.getElementById(`slider-envio-canal-aux-${k}`);
           const vEnv = document.getElementById(`val-envio-canal-aux-${k}`);
           if (rEnv && estado.arrastando !== `envio-canal-aux-${k}`) rEnv.value = pctAux;
-          if (vEnv) vEnv.textContent = `${pctAux}%`;
+          if (vEnv) vEnv.textContent = envioParaDbTexto(valor);
         }
         atualizarEnvioRetornoVisual(c, valor, k);
         return;
@@ -1436,13 +2204,44 @@ function processarMedidores(msg) {
     return;
   }
 
-  // Apenas renderiza se o usuário estiver com o Mixer aberto
-  if (estado.viewAtiva !== "mixer") {
+  // Apenas renderiza se o usuário estiver com o Mixer ou Mídia aberto
+  if (estado.viewAtiva !== "mixer" && estado.viewAtiva !== "media") {
+    return;
+  }
+
+  const canais = msg.canais;
+
+  if (estado.viewAtiva === "media") {
+    const raw23 = canais["23"] || 0.0;
+    const raw24 = canais["24"] || 0.0;
+    const pct23 = Math.round(Math.max(0, Math.min(1, raw23)) * 100);
+    const pct24 = Math.round(Math.max(0, Math.min(1, raw24)) * 100);
+
+    const coaxVuL = document.getElementById("coax-vu-l");
+    const coaxVuR = document.getElementById("coax-vu-r");
+    const coaxDbL = document.getElementById("coax-vu-db-l");
+    const coaxDbR = document.getElementById("coax-vu-db-r");
+    if (coaxVuL) coaxVuL.style.width = `${pct23}%`;
+    if (coaxVuR) coaxVuR.style.width = `${pct24}%`;
+    if (coaxDbL) coaxDbL.textContent = textoNivelMedidor(pct23);
+    if (coaxDbR) coaxDbR.textContent = textoNivelMedidor(pct24);
+
+    // Gravador Estéreo VU
+    const digi = msg.digi || [raw23, raw24];
+    const dL = Math.round(Math.max(0, Math.min(1, digi[0] || 0.0)) * 100);
+    const dR = Math.round(Math.max(0, Math.min(1, digi[1] || 0.0)) * 100);
+    const gravVuL = document.getElementById("gravador-vu-l");
+    const gravVuR = document.getElementById("gravador-vu-r");
+    const gravDbL = document.getElementById("gravador-vu-db-l");
+    const gravDbR = document.getElementById("gravador-vu-db-r");
+    if (gravVuL) gravVuL.style.width = `${dL}%`;
+    if (gravVuR) gravVuR.style.width = `${dR}%`;
+    if (gravDbL) gravDbL.textContent = textoNivelMedidor(dL);
+    if (gravDbR) gravDbR.textContent = textoNivelMedidor(dR);
     return;
   }
 
   const agora = performance.now();
-  const canais = msg.canais;
 
   for (let c = 1; c <= 24; c++) {
     const rawVal = canais[String(c)];
@@ -1559,11 +2358,6 @@ function construirTelaRetornos() {
     });
   }
 
-  if (rangeRetornoGeralEl) {
-    rangeRetornoGeralEl.addEventListener("input", (e) => {
-      if (valorRetornoGeralEl) valorRetornoGeralEl.textContent = `${e.target.value}%`;
-    });
-  }
 
   if (btnPosFaderEl && btnPreFaderEl) {
     btnPosFaderEl.addEventListener("click", () => {
@@ -1600,7 +2394,7 @@ function atualizarTelaRetornos() {
   if (!listaEnviosRetornoEl) return;
   listaEnviosRetornoEl.innerHTML = "";
 
-  const bancoRet = estado.bancoRetornoAtivo || "todos";
+  const bancoRet = estado.bancoRetornoAtivo || "1";
   let cMin = 1, cMax = 24;
   if (bancoRet === "1") { cMin = 1; cMax = 8; }
   else if (bancoRet === "2") { cMin = 9; cMax = 16; }
@@ -1609,27 +2403,59 @@ function atualizarTelaRetornos() {
   for (let c = cMin; c <= cMax; c++) {
     const nome = estado.nomes[c] || `Canal ${c}`;
     const idAux = obterIdCanal(c, `aux${aux}`);
-    const valorAtual = estado.valores[idAux] !== undefined ? estado.valores[idAux] : 0;
+    const valorAtual = estado.valores[idAux] !== undefined ? (estado.valores[idAux] & 0x7FFF) : 0;
     const pct = envioParaPorcentagem(valorAtual);
+    const pctAltura = Math.min(100, Math.max(0, (valorAtual / 1200) * 100));
 
-    const item = document.createElement("div");
-    item.className = "item-envio-retorno";
-    item.innerHTML = `
-      <div class="slider-linha-texto">
-        <span>CH ${c} · ${nome}</span>
-        <span class="valor-destaque" id="retorno-val-${c}">${pct}%</span>
+    const strip = document.createElement("div");
+    strip.className = `canal-strip retorno-strip${c === (estado.canalSelecionado || 1) ? " selecionado" : ""}`;
+    strip.id = `retorno-strip-${c}`;
+    strip.dataset.canal = c;
+
+    strip.innerHTML = `
+      <div class="canal-cabecalho" data-canal="${c}">
+        <span class="canal-num">CH ${c}</span>
+        <span class="canal-nome" id="nome-retorno-canal-${c}" title="${nome}">${nome}</span>
       </div>
-      <input type="range" class="slider-horizontal" id="retorno-slider-${c}" min="0" max="1200" value="${valorAtual}" data-canal="${c}" data-id="${idAux}" ${!estado.estadoLido ? "disabled" : ""}>
+
+      <div class="fader-container">
+        <!-- Escala em dB (envio: topo = 0 dB) -->
+        <div class="fader-escala-db" aria-hidden="true">
+          <span class="marca-db" style="bottom: 100%;">0</span>
+          <span class="marca-db" style="bottom: 91.7%;">−10</span>
+          <span class="marca-db" style="bottom: 83.3%;">−20</span>
+          <span class="marca-db" style="bottom: 66.7%;">−40</span>
+          <span class="marca-db" style="bottom: 0%;">−∞</span>
+        </div>
+
+        <div class="fader-trilha" id="trilha-retorno-${c}">
+          <div class="fader-preenchimento" id="preenchimento-retorno-${c}" style="height: ${pctAltura}%;"></div>
+          <div class="fader-thumb" id="thumb-retorno-${c}" style="bottom: ${pctAltura}%;"></div>
+        </div>
+
+        <input type="range" class="fader-input" id="retorno-slider-${c}" min="0" max="1200" value="${valorAtual}" orient="vertical" data-canal="${c}" data-id="${idAux}" aria-label="Envio CH ${c} para AUX ${aux}" ${!estado.estadoLido ? "disabled" : ""}>
+      </div>
+
+      <div class="canal-leituras-valores">
+        <span class="fader-valor" id="retorno-val-${c}">${envioParaDbTexto(valorAtual)}</span>
+        <span class="fader-pct">${valorAtual === 0 ? "Sem envio" : "Envio"}</span>
+      </div>
     `;
 
-    listaEnviosRetornoEl.appendChild(item);
+    listaEnviosRetornoEl.appendChild(strip);
 
-    const slider = item.querySelector("input");
+    const slider = strip.querySelector("input");
     slider.addEventListener("input", (e) => {
       const val = parseInt(e.target.value, 10);
       const valPct = envioParaPorcentagem(val);
+      const pctH = Math.min(100, Math.max(0, (val / 1200) * 100));
       const valText = document.getElementById(`retorno-val-${c}`);
-      if (valText) valText.textContent = `${valPct}%`;
+      if (valText) valText.textContent = val === 0 ? "−∞" : envioParaDbTexto(val);
+
+      const preenchimento = document.getElementById(`preenchimento-retorno-${c}`);
+      const thumb = document.getElementById(`thumb-retorno-${c}`);
+      if (preenchimento) preenchimento.style.height = `${pctH}%`;
+      if (thumb) thumb.style.bottom = `${pctH}%`;
 
       estado.arrastando = idAux;
       estado.valores[idAux] = val;
@@ -1642,6 +2468,13 @@ function atualizarTelaRetornos() {
     slider.addEventListener("touchend", () => {
       estado.arrastando = null;
     });
+
+    strip.addEventListener("click", (e) => {
+      if (e.target.closest(".fader-input")) return;
+      selecionarCanal(c);
+      document.querySelectorAll(".retorno-strip").forEach((s) => s.classList.remove("selecionado"));
+      strip.classList.add("selecionado");
+    });
   }
 }
 
@@ -1650,12 +2483,17 @@ function atualizarEnvioRetornoVisual(canal, valor, aux) {
   const valEl = document.getElementById(`retorno-val-${canal}`);
   const slider = document.getElementById(`retorno-slider-${canal}`);
   const pct = envioParaPorcentagem(valor);
+  const pctAltura = Math.min(100, Math.max(0, (valor / 1200) * 100));
 
-  if (valEl) valEl.textContent = `${pct}%`;
+  if (valEl) valEl.textContent = envioParaDbTexto(valor);
   const idAux = obterIdCanal(canal, `aux${aux}`);
   if (slider && estado.arrastando !== idAux) {
     slider.value = valor;
   }
+  const preenchimento = document.getElementById(`preenchimento-retorno-${canal}`);
+  const thumb = document.getElementById(`thumb-retorno-${canal}`);
+  if (preenchimento) preenchimento.style.height = `${pctAltura}%`;
+  if (thumb) thumb.style.bottom = `${pctAltura}%`;
 }
 
 // ---------------------------------------------------------------------------
@@ -2421,8 +3259,16 @@ function construirTelaGrupos() {
       const val = parseInt(e.target.value, 10);
       estado.arrastando = id;
       estado.valores[id] = val;
-      if (valorDcaPctEl) valorDcaPctEl.textContent = `${faderParaPorcentagem(val)}%`;
-      if (valorDcaDbEl) valorDcaDbEl.textContent = `(${faderParaDbTexto(val)})`;
+      const pct = faderParaPorcentagem(val);
+      const pctAltura = Math.min(100, Math.max(0, (val / 1300) * 100));
+      if (valorDcaPctEl) valorDcaPctEl.textContent = `${pct}%`;
+      if (valorDcaDbEl) valorDcaDbEl.textContent = faderParaDbTexto(val);
+
+      const preenchimento = document.getElementById("preenchimento-dca-fader");
+      const thumb = document.getElementById("thumb-dca-fader");
+      if (preenchimento) preenchimento.style.height = `${pctAltura}%`;
+      if (thumb) thumb.style.bottom = `${pctAltura}%`;
+
       enviarComando("definir", { id, valor: val });
     });
     rangeDcaFaderEl.addEventListener("change", () => {
@@ -2645,8 +3491,15 @@ function atualizarTelaGrupos() {
       rangeDcaFaderEl.value = valFader;
       rangeDcaFaderEl.disabled = !estado.estadoLido;
     }
-    if (valorDcaPctEl) valorDcaPctEl.textContent = `${faderParaPorcentagem(valFader)}%`;
-    if (valorDcaDbEl) valorDcaDbEl.textContent = `(${faderParaDbTexto(valFader)})`;
+    const pctDca = faderParaPorcentagem(valFader);
+    const pctAlturaDca = Math.min(100, Math.max(0, (valFader / 1300) * 100));
+    if (valorDcaPctEl) valorDcaPctEl.textContent = `${pctDca}%`;
+    if (valorDcaDbEl) valorDcaDbEl.textContent = faderParaDbTexto(valFader);
+
+    const preenchimentoDca = document.getElementById("preenchimento-dca-fader");
+    const thumbDca = document.getElementById("thumb-dca-fader");
+    if (preenchimentoDca) preenchimentoDca.style.height = `${pctAlturaDca}%`;
+    if (thumbDca) thumbDca.style.bottom = `${pctAlturaDca}%`;
 
     const idLow = obterIdDca(k, "mask_low");
     const idHigh = obterIdDca(k, "mask_high");
@@ -3099,6 +3952,16 @@ if (btnCancelarExcluirCenaEl) {
 // ---------------------------------------------------------------------------
 
 function atualizarTelaSistema() {
+  const sistemaStatusDotEl = document.querySelector(".status-sistema-linha .status-dot");
+  if (sistemaStatusDotEl) {
+    if (estado.modoDemo) {
+      sistemaStatusDotEl.style.backgroundColor = "#38BDF8";
+    } else if (estado.conectado) {
+      sistemaStatusDotEl.style.backgroundColor = "var(--cor-nivel)";
+    } else {
+      sistemaStatusDotEl.style.backgroundColor = "var(--cor-perigo)";
+    }
+  }
   if (sistemaStatusTituloEl) {
     if (estado.modoDemo) {
       sistemaStatusTituloEl.textContent = "Modo Demonstração (Mesa Virtual)";
@@ -3119,9 +3982,10 @@ function atualizarTelaSistema() {
   }
 }
 
+// REVISÃO (Claude): o botão só mudava a aparência, sem comando real na mesa.
 btnBloquearTelaMesaEl.addEventListener("click", () => {
-  const atual = btnBloquearTelaMesaEl.getAttribute("aria-checked") === "true";
-  btnBloquearTelaMesaEl.setAttribute("aria-checked", atual ? "false" : "true");
+  btnBloquearTelaMesaEl.setAttribute("aria-checked", "false");
+  mostrarToast("Bloquear a tela da mesa ainda não está disponível no painel.", "erro", 4000);
 });
 
 // Modal Restaurar Padrões de Fábrica
@@ -3162,48 +4026,10 @@ if (btnConfirmarResetFabricaEl) {
     const modal = document.getElementById("modal-reset-fabrica");
     if (modal) modal.classList.add("oculto");
 
-    try {
-      // 1. Zera Master Fader
-      enviarComando("definir", { id: ID_MASTER_FADER, valor: 0 });
-      estado.valores[ID_MASTER_FADER] = 0;
-      atualizarFaderVisual(ID_MASTER_FADER, 0);
-
-      // 2. Redefine Canais 1..24
-      for (let c = 1; c <= 24; c++) {
-        const idFader = obterIdCanal(c, "fader");
-        const idGanho = obterIdCanal(c, "ganho");
-        const idPan = obterIdCanal(c, "pan");
-        const idMute = obterIdCanal(c, "mute");
-        const idSolo = obterIdCanal(c, "solo");
-        const id48v = obterIdCanal(c, "48v");
-
-        estado.valores[idFader] = 0;
-        estado.valores[idGanho] = 0;
-        estado.valores[idPan] = 600;
-        estado.valores[idMute] = 0;
-        estado.valores[idSolo] = 0;
-        estado.valores[id48v] = 0;
-
-        enviarComando("definir", { id: idFader, valor: 0 });
-        enviarComando("definir", { id: idMute, valor: 0 });
-        enviarComando("definir", { id: id48v, valor: 0 });
-        atualizarCanalVisual(c);
-      }
-
-      // 3. Limpa DCAs e Mute Groups
-      for (let k = 1; k <= 4; k++) {
-        enviarComando("dca_limpar", { dca: k });
-        estado.valores[obterIdDca(k, "mask_low")] = 0;
-        estado.valores[obterIdDca(k, "mask_high")] = 0;
-        enviarComando("mute_group_limpar", { grupo: k });
-        estado.valores[obterIdMuteGroup(k, "mask_low")] = 0;
-        estado.valores[obterIdMuteGroup(k, "mask_high")] = 0;
-      }
-
-      mostrarToast("Ajustes da mesa restaurados com sucesso!", "sucesso", 3000);
-    } catch (e) {
-      mostrarToast(`Erro ao restaurar: ${e.message}`, "erro");
-    }
+    // REVISÃO (Claude): isto NÃO era um reset de fábrica real: zerava Master e
+    // 24 faders de uma vez, mutava tudo, desligava 48 V, apagava DCA/grupos e
+    // sempre dizia "sucesso". Desativado até existir o comando real da mesa.
+    mostrarToast("Restaurar ajustes de fábrica ainda não está disponível no painel. Use a própria mesa.", "erro", 5000);
   });
 }
 
@@ -3560,7 +4386,7 @@ function selecionarCanal(canal) {
   const tabletRangeAux1El = document.getElementById("tablet-range-aux1");
   const tabletAux1ValEl = document.getElementById("tablet-aux1-val");
   if (tabletRangeAux1El && estado.arrastando !== "tablet-aux1") tabletRangeAux1El.value = aux1;
-  if (tabletAux1ValEl) tabletAux1ValEl.textContent = `${Math.round((aux1 / 1200) * 100)}%`;
+  if (tabletAux1ValEl) tabletAux1ValEl.textContent = envioParaDbTexto(aux1);
   const tabletAtrasoValEl = document.getElementById("tablet-atraso-val");
   const tabletAtrasoDisplayEl = document.getElementById("tablet-atraso-display");
   const atrasoMsTexto = atrasoParaMsTexto(atraso);
@@ -3581,7 +4407,7 @@ function selecionarCanal(canal) {
   const nbPanEl = document.getElementById("nb-footer-pan");
   if (nbPanEl) nbPanEl.textContent = `Pan: ${formatarPan(pan)}`;
   const nbAux1El = document.getElementById("nb-footer-aux1");
-  if (nbAux1El) nbAux1El.textContent = `Retorno 1: ${Math.round((aux1 / 1200) * 100)}%`;
+  if (nbAux1El) nbAux1El.textContent = `Retorno 1: ${envioParaDbTexto(aux1)}`;
   const nb48vEl = document.getElementById("nb-footer-48v");
   if (nb48vEl) nb48vEl.textContent = `48 V: ${val48v ? "ligado" : "desligado"}`;
 
@@ -3679,7 +4505,7 @@ function atualizarTelaCanal(canal) {
   if (dbTexto) dbTexto.textContent = faderParaDbTexto(valFader);
   if (pctTexto) pctTexto.textContent = `${pct}%`;
   if (fillFader) fillFader.style.height = `${pct}%`;
-  if (thumbFader) thumbFader.style.bottom = `${pct}%`;
+  if (thumbFader) thumbFader.style.bottom = calcularPosicaoFaderThumb(pct);
 
   const idMute = obterIdCanal(c, "mute");
   const valMute = estado.valores[idMute] === 0; // 0 = mutado
@@ -3821,7 +4647,7 @@ function construirListaEnviosCanalTela(c) {
   envios.forEach((item) => {
     const id = obterIdCanal(c, item.tipo);
     const val = estado.valores[id] !== undefined ? estado.valores[id] : 0;
-    const txtVal = item.max === 1300 ? faderParaDbTexto(val) : `${Math.round((val / item.max) * 100)}%`;
+    const txtVal = item.max === 1300 ? faderParaDbTexto(val) : envioParaDbTexto(val);
 
     const row = document.createElement("div");
     row.className = "envio-canal-linha";
@@ -3838,7 +4664,7 @@ function construirListaEnviosCanalTela(c) {
       const v = parseInt(e.target.value, 10);
       estado.arrastando = `envio-${item.chave}`;
       estado.valores[id] = v;
-      valDisplay.textContent = item.max === 1300 ? faderParaDbTexto(v) : `${Math.round((v / item.max) * 100)}%`;
+      valDisplay.textContent = item.max === 1300 ? faderParaDbTexto(v) : envioParaDbTexto(v);
       enviarComando("definir", { id, valor: v });
     });
 
@@ -4393,9 +5219,9 @@ function vincularEventosTabletENotebook() {
       estado.arrastando = "tablet-aux1";
       estado.valores[id] = val;
       const vEl = document.getElementById("tablet-aux1-val");
-      if (vEl) vEl.textContent = `${Math.round((val / 1200) * 100)}%`;
+      if (vEl) vEl.textContent = envioParaDbTexto(val);
       const nbAux1 = document.getElementById("nb-footer-aux1");
-      if (nbAux1) nbAux1.textContent = `Retorno 1: ${Math.round((val / 1200) * 100)}%`;
+      if (nbAux1) nbAux1.textContent = `Retorno 1: ${envioParaDbTexto(val)}`;
       enviarComando("definir", { id, valor: val });
     });
     tRangeAux1.addEventListener("change", () => { estado.arrastando = null; });
@@ -4482,6 +5308,8 @@ async function confirmarRenomearCanal() {
     estado.nomes[canal] = novoNome;
     const nomeEl = document.getElementById(`nome-canal-${canal}`);
     if (nomeEl) nomeEl.textContent = novoNome;
+    const retNomeEl = document.getElementById(`nome-retorno-canal-${canal}`);
+    if (retNomeEl) retNomeEl.textContent = novoNome;
     const viewNomeEl = document.getElementById("view-canal-nome");
     if (viewNomeEl && canal === estado.canalSelecionado) viewNomeEl.textContent = novoNome;
     selecionarCanal(canal);
@@ -4829,7 +5657,7 @@ if (rangePanEl) {
 if (rangeAux1El) {
   rangeAux1El.addEventListener("input", (e) => {
     const val = parseInt(e.target.value, 10);
-    if (valorAux1El) valorAux1El.textContent = `${Math.round((val / 1200) * 100)}%`;
+    if (valorAux1El) valorAux1El.textContent = envioParaDbTexto(val);
     const id = obterIdCanal(estado.canalSelecionado, "aux1");
     enviarComando("definir", { id: id, valor: val });
   });
@@ -4841,13 +5669,16 @@ if (rangeAux1El) {
 
 function conectarWebSocket() {
   const protocoloWs = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const urlWs = `${protocoloWs}//${window.location.host}/ws`;
+  const urlWs = tokenSessao
+    ? `${protocoloWs}//${window.location.host}/ws?token=${encodeURIComponent(tokenSessao)}`
+    : `${protocoloWs}//${window.location.host}/ws`;
 
   ws = new WebSocket(urlWs);
 
   ws.onopen = () => {
     estado.reconexaoTentativa = 0;
     if (countdownTimer) clearInterval(countdownTimer);
+    enviarComando("tela_ativa", { tela: estado.viewAtiva });
     enviarComando("mixer_ativo", { ativo: estado.viewAtiva === "mixer" });
   };
 
@@ -4877,6 +5708,10 @@ function conectarWebSocket() {
 function processarMensagemServidor(msg) {
   switch (msg.tipo) {
     case "estado_inicial":
+      if (msg.usuario) {
+        usuarioLogado = msg.usuario;
+        aplicarPermissoesUsuario();
+      }
       if (msg.modo_demo !== undefined) {
         definirModoDemo(msg.modo_demo);
       }
@@ -4926,10 +5761,16 @@ function processarMensagemServidor(msg) {
       mostrarToast(msg.mensagem || "Erro na comunicação com a mesa.", "erro");
       break;
 
+    case "erro_permissao":
+      mostrarToast(msg.mensagem || "Você não tem permissão para alterar este controle.", "aviso");
+      break;
+
     case "canal_renomeado":
       estado.nomes[msg.canal] = msg.nome;
       const el = document.getElementById(`nome-canal-${msg.canal}`);
       if (el) el.textContent = msg.nome;
+      const elRet = document.getElementById(`nome-retorno-canal-${msg.canal}`);
+      if (elRet) elRet.textContent = msg.nome;
       if (estado.canalSelecionado === msg.canal) {
         drawerChNomeEl.textContent = msg.nome;
       }
@@ -4952,6 +5793,32 @@ function processarMensagemServidor(msg) {
       if (msg.cena_ativa) estado.cenaAtiva = msg.cena_ativa;
       atualizarIndicadorCenaTopo();
       atualizarTelaCenas();
+      break;
+
+    case "comando_media_executado":
+      if (msg.comando === "play_pause") {
+        estado.playerEstado = (estado.playerEstado === "tocando") ? "pausado" : "tocando";
+        _atualizarBotoesPlayer();
+      } else if (msg.comando === "gravar_iniciar") {
+        estado.gravadorEstado = "gravando";
+        if (!estado._gravadorInterval) estado._gravadorInterval = setInterval(_tickGravador, 1000);
+        _atualizarGravador();
+      } else if (msg.comando === "gravar_parar") {
+        estado.gravadorEstado = "pronto";
+        estado.gravadorSegundos = 0;
+        if (estado._gravadorInterval) {
+          clearInterval(estado._gravadorInterval);
+          estado._gravadorInterval = null;
+        }
+        _atualizarGravador();
+      } else if (msg.comando === "loop") {
+        const btnLoop = document.getElementById("btn-player-loop");
+        if (btnLoop) {
+          const novoEstado = btnLoop.getAttribute("aria-pressed") !== "true";
+          btnLoop.setAttribute("aria-pressed", String(novoEstado));
+          btnLoop.classList.toggle("ativo", novoEstado);
+        }
+      }
       break;
 
     case "medidores":
@@ -4997,24 +5864,32 @@ function definirStatusConexao(conectado, estadoLido) {
     estado.estadoLido = false;
   }
 
+  const allBadges = document.querySelectorAll(".status-badge");
+
   if (estado.modoDemo) {
-    statusBadgeEl.classList.remove("conectado");
-    statusBadgeEl.classList.remove("desconectado");
-    statusBadgeEl.classList.add("modo-demo");
-    statusTextoEl.textContent = "Modo Demonstração";
+    allBadges.forEach((b) => {
+      b.classList.remove("conectado", "desconectado");
+      b.classList.add("modo-demo");
+      const txt = b.querySelector("#status-texto, .status-badge-texto");
+      if (txt) txt.textContent = "Modo Demonstração";
+    });
     overlayDesconectadoEl.classList.add("oculto");
     if (countdownTimer) clearInterval(countdownTimer);
   } else if (estado.conectado) {
-    statusBadgeEl.classList.remove("desconectado");
-    statusBadgeEl.classList.remove("modo-demo");
-    statusBadgeEl.classList.add("conectado");
-    statusTextoEl.textContent = "Mesa conectada";
+    allBadges.forEach((b) => {
+      b.classList.remove("desconectado", "modo-demo");
+      b.classList.add("conectado");
+      const txt = b.querySelector("#status-texto, .status-badge-texto");
+      if (txt) txt.textContent = "Mesa conectada";
+    });
     overlayDesconectadoEl.classList.add("oculto");
   } else {
-    statusBadgeEl.classList.remove("conectado");
-    statusBadgeEl.classList.remove("modo-demo");
-    statusBadgeEl.classList.add("desconectado");
-    statusTextoEl.textContent = "Mesa desconectada";
+    allBadges.forEach((b) => {
+      b.classList.remove("conectado", "modo-demo");
+      b.classList.add("desconectado");
+      const txt = b.querySelector("#status-texto, .status-badge-texto");
+      if (txt) txt.textContent = "Mesa desconectada";
+    });
     overlayDesconectadoEl.classList.remove("oculto");
   }
 
@@ -5085,6 +5960,10 @@ function atualizarNomesCanaisDOM() {
     if (el && estado.nomes[c]) {
       el.textContent = estado.nomes[c];
     }
+    const elRet = document.getElementById(`nome-retorno-canal-${c}`);
+    if (elRet && estado.nomes[c]) {
+      elRet.textContent = estado.nomes[c];
+    }
   }
 }
 
@@ -5101,8 +5980,13 @@ function construirViewMedia() {
   // Seletor de modo (tabs)
   document.querySelectorAll(".media-modo-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      estado.mediaModo = btn.dataset.modo;
+      const modo = btn.dataset.modo;
+      estado.mediaModo = modo;
       atualizarViewMedia();
+      const modoIndices = { player: 0, gravador: 1, bluetooth: 2, coax: 3 };
+      if (modoIndices[modo] !== undefined) {
+        enviarComando("definir", { id: 0x0C76, valor: modoIndices[modo] });
+      }
     });
   });
 
@@ -5116,32 +6000,22 @@ function construirViewMedia() {
   const btnAnterior= document.getElementById("btn-player-anterior");
   const btnProximo = document.getElementById("btn-player-proximo");
 
-  if (btnVoltar)   btnVoltar.addEventListener("click",   () => { /* TODO: media_nav_voltar */ });
-  if (btnPgUp)     btnPgUp.addEventListener("click",     () => { /* TODO: media_nav_pgup   */ });
-  if (btnPgDn)     btnPgDn.addEventListener("click",     () => { /* TODO: media_nav_pgdn   */ });
-  if (btnRefresh)  btnRefresh.addEventListener("click",  () => { /* TODO: media_refresh    */ });
-  if (btnAnterior) btnAnterior.addEventListener("click", () => { /* TODO: media_anterior   */ });
-  if (btnProximo)  btnProximo.addEventListener("click",  () => { /* TODO: media_proximo    */ });
+  if (btnVoltar)   btnVoltar.addEventListener("click",   () => { enviarComando("comando_media", { comando: "nav_voltar" }); });
+  if (btnPgUp)     btnPgUp.addEventListener("click",     () => { enviarComando("comando_media", { comando: "nav_pgup" }); });
+  if (btnPgDn)     btnPgDn.addEventListener("click",     () => { enviarComando("comando_media", { comando: "nav_pgdn" }); });
+  if (btnRefresh)  btnRefresh.addEventListener("click",  () => { enviarComando("comando_media", { comando: "refresh" }); });
+  if (btnAnterior) btnAnterior.addEventListener("click", () => { enviarComando("comando_media", { comando: "anterior" }); });
+  if (btnProximo)  btnProximo.addEventListener("click",  () => { enviarComando("comando_media", { comando: "proximo" }); });
 
   if (btnLoop) {
     btnLoop.addEventListener("click", () => {
-      const novoEstado = btnLoop.getAttribute("aria-pressed") !== "true";
-      btnLoop.setAttribute("aria-pressed", String(novoEstado));
-      btnLoop.classList.toggle("ativo", novoEstado);
-      /* TODO: enviarComando("media_loop", { ativo: novoEstado }); */
+      enviarComando("comando_media", { comando: "loop" });
     });
   }
 
   if (btnPlay) {
     btnPlay.addEventListener("click", () => {
-      if (estado.playerEstado === "tocando") {
-        estado.playerEstado = "pausado";
-        /* TODO: enviarComando("media_pausar", {}); */
-      } else {
-        estado.playerEstado = "tocando";
-        /* TODO: enviarComando("media_tocar", {}); */
-      }
-      _atualizarBotoesPlayer();
+      enviarComando("comando_media", { comando: "play_pause" });
     });
   }
 
@@ -5150,16 +6024,10 @@ function construirViewMedia() {
   if (btnIniciar) {
     btnIniciar.addEventListener("click", () => {
       if (estado.gravadorEstado === "pronto") {
-        estado.gravadorEstado = "gravando";
-        estado._gravadorInterval = setInterval(_tickGravador, 1000);
-        /* TODO: enviarComando("media_gravar_iniciar", {}); */
+        enviarComando("comando_media", { comando: "gravar_iniciar" });
       } else {
-        estado.gravadorEstado = "pronto";
-        estado.gravadorSegundos = 0;
-        clearInterval(estado._gravadorInterval);
-        /* TODO: enviarComando("media_gravar_parar", {}); */
+        enviarComando("comando_media", { comando: "gravar_parar" });
       }
-      _atualizarGravador();
     });
   }
 }
@@ -5348,9 +6216,1373 @@ window.addEventListener("resize", () => {
   atualizarVisibilidadeAbas();
 });
 
+// ==========================================================================
+// Gerenciador de Temas Visuais (ui-ux-pro-max: Titânio Studio, Obsidian, Luz Solar)
+// ==========================================================================
+
+function aplicarTema(nomeTema) {
+  const legado = { titanio: "classico", obsidian: "palco", "luz-solar": "claro" };
+  if (legado[nomeTema]) nomeTema = legado[nomeTema];
+  if (!nomeTema) nomeTema = "classico";
+  document.documentElement.setAttribute("data-tema", nomeTema);
+  try {
+    localStorage.setItem("tema_painel", nomeTema);
+  } catch (e) {
+    // Caso storage esteja restrito
+  }
+
+  // Atualizar visual dos botões de seleção de tema
+  document.querySelectorAll(".btn-opcao-tema").forEach((btn) => {
+    const ehAtivo = btn.getAttribute("data-tema-val") === nomeTema;
+    btn.classList.toggle("ativo", ehAtivo);
+    btn.setAttribute("aria-checked", ehAtivo ? "true" : "false");
+    const badge = btn.querySelector(".badge-tema-ativo");
+    if (badge) {
+      badge.style.display = ehAtivo ? "inline-block" : "none";
+    }
+  });
+}
+
+function inicializarGerenciadorTemas() {
+  let temaSalvo = "classico";
+  try {
+    temaSalvo = localStorage.getItem("tema_painel") || "classico";
+  } catch (e) {
+    temaSalvo = "classico";
+  }
+  aplicarTema(temaSalvo);
+
+  document.querySelectorAll(".btn-opcao-tema").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const temaEscolhido = btn.getAttribute("data-tema-val");
+      if (temaEscolhido) {
+        aplicarTema(temaEscolhido);
+      }
+    });
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  inicializarGerenciadorTemas();
   inicializarComportamentoUniversalModais();
   construirViewMedia();
   vincularEventosPin();
   verificarAutenticacao();
 });
+
+
+// ==========================================================================
+// GEQ da saída (15 bandas) e Hi-Z dos canais 1 e 2
+// IDs mapeados na mesa real (PROTOCOLO.md, 2026-11-13). Sem valores inventados:
+// só mostra o que a mesa informou; antes disso, os controles ficam desabilitados.
+// ==========================================================================
+const GEQ_BASE_L = 0x0A27;
+const GEQ_OFFSET_R = 0x006D;
+const GEQ_NUM_BANDAS = 15;
+const GEQ_ZERO = 500;
+const GEQ_MIN = 380;
+const GEQ_MAX = 620;
+const GEQ_ID_ON_L = 0x0A02;
+const GEQ_FREQS = ["25", "40", "63", "100", "163", "250", "400", "630", "1k", "1,6k", "2,5k", "4k", "6,3k", "10k", "12k"];
+const HIZ_BASE = 0x0040;
+const HIZ_CANAIS = [1, 2];
+const PASSO_CANAL_ID = 62;
+
+function geqIdBanda(b, lado) {
+  return GEQ_BASE_L + 4 * (b - 1) + (lado === "r" ? GEQ_OFFSET_R : 0);
+}
+
+function geqTextoDb(valor) {
+  const db = (valor - GEQ_ZERO) / 10;
+  const t = Math.abs(db).toFixed(1).replace(".", ",");
+  return db === 0 ? "0,0" : (db > 0 ? "+" : "−") + t;
+}
+
+// Card de GEQ genérico (15 bandas): serve para o Master (L e R juntos) e para cada AUX.
+// cfg: { prefixo, idCard, alvo (elemento), titulo, sub, idsBanda(b) -> [ids], idsOn() -> [ids] | null, ativo() -> bool }
+const CARDS_GEQ = {};
+
+function construirCardGeq(cfg) {
+  const alvo = cfg.alvo;
+  if (!alvo || document.getElementById(cfg.idCard)) return null;
+  const p = cfg.prefixo;
+  const sec = document.createElement("section");
+  sec.className = "card-painel";
+  sec.id = cfg.idCard;
+  let bandas = "";
+  for (let b = 1; b <= GEQ_NUM_BANDAS; b++) {
+    bandas += `<div class="geq-banda">
+      <span class="geq-valor" id="${p}-valor-${b}">—</span>
+      <input type="range" class="geq-slider" id="${p}-slider-${b}" data-banda="${b}" min="${GEQ_MIN}" max="${GEQ_MAX}" step="1" value="${GEQ_ZERO}" aria-label="GEQ ${GEQ_FREQS[b - 1]} Hz" disabled>
+      <span class="geq-freq">${GEQ_FREQS[b - 1]}</span>
+    </div>`;
+  }
+  sec.innerHTML = `
+    <div class="geq-cabecalho">
+      <div><span class="tag-sub" id="${p}-titulo"></span><div class="geq-sub" id="${p}-sub"></div></div>
+      <div class="geq-acoes">
+        <button type="button" class="btn-acao" id="btn-${p}-zerar">Zerar</button>
+        <button type="button" class="btn-acao" id="btn-${p}-on" aria-pressed="false">GEQ: —</button>
+      </div>
+    </div>
+    <div class="geq-grade" id="${p}-grade">${bandas}</div>`;
+  sec.querySelector(`#${p}-titulo`).textContent = cfg.titulo;
+  sec.querySelector(`#${p}-sub`).textContent = cfg.sub;
+  alvo.appendChild(sec);
+  CARDS_GEQ[p] = cfg;
+
+  sec.querySelectorAll(".geq-slider").forEach((r) => {
+    r.addEventListener("input", (e) => {
+      const b = parseInt(r.dataset.banda, 10);
+      const v = parseInt(e.target.value, 10);
+      const ids = cfg.idsBanda(b);
+      estado.arrastando = ids[0];
+      ids.forEach((id) => { estado.valores[id] = v; });
+      document.getElementById(`${p}-valor-${b}`).textContent = geqTextoDb(v);
+      ids.forEach((id) => enviarComando("definir", { id: id, valor: v }));
+    });
+    r.addEventListener("change", () => { estado.arrastando = null; });
+    r.addEventListener("touchend", () => { estado.arrastando = null; });
+  });
+
+  document.getElementById(`btn-${p}-on`).addEventListener("click", () => {
+    const ids = cfg.idsOn();
+    const atual = estado.valores[ids[0]];
+    if (atual === undefined) return;
+    const novo = atual === 1 ? 0 : 1;
+    ids.forEach((id) => {
+      estado.valores[id] = novo;
+      enviarComando("definir", { id: id, valor: novo });
+    });
+    atualizarCardGeq(p);
+  });
+
+  document.getElementById(`btn-${p}-zerar`).addEventListener("click", () => {
+    for (let b = 1; b <= GEQ_NUM_BANDAS; b++) {
+      cfg.idsBanda(b).forEach((id) => {
+        estado.valores[id] = GEQ_ZERO;
+        enviarComando("definir", { id: id, valor: GEQ_ZERO });
+      });
+    }
+    atualizarCardGeq(p);
+    mostrarToast("GEQ zerado (0 dB em todas as bandas).", "sucesso", 2000);
+  });
+  return sec;
+}
+
+function atualizarCardGeq(p) {
+  const cfg = CARDS_GEQ[p];
+  if (!cfg || !document.getElementById(cfg.idCard)) return;
+  for (let b = 1; b <= GEQ_NUM_BANDAS; b++) {
+    const r = document.getElementById(`${p}-slider-${b}`);
+    const t = document.getElementById(`${p}-valor-${b}`);
+    const ids = cfg.idsBanda(b);
+    const v = estado.valores[ids[0]];
+    if (v === undefined) {
+      r.disabled = true;
+      t.textContent = "—";
+      continue;
+    }
+    r.disabled = !!(!estado.conectado && !estado.modoDemo);
+    if (estado.arrastando !== ids[0]) r.value = v;
+    t.textContent = geqTextoDb(v);
+  }
+  const btn = document.getElementById(`btn-${p}-on`);
+  const on = estado.valores[cfg.idsOn()[0]];
+  btn.textContent = on === undefined ? "GEQ: —" : (on === 1 ? "GEQ: ligado" : "GEQ: desligado");
+  btn.setAttribute("aria-pressed", on === 1 ? "true" : "false");
+  btn.classList.toggle("ativo", on === 1);
+  btn.disabled = on === undefined;
+}
+
+function construirGeq() {
+  construirCardGeq({
+    prefixo: "geq",
+    idCard: "card-geq",
+    alvo: document.querySelector("#view-eq-saida .secao-conteudo-scroll"),
+    titulo: "EQUALIZADOR GRÁFICO (GEQ)",
+    sub: "15 bandas, ±12 dB. Vale para as saídas L e R juntas.",
+    idsBanda: (b) => [geqIdBanda(b, "l"), geqIdBanda(b, "r")],
+    idsOn: () => [GEQ_ID_ON_L, GEQ_ID_ON_L + GEQ_OFFSET_R],
+  });
+}
+
+function atualizarGeq() { atualizarCardGeq("geq"); }
+
+function hizIdCanal(c) {
+  return HIZ_BASE + PASSO_CANAL_ID * (c - 1);
+}
+
+function construirHiz() {
+  const ref = document.getElementById("btn-48v-canal-tela");
+  if (!ref || document.getElementById("btn-hiz-canal-tela")) return;
+  const btn = document.createElement("button");
+  btn.id = "btn-hiz-canal-tela";
+  btn.className = "btn-toggle-48v btn-hiz";
+  btn.setAttribute("aria-pressed", "false");
+  btn.style.display = "none";
+  btn.textContent = "Hi-Z: —";
+  ref.parentElement.appendChild(btn);
+  btn.addEventListener("click", () => {
+    const c = estado.canalSelecionado || 1;
+    if (!HIZ_CANAIS.includes(c)) return;
+    const id = hizIdCanal(c);
+    const atual = estado.valores[id];
+    if (atual === undefined) return;
+    const novo = atual === 1 ? 0 : 1;
+    estado.valores[id] = novo;
+    enviarComando("definir", { id: id, valor: novo });
+    atualizarHiz();
+  });
+}
+
+function atualizarHiz() {
+  const btn = document.getElementById("btn-hiz-canal-tela");
+  if (!btn) return;
+  const c = estado.canalSelecionado || 1;
+  if (!HIZ_CANAIS.includes(c)) {
+    btn.style.display = "none";
+    return;
+  }
+  btn.style.display = "";
+  const v = estado.valores[hizIdCanal(c)];
+  btn.textContent = v === undefined ? "Hi-Z: —" : (v === 1 ? "Hi-Z: ligado" : "Hi-Z: desligado");
+  btn.setAttribute("aria-pressed", v === 1 ? "true" : "false");
+  btn.classList.toggle("ativo", v === 1);
+}
+
+(function ligarGeqEHiz() {
+  const aplicarOriginal = aplicarParametroNoDOM;
+  aplicarParametroNoDOM = function (id, valor) {
+    aplicarOriginal(id, valor);
+    if (id >= GEQ_ID_ON_L && id <= geqIdBanda(GEQ_NUM_BANDAS, "r")) atualizarGeq();
+    if (HIZ_CANAIS.some((c) => hizIdCanal(c) === id)) atualizarHiz();
+  };
+  const telaCanalOriginal = atualizarTelaCanal;
+  atualizarTelaCanal = function (canal) {
+    telaCanalOriginal(canal);
+    atualizarHiz();
+  };
+  const mudarViewOriginal = mudarView;
+  mudarView = function (nome) {
+    mudarViewOriginal(nome);
+    if (nome === "eq_saida") atualizarGeq();
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    construirGeq();
+    construirHiz();
+    atualizarGeq();
+    atualizarHiz();
+  });
+})();
+
+// ==========================================================================
+// Aparelhos conectados (somente administrador): GET /api/conectados
+// ==========================================================================
+let timerConectados = null;
+
+function rotuloPapel(papel) {
+  const mapa = { admin: "Administrador", tecnico: "Técnico", operador: "Operador", musico: "Músico", voluntario: "Voluntário", leitura: "Leitura" };
+  return mapa[papel] || papel || "—";
+}
+
+async function carregarConectados() {
+  const lista = document.getElementById("lista-conectados");
+  const cab = document.getElementById("conectados-resumo");
+  if (!lista) return;
+  try {
+    const resp = await fetch("/api/conectados");
+    if (!resp.ok) throw new Error("Sem permissão ou servidor indisponível.");
+    const dados = await resp.json();
+    cab.textContent = `${dados.total} de ${dados.limite} aparelhos em uso agora`;
+    lista.innerHTML = "";
+    if (!dados.aparelhos.length) {
+      lista.textContent = "Nenhum aparelho conectado.";
+      return;
+    }
+    dados.aparelhos.forEach((a) => {
+      const item = document.createElement("div");
+      item.className = "item-conectado";
+      const ponto = document.createElement("span");
+      ponto.className = "ponto-conectado";
+      const info = document.createElement("div");
+      info.className = "info-conectado";
+      const nome = document.createElement("strong");
+      nome.textContent = a.usuario || "Sem nome";
+      const sub = document.createElement("span");
+      sub.textContent = `${a.ip || "IP desconhecido"} · tela: ${a.tela || "—"} · desde ${(a.desde || "").replace("T", " ")}`;
+      info.append(nome, sub);
+      const chip = document.createElement("span");
+      chip.className = "chip-papel";
+      chip.textContent = rotuloPapel(a.papel);
+      item.append(ponto, info, chip);
+      lista.appendChild(item);
+    });
+  } catch (e) {
+    lista.textContent = `Não foi possível carregar: ${e.message}`;
+  }
+}
+
+function abrirModalConectados() {
+  const modal = document.getElementById("modal-conectados");
+  if (!modal) return;
+  modal.classList.remove("oculto");
+  carregarConectados();
+  clearInterval(timerConectados);
+  timerConectados = setInterval(carregarConectados, 5000);
+}
+
+function fecharModalConectados() {
+  const modal = document.getElementById("modal-conectados");
+  if (modal) modal.classList.add("oculto");
+  clearInterval(timerConectados);
+  timerConectados = null;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const abrir = document.getElementById("btn-menu-conectados");
+  const fechar = document.getElementById("btn-fechar-modal-conectados");
+  if (abrir) abrir.addEventListener("click", abrirModalConectados);
+  if (fechar) fechar.addEventListener("click", fecharModalConectados);
+});
+
+
+// ==========================================================================
+// O que o perfil não pode fazer nem aparece na tela (regra do usuário).
+// Só esconde atalhos e faixas; a API continua validando tudo no servidor.
+// ==========================================================================
+function perfilPodeVer(view, perms, isAdmin) {
+  if (isAdmin) return true;
+  const temRetorno = perms.retornos === "*" || (Array.isArray(perms.retornos) && perms.retornos.length > 0);
+  const temCanais = perms.canais === "*" || (Array.isArray(perms.canais) && perms.canais.length > 0);
+  switch (view) {
+    case "mixer": return temCanais || perms.master === true;
+    case "retornos": return temRetorno;
+    case "eq_saida": return perms.master === true && perms.equalizador === true;
+    case "digifx": return perms.master === true;
+    case "grupos": return perms.master === true || perms.mute_groups === true;
+    case "cenas": return perms.cenas_carregar === true || perms.cenas_salvar === true;
+    case "media": return perms.master === true;
+    default: return true;
+  }
+}
+
+function aplicarVisibilidadePorPerfil() {
+  if (!usuarioLogado) return;
+  const perms = usuarioLogado.permissoes || {};
+  const isAdmin = usuarioLogado.papel === "admin" || perms.admin === true;
+
+  document.querySelectorAll("[data-view]").forEach((el) => {
+    const v = el.getAttribute("data-view");
+    if (!v || !["mixer", "retornos", "eq_saida", "digifx", "grupos", "cenas", "media"].includes(v)) return;
+    el.style.display = perfilPodeVer(v, perms, isAdmin) ? "" : "none";
+  });
+
+  atualizarVisibilidadeAbas();
+
+  const btnConectados = document.getElementById("btn-menu-conectados");
+  if (btnConectados) btnConectados.classList.toggle("oculto", !isAdmin);
+  const btnPerfis = document.getElementById("btn-menu-perfis");
+  if (btnPerfis) btnPerfis.classList.toggle("oculto", !isAdmin);
+
+  // Músico: abre direto no próprio retorno.
+  const semMixer = !isAdmin && perms.master !== true && Array.isArray(perms.canais) && perms.canais.length === 0;
+  if (usuarioLogado.papel === "musico" || semMixer) {
+    if (perfilPodeVer("retornos", perms, isAdmin) && estado.viewAtiva !== "retornos") {
+      mudarView("retornos");
+    }
+  }
+}
+
+(function ligarVisibilidadePorPerfil() {
+  const original = aplicarPermissoesUsuario;
+  aplicarPermissoesUsuario = function () {
+    original();
+    aplicarVisibilidadePorPerfil();
+  };
+})();
+
+
+// ==========================================================================
+// Bancos de canais por aparelho: celular = 4 por vez, tablet = 8, notebook = todos.
+// Sem rolagem lateral das faixas; troca de banco por abas sempre visíveis.
+// ==========================================================================
+function tamanhoBanco() {
+  const w = window.innerWidth;
+  if (w >= 1151) return 24;
+  if (w >= 900) return 8;
+  return 4;
+}
+
+function canalPermitidoNaTela(c) {
+  if (typeof usuarioLogado === "undefined" || !usuarioLogado) return true;
+  const perms = usuarioLogado.permissoes || {};
+  if (usuarioLogado.papel === "admin" || perms.admin === true) return true;
+  const canais = perms.canais || "*";
+  return canais === "*" || (Array.isArray(canais) && canais.map(Number).includes(c));
+}
+
+function reconstruirAbasBanco() {
+  const nav = document.querySelector(".abas-navegacao");
+  if (!nav) return;
+  const tam = tamanhoBanco();
+  nav.innerHTML = "";
+  if (tam >= 24) {
+    estado.bancoAtivo = "todos";
+    nav.style.display = "none";
+    atualizarVisibilidadeAbas();
+    return;
+  }
+  nav.style.display = "";
+  const permitidos = [];
+  for (let c = 1; c <= 24; c++) if (canalPermitidoNaTela(c)) permitidos.push(c);
+  const bancos = [];
+  for (let i = 0; i < permitidos.length; i += tam) bancos.push(permitidos.slice(i, i + tam));
+  if (!/^b\d+$/.test(String(estado.bancoAtivo)) && estado.bancoAtivo !== "dca") estado.bancoAtivo = "b0";
+  if (/^b\d+$/.test(String(estado.bancoAtivo)) && parseInt(estado.bancoAtivo.slice(1), 10) >= bancos.length) estado.bancoAtivo = "b0";
+  bancos.forEach((lista, i) => {
+    const b = document.createElement("button");
+    b.className = "aba-btn" + (estado.bancoAtivo === `b${i}` ? " ativa" : "");
+    b.dataset.banco = `b${i}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", estado.bancoAtivo === `b${i}` ? "true" : "false");
+    b.textContent = lista.length === 1 ? `${lista[0]}` : `${lista[0]}–${lista[lista.length - 1]}`;
+    nav.appendChild(b);
+  });
+  const dca = document.createElement("button");
+  dca.className = "aba-btn" + (estado.bancoAtivo === "dca" ? " ativa" : "");
+  dca.dataset.banco = "dca";
+  dca.setAttribute("role", "tab");
+  dca.textContent = "DCA";
+  nav.appendChild(dca);
+  nav.querySelectorAll(".aba-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      nav.querySelectorAll(".aba-btn").forEach((x) => { x.classList.remove("ativa"); x.setAttribute("aria-selected", "false"); });
+      btn.classList.add("ativa");
+      btn.setAttribute("aria-selected", "true");
+      estado.bancoAtivo = btn.dataset.banco;
+      atualizarVisibilidadeAbas();
+    });
+  });
+  atualizarVisibilidadeAbas();
+}
+
+atualizarVisibilidadeAbas = function () {
+  const banco = estado.bancoAtivo;
+  gridCanaisEl.classList.toggle("modo-todos", banco === "todos");
+  const tam = tamanhoBanco();
+  const permitidos = [];
+  for (let c = 1; c <= 24; c++) if (canalPermitidoNaTela(c)) permitidos.push(c);
+  let doBanco = null;
+  const m = /^b(\d+)$/.exec(String(banco));
+  if (m) {
+    const i = parseInt(m[1], 10);
+    doBanco = new Set(permitidos.slice(i * tam, i * tam + tam));
+  }
+  for (let c = 1; c <= 24; c++) {
+    const strip = document.getElementById(`canal-strip-${c}`);
+    if (!strip) continue;
+    if (!canalPermitidoNaTela(c)) { strip.style.display = "none"; continue; }
+    if (tam >= 24 || banco === "todos") { strip.style.display = tam >= 24 ? "" : "flex"; continue; }
+    let visivel = false;
+    if (doBanco) visivel = doBanco.has(c);
+    else if (banco === "dca") visivel = c <= 4;
+    strip.style.display = visivel ? "flex" : "none";
+  }
+};
+
+(function ligarBancos() {
+  let ultimoTam = tamanhoBanco();
+  window.addEventListener("resize", () => {
+    const t = tamanhoBanco();
+    if (t !== ultimoTam) { ultimoTam = t; reconstruirAbasBanco(); }
+  });
+  document.addEventListener("DOMContentLoaded", reconstruirAbasBanco);
+  const aplicar = aplicarPermissoesUsuario;
+  aplicarPermissoesUsuario = function () { aplicar(); reconstruirAbasBanco(); };
+})();
+
+// ==========================================================================
+// Perfis de acesso: o que cada perfil pode fazer + "Ver como este perfil"
+// (a visualização é só da tela; o servidor continua usando a sessão real).
+// ==========================================================================
+const ROTULO_PERFIL = {
+  admin: ["Administrador", "Tudo, inclusive usuários e perfis."],
+  operador: ["Operador", "Culto inteiro: canais, retornos, EQ, cenas e grupos."],
+  basico: ["Voluntário", "Sobe e desce volume e muta. Sem EQ, ganho nem configurações."],
+  musico: ["Músico", "Só o próprio retorno (AUX)."],
+  leitura: ["Leitura", "Só olha, sem mexer."],
+};
+
+let perfilDoAdminOriginal = null;
+let perfilPreviaSelecionado = null;
+
+function descreverPermissoes(p) {
+  const lista = (v) => (v === "*" ? "todos" : Array.isArray(v) ? (v.length ? v.join(", ") : "nenhum") : "—");
+  return [
+    ["Volume e mute dos canais", p.canais === "*" || (Array.isArray(p.canais) && p.canais.length > 0), `canais: ${lista(p.canais)}`],
+    ["Retornos (AUX)", p.retornos === "*" || (Array.isArray(p.retornos) && p.retornos.length > 0), `retornos: ${lista(p.retornos)}`],
+    ["Master (volume geral)", p.master === true, ""],
+    ["EQ do canal", p.equalizador === true, ""],
+    ["Compressor e gate", p.dinamica === true, ""],
+    ["Ganho de entrada, fase, 48 V, Hi-Z", p.preamp === true, ""],
+    ["Grupos de mute", p.mute_groups === true, ""],
+    ["Carregar cenas", p.cenas_carregar === true, ""],
+    ["Salvar cenas", p.cenas_salvar === true, ""],
+    ["Usuários e perfis", p.admin === true, ""],
+  ];
+}
+
+// Editor de um perfil (o administrador liga/desliga o que cada perfil pode fazer).
+const CAPACIDADES_PERFIL = [
+  ["master", "Master (volume geral)"],
+  ["equalizador", "EQ do canal"],
+  ["dinamica", "Compressor e gate"],
+  ["preamp", "Ganho de entrada, fase, 48 V, Hi-Z"],
+  ["mute_groups", "Grupos de mute"],
+  ["cenas_carregar", "Carregar cenas"],
+  ["cenas_salvar", "Salvar cenas"],
+];
+
+function montarSeletorLista(titulo, total, valorAtual, rotuloItem) {
+  const caixa = document.createElement("div");
+  caixa.className = "perfil-lista";
+  const rot = document.createElement("label");
+  rot.textContent = titulo + " ";
+  const sel = document.createElement("select");
+  [["*", "Todos"], ["nenhum", "Nenhum"], ["lista", "Só alguns..."]].forEach(([v, t]) => {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = t;
+    sel.appendChild(o);
+  });
+  rot.appendChild(sel);
+  const grade = document.createElement("div");
+  grade.className = "perfil-grade-numeros";
+  const marcas = [];
+  for (let n = 1; n <= total; n++) {
+    const l = document.createElement("label");
+    l.className = "perfil-numero";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = String(n);
+    cb.setAttribute("aria-label", `${rotuloItem} ${n}`);
+    const sp = document.createElement("span");
+    sp.textContent = String(n);
+    l.append(cb, sp);
+    grade.appendChild(l);
+    marcas.push(cb);
+  }
+  if (valorAtual === "*") sel.value = "*";
+  else if (Array.isArray(valorAtual) && valorAtual.length) {
+    sel.value = "lista";
+    const set = new Set(valorAtual.map(Number));
+    marcas.forEach((cb) => { cb.checked = set.has(Number(cb.value)); });
+  } else sel.value = "nenhum";
+  const atualizar = () => { grade.classList.toggle("oculto", sel.value !== "lista"); };
+  sel.addEventListener("change", atualizar);
+  atualizar();
+  caixa.append(rot, grade);
+  caixa.valor = () => {
+    if (sel.value === "*") return "*";
+    if (sel.value === "nenhum") return [];
+    return marcas.filter((cb) => cb.checked).map((cb) => Number(cb.value));
+  };
+  return caixa;
+}
+
+function montarEditorPerfil(chave, perms) {
+  const ed = document.createElement("div");
+  ed.className = "perfil-editor";
+  const aviso = document.createElement("p");
+  aviso.className = "perfil-aviso";
+  aviso.textContent = "Marque o que este perfil pode fazer. O que ficar desmarcado nem aparece na tela da pessoa.";
+  ed.appendChild(aviso);
+
+  const canais = montarSeletorLista("Canais:", 24, perms.canais, "Canal");
+  const retornos = montarSeletorLista("Retornos (AUX):", 8, perms.retornos, "Retorno");
+  ed.append(canais, retornos);
+
+  const grade = document.createElement("div");
+  grade.className = "perfil-capacidades";
+  const caixas = {};
+  CAPACIDADES_PERFIL.forEach(([k, rotulo]) => {
+    const l = document.createElement("label");
+    l.className = "perfil-cap";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = perms[k] === true;
+    caixas[k] = cb;
+    const sp = document.createElement("span");
+    sp.textContent = rotulo;
+    l.append(cb, sp);
+    grade.appendChild(l);
+  });
+  ed.appendChild(grade);
+
+  const msg = document.createElement("div");
+  msg.className = "perfil-msg";
+  msg.setAttribute("role", "status");
+  const mostrar = (t, erro) => { msg.textContent = t; msg.classList.toggle("erro", !!erro); };
+
+  const barra = document.createElement("div");
+  barra.className = "perfil-botoes";
+  const salvar = document.createElement("button");
+  salvar.type = "button";
+  salvar.className = "btn-acao";
+  salvar.textContent = "Salvar";
+  const restaurar = document.createElement("button");
+  restaurar.type = "button";
+  restaurar.className = "btn-acao";
+  restaurar.textContent = "Restaurar padrão";
+  barra.append(salvar, restaurar, msg);
+  ed.appendChild(barra);
+
+  salvar.addEventListener("click", async () => {
+    const corpo = { canais: canais.valor(), retornos: retornos.valor() };
+    CAPACIDADES_PERFIL.forEach(([k]) => { corpo[k] = caixas[k].checked; });
+    salvar.disabled = true;
+    try {
+      const r = await fetch(`/api/auth/perfis/${encodeURIComponent(chave)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corpo),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Não foi possível salvar.");
+      mostrar("Salvo. Quem já está conectado recebe a mudança na hora; as telas se ajustam ao recarregar.", false);
+    } catch (e) {
+      mostrar(e.message, true);
+    } finally {
+      salvar.disabled = false;
+    }
+  });
+
+  restaurar.addEventListener("click", async () => {
+    if (!window.confirm("Voltar este perfil ao padrão de fábrica?")) return;
+    try {
+      const r = await fetch(`/api/auth/perfis/${encodeURIComponent(chave)}`, { method: "DELETE" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Não foi possível restaurar.");
+      carregarPerfisTela();
+    } catch (e) {
+      mostrar(e.message, true);
+    }
+  });
+  return ed;
+}
+
+async function carregarPerfisTela() {
+  const alvo = document.getElementById("lista-perfis");
+  if (!alvo) return;
+  alvo.textContent = "Carregando...";
+  try {
+    const resp = await fetch("/api/auth/perfis");
+    if (!resp.ok) throw new Error("Sem permissão.");
+    const dados = await resp.json();
+    alvo.innerHTML = "";
+    Object.entries(dados.perfis).forEach(([chave, perms]) => {
+      const [nome, desc] = ROTULO_PERFIL[chave] || [chave, ""];
+      const card = document.createElement("div");
+      card.className = "card-perfil";
+      const cab = document.createElement("div");
+      cab.className = "perfil-cabecalho";
+      const tit = document.createElement("div");
+      const h = document.createElement("strong");
+      h.textContent = nome;
+      const sub = document.createElement("span");
+      sub.textContent = desc;
+      tit.append(h, sub);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-acao";
+      btn.textContent = "Ver como este perfil";
+      btn.addEventListener("click", () => verComoPerfil(chave, nome, perms));
+      cab.append(tit, btn);
+      card.appendChild(cab);
+      if (chave !== "admin") {
+        card.appendChild(montarEditorPerfil(chave, perms));
+        alvo.appendChild(card);
+        return;
+      }
+      const ul = document.createElement("ul");
+      ul.className = "perfil-permissoes";
+      descreverPermissoes(perms).forEach(([rot, pode, nota]) => {
+        const li = document.createElement("li");
+        li.className = pode ? "pode" : "nao-pode";
+        li.textContent = `${pode ? "Pode" : "Não pode"}: ${rot}${nota && pode ? " (" + nota + ")" : ""}`;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+      alvo.appendChild(card);
+    });
+  } catch (e) {
+    alvo.textContent = `Não foi possível carregar: ${e.message}`;
+  }
+}
+
+function verComoPerfil(chave, nome, perms) {
+  if (!perfilDoAdminOriginal) perfilDoAdminOriginal = usuarioLogado;
+  usuarioLogado = { id: "previa", nome: `Prévia: ${nome}`, papel: chave, permissoes: JSON.parse(JSON.stringify(perms)) };
+  perfilPreviaSelecionado = chave;
+  const modal = document.getElementById("modal-perfis");
+  if (modal) modal.classList.add("oculto");
+  document.querySelectorAll("[data-view]").forEach((el) => { el.style.display = ""; });
+  aplicarPermissoesUsuario();
+  let faixa = document.getElementById("faixa-previa-perfil");
+  if (!faixa) {
+    faixa = document.createElement("div");
+    faixa.id = "faixa-previa-perfil";
+    faixa.className = "faixa-previa-perfil";
+    document.body.appendChild(faixa);
+  }
+  faixa.innerHTML = "";
+  const t = document.createElement("span");
+  t.textContent = `Você está vendo a tela como: ${nome}. Só a tela muda; seus comandos continuam como administrador.`;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Voltar ao meu perfil";
+  b.addEventListener("click", sairDaPreviaPerfil);
+  faixa.append(t, b);
+  faixa.classList.remove("oculto");
+}
+
+function sairDaPreviaPerfil() {
+  if (perfilDoAdminOriginal) usuarioLogado = perfilDoAdminOriginal;
+  perfilDoAdminOriginal = null;
+  perfilPreviaSelecionado = null;
+  document.querySelectorAll("[data-view]").forEach((el) => { el.style.display = ""; });
+  aplicarPermissoesUsuario();
+  const faixa = document.getElementById("faixa-previa-perfil");
+  if (faixa) faixa.classList.add("oculto");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const abrir = document.getElementById("btn-menu-perfis");
+  const fechar = document.getElementById("btn-fechar-modal-perfis");
+  const modal = document.getElementById("modal-perfis");
+  if (abrir && modal) abrir.addEventListener("click", () => { modal.classList.remove("oculto"); carregarPerfisTela(); });
+  if (fechar && modal) fechar.addEventListener("click", () => modal.classList.add("oculto"));
+});
+
+// ==========================================================================
+// Meu retorno: lista com faders deitados (padrão do músico) ou em pé.
+// ==========================================================================
+function retornoDeitadoAtivo() {
+  if (estado.retornoDeitado !== undefined) return estado.retornoDeitado;
+  let salvo = null;
+  try { salvo = localStorage.getItem("retorno_deitado"); } catch (e) { /* sem storage */ }
+  if (salvo !== null) estado.retornoDeitado = salvo === "1";
+  else estado.retornoDeitado = !!(usuarioLogado && usuarioLogado.papel === "musico") || window.innerWidth < 700;
+  return estado.retornoDeitado;
+}
+
+function definirRetornoDeitado(v) {
+  estado.retornoDeitado = !!v;
+  try { localStorage.setItem("retorno_deitado", v ? "1" : "0"); } catch (e) { /* sem storage */ }
+  atualizarTelaRetornos();
+}
+
+function construirSeletorRetorno() {
+  const barra = document.querySelector(".retornos-top-barra");
+  if (!barra || document.getElementById("seletor-fader-retorno")) return;
+  const grupo = document.createElement("div");
+  grupo.id = "seletor-fader-retorno";
+  grupo.className = "seletor-fader-retorno";
+  grupo.setAttribute("role", "group");
+  grupo.setAttribute("aria-label", "Tipo de fader");
+  [["Deitados", true], ["Em pé", false]].forEach(([txt, deit]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-acao";
+    b.dataset.deitado = deit ? "1" : "0";
+    b.textContent = txt;
+    b.addEventListener("click", () => definirRetornoDeitado(deit));
+    grupo.appendChild(b);
+  });
+  barra.appendChild(grupo);
+}
+
+function desenharRetornoDeitado() {
+  const aux = estado.auxAtivo || 1;
+  document.querySelectorAll("#seletor-fader-retorno button").forEach((b) => {
+    const ativo = (b.dataset.deitado === "1") === retornoDeitadoAtivo();
+    b.classList.toggle("ativo", ativo);
+    b.setAttribute("aria-pressed", ativo ? "true" : "false");
+  });
+  if (!listaEnviosRetornoEl) return;
+  listaEnviosRetornoEl.classList.toggle("retorno-lista-deitada", retornoDeitadoAtivo());
+  if (!retornoDeitadoAtivo()) return;
+
+  const bancoRet = estado.bancoRetornoAtivo || "1";
+  let cMin = 1, cMax = 24;
+  if (bancoRet === "1") { cMin = 1; cMax = 8; }
+  else if (bancoRet === "2") { cMin = 9; cMax = 16; }
+  else if (bancoRet === "3") { cMin = 17; cMax = 24; }
+
+  listaEnviosRetornoEl.innerHTML = "";
+  for (let c = cMin; c <= cMax; c++) {
+    const idAux = obterIdCanal(c, `aux${aux}`);
+    const vBruto = estado.valores[idAux];
+    const v = vBruto === undefined ? undefined : (vBruto & 0x7FFF);
+    const linha = document.createElement("div");
+    linha.className = "retorno-linha";
+    const nome = document.createElement("span");
+    nome.className = "retorno-linha-nome";
+    nome.textContent = estado.nomes[c] || `Canal ${c}`;
+    const r = document.createElement("input");
+    r.type = "range";
+    r.min = 0;
+    r.max = 1200;
+    r.value = v === undefined ? 0 : v;
+    r.disabled = v === undefined;
+    r.dataset.idAux = String(idAux);
+    r.setAttribute("aria-label", `Envio do ${nome.textContent} para o AUX ${aux}`);
+    const val = document.createElement("span");
+    val.className = "retorno-linha-valor";
+    val.id = `retorno-linha-valor-${idAux}`;
+    val.textContent = v === undefined ? "—" : (v === 0 ? "−∞" : envioParaDbTexto(v));
+    r.addEventListener("input", (e) => {
+      const n = parseInt(e.target.value, 10);
+      estado.arrastando = idAux;
+      estado.valores[idAux] = n;
+      val.textContent = n === 0 ? "−∞" : envioParaDbTexto(n);
+      enviarComando("definir", { id: idAux, valor: n });
+    });
+    r.addEventListener("change", () => { estado.arrastando = null; });
+    r.addEventListener("touchend", () => { estado.arrastando = null; });
+    linha.append(nome, r, val);
+    listaEnviosRetornoEl.appendChild(linha);
+  }
+}
+
+(function ligarMeuRetorno() {
+  const original = atualizarTelaRetornos;
+  atualizarTelaRetornos = function () {
+    original();
+    construirSeletorRetorno();
+    desenharRetornoDeitado();
+  };
+  const aplicar = aplicarParametroNoDOM;
+  aplicarParametroNoDOM = function (id, valor) {
+    aplicar(id, valor);
+    if (!retornoDeitadoAtivo()) return;
+    const r = document.querySelector(`input[data-id-aux="${id}"]`);
+    if (r && estado.arrastando !== id) {
+      r.value = valor;
+      r.disabled = false;
+      const t = document.getElementById(`retorno-linha-valor-${id}`);
+      if (t) t.textContent = valor === 0 ? "−∞" : envioParaDbTexto(valor);
+    }
+  };
+  document.addEventListener("DOMContentLoaded", construirSeletorRetorno);
+})();
+
+
+// ==========================================================================
+// Fader master de cada AUX (IDs confirmados na mesa: AUX1 = 0x068C, passo 0x6D).
+// ==========================================================================
+const ID_BASE_AUX_MASTER = 0x068C;
+const PASSO_AUX_MASTER = 0x006D;
+
+function idAuxMaster(k) { return ID_BASE_AUX_MASTER + PASSO_AUX_MASTER * (k - 1); }
+
+function desenharAuxMaster() {
+  const range = document.getElementById("range-retorno-geral");
+  if (!range) return;
+  const id = idAuxMaster(estado.auxAtivo || 1);
+  const v = estado.valores[id];
+  const preench = document.getElementById("preenchimento-retorno-geral");
+  const thumb = document.getElementById("thumb-retorno-geral");
+  const txt = document.getElementById("valor-retorno-geral");
+  range.disabled = v === undefined || !estado.estadoLido;
+  const n = v === undefined ? 0 : v;
+  if (estado.arrastando !== id) range.value = n;
+  const pct = Math.min(100, Math.max(0, (n / 1300) * 100));
+  if (preench) preench.style.height = `${pct}%`;
+  if (thumb) thumb.style.bottom = calcularPosicaoFaderThumb(pct);
+  if (txt) txt.textContent = v === undefined ? "—" : faderParaDbTexto(n);
+}
+
+(function ligarAuxMaster() {
+  const range = document.getElementById("range-retorno-geral");
+  if (range) {
+    // Troca o antigo handler (só visual) por um que envia para a mesa.
+    const novo = range.cloneNode(true);
+    range.parentNode.replaceChild(novo, range);
+    novo.addEventListener("input", (e) => {
+      const id = idAuxMaster(estado.auxAtivo || 1);
+      const n = parseInt(e.target.value, 10);
+      estado.arrastando = id;
+      estado.valores[id] = n;
+      desenharAuxMaster();
+      enviarComando("definir", { id, valor: n });
+    });
+    novo.addEventListener("change", () => { estado.arrastando = null; });
+    novo.addEventListener("touchend", () => { estado.arrastando = null; });
+  }
+  const orig = atualizarTelaRetornos;
+  atualizarTelaRetornos = function () { orig(); desenharAuxMaster(); };
+  const aplicar = aplicarParametroNoDOM;
+  aplicarParametroNoDOM = function (id, valor) {
+    aplicar(id, valor);
+    for (let k = 1; k <= 8; k++) {
+      if (id === idAuxMaster(k) && k === (estado.auxAtivo || 1)) desenharAuxMaster();
+    }
+  };
+})();
+
+
+// ==========================================================================
+// Telas novas ligadas ao que foi mapeado (2026-11-13): controles extras do AUX
+// (mute, solo, GEQ, compressor), compressor da saída, DIGI e FX e origem dos canais 1 e 2.
+// Sem valores inventados: onde a mesa ainda não informou, mostra "—".
+// ==========================================================================
+const ID_COMP_SAIDA_L_ON = 0x09FA;
+const OFFSET_COMP_SAIDA_R = 0x006D;
+const ID_ORIGEM_CANAL = { 1: 0x0B1F, 2: 0x0B20 };
+const ID_DIGI_FADER_L = 0x061C;
+const ID_DIGI_FADER_R = 0x065A;
+const ID_DIGI_MUTE_L = 0x061A;
+const ID_DIGI_MUTE_R = 0x0658;
+const ID_FX_BASE = 0x0B53;
+const PASSO_FX = 0x2D;
+
+function permsTela() {
+  if (typeof usuarioLogado === "undefined" || !usuarioLogado) return null; // sem login: não restringe na tela
+  const perms = usuarioLogado.permissoes || {};
+  const admin = usuarioLogado.papel === "admin" || perms.admin === true;
+  return { perms, admin };
+}
+function podeMasterTela() {
+  const p = permsTela();
+  return !p || p.admin || p.perms.master === true;
+}
+function podeRetornoTela(k) {
+  const p = permsTela();
+  if (!p || p.admin) return true;
+  const r = p.perms.retornos;
+  return r === "*" || (Array.isArray(r) && r.map(Number).includes(k));
+}
+function podePreampTela(c) {
+  const p = permsTela();
+  if (!p || p.admin) return true;
+  return p.perms.preamp === true && canalPermitidoNaTela(c);
+}
+function idFx(n, d) { return ID_FX_BASE + PASSO_FX * (n - 1) + d; }
+
+function textoDbSinal(db) {
+  const t = Math.abs(db).toFixed(1).replace(".", ",");
+  return db === 0 ? "0,0 dB" : `${db > 0 ? "+" : "−"}${t} dB`;
+}
+function textoMs(v) { return `${(v / 10).toFixed(1).replace(".", ",")} ms`; }
+function textoRatio(v) { return `${(v / 100).toFixed(v % 100 === 0 ? 0 : 1).replace(".", ",")}:1`; }
+function textoThreshold(v) {
+  const db = (v & 0x7FFF) / 10;
+  return textoDbSinal((v & 0x8000) ? -db : db);
+}
+function textoGanhoComp(v) { return textoDbSinal((v - 1200) / 10); }
+
+function criarLinhaLeitura(rotulo, idValor) {
+  const linha = document.createElement("div");
+  linha.className = "linha-leitura-comp";
+  const r = document.createElement("span");
+  r.textContent = rotulo;
+  const v = document.createElement("span");
+  v.className = "campo-valor";
+  v.id = idValor;
+  v.textContent = "—";
+  const b = document.createElement("span");
+  b.className = "badge-leitura";
+  b.textContent = "somente leitura";
+  linha.append(r, v, b);
+  return linha;
+}
+
+function criarBotaoLigaDesliga(id, rotulo) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn-acao btn-liga-desliga";
+  b.id = id;
+  b.setAttribute("aria-pressed", "false");
+  b.textContent = `${rotulo}: —`;
+  b.disabled = true;
+  return b;
+}
+function pintarLigaDesliga(btn, rotulo, valor) {
+  if (!btn) return;
+  btn.disabled = valor === undefined;
+  btn.textContent = `${rotulo}: ${valor === undefined ? "—" : (valor === 1 ? "ligado" : "desligado")}`;
+  btn.setAttribute("aria-pressed", valor === 1 ? "true" : "false");
+  btn.classList.toggle("ativo", valor === 1);
+}
+function escreverIds(ids, valor) {
+  ids.forEach((id) => {
+    estado.valores[id] = valor;
+    enviarComando("definir", { id: id, valor: valor });
+  });
+}
+
+// ---------- 1) AUX: mute, solo, GEQ e compressor ----------
+function auxF(k) { return idAuxMaster(k); }
+const AUX_DEFS_COMP = [
+  ["Ratio", 7, textoRatio], ["Attack", 8, textoMs], ["Release", 9, textoMs],
+  ["Threshold", 10, textoThreshold], ["Ganho", 11, textoGanhoComp],
+];
+
+function atualizarAuxExtras() {
+  const k = estado.auxAtivo || 1;
+  const F = auxF(k);
+  const btnMute = document.getElementById("btn-aux-mute");
+  if (btnMute) {
+    const v = estado.valores[F + 2];
+    btnMute.disabled = v === undefined || !estado.estadoLido || !podeRetornoTela(k);
+    btnMute.textContent = v === undefined ? "Mute: —" : (v === 0 ? "Mutado" : "Mutar");
+    btnMute.setAttribute("aria-pressed", v === 0 ? "true" : "false");
+    btnMute.classList.toggle("mutado", v === 0);
+  }
+  const solo = document.getElementById("aux-solo-indicador");
+  if (solo) {
+    const v = estado.valores[F + 12];
+    solo.textContent = v === undefined ? "Solo: —" : (v === 1200 ? "Solo: ligado" : "Solo: desligado");
+    solo.classList.toggle("ligado", v === 1200);
+  }
+  const btnAj = document.getElementById("btn-aux-ajustes");
+  if (btnAj) btnAj.style.display = podeRetornoTela(k) ? "" : "none";
+  // Abas de AUX que o perfil não pode usar não aparecem.
+  document.querySelectorAll("#abas-auxes .aba-aux").forEach((b) => {
+    b.style.display = podeRetornoTela(parseInt(b.dataset.aux, 10)) ? "" : "none";
+  });
+  atualizarAjustesAux();
+}
+
+function atualizarAjustesAux() {
+  const modal = document.getElementById("modal-aux-ajustes");
+  if (!modal || modal.classList.contains("oculto")) return;
+  const k = estado.auxAtivo || 1;
+  const F = auxF(k);
+  atualizarCardGeq("geq-aux");
+  pintarLigaDesliga(document.getElementById("btn-aux-comp-on"), "Compressor", estado.valores[F + 6]);
+  AUX_DEFS_COMP.forEach(([, d, fmt]) => {
+    const el = document.getElementById(`aux-comp-valor-${d}`);
+    const v = estado.valores[F + d];
+    if (el) el.textContent = v === undefined ? "—" : fmt(v);
+  });
+}
+
+function abrirAjustesAux() {
+  const k = estado.auxAtivo || 1;
+  if (!podeRetornoTela(k)) return;
+  const modal = document.getElementById("modal-aux-ajustes");
+  const corpo = document.getElementById("aux-ajustes-corpo");
+  if (!modal || !corpo) return;
+  document.getElementById("aux-ajustes-titulo").textContent = `Ajustes do AUX ${k}`;
+  if (!document.getElementById("card-geq-aux")) {
+    construirCardGeq({
+      prefixo: "geq-aux",
+      idCard: "card-geq-aux",
+      alvo: corpo,
+      titulo: "EQUALIZADOR GRÁFICO (GEQ)",
+      sub: "15 bandas, ±12 dB. Vale só para este retorno.",
+      idsBanda: (b) => [auxF(estado.auxAtivo || 1) + 0x33 + 4 * (b - 1)],
+      idsOn: () => [auxF(estado.auxAtivo || 1) + 0xE],
+    });
+    const comp = document.createElement("section");
+    comp.className = "card-painel";
+    comp.id = "card-comp-aux";
+    const tit = document.createElement("span");
+    tit.className = "tag-sub";
+    tit.textContent = "COMPRESSOR DO RETORNO";
+    const btn = criarBotaoLigaDesliga("btn-aux-comp-on", "Compressor");
+    btn.addEventListener("click", () => {
+      const idOn = auxF(estado.auxAtivo || 1) + 6;
+      const atual = estado.valores[idOn];
+      if (atual === undefined) return;
+      escreverIds([idOn], atual === 1 ? 0 : 1);
+      atualizarAjustesAux();
+    });
+    comp.append(tit, btn);
+    AUX_DEFS_COMP.forEach(([nome, d]) => comp.appendChild(criarLinhaLeitura(nome, `aux-comp-valor-${d}`)));
+    corpo.appendChild(comp);
+  }
+  modal.classList.remove("oculto");
+  atualizarAjustesAux();
+}
+
+(function ligarAuxExtras() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const btnMute = document.getElementById("btn-aux-mute");
+    if (btnMute) {
+      btnMute.addEventListener("click", () => {
+        const k = estado.auxAtivo || 1;
+        const id = auxF(k) + 2;
+        const atual = estado.valores[id];
+        if (atual === undefined) return;
+        escreverIds([id], atual === 0 ? 1 : 0); // 0 = mutado, 1 = aberto
+        atualizarAuxExtras();
+      });
+    }
+    const btnAj = document.getElementById("btn-aux-ajustes");
+    if (btnAj) btnAj.addEventListener("click", abrirAjustesAux);
+    atualizarAuxExtras();
+  });
+  const orig = atualizarTelaRetornos;
+  atualizarTelaRetornos = function () { orig(); atualizarAuxExtras(); };
+  const aplicar = aplicarParametroNoDOM;
+  aplicarParametroNoDOM = function (id, valor) {
+    aplicar(id, valor);
+    const ini = auxF(1);
+    const fim = auxF(8) + 0x33 + 4 * (GEQ_NUM_BANDAS - 1);
+    if (id >= ini && id <= fim) atualizarAuxExtras();
+  };
+})();
+
+// ---------- 2) Compressor da saída (card na tela EQ da saída) ----------
+function construirCompSaida() {
+  const alvo = document.querySelector("#view-eq-saida .secao-conteudo-scroll");
+  if (!alvo || document.getElementById("card-comp-saida")) return;
+  const sec = document.createElement("section");
+  sec.className = "card-painel";
+  sec.id = "card-comp-saida";
+  const tit = document.createElement("span");
+  tit.className = "tag-sub";
+  tit.textContent = "COMPRESSOR DA SAÍDA";
+  const sub = document.createElement("div");
+  sub.className = "geq-sub";
+  sub.textContent = "Liga e desliga as saídas L e R juntas. Os demais valores só são mostrados.";
+  const btn = criarBotaoLigaDesliga("btn-comp-saida-on", "Compressor");
+  btn.addEventListener("click", () => {
+    const atual = estado.valores[ID_COMP_SAIDA_L_ON];
+    if (atual === undefined) return;
+    escreverIds([ID_COMP_SAIDA_L_ON, ID_COMP_SAIDA_L_ON + OFFSET_COMP_SAIDA_R], atual === 1 ? 0 : 1);
+    atualizarCompSaida();
+  });
+  sec.append(tit, sub, btn);
+  [["Ratio", 1], ["Attack", 2], ["Release", 3], ["Threshold", 4], ["Ganho", 5]].forEach(([n, d]) =>
+    sec.appendChild(criarLinhaLeitura(n, `comp-saida-valor-${d}`)));
+  alvo.appendChild(sec);
+}
+
+function atualizarCompSaida() {
+  const sec = document.getElementById("card-comp-saida");
+  if (!sec) return;
+  // Só vale para a saída principal e só para quem pode usar o Master.
+  sec.style.display = (podeMasterTela() && estado.viewAnterior !== "retornos") ? "" : "none";
+  pintarLigaDesliga(document.getElementById("btn-comp-saida-on"), "Compressor", estado.valores[ID_COMP_SAIDA_L_ON]);
+  const fmts = { 1: textoRatio, 2: textoMs, 3: textoMs, 4: textoThreshold, 5: textoGanhoComp };
+  Object.keys(fmts).forEach((d) => {
+    const el = document.getElementById(`comp-saida-valor-${d}`);
+    const v = estado.valores[ID_COMP_SAIDA_L_ON + parseInt(d, 10)];
+    if (el) el.textContent = v === undefined ? "—" : fmts[d](v);
+  });
+}
+
+// ---------- 3) Origem dos canais 1 e 2 ----------
+function construirOrigemCanal() {
+  const ref = document.getElementById("btn-48v-canal-tela");
+  if (!ref || document.getElementById("seletor-origem-canal")) return;
+  const caixa = document.createElement("div");
+  caixa.id = "seletor-origem-canal";
+  caixa.className = "controle-linha seletor-origem";
+  caixa.style.display = "none";
+  const rot = document.createElement("span");
+  rot.className = "tag-sub";
+  rot.textContent = "Origem do canal";
+  const grupo = document.createElement("div");
+  grupo.className = "botoes-toggle-duplo";
+  grupo.setAttribute("role", "group");
+  grupo.setAttribute("aria-label", "Origem do canal");
+  [["Entrada analógica", 1], ["Retorno USB (REC PLAY)", 0]].forEach(([txt, val]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-toggle";
+    b.dataset.origem = String(val);
+    b.textContent = txt;
+    b.disabled = true;
+    b.addEventListener("click", () => {
+      const c = estado.canalSelecionado || 1;
+      const id = ID_ORIGEM_CANAL[c];
+      if (id === undefined || estado.valores[id] === undefined) return;
+      escreverIds([id], val);
+      atualizarOrigemCanal();
+    });
+    grupo.appendChild(b);
+  });
+  caixa.append(rot, grupo);
+  const linha = ref.parentElement; // .linha-dupla-botoes
+  linha.parentElement.insertBefore(caixa, linha.nextSibling);
+}
+
+function atualizarOrigemCanal() {
+  const caixa = document.getElementById("seletor-origem-canal");
+  if (!caixa) return;
+  const c = estado.canalSelecionado || 1;
+  const id = ID_ORIGEM_CANAL[c];
+  if (id === undefined || !podePreampTela(c)) { caixa.style.display = "none"; return; }
+  caixa.style.display = "";
+  const v = estado.valores[id];
+  caixa.querySelectorAll("button").forEach((b) => {
+    const ativo = v !== undefined && parseInt(b.dataset.origem, 10) === v;
+    b.disabled = v === undefined;
+    b.classList.toggle("ativo", ativo);
+    b.setAttribute("aria-pressed", ativo ? "true" : "false");
+  });
+}
+
+// ---------- 4) Tela DIGI e FX ----------
+function criarLinhaFader(cfg) {
+  // cfg: { rotulo, idsFader[], max, texto(v), mascara }
+  const linha = document.createElement("div");
+  linha.className = "digifx-linha";
+  const topo = document.createElement("div");
+  topo.className = "digifx-linha-topo";
+  const rot = document.createElement("span");
+  rot.className = "digifx-rotulo";
+  rot.textContent = cfg.rotulo;
+  const val = document.createElement("span");
+  val.className = "campo-valor";
+  val.textContent = "—";
+  topo.append(rot, val);
+  const r = document.createElement("input");
+  r.type = "range";
+  r.min = 0;
+  r.max = cfg.max;
+  r.step = 1;
+  r.value = 0;
+  r.disabled = true;
+  r.className = "slider-horizontal digifx-slider";
+  r.setAttribute("aria-label", cfg.rotulo);
+  r.addEventListener("input", () => {
+    const v = parseInt(r.value, 10);
+    estado.arrastando = cfg.idsFader[0];
+    cfg.idsFader.forEach((id) => { estado.valores[id] = v; enviarComando("definir", { id: id, valor: v }); });
+    val.textContent = cfg.texto(v);
+  });
+  r.addEventListener("change", () => { estado.arrastando = null; });
+  r.addEventListener("touchend", () => { estado.arrastando = null; });
+  linha.append(topo, r);
+  linha.atualizar = function () {
+    const bruto = estado.valores[cfg.idsFader[0]];
+    if (bruto === undefined) { r.disabled = true; val.textContent = "—"; return; }
+    const v = cfg.mascara ? (bruto & 0x7FFF) : bruto;
+    r.disabled = !estado.estadoLido || !!(!estado.conectado && !estado.modoDemo);
+    if (estado.arrastando !== cfg.idsFader[0]) r.value = v;
+    val.textContent = cfg.texto(v);
+  };
+  return linha;
+}
+
+function criarBotaoMute(idsMute) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn-acao btn-aux-mute";
+  b.textContent = "Mute: —";
+  b.disabled = true;
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => {
+    const atual = estado.valores[idsMute[0]];
+    if (atual === undefined) return;
+    escreverIds(idsMute, atual === 0 ? 1 : 0); // 0 = mutado
+    b.atualizar();
+  });
+  b.atualizar = function () {
+    const v = estado.valores[idsMute[0]];
+    b.disabled = v === undefined || !estado.estadoLido;
+    b.textContent = v === undefined ? "Mute: —" : (v === 0 ? "Mutado" : "Mutar");
+    b.setAttribute("aria-pressed", v === 0 ? "true" : "false");
+    b.classList.toggle("mutado", v === 0);
+  };
+  return b;
+}
+
+const DIGIFX_ATUALIZADORES = [];
+
+function construirTelaDigiFx() {
+  const alvo = document.getElementById("digifx-conteudo");
+  if (!alvo || alvo.dataset.pronto === "1") return;
+  alvo.dataset.pronto = "1";
+  const grade = document.createElement("div");
+  grade.className = "digifx-grade";
+  const novoCard = (titulo, sub) => {
+    const sec = document.createElement("section");
+    sec.className = "card-painel digifx-card";
+    const t = document.createElement("span");
+    t.className = "tag-sub";
+    t.textContent = titulo;
+    sec.appendChild(t);
+    if (sub) {
+      const s = document.createElement("div");
+      s.className = "geq-sub";
+      s.textContent = sub;
+      sec.appendChild(s);
+    }
+    grade.appendChild(sec);
+    return sec;
+  };
+  const addFaderMute = (sec, rotulo, idsFader, idsMute) => {
+    const lf = criarLinhaFader({ rotulo: rotulo, idsFader: idsFader, max: 1300, texto: faderParaDbTexto });
+    const bm = criarBotaoMute(idsMute);
+    sec.append(lf, bm);
+    DIGIFX_ATUALIZADORES.push(() => { lf.atualizar(); bm.atualizar(); });
+  };
+  const digi = novoCard("DIGI (ENTRADA DIGITAL)", "Estéreo: o lado L e o R se movem juntos, como na mesa.");
+  addFaderMute(digi, "Fader do DIGI", [ID_DIGI_FADER_L, ID_DIGI_FADER_R], [ID_DIGI_MUTE_L, ID_DIGI_MUTE_R]);
+  [1, 2].forEach((n) => {
+    const sec = novoCard(`RETORNO FX${n}`, "Fader, mute e quanto vai para cada AUX.");
+    addFaderMute(sec, `Fader do FX${n}`, [idFx(n, 0)], [idFx(n, 1)]);
+    const sub = document.createElement("div");
+    sub.className = "digifx-subtitulo";
+    sub.textContent = `Envio do FX${n} para os AUX`;
+    sec.appendChild(sub);
+    for (let a = 1; a <= 8; a++) {
+      const l = criarLinhaFader({ rotulo: `AUX ${a}`, idsFader: [idFx(n, 1 + a)], max: 1200, mascara: true, texto: envioParaDbTexto });
+      sec.appendChild(l);
+      DIGIFX_ATUALIZADORES.push(() => l.atualizar());
+    }
+  });
+  alvo.appendChild(grade);
+}
+
+function atualizarTelaDigiFx() {
+  construirTelaDigiFx();
+  DIGIFX_ATUALIZADORES.forEach((f) => f());
+}
+
+(function ligarNovasTelas() {
+  const aplicar = aplicarParametroNoDOM;
+  aplicarParametroNoDOM = function (id, valor) {
+    aplicar(id, valor);
+    if (id >= ID_COMP_SAIDA_L_ON && id <= ID_COMP_SAIDA_L_ON + 5 + OFFSET_COMP_SAIDA_R) atualizarCompSaida();
+    if (id === ID_ORIGEM_CANAL[1] || id === ID_ORIGEM_CANAL[2]) atualizarOrigemCanal();
+    if (estado.viewAtiva === "digifx" && ((id >= 0x061A && id <= 0x065A) || (id >= ID_FX_BASE && id < ID_FX_BASE + 2 * PASSO_FX))) {
+      DIGIFX_ATUALIZADORES.forEach((f) => f());
+    }
+  };
+  const telaCanal = atualizarTelaCanal;
+  atualizarTelaCanal = function (c) { telaCanal(c); atualizarOrigemCanal(); };
+  const mv = mudarView;
+  mudarView = function (nome) {
+    mv(nome);
+    if (nome === "eq_saida") atualizarCompSaida();
+    if (nome === "digifx") atualizarTelaDigiFx();
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    construirCompSaida();
+    construirOrigemCanal();
+    atualizarCompSaida();
+    atualizarOrigemCanal();
+  });
+})();
+
+(function atualizarNovasTelasAoLerEstado() {
+  const orig = definirStatusConexao;
+  definirStatusConexao = function (conectado, estadoLido) {
+    orig(conectado, estadoLido);
+    try {
+      atualizarAuxExtras();
+      atualizarCompSaida();
+      atualizarOrigemCanal();
+      if (estado.viewAtiva === "digifx") atualizarTelaDigiFx();
+    } catch (e) { /* telas ainda não montadas */ }
+  };
+})();

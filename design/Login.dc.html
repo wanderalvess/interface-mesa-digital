@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0F1318;color:#E8ECF1;display:flex;flex-direction:column;padding:28px 20px 20px;gap:18px;overflow:hidden">
+
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:12px">
+<div style="width:56px;height:56px;border-radius:16px;background:#0C2538;border:1px solid #0284C7;color:#38BDF8;display:flex;align-items:center;justify-content:center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#0C2538"/><circle cx="12" cy="8" r="2" fill="#0C2538"/><circle cx="18" cy="16" r="2" fill="#0C2538"/></svg>
+</div>
+<h1 style="margin:0;font-size:22px;font-weight:700">Painel da mesa</h1>
+<span style="font-size:13px;color:#98A2B0">AXIOS 24S · Igreja</span>
+</div>
+
+<div role="tablist" aria-label="Forma de entrar" style="display:flex;gap:6px;background:#151B22;border:1px solid #222A33;border-radius:12px;padding:4px">
+<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:9px;border:none;background:#0C2538;color:#38BDF8;font-size:14px;font-weight:700">PIN rápido</button>
+<button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:9px;border:none;background:transparent;color:#C5CDD8;font-size:14px;font-weight:600">Usuário e senha</button>
+</div>
+
+<div style="display:flex;justify-content:center;gap:12px;padding:4px 0" role="img" aria-label="PIN com 2 de 6 dígitos preenchidos">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="6">
+<span style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid {{d.cor}};background:{{d.bg}}"></span>
+</sc-for>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+<button aria-label="{{k.alt}}" style="min-height:58px;border-radius:14px;border:1px solid #2B3540;background:#1A2129;color:#E8ECF1;font-size:22px;font-weight:600;padding:0">{{k.t}}</button>
+</sc-for>
+</div>
+
+<label style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;color:#C5CDD8">
+<input type="checkbox" style="width:22px;height:22px;accent-color:#38BDF8">
+Lembrar de mim neste aparelho (30 dias)
+</label>
+
+<button style="min-height:54px;border-radius:14px;border:none;background:#38BDF8;color:#04141F;font-size:17px;font-weight:700">Entrar</button>
+
+<button style="min-height:48px;border-radius:12px;border:1px dashed #3A4552;background:transparent;color:#C5CDD8;font-size:14px;font-weight:600">Entrar em Modo Demonstração (mesa virtual)</button>
+
+<span style="font-size:12px;line-height:1.5;color:#98A2B0;text-align:center;margin-top:auto">O PIN e a senha são do painel, não da mesa. Peça ao administrador se não souber.</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dots = [0, 1, 2, 3, 4, 5].map((i) => ({ cor: i < 2 ? '#38BDF8' : '#3A4552', bg: i < 2 ? '#38BDF8' : 'transparent' }));
+    const labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
+    const keys = labels.map((t) => ({ t, alt: t === 'C' ? 'Limpar' : (t === '⌫' ? 'Apagar' : 'Dígito ' + t) }));
+    return { dots, keys };
+  }
+}
+</script>
+</body>
+</html>

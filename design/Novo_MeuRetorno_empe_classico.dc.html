@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Novo · Meu retorno (faders em pé) · Clássico</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0B2236;color:#E6F1FA;display:flex;flex-direction:column;overflow:hidden">
+<header style="flex:0 0 64px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #1E5C8A">
+<div style="flex:1;display:flex;flex-direction:column"><span style="font-size:11px;font-weight:600;color:#9FB9CE;letter-spacing:.05em">MEU RETORNO</span><span style="font-size:18px;font-weight:700">Marcos · AUX 2</span></div>
+<div role="group" aria-label="Tipo de fader" style="display:flex;gap:4px"><button aria-pressed="false" style="min-height:36px;padding:0 10px;border-radius:8px;border:1px solid #1E5C8A;background:#17496E;color:#E6F1FA;font-size:12px;font-weight:700">Deitados</button><button aria-pressed="true" style="min-height:36px;padding:0 10px;border-radius:8px;border:1px solid #1E5C8A;background:#1A74BC;color:#FFFFFF;font-size:12px;font-weight:700">Em pé</button></div>
+<span style="width:10px;height:10px;border-radius:50%;background:#1FA55A" title="Mesa conectada"></span>
+</header>
+<main style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 14px 10px;min-height:0">
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#9FB9CE">GRUPOS RÁPIDOS (toque para mais, segure para menos)</span><div style="display:flex;gap:8px"><button style="flex:1;min-height:52px;border-radius:12px;border:1px solid #1A74BC;background:#1A74BC;color:#FFFFFF;font-size:13px;font-weight:700;padding:0">Voz</button><button style="flex:1;min-height:52px;border-radius:12px;border:1px solid #1E5C8A;background:#17496E;color:#E6F1FA;font-size:13px;font-weight:700;padding:0">Banda</button><button style="flex:1;min-height:52px;border-radius:12px;border:1px solid #1E5C8A;background:#17496E;color:#E6F1FA;font-size:13px;font-weight:700;padding:0">Bateria</button><button style="flex:1;min-height:52px;border-radius:12px;border:1px solid #1E5C8A;background:#17496E;color:#E6F1FA;font-size:13px;font-weight:700;padding:0">Cordas</button></div></div>
+<div style="flex:1;display:flex;gap:6px;min-height:0"><div style="flex:1 1 0;min-width:0;background:#11304A;border:1px solid #1E5C8A;border-radius:12px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box">
+<div style="width:100%;height:4px;border-radius:2px;background:#4FA3F7"></div>
+<span style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Eu</span>
+<div style="position:relative;width:100%;flex:1"><div style="position:absolute;left:50%;margin-left:-4px;top:0;bottom:0;width:8px;border-radius:4px;background:#061522"></div><div style="position:absolute;left:50%;margin-left:-4px;bottom:0;height:72%;width:8px;border-radius:4px;background:#1A74BC"></div><div style="position:absolute;left:8%;right:8%;height:38px;bottom:calc(72% - 19px);border-radius:8px;background:#D9E2EA;border:1px solid #0B2236;box-sizing:border-box"></div></div>
+<span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">+1</span>
+</div><div style="flex:1 1 0;min-width:0;background:#11304A;border:1px solid #1E5C8A;border-radius:12px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box">
+<div style="width:100%;height:4px;border-radius:2px;background:#3FCF8E"></div>
+<span style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Violão</span>
+<div style="position:relative;width:100%;flex:1"><div style="position:absolute;left:50%;margin-left:-4px;top:0;bottom:0;width:8px;border-radius:4px;background:#061522"></div><div style="position:absolute;left:50%;margin-left:-4px;bottom:0;height:55%;width:8px;border-radius:4px;background:#1A74BC"></div><div style="position:absolute;left:8%;right:8%;height:38px;bottom:calc(55% - 19px);border-radius:8px;background:#D9E2EA;border:1px solid #0B2236;box-sizing:border-box"></div></div>
+<span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">-8</span>
+</div><div style="flex:1 1 0;min-width:0;background:#11304A;border:1px solid #1E5C8A;border-radius:12px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box">
+<div style="width:100%;height:4px;border-radius:2px;background:#B58CF0"></div>
+<span style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Teclado</span>
+<div style="position:relative;width:100%;flex:1"><div style="position:absolute;left:50%;margin-left:-4px;top:0;bottom:0;width:8px;border-radius:4px;background:#061522"></div><div style="position:absolute;left:50%;margin-left:-4px;bottom:0;height:40%;width:8px;border-radius:4px;background:#1A74BC"></div><div style="position:absolute;left:8%;right:8%;height:38px;bottom:calc(40% - 19px);border-radius:8px;background:#D9E2EA;border:1px solid #0B2236;box-sizing:border-box"></div></div>
+<span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">-15</span>
+</div><div style="flex:1 1 0;min-width:0;background:#11304A;border:1px solid #1E5C8A;border-radius:12px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box">
+<div style="width:100%;height:4px;border-radius:2px;background:#E5A93D"></div>
+<span style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Bateria</span>
+<div style="position:relative;width:100%;flex:1"><div style="position:absolute;left:50%;margin-left:-4px;top:0;bottom:0;width:8px;border-radius:4px;background:#061522"></div><div style="position:absolute;left:50%;margin-left:-4px;bottom:0;height:48%;width:8px;border-radius:4px;background:#1A74BC"></div><div style="position:absolute;left:8%;right:8%;height:38px;bottom:calc(48% - 19px);border-radius:8px;background:#D9E2EA;border:1px solid #0B2236;box-sizing:border-box"></div></div>
+<span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">-11</span>
+</div><div style="flex:1 1 0;min-width:0;background:#11304A;border:1px solid #1E5C8A;border-radius:12px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box">
+<div style="width:100%;height:4px;border-radius:2px;background:#3FCF8E"></div>
+<span style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Baixo</span>
+<div style="position:relative;width:100%;flex:1"><div style="position:absolute;left:50%;margin-left:-4px;top:0;bottom:0;width:8px;border-radius:4px;background:#061522"></div><div style="position:absolute;left:50%;margin-left:-4px;bottom:0;height:44%;width:8px;border-radius:4px;background:#1A74BC"></div><div style="position:absolute;left:8%;right:8%;height:38px;bottom:calc(44% - 19px);border-radius:8px;background:#D9E2EA;border:1px solid #0B2236;box-sizing:border-box"></div></div>
+<span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">-13</span>
+</div><div style="flex:1 1 0;min-width:0;background:#11304A;border:1.5px solid #1A74BC;border-radius:12px;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box">
+<div style="width:100%;height:4px;border-radius:2px;background:#1A74BC"></div>
+<span style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">GERAL</span>
+<div style="position:relative;width:100%;flex:1"><div style="position:absolute;left:50%;margin-left:-4px;top:0;bottom:0;width:8px;border-radius:4px;background:#061522"></div><div style="position:absolute;left:50%;margin-left:-4px;bottom:0;height:68%;width:8px;border-radius:4px;background:#1A74BC"></div><div style="position:absolute;left:8%;right:8%;height:38px;bottom:calc(68% - 19px);border-radius:8px;background:#D9E2EA;border:1px solid #0B2236;box-sizing:border-box"></div></div>
+<span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">-1</span>
+</div></div>
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

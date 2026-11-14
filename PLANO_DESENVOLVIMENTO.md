@@ -96,3 +96,20 @@ Protótipo de design (artifact "Painel Mesa AXIOS 24S", 10 artboards). Uma só i
 | acima de 1150 px | Notebook | menu lateral; 24 canais em 2 linhas de 12 + master; barra inferior com o canal selecionado |
 
 Regras: alvos de toque de pelo menos 44 px em todos os tamanhos; tema escuro; o mesmo HTML/JS e a mesma API; o layout muda só por CSS (`@media`/grid). Telas de detalhe (Canal, Retornos, EQ da saída, Grupos, Sistema) usam a largura disponível, sem versão separada, e no notebook/tablet abrem em painel ao lado quando couber.
+
+## 9. Aplicativo Desktop e Serviço de Rede (`MesaDigital.py`)
+
+Para a operação na igreja sem depender de terminal aberto:
+1. **Aplicação Desktop Nativa**: Janela Edge WebView2 (`pywebview`) para o operador no notebook/PC da cabine.
+2. **Servidor Híbrido**: Thread background com FastAPI/Uvicorn (`0.0.0.0:8000`) para celulares e tablets dos músicos.
+3. **Bandeja do Sistema (System Tray)**: Ícone persistente com menu de contexto (`pystray`), cópia de IP da rede e opção de **Iniciar com o Windows** (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+4. **Proteção Contra Fechamento**: O botão "X" da janela apenas oculta a interface na bandeja para não desconectar os músicos durante o culto.
+5. Detalhes completos em [`ARQUITETURA_DESKTOP_E_SERVICO.md`](ARQUITETURA_DESKTOP_E_SERVICO.md).
+
+## 10. Plano de Contingência Sem PC Ligado
+
+Para reuniões de oração, ensaios fora de horário ou falhas do computador da cabine:
+1. **Modo Direto no Celular (PWA Offline)**: O aplicativo abre no celular e conecta diretamente em `ws://IP_MESA:8088/` em modo monousuário, calculando CRC-16 no próprio JavaScript.
+2. **Microdispositivo Always-on no Rack**: Opção de Mini PC / Raspberry Pi ligado na chave geral da mesa que sobe o servidor automaticamente ao energizar o som.
+3. **Fallback Original**: Acesso à interface de fábrica da mesa como último recurso.
+4. Detalhes completos em [`PLANO_CONTINGENCIA_SEM_PC.md`](PLANO_CONTINGENCIA_SEM_PC.md).

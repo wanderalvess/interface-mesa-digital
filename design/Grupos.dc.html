@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer}
 </header>
 
 <div role="tablist" aria-label="Tipo de grupo" style="display:flex;gap:8px;padding:12px 16px 0">
-<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:14px;font-weight:700">Grupos de volume (DCA)</button>
+<button role="tab" aria-selected="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:14px;font-weight:700">Grupos de volume (DCA)</button>
 <button role="tab" aria-selected="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #2B3540;background:#1A2129;color:#C5CDD8;font-size:14px;font-weight:600">Grupos de mute</button>
 </div>
 
@@ -46,7 +46,7 @@ button{font-family:inherit;cursor:pointer}
 <button aria-pressed="false" style="min-width:76px;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:14px;font-weight:700">Mutar</button>
 </div>
 <div style="display:flex;flex-direction:column;gap:8px">
-<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">Volume do grupo</span><span style="font-size:13px;font-weight:600;color:#C5CDD8">77%</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">Volume do grupo</span><span style="font-size:13px;font-weight:600;color:#C5CDD8">−19,9 dB</span></div>
 <div style="position:relative;height:34px">
 <div style="position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:#2A333D"></div>
 <div style="position:absolute;left:0;top:14px;height:6px;width:77%;border-radius:3px;background:#3FCF8E"></div>
@@ -86,18 +86,18 @@ class Component extends DCLogic {
       inputs.push({
         label: 'CH ' + n,
         on: on ? 'true' : 'false',
-        bg: on ? '#2A2412' : '#222A33',
-        fg: on ? '#F5B83D' : '#E8ECF1',
-        border: on ? '#F5B83D' : '#3A4552'
+        bg: on ? '#0C2538' : '#222A33',
+        fg: on ? '#38BDF8' : '#E8ECF1',
+        border: on ? '#38BDF8' : '#3A4552'
       });
     }
     return {
       dcas: [1, 2, 3, 4].map((n) => ({
         label: 'DCA ' + n,
         sel: n === 1 ? 'true' : 'false',
-        bg: n === 1 ? '#2A2412' : '#1A2129',
-        fg: n === 1 ? '#F5B83D' : '#C5CDD8',
-        border: n === 1 ? '#F5B83D' : '#2B3540'
+        bg: n === 1 ? '#0C2538' : '#1A2129',
+        fg: n === 1 ? '#38BDF8' : '#C5CDD8',
+        border: n === 1 ? '#38BDF8' : '#2B3540'
       })),
       inputs,
       extras: ['DIGI', 'FX 1', 'FX 2', 'AUX 1', 'AUX 2', 'AUX 3', 'AUX 4', 'AUX 5', 'AUX 6', 'AUX 7', 'AUX 8']

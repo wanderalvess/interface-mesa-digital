@@ -45,7 +45,7 @@ body{margin:0;font-family:'Inter',system-ui,sans-serif}
 <div style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:0 14px">
 <sc-for list="{{screens}}" as="s" hint-placeholder-count="6">
 <div style="padding:11px 0;display:flex;flex-direction:column;gap:2px;border-bottom:{{s.border}}">
-<span style="font-size:14px;font-weight:700;color:#F5B83D">{{s.name}}</span>
+<span style="font-size:14px;font-weight:700;color:#38BDF8">{{s.name}}</span>
 <span style="font-size:13px;line-height:1.5;color:#C5CDD8">{{s.text}}</span>
 </div>
 </sc-for>
@@ -72,7 +72,7 @@ class Component extends DCLogic {
   renderVals() {
     const tags = {
       ENTRADA: ['#10261C', '#3FCF8E'],
-      'SAÍDA': ['#2A2412', '#F5B83D'],
+      'SAÍDA': ['#0C2538', '#38BDF8'],
       DIGITAL: ['#13233A', '#7DB4FF'],
       REDE: ['#2B1A33', '#D0A2E0']
     };

@@ -21,6 +21,7 @@ TIPO_ESCRITA = 0x03   # Cliente -> Mesa: escrita de 1 parâmetro. Mesa ecoa de v
 TIPO_CONSULTA = 0x06  # Cliente -> Mesa: pedido de leitura ou batimento (keep-alive).
 TIPO_MUDANCA = 0x25   # Mesa -> Cliente: alteração/despejo de 1 a N pares (ID, VALOR).
 TIPO_METERS = 0x71    # Mesa -> Cliente: medidores de nível (VU) / ruído periódico.
+TIPO_MEDIA = 0xF2     # Cliente -> Mesa: comandos de transporte de mídia (Play, Rec, Nav, etc.).
 
 # Passo entre canais (62 IDs por canal)
 # Confirmado para canais 1, 2 e 24.
@@ -146,6 +147,32 @@ IDS_EQ_CANAL_HP: set[int] = {
     for c in range(1, TOTAL_CANAIS + 1)
 }
 
+
+# --- Mapeado com o app nativo (sessão de 2026-11-13; ver PROTOCOLO.md) ---
+BASE_GEQ_L = 0x0A27            # GEQ da saída MAIN L: banda b = 0x0A27 + 4*(b-1), 15 bandas de 25 Hz a 12 kHz
+OFFSET_GEQ_R = 0x006D          # MAIN R = L + 0x6D
+NUM_BANDAS_GEQ = 15
+GEQ_ZERO = 500                 # 0 dB: todas as 30 bandas valem 500 na varredura da mesa real (498 era só a posição do fader ao arrastar)
+GEQ_GANHO_MIN = 380            # -12 dB (mesma escala do EQ do master: 10 passos por dB; TODO-CONFIRMAR o limite real)
+GEQ_GANHO_MAX = 620            # +12 dB
+ID_GEQ_ON_L = 0x0A02           # 1 = GEQ ligado (R = +0x6D)
+BASE_HIZ = 0x0040              # Hi-Z do canal (1 = ligado). So existe em alguns canais; confirmado so no CH1
+CANAIS_COM_HIZ = (1, 2)  # Hi-Z so nas entradas 1 e 2 (confirmado: CH1 = 0x0040, CH2 = 0x007E)
+ID_LINK_MAIN = 0x0BF0          # LINK L&R do master (16 = ligado, confirmado pela varredura; somente leitura)
+# Compressor da saída MAIN L (CONFIRMADO na mesa real em 2026-11-13; R = L + 0x6D):
+# ON=0x09FA (1 = ligado), ratio=+1 (100 = 1:1), attack=+2 (0,1 ms; faixa vista 30..2532), release=+3 (0,1 ms; 5000 = 500 ms),
+# threshold=+4 (0,1 dB, bit 15 = negativo), gain=+5 (1200 = 0 dB). Só o ON foi alterado e lido; os demais só leitura até medir as faixas.
+ID_COMP_SAIDA_L_ON = 0x09FA
+OFFSET_COMP_SAIDA_R = 0x006D
+# Origem do canal 1 e 2 (CONFIRMADO em 2026-11-13): 1 = entrada analógica (INPUT), 0 = retorno USB (REC PLAY). CH1 = 0x0B1F, CH2 = 0x0B20.
+ID_ORIGEM_CANAL = {1: 0x0B1F, 2: 0x0B20}
+# Fader master de cada AUX (CONFIRMADO na mesa real: AUX1=0x068C, AUX2=0x06F9; passo 0x6D como o MAIN).
+# Mesma escala do fader: dB = (valor - 1200) / 10, 0..1300. AUX3..8 por sequência.
+BASE_AUX_MASTER_FADER = 0x068C
+PASSO_AUX_MASTER = 0x006D
+NUM_AUX = 8
+ID_LINK_CANAIS = 0x0BEF        # mascara de pares de canais (bit 0 = CH1&2 ... bit 11 = CH23&24; somente leitura)
+
 # DCA (4 Grupos Globais) — Confirmados na mesa real (2026-11-12)
 NUM_DCAS = 4
 BASE_DCA = 0x0BCC             # Base do fader e das máscaras (mantida)
@@ -174,6 +201,28 @@ IDS_MUTE_GROUP_ATIVAR: tuple[int, ...] = tuple(BASE_MUTE_GROUP_ATIVAR + PASSO_MU
 IDS_MUTE_GROUP_MASK_LOW: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_LOW for k in range(1, NUM_MUTE_GROUPS + 1))
 IDS_MUTE_GROUP_MASK_HIGH: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_HIGH for k in range(1, NUM_MUTE_GROUPS + 1))
 
+# Mídia & Gravação (USB Player, Gravador, Bluetooth e Coaxial) — Confirmados na mesa real (2026-11-13)
+ID_MEDIA_STATUS = 0x0C68       # Estado do player / roteamento de mídia
+ID_MEDIA_CLIENT_IP_HI = 0x0C72 # IP do cliente que detém a trava (byte alto)
+ID_MEDIA_CLIENT_IP_LO = 0x0C73 # IP do cliente que detém a trava (byte baixo)
+ID_MEDIA_CLIENT_PORT = 0x0C74  # Porta TCP/WebSocket do cliente que detém a trava
+ID_MEDIA_TRAVA = 0x0C75        # Trava exclusiva do Media Player: 0 = liberado, 1 = em uso por cliente
+ID_MEDIA_MODO = 0x0C76         # Modo de mídia: 0 = Player USB, 1 = Gravador, 2 = Bluetooth, 3 = Coax
+
+# Dicionário de comandos de transporte de mídia (tipo 0xF2 com payload de 3 bytes)
+COMANDOS_MEDIA: Dict[str, bytes] = {
+    "play_pause": bytes([0x00, 0x00, 0xA8]),
+    "proximo": bytes([0x00, 0x00, 0xC8]),
+    "anterior": bytes([0x00, 0x00, 0xC7]),
+    "loop": bytes([0x00, 0x00, 0xB5]),
+    "nav_voltar": bytes([0x00, 0x00, 0xA0]),
+    "nav_pgup": bytes([0x00, 0x00, 0xA1]),
+    "nav_pgdn": bytes([0x00, 0x00, 0xA2]),
+    "refresh": bytes([0x00, 0x00, 0xA4]),
+    "gravar_iniciar": bytes([0x00, 0x00, 0xA6]),
+    "gravar_parar": bytes([0x00, 0x00, 0xAA]),
+}
+
 # Medidores de Nível (VU de Entrada) — Confirmados na mesa real (2026-11-12)
 # Bloco A: IDs 0x0002..0x000E (13 IDs de 16 bits).
 # Cada ID guarda 2 canais (16 bits = byte alto, byte baixo).
@@ -187,6 +236,12 @@ ID_MEDIDOR_DIGI = 0x000E
 IDS_MEDIDORES = list(range(ID_MEDIDOR_INICIO, ID_MEDIDOR_FIM + 1))  # 0x0002..0x000E (13 IDs)
 BYTE_SEM_SINAL = 181
 BYTE_PICO_MAX = 240
+# Calibração (2026-11-13, comparando o byte bruto com o medidor do app original, ±2 dB):
+# dB ≈ byte − 252, a ~1 dB por unidade. A escala do app original vai de −30 a +14 dB.
+BYTE_ZERO_DB = 252
+DB_MEDIDOR_MIN = -30.0
+DB_MEDIDOR_MAX = 14.0
+BYTE_SATURADO = 255
 VALOR_MEDIDOR_SEM_SINAL = 0xB5B5
 
 
@@ -228,16 +283,22 @@ def extrair_bytes_digi(valor_16bit: Optional[int]) -> Tuple[int, int]:
     return (valor_16bit & 0xFF, (valor_16bit >> 8) & 0xFF)
 
 
+def byte_para_db(byte_val: int) -> float:
+    """Converte o byte do medidor em dB aproximado (≈ byte − 252, calibrado no app original)."""
+    return float(byte_val - BYTE_ZERO_DB)
+
+
 def normalizar_nivel(byte_val: int) -> float:
-    """Normaliza o byte (181..240) para 0.0..1.0 relativo (sem calibrar dB).
-    
-    Fórmula: (byte - 181) / (240 - 181), limitado a 0..1.
+    """Posição 0.0..1.0 na escala do app original (−30 dB embaixo, +14 dB em cima).
+
+    Sem sinal (byte <= 181) ou abaixo de −30 dB dá 0.0; byte saturado (255) dá 1.0.
     """
     if byte_val <= BYTE_SEM_SINAL:
         return 0.0
-    if byte_val >= BYTE_PICO_MAX:
+    if byte_val >= BYTE_SATURADO:
         return 1.0
-    return round((byte_val - BYTE_SEM_SINAL) / float(BYTE_PICO_MAX - BYTE_SEM_SINAL), 4)
+    frac = (byte_para_db(byte_val) - DB_MEDIDOR_MIN) / (DB_MEDIDOR_MAX - DB_MEDIDOR_MIN)
+    return round(max(0.0, min(1.0, frac)), 4)
 
 
 def comp_threshold_para_db(valor: int) -> float:
@@ -923,6 +984,143 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
+    # Parâmetros de Mídia & Gravação (Confirmados na mesa real, 2026-11-13)
+    mapa[ID_MEDIA_STATUS] = ParametroInfo(
+        id=ID_MEDIA_STATUS,
+        canal="media",
+        tipo="status",
+        min_val=0,
+        max_val=65535,
+        nome="MEDIA_STATUS",
+        descricao="Estado / roteamento de áudio do Media Player",
+        somente_leitura=True,
+    )
+    mapa[ID_MEDIA_TRAVA] = ParametroInfo(
+        id=ID_MEDIA_TRAVA,
+        canal="media",
+        tipo="trava",
+        min_val=0,
+        max_val=1,
+        nome="MEDIA_TRAVA",
+        descricao="Trava exclusiva do Media Player (0=livre, 1=ocupado por cliente)",
+        # REVISÃO (Claude): escrever na trava pode tirar o player do app original;
+        # sem calibração registrada, fica só leitura.
+        somente_leitura=True,
+    )
+    mapa[ID_MEDIA_MODO] = ParametroInfo(
+        id=ID_MEDIA_MODO,
+        canal="media",
+        tipo="modo",
+        min_val=0,
+        max_val=10,
+        nome="MEDIA_MODO",
+        descricao="Modo de mídia digital (0=Player, 1=Gravador, 2=Bluetooth, 3=Coax)",
+        somente_leitura=False,
+    )
+
+    # GEQ da saida (MAIN L e R), Hi-Z e LINKs (mapeados em 2026-11-13)
+    for lado, off in (("L", 0), ("R", OFFSET_GEQ_R)):
+        for b in range(1, NUM_BANDAS_GEQ + 1):
+            pid = BASE_GEQ_L + 4 * (b - 1) + off
+            mapa[pid] = ParametroInfo(
+                id=pid, canal=f"master_{lado.lower()}", tipo="geq_ganho",
+                min_val=GEQ_GANHO_MIN, max_val=GEQ_GANHO_MAX,
+                nome=f"GEQ_{lado}_B{b}", descricao=f"GEQ da saida {lado}, banda {b} (500 = 0 dB)",
+                somente_leitura=False,
+            )
+        pid_on = ID_GEQ_ON_L + off
+        mapa[pid_on] = ParametroInfo(
+            id=pid_on, canal=f"master_{lado.lower()}", tipo="geq_on", min_val=0, max_val=1,
+            nome=f"GEQ_{lado}_ON", descricao=f"GEQ da saida {lado} (0=desligado, 1=ligado)",
+            somente_leitura=False,
+        )
+    for canal in CANAIS_COM_HIZ:
+        pid = BASE_HIZ + PASSO_CANAL * (canal - 1)
+        mapa[pid] = ParametroInfo(
+            id=pid, canal=canal, tipo="hiz", min_val=0, max_val=1,
+            nome=f"CH{canal}_HIZ", descricao=f"Entrada Hi-Z do canal {canal} (0=desligado, 1=ligado)",
+            somente_leitura=False,
+        )
+    mapa[ID_LINK_MAIN] = ParametroInfo(
+        id=ID_LINK_MAIN, canal="master", tipo="link_main", min_val=0, max_val=65535,
+        nome="LINK_MAIN", descricao="LINK L&R do master (16 = ligado, a confirmar)", somente_leitura=True,
+    )
+    mapa[ID_LINK_CANAIS] = ParametroInfo(
+        id=ID_LINK_CANAIS, canal="canais", tipo="link_canais", min_val=0, max_val=65535,
+        nome="LINK_CANAIS", descricao="Mascara de pares de canais ligados (bit = par)", somente_leitura=True,
+    )
+
+    nomes_comp = (("on", 0, 0, 1, "Compressor da saída ligado (1 = ligado)", False),
+                  ("ratio", 1, 100, 6000, "Ratio do compressor da saída (100 = 1:1)", True),
+                  ("attack", 2, 30, 2532, "Attack do compressor da saída (0,1 ms)", True),
+                  ("release", 3, 0, 65535, "Release do compressor da saída (0,1 ms)", True),
+                  ("threshold", 4, 0, 65535, "Threshold do compressor da saída (0,1 dB, bit 15 = negativo)", True),
+                  ("gain", 5, 0, 65535, "Ganho do compressor da saída (1200 = 0 dB)", True))
+    for lado, off in (("L", 0), ("R", OFFSET_COMP_SAIDA_R)):
+        for nome, d, mn, mx, desc, ro in nomes_comp:
+            pid = ID_COMP_SAIDA_L_ON + d + off
+            mapa[pid] = ParametroInfo(
+                id=pid, canal=f"master_{lado.lower()}", tipo=f"comp_saida_{nome}", min_val=mn, max_val=mx,
+                nome=f"MAIN{lado}_COMP_{nome.upper()}", descricao=desc, somente_leitura=ro,
+            )
+    for c, pid in ID_ORIGEM_CANAL.items():
+        mapa[pid] = ParametroInfo(
+            id=pid, canal=c, tipo="origem", min_val=0, max_val=1, nome=f"CH{c}_ORIGEM",
+            descricao=f"Origem do CH{c}: 1 = entrada analógica, 0 = retorno USB (REC PLAY)",
+        )
+
+    for k in range(1, NUM_AUX + 1):
+        id_am = BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER * (k - 1)
+        mapa[id_am] = ParametroInfo(
+            id=id_am, canal=f"auxm{k}", tipo="fader", min_val=0, max_val=1300,
+            nome=f"AUX{k}_MASTER_FADER", descricao=f"Fader master do AUX {k} (0..1300, dB=(v-1200)/10)",
+        )
+
+    # Barramento AUX 1..8: mesmo layout do MAIN a partir do fader F (CONFIRMADO em 2026-11-13 por escrita e leitura no AUX1/AUX2):
+    # mute=F+2 (0 = mutado), delay=F+5, comp ON=F+6, ratio=F+7, attack=F+8, release=F+9, threshold=F+10, gain=F+11,
+    # solo=F+12/F+13 (1200 = ligado, só leitura), GEQ ON=F+0xE, EQ bypass=F+0xF, GEQ banda b=F+0x33+4(b-1) (380..620).
+    for k in range(1, NUM_AUX + 1):
+        F = BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER * (k - 1)
+        cn = f"auxm{k}"
+        def _add(pid, tipo, mn, mx, desc, ro=False, cn=cn, k=k):
+            mapa[pid] = ParametroInfo(id=pid, canal=cn, tipo=tipo, min_val=mn, max_val=mx,
+                                      nome=f"AUX{k}_{tipo.upper()}", descricao=desc, somente_leitura=ro)
+        _add(F + 2, "mute", 0, 1, f"Mute do AUX {k} (0 = mutado, 1 = aberto)")
+        _add(F + 5, "delay", 0, 65535, f"Atraso do AUX {k}", True)
+        _add(F + 6, "comp_on", 0, 1, f"Compressor do AUX {k} (1 = ligado)")
+        for d, n, desc in ((7, "comp_ratio", "ratio"), (8, "comp_attack", "attack"), (9, "comp_release", "release"),
+                           (10, "comp_threshold", "threshold"), (11, "comp_gain", "ganho")):
+            _add(F + d, n, 0, 65535, f"Compressor do AUX {k}: {desc}", True)
+        _add(F + 12, "solo_a", 0, 1200, f"Solo do AUX {k} (1200 = ligado)", True)
+        _add(F + 13, "solo_b", 0, 1200, f"Solo do AUX {k} (1200 = ligado)", True)
+        _add(F + 0xE, "geq_on", 0, 1, f"GEQ do AUX {k} ligado")
+        _add(F + 0xF, "eq_bypass", 0, 1, f"Bypass do EQ do AUX {k}", True)
+        for b in range(NUM_BANDAS_GEQ):
+            _add(F + 0x33 + 4 * b, "geq_ganho", GEQ_GANHO_MIN, GEQ_GANHO_MAX, f"GEQ do AUX {k}, banda {b + 1} (380..620)")
+
+    # DIGI (canais 25 e 26 = L e R, mesmo layout dos canais: mute = base, pan = +1, fader = +2) e retornos FX1/FX2.
+    # CONFIRMADO no app (2026-11-13): DIGI mute 0x061A/0x0658, fader 0x061C (valor 1183 = -1,7 dB);
+    # FX1: fader 0x0B53, mute 0x0B54, envio AUX1 0x0B55, solo 0x0B5F/0x0B60; FX2 = FX1 + 0x2D (fader 0x0B80, mute 0x0B81, AUX1 0x0B82).
+    for i, lado in enumerate(("L", "R")):
+        off = 0x3E * i
+        mapa[0x061A + off] = ParametroInfo(id=0x061A + off, canal="digi", tipo="mute", min_val=0, max_val=1,
+                                           nome=f"DIGI_{lado}_MUTE", descricao=f"Mute do DIGI {lado} (0 = mutado)")
+        mapa[0x061C + off] = ParametroInfo(id=0x061C + off, canal="digi", tipo="fader", min_val=0, max_val=1300,
+                                           nome=f"DIGI_{lado}_FADER", descricao=f"Fader do DIGI {lado}")
+    for n in (1, 2):
+        F = 0x0B53 + 0x2D * (n - 1)
+        cn = f"fx{n}"
+        mapa[F] = ParametroInfo(id=F, canal=cn, tipo="fader", min_val=0, max_val=1300,
+                                nome=f"FX{n}_FADER", descricao=f"Fader do retorno FX{n}")
+        mapa[F + 1] = ParametroInfo(id=F + 1, canal=cn, tipo="mute", min_val=0, max_val=1,
+                                    nome=f"FX{n}_MUTE", descricao=f"Mute do retorno FX{n} (0 = mutado)")
+        for a in range(8):
+            mapa[F + 2 + a] = ParametroInfo(id=F + 2 + a, canal=cn, tipo=f"envio_aux{a + 1}", min_val=0, max_val=1200,
+                                            nome=f"FX{n}_AUX{a + 1}", descricao=f"Envio do FX{n} para o AUX {a + 1} (bit 15 = PRE)")
+        for d in (12, 13):
+            mapa[F + d] = ParametroInfo(id=F + d, canal=cn, tipo=f"solo_{d}", min_val=0, max_val=1200,
+                                        nome=f"FX{n}_SOLO_{d}", descricao=f"Solo do FX{n} (1200 = ligado)", somente_leitura=True)
+
     return mapa
 
 
@@ -1402,6 +1600,29 @@ def quadro_mudanca(pares: List[Tuple[int, int]]) -> bytes:
     return corpo + crc.to_bytes(2, "big")
 
 
+def quadro_media(comando_ou_payload: str | bytes) -> bytes:
+    """Monta um quadro de transporte de mídia (tipo 0xF2).
+
+    Formato: 80 LEN F2 PAYLOAD(3) CRC(2)
+    LEN = 3 + 3 = 6 (8 bytes total no quadro).
+    """
+    if isinstance(comando_ou_payload, str):
+        cmd = comando_ou_payload.lower().strip()
+        if cmd not in COMANDOS_MEDIA:
+            raise ValueError(f"Comando de mídia desconhecido: '{cmd}'. Válidos: {list(COMANDOS_MEDIA.keys())}")
+        payload = COMANDOS_MEDIA[cmd]
+    elif isinstance(comando_ou_payload, (bytes, bytearray)):
+        payload = bytes(comando_ou_payload)
+        if len(payload) != 3:
+            raise ValueError(f"Payload de mídia deve ter 3 bytes, recebido {len(payload)}.")
+    else:
+        raise TypeError(f"Comando ou payload de mídia inválido: {type(comando_ou_payload)}")
+
+    corpo = bytes([CABECALHO, len(payload) + 3, TIPO_MEDIA]) + payload
+    crc = calcular_crc(corpo)
+    return corpo + crc.to_bytes(2, "big")
+
+
 # ---------------------------------------------------------------------------
 # Decodificação e leitura de quadros
 # ---------------------------------------------------------------------------
@@ -1430,6 +1651,10 @@ class Quadro:
     @property
     def eh_meters(self) -> bool:
         return self.tipo == TIPO_METERS
+
+    @property
+    def eh_media(self) -> bool:
+        return self.tipo == TIPO_MEDIA
 
     @property
     def eh_batimento(self) -> bool:

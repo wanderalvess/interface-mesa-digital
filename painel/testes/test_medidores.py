@@ -3,7 +3,7 @@
 Valida os requisitos especificados em PROTOCOLO.md e nas regras de negócio:
 1. IDs 0x0002..0x000E mapeados para canais 1..24 e DIGI (ID 0x000E).
 2. Canal ímpar usa byte baixo (v & 0xFF), canal par usa byte alto ((v >> 8) & 0xFF).
-3. Normalização (byte - 181) / (240 - 181) limitada a 0.0..1.0.
+3. Normalização: dB ~ byte - 252, barra de -30 a +14 dB.
 4. Simulador responde com valores configuráveis (padrão: 0xB5B5 = sem sinal).
 5. Injeção de nível no canal 3 confere na leitura normalizada.
 6. Sem resposta ou desconectado zera para 181 (0.0).
@@ -119,23 +119,17 @@ def test_protocolo_extrair_bytes_digi():
 
 
 def test_protocolo_normalizacao_escala():
-    """Verifica a normalização (byte - 181)/(240 - 181) limitada a 0..1."""
-    # Silêncio exato (181)
-    assert normalizar_nivel(181) == 0.0
-    # Valores abaixo do silêncio (ruído menor)
-    assert normalizar_nivel(170) == 0.0
+    """Escala do app original: dB ~ byte - 252; barra de -30 dB (0.0) a +14 dB (1.0)."""
+    assert normalizar_nivel(181) == 0.0          # sem sinal
     assert normalizar_nivel(0) == 0.0
-
-    # Pico máximo visto (240)
-    assert normalizar_nivel(240) == 1.0
-    # Valores acima de 240 limitam a 1.0
-    assert normalizar_nivel(250) == 1.0
-
-    # Valor intermediário: byte 210
-    # (210 - 181) / 59 = 29 / 59 ≈ 0.4915
-    norm_210 = normalizar_nivel(210)
-    assert 0.49 <= norm_210 <= 0.50
-    assert norm_210 == round(29 / 59.0, 4)
+    assert normalizar_nivel(222) == 0.0          # -30 dB = base da escala
+    assert normalizar_nivel(255) == 1.0          # saturado
+    # 238 -> -14 dB -> (16/44)
+    assert normalizar_nivel(238) == round(16 / 44.0, 4)
+    # 252 -> 0 dB -> 30/44
+    assert normalizar_nivel(252) == round(30 / 44.0, 4)
+    # monotonia
+    assert normalizar_nivel(230) < normalizar_nivel(240) < normalizar_nivel(250)
 
 
 def test_medidores_nao_sao_parametros_de_escrita():
@@ -220,7 +214,7 @@ async def test_cliente_leitura_periodica_medidores():
         # 1. Confere canal 3 (ímpar, byte baixo)
         assert cliente.nivel_canal(3) == 210
         norm_ch3 = normalizar_nivel(cliente.nivel_canal(3))
-        assert norm_ch3 == round((210 - 181) / 59.0, 4)
+        assert norm_ch3 == normalizar_nivel(210)
 
         # 2. Confere canal 4 (vizinho par do mesmo ID 0x0003: byte alto deve ser sem sinal = 181)
         assert cliente.nivel_canal(4) == 181
@@ -238,12 +232,12 @@ async def test_cliente_leitura_periodica_medidores():
         norm_todos = cliente.obter_medidores_normalizados()
         assert "canais" in norm_todos
         assert len(norm_todos["canais"]) == 24
-        assert norm_todos["canais"]["3"] == round((210 - 181) / 59.0, 4)
+        assert norm_todos["canais"]["3"] == normalizar_nivel(210)
         assert norm_todos["canais"]["4"] == 0.0
-        assert norm_todos["canais"]["20"] == round((230 - 181) / 59.0, 4)
+        assert norm_todos["canais"]["20"] == normalizar_nivel(230)
         assert norm_todos["digi"] == [
-            round((190 - 181) / 59.0, 4),
-            round((220 - 181) / 59.0, 4),
+            normalizar_nivel(190),
+            normalizar_nivel(220),
         ]
 
         # 6. Regra de segurança estrita: NUNCA HOUVE ESCRITA
@@ -373,11 +367,11 @@ def test_api_websocket_transmite_medidores(client):
         assert msg_med is not None
         assert "canais" in msg_med
         assert "digi" in msg_med
-        assert msg_med["canais"]["3"] == round((210 - 181) / 59.0, 4)
+        assert msg_med["canais"]["3"] == normalizar_nivel(210)
         assert msg_med["canais"]["4"] == 0.0
         assert msg_med["digi"] == [
-            round((190 - 181) / 59.0, 4),
-            round((200 - 181) / 59.0, 4),
+            normalizar_nivel(190),
+            normalizar_nivel(200),
         ]
 
         # Cliente sai do mixer (ex.: navega para 'cenas')

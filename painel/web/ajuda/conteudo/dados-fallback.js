@@ -50,7 +50,7 @@ window.DADOS_AJUDA.inicio = {
       "href": "problemas.html#seguranca"
     }
   ],
-  "rodape": "A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12"
+  "rodape": "A ajuda funciona sem internet. Painel versão 0.1"
 };
 
 window.DADOS_AJUDA.mesa = {

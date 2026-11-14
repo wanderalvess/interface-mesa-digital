@@ -44,7 +44,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-if value="{{m.clip}}" hint-placeholder-val="{{ false }}"><span style="width:18px;height:10px;border-radius:3px;background:#E5484D;display:inline-block"></span></sc-if>
 </div>
 <div role="img" aria-label="{{m.alt}}" style="position:relative;width:16px;height:250px;border-radius:5px;background:#1B222A;overflow:hidden">
-<div style="position:absolute;left:0;right:0;bottom:0;height:{{m.lvl}};background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#F5B83D 70%,#F5B83D 90%,#E5484D 90%,#E5484D 100%);background-size:100% 250px;background-position:left bottom;opacity:{{m.op}}"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:{{m.lvl}};background:linear-gradient(to top,#3FCF8E 0,#3FCF8E 70%,#38BDF8 70%,#38BDF8 90%,#E5484D 90%,#E5484D 100%);background-size:100% 250px;background-position:left bottom;opacity:{{m.op}}"></div>
 <div style="position:absolute;left:0;right:0;height:2px;background:#E8ECF1;bottom:{{m.pk}};opacity:{{m.op}}"></div>
 </div>
 <span style="font-size:13px;font-weight:700;text-align:center">{{m.name}}</span>
@@ -66,7 +66,7 @@ button{font-family:inherit;cursor:pointer}
 <section style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
 <span style="font-size:14px;font-weight:700">O que o medidor mede</span>
 <div style="display:flex;gap:8px">
-<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700">Entrada (antes do fader)</button>
+<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700">Entrada (antes do fader)</button>
 <button aria-pressed="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Saída (depois do fader)</button>
 </div>
 <span style="font-size:12px;line-height:1.5;color:#98A2B0">Em "Entrada", mutar o canal não apaga o medidor: você vê que o microfone continua chegando.</span>
@@ -99,7 +99,7 @@ class Component extends DCLogic {
       scale: marks.map(([label, p]) => ({ label, top: Math.round(p * H) + 'px' })),
       rules: [
         { color: '#3FCF8E', title: 'Verde: sinal saudável', text: 'É onde a maior parte do tempo deve ficar.', border: '1px solid #222A33' },
-        { color: '#F5B83D', title: 'Amarelo: forte', text: 'Picos aqui são normais. Se fica aqui o tempo todo, abaixe o ganho.', border: '1px solid #222A33' },
+        { color: '#38BDF8', title: 'Amarelo: forte', text: 'Picos aqui são normais. Se fica aqui o tempo todo, abaixe o ganho.', border: '1px solid #222A33' },
         { color: '#E5484D', title: 'Vermelho: perigo', text: 'Sinal perto do limite, o som distorce. O quadradinho vermelho no alto avisa que estourou.', border: '1px solid #222A33' },
         { color: '#E8ECF1', title: 'Traço branco: pico recente', text: 'Marca o ponto mais alto dos últimos 2 segundos.', border: 'none' }
       ]

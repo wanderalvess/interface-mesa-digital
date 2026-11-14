@@ -23,7 +23,7 @@ button{font-family:inherit;cursor:pointer}
 <span style="font-size:12px;color:#98A2B0">AXIOS 24S</span>
 </div>
 <nav style="display:flex;flex-direction:column;gap:4px">
-<a href="Notebook.dc.html" style="min-height:48px;padding:0 12px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;gap:10px;background:#1A2129;color:#F5B83D;font-size:14px;font-weight:700;text-decoration:none">
+<a href="Notebook.dc.html" style="min-height:48px;padding:0 12px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;gap:10px;background:#1A2129;color:#38BDF8;font-size:14px;font-weight:700;text-decoration:none">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#1A2129"/><circle cx="12" cy="8" r="2" fill="#1A2129"/><circle cx="18" cy="16" r="2" fill="#1A2129"/></svg>Mixer</a>
 <a href="Retornos.dc.html" style="min-height:48px;padding:0 12px;box-sizing:border-box;border-radius:10px;display:flex;align-items:center;gap:10px;color:#C5CDD8;font-size:14px;font-weight:600;text-decoration:none">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>Retornos</a>
@@ -77,10 +77,10 @@ button{font-family:inherit;cursor:pointer}
 <div style="min-height:44px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:2px"><span style="font-size:11px;color:#98A2B0;font-weight:600;letter-spacing:.04em">SAÍDA</span><span style="font-size:14px;font-weight:700">Master</span></div>
 <div style="position:relative;width:70px;height:470px">
 <div style="position:absolute;left:32px;top:0;width:6px;height:470px;border-radius:3px;background:#2A333D"></div>
-<div style="position:absolute;left:32px;bottom:0;width:6px;height:80%;border-radius:3px;background:#F5B83D"></div>
-<div style="position:absolute;left:10px;width:50px;height:30px;border-radius:8px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;top:88px"></div>
+<div style="position:absolute;left:32px;bottom:0;width:6px;height:80%;border-radius:3px;background:#38BDF8"></div>
+<div style="position:absolute;left:10px;width:50px;height:30px;border-radius:8px;background:#38BDF8;border:1px solid #0B0F13;box-sizing:border-box;top:88px"></div>
 </div>
-<span style="font-size:14px;font-weight:700;color:#F5B83D">80%</span>
+<span style="font-size:14px;font-weight:700;color:#38BDF8">−16,0 dB</span>
 <div style="display:flex;gap:6px">
 <button aria-label="Mutar master esquerdo" style="width:40px;height:44px;border-radius:8px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:700;padding:0">M L</button>
 <button aria-label="Mutar master direito" style="width:40px;height:44px;border-radius:8px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:700;padding:0">M R</button>
@@ -90,10 +90,10 @@ button{font-family:inherit;cursor:pointer}
 </main>
 
 <footer style="flex:0 0 56px;box-sizing:border-box;border-top:1px solid #222A33;background:#0C1014;padding:0 16px;display:flex;align-items:center;gap:16px;font-size:13px;color:#C5CDD8">
-<span style="font-weight:700;color:#F5B83D">CH 1 · Voz 1</span>
+<span style="font-weight:700;color:#38BDF8">CH 1 · Voz 1</span>
 <span>Ganho 24 de 63</span>
 <span>Pan: centro</span>
-<span>Retorno 1: 45%</span>
+<span>Retorno 1: −66,0 dB</span>
 <a href="Canal.dc.html" style="margin-left:auto;min-height:40px;padding:0 16px;box-sizing:border-box;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600;display:flex;align-items:center;text-decoration:none">Abrir canal completo</a>
 </footer>
 
@@ -114,9 +114,9 @@ class Component extends DCLogic {
       channels.push({
         num: n,
         name: used ? named[n - 1] : 'Canal ' + n,
-        pct: used ? pct + '%' : '—',
+        pct: used ? ((Math.round(pct / 100 * 1300) - 1200) / 10).toFixed(1).replace('.', ',') + ' dB' : '−∞',
         card: n === 1 ? '#17202B' : '#151B22',
-        cardBorder: n === 1 ? '#F5B83D' : '#222A33',
+        cardBorder: n === 1 ? '#38BDF8' : '#222A33',
         pctColor: m || !used ? '#98A2B0' : '#E8ECF1',
         fill: m ? '#4A5562' : '#3FCF8E',
         fillH: pct + '%',

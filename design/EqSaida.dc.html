@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer}
 </section>
 
 <div style="display:flex;gap:8px;align-items:center">
-<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #F5B83D;background:#2A2412;color:#F5B83D;font-size:13px;font-weight:700">Paramétrico</button>
+<button aria-pressed="true" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #38BDF8;background:#0C2538;color:#38BDF8;font-size:13px;font-weight:700">Paramétrico</button>
 <button aria-pressed="false" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Gráfico (GEQ)</button>
 <button style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3A4552;background:#222A33;color:#E8ECF1;font-size:13px;font-weight:600">Comparar</button>
 </div>
@@ -75,7 +75,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">{{k.label}}</span><span style="font-size:14px;font-weight:700;color:#E8ECF1;font-variant-numeric:tabular-nums">{{k.value}}</span></div>
 <div style="position:relative;height:30px">
 <div style="position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#2A333D"></div>
-<div style="position:absolute;top:0;width:44px;height:30px;margin-left:-22px;border-radius:9px;background:#F5B83D;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div>
+<div style="position:absolute;top:0;width:44px;height:30px;margin-left:-22px;border-radius:9px;background:#38BDF8;border:1px solid #0B0F13;box-sizing:border-box;left:{{k.pos}}"></div>
 </div>
 </div>
 </sc-for>
@@ -127,15 +127,15 @@ class Component extends DCLogic {
       points: raw.map((r) => ({
         label: r.label,
         x: fx(r.f) + 'px',
-        ring: r.label === selected ? '#F5B83D' : (r.hp ? '#FF8A8E' : (r.lp ? '#7DB4FF' : '#C79AD6')),
+        ring: r.label === selected ? '#38BDF8' : (r.hp ? '#FF8A8E' : (r.lp ? '#7DB4FF' : '#C79AD6')),
         bg: r.hp ? '#B5272D' : (r.lp ? '#1F4FBF' : '#7A3C86')
       })),
       chips: raw.map((r) => ({
         label: r.label,
         sel: r.label === selected ? 'true' : 'false',
-        bg: r.label === selected ? '#2A2412' : '#1A2129',
-        fg: r.label === selected ? '#F5B83D' : '#C5CDD8',
-        border: r.label === selected ? '#F5B83D' : '#2B3540'
+        bg: r.label === selected ? '#0C2538' : '#1A2129',
+        fg: r.label === selected ? '#38BDF8' : '#C5CDD8',
+        border: r.label === selected ? '#38BDF8' : '#2B3540'
       })),
       params: [
         { label: 'Frequência', value: '400 Hz', pos: fx(400) / W * 100 + '%', border: '1px solid #222A33' },

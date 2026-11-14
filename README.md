@@ -22,37 +22,41 @@ Interface web moderna, leve e responsiva para controle da mesa de som digital **
 ### 📚 Documentação Técnica
 
 - **[`PROTOCOLO.md`](PROTOCOLO.md)**: Especificação detalhada do protocolo binário WebSocket da mesa (quadros, CRC-16, IDs de parâmetros e calibrações).
+- **[`ARQUITETURA_DESKTOP_E_SERVICO.md`](ARQUITETURA_DESKTOP_E_SERVICO.md)**: Arquitetura do aplicativo desktop nativo, inicialização com o Windows (auto-start) e servidor Wi-Fi.
+- **[`PLANO_CONTINGENCIA_SEM_PC.md`](PLANO_CONTINGENCIA_SEM_PC.md)**: Plano de contingência e estratégias de operação sem o PC ligado (Modo Direto no Celular / Mini PC de Rack).
 - **[`PLANO_DESENVOLVIMENTO.md`](PLANO_DESENVOLVIMENTO.md)**: Planejamento, arquitetura e fases do projeto.
 - **[`BRIEFING_PROJETO_SOM_IGREJA.md`](BRIEFING_PROJETO_SOM_IGREJA.md)**: Contexto e requisitos específicos do ambiente da igreja.
 - **[`COBERTURA_FUNCOES.md`](COBERTURA_FUNCOES.md)**: Mapeamento de cobertura das funções da mesa.
+- **[`PLANO_MCP_CONTROLE_IA.md`](PLANO_MCP_CONTROLE_IA.md)**: Planejamento arquitetural para integração de IA e controle da mesa via Model Context Protocol (MCP).
 
 ---
 
 ## 🚀 Como Executar
 
 ### Pré-requisitos
-- Python 3.11 ou superior
+- Python 3.11 ou superior (ou executável compilado)
 
-### Inicialização Rápida (Windows)
-Basta executar o arquivo:
+### 1. Aplicativo Desktop (Recomendado)
+Você pode abrir o aplicativo diretamente pelo atalho na **Área de Trabalho** (`Mesa Digital AXIOS 24S.lnk`) ou executar:
 ```cmd
 INICIAR_PAINEL.bat
 ```
+- **Janela Nativa**: Abre uma janela de aplicativo independente para o operador no computador (sem barras de navegador).
+- **Acesso para Celulares/Tablets (Wi-Fi)**: O servidor sobe automaticamente em segundo plano ouvindo em toda a rede local (`0.0.0.0:8000`). Qualquer músico ou operador no celular/tablet pode acessar `http://<IP_DO_PC>:8000`.
+- **Bandeja do Sistema (System Tray)**: Um ícone fica ativo ao lado do relógio do Windows com menu rápido para:
+  - Abrir o painel principal
+  - Copiar o link do celular com 1 clique
+  - Ativar/Desativar **Iniciar com o Windows**
+  - Sair
 
-### Inicialização Manual
-```bash
-cd painel
-python -m venv .venv
-# Ativar venv:
-# Windows: .venv\Scripts\activate
-# Linux/Mac: source .venv/bin/activate
-pip install -r requirements.txt
-python -m uvicorn servidor.api:app --host 0.0.0.0 --port 8000
-```
+### 2. Iniciar Automaticamente com o Windows
+Basta clicar com o botão direito no ícone da **Mesa Digital** na bandeja do sistema (ao lado do relógio) e marcar **"Iniciar com o Windows"**. Ao ligar o computador da igreja, o servidor já inicia em segundo plano automaticamente para os celulares funcionarem mesmo antes do operador abrir a janela.
 
-Acesse o painel no navegador:
+### 3. Compilar em Executável Independente (.exe)
+Para gerar o programa em arquivo `.exe` nativo (sem depender de terminal ou scripts):
+```cmd
+COMPILAR_EXECUTAVEL.bat
 ```
-http://localhost:8000
-```
+O executável será gerado em `dist/MesaDigital/MesaDigital.exe`.
 
 Para mais detalhes sobre o servidor e os testes, consulte **[`painel/README.md`](painel/README.md)**.

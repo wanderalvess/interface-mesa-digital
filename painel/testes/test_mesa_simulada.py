@@ -898,3 +898,25 @@ async def test_cliente_compressor_e_gate_canal():
             gate_ch1_atual = cliente.obter_gate_canal(1)
             assert gate_ch1_atual["threshold_raw"] == 35
             assert gate_ch1_atual["threshold_db"] == -35.0
+
+
+@pytest.mark.asyncio
+async def test_envio_aux_preserva_bit_pre_ao_mudar_nivel():
+    """Bit 15 da palavra do envio = PRE (mesa real): mexer só no nível não pode voltar o envio para POS."""
+    from painel.servidor.protocolo import obter_id
+    from painel.servidor.mesa import ClienteMesa
+    cli = ClienteMesa("127.0.0.1", 1)
+    cli.permitir_estado_local = True
+    pid = obter_id(1, "aux2")
+    cli.estado[pid] = 0x8000 | 100          # PRE ligado, nível 100
+    enviados = []
+
+    async def falso_enviar(p, v):
+        enviados.append((p, v))
+    cli._enviar_escrita = falso_enviar
+    await cli.definir(pid, 700)
+    assert enviados[-1] == (pid, 0x8000 | 700)
+    cli.estado[pid] = 100                   # POS
+    cli._ultimo_envio.clear()
+    await cli.definir(pid, 800)
+    assert enviados[-1] == (pid, 800)

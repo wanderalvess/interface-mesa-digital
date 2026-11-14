@@ -33,16 +33,16 @@ input{font-family:inherit}
 <input id="busca" type="search" placeholder="Buscar: microfonia, Wi-Fi, 48 V..." style="width:100%;box-sizing:border-box;min-height:50px;border-radius:12px;border:1.5px solid #3A4552;background:#151B22;color:#E8ECF1;font-size:15px;padding:0 14px 0 44px">
 </div>
 
-<section style="background:#2A2412;border:1px solid #5A4A1C;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
-<span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#F5B83D">PRIMEIRA VEZ AQUI?</span>
+<section style="background:#0C2538;border:1px solid #0284C7;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#38BDF8">PRIMEIRA VEZ AQUI?</span>
 <span style="font-size:15px;line-height:1.5;color:#F3E6C2">Ligue a mesa, ligue o cabo de rede no roteador e abra o painel no celular. O guia de Primeiros passos leva 5 minutos.</span>
-<a href="Conectar.dc.html" style="min-height:44px;box-sizing:border-box;border-radius:10px;background:#F5B83D;color:#1A1305;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none">Começar pelos primeiros passos</a>
+<a href="Conectar.dc.html" style="min-height:44px;box-sizing:border-box;border-radius:10px;background:#38BDF8;color:#04141F;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none">Começar pelos primeiros passos</a>
 </section>
 
 <section aria-label="Assuntos" style="background:#151B22;border:1px solid #222A33;border-radius:14px;padding:0 16px;display:flex;flex-direction:column">
 <sc-for list="{{topics}}" as="t" hint-placeholder-count="6">
 <a href="{{t.href}}" style="min-height:68px;box-sizing:border-box;padding:10px 0;display:flex;align-items:center;gap:12px;text-decoration:none;color:#E8ECF1;border-bottom:{{t.border}}">
-<span style="flex:0 0 40px;height:40px;border-radius:12px;background:#222A33;color:#F5B83D;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">{{t.n}}</span>
+<span style="flex:0 0 40px;height:40px;border-radius:12px;background:#222A33;color:#38BDF8;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">{{t.n}}</span>
 <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:600">{{t.title}}</span><span style="font-size:12px;line-height:1.4;color:#98A2B0">{{t.sub}}</span></div>
 <svg style="flex:0 0 auto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
 </a>

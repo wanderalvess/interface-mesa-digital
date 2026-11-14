@@ -13,22 +13,28 @@ Implementação das Etapas 4 e 5 do plano de desenvolvimento com autenticação 
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import logging
 import os
 import socket
+import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, status
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from painel.servidor.auth import (
+    DURACAO_SESSAO_LEMBRADA,
+    DURACAO_SESSAO_PADRAO,
     DURACAO_SESSAO_SEGUNDOS,
+    PERMISSOES_PADRAO,
     GerenciadorAutenticacao,
     obter_ip_cliente,
     obter_token_requisicao,
@@ -38,6 +44,7 @@ from painel.servidor.cenas import GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
+    COMANDOS_MEDIA,
     ID_MASTER_FADER_L,
     ID_MASTER_FADER_R,
     NUM_DCAS,
@@ -57,10 +64,22 @@ from painel.servidor.protocolo import (
 logger = logging.getLogger("api_painel")
 
 # Caminhos de diretórios e arquivos
-DIR_PAINEL = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    DIR_BASE_APP = Path(sys.executable).resolve().parent
+    if hasattr(sys, "_MEIPASS"):
+        _web_meipass = Path(sys._MEIPASS) / "painel" / "web"
+        DIR_WEB = _web_meipass if _web_meipass.exists() else DIR_BASE_APP / "painel" / "web"
+    else:
+        DIR_WEB = DIR_BASE_APP / "painel" / "web"
+    DIR_PAINEL = DIR_BASE_APP / "painel"
+    if not DIR_PAINEL.exists():
+        DIR_PAINEL = DIR_BASE_APP
+else:
+    DIR_PAINEL = Path(__file__).resolve().parent.parent
+    DIR_WEB = DIR_PAINEL / "web"
+
 ARQ_CONFIG = DIR_PAINEL / "config.json"
 ARQ_CANAIS = DIR_PAINEL / "canais.json"
-DIR_WEB = DIR_PAINEL / "web"
 DIR_AJUDA = DIR_WEB / "ajuda"
 
 
@@ -117,19 +136,28 @@ class GerenciadorWebSockets:
     def __init__(self):
         self.conexoes: Set[WebSocket] = set()
         self.ouvintes_mixer: Set[WebSocket] = set()
+        self.info_conexoes: Dict[WebSocket, dict] = {}
         self._lock = asyncio.Lock()
 
-    async def conectar(self, websocket: WebSocket, no_mixer: bool = True) -> None:
+    async def conectar(self, websocket: WebSocket, no_mixer: bool = True, info: Optional[dict] = None) -> None:
         await websocket.accept()
         async with self._lock:
             self.conexoes.add(websocket)
             if no_mixer:
                 self.ouvintes_mixer.add(websocket)
+            registro = {"usuario": "", "papel": "", "ip": "", "tela": "mixer", "desde": datetime.now().isoformat(timespec="seconds")}
+            registro.update(info or {})
+            self.info_conexoes[websocket] = registro
 
     async def desconectar(self, websocket: WebSocket) -> None:
         async with self._lock:
             self.conexoes.discard(websocket)
             self.ouvintes_mixer.discard(websocket)
+            self.info_conexoes.pop(websocket, None)
+
+    def listar_conectados(self) -> list:
+        """Aparelhos conectados agora (sem dados sensíveis: só nome, perfil, IP e tela)."""
+        return [dict(v) for v in self.info_conexoes.values()]
 
     def definir_ouvinte_mixer(self, websocket: WebSocket, ativo: bool) -> None:
         """Marca se o navegador está atualmente com a tela Mixer aberta."""
@@ -153,6 +181,7 @@ class GerenciadorWebSockets:
             for ws in desconectados:
                 self.conexoes.discard(ws)
                 self.ouvintes_mixer.discard(ws)
+                self.info_conexoes.pop(ws, None)
 
     async def broadcast_medidores(self, mensagem: dict) -> None:
         """Envia mensagem de medidores apenas para quem estiver com a tela Mixer aberta."""
@@ -173,7 +202,38 @@ class GerenciadorWebSockets:
 
 # Modelos Pydantic para endpoints REST
 class ComandoLogin(BaseModel):
-    pin: str
+    pin: Optional[str] = None
+    usuario: Optional[str] = None
+    senha: Optional[str] = None
+    lembrar: Optional[bool] = False
+
+
+class ComandoCriarUsuario(BaseModel):
+    id: str
+    nome: str
+    papel: str
+    senha: Optional[str] = None
+    pin: Optional[str] = None
+    permissoes: Optional[Dict[str, Any]] = None
+    ativo: Optional[bool] = True
+
+
+class ComandoAtualizarUsuario(BaseModel):
+    nome: Optional[str] = None
+    papel: Optional[str] = None
+    senha: Optional[str] = None
+    pin: Optional[str] = None
+    permissoes: Optional[Dict[str, Any]] = None
+    ativo: Optional[bool] = None
+
+
+class ComandoRedefinirSenha(BaseModel):
+    nova_senha: Optional[str] = None
+    novo_pin: Optional[str] = None
+
+
+class ComandoAutoStart(BaseModel):
+    ativar: bool
 
 
 class ComandoDefinir(BaseModel):
@@ -355,6 +415,94 @@ def exigir_autenticacao(request: Request) -> str:
     return token
 
 
+def exigir_admin(_token: str = Depends(exigir_autenticacao)) -> str:
+    """Garante que a requisição seja de um usuário com permissão de Administrador."""
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso negado. Apenas administradores podem executar esta operação.",
+        )
+    return _token
+
+
+def _negar_sem_permissao() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Seu perfil não tem permissão para esta ação.",
+    )
+
+
+def _exigir_dca(token: str) -> None:
+    if not (gerenciador_auth.verificar_permissao(token, "admin") or gerenciador_auth.verificar_permissao(token, "master")):
+        raise _negar_sem_permissao()
+
+
+def _exigir_mute_groups(token: str) -> None:
+    if not gerenciador_auth.verificar_permissao(token, "mute_groups"):
+        raise _negar_sem_permissao()
+
+
+def validar_permissao_parametro(token: str, param_id: int) -> bool:
+    """Verifica se o token possui permissão para modificar o parâmetro param_id."""
+    pinfo = obter_parametro(param_id)
+    if not pinfo:
+        return False
+
+    canal = pinfo.canal
+    tipo = pinfo.tipo
+
+    # 1. Master / Main
+    if canal in ("master", "main_l", "main_r", "master_l", "master_r"):
+        if tipo.startswith("eq_") or tipo.startswith("geq_"):
+            return (
+                gerenciador_auth.verificar_permissao(token, "equalizador")
+                and gerenciador_auth.verificar_permissao(token, "master")
+            )
+        return gerenciador_auth.verificar_permissao(token, "master")
+
+    # 1b. Fader master de cada AUX: mesmo direito do retorno daquele AUX
+    if isinstance(canal, str) and canal.startswith("auxm"):
+        return gerenciador_auth.verificar_permissao(token, "retorno", int(canal[4:]))
+
+    # 1c. DIGI e retornos FX: mesmo direito do Master
+    if isinstance(canal, str) and canal in ("digi", "fx1", "fx2"):
+        return gerenciador_auth.verificar_permissao(token, "master")
+
+    # 2. Mute Groups / DCA
+    if isinstance(canal, str) and (canal.startswith("mg") or tipo.startswith("mute_group")):
+        return gerenciador_auth.verificar_permissao(token, "mute_groups")
+    if isinstance(canal, str) and canal.startswith("dca"):
+        return (
+            gerenciador_auth.verificar_permissao(token, "admin")
+            or gerenciador_auth.verificar_permissao(token, "master")
+        )
+
+    # 3. Auxiliares (Envios AUX 1 a 8)
+    if tipo.startswith("aux"):
+        try:
+            num_aux = int(tipo.replace("aux", ""))
+            return gerenciador_auth.verificar_permissao(token, "retorno", num_aux)
+        except ValueError:
+            pass
+
+    # 4. Parâmetros de canais 1 a 24
+    if isinstance(canal, int):
+        if not gerenciador_auth.verificar_permissao(token, "canal", canal):
+            return False
+
+        if tipo in ("48v", "ganho", "fase", "hiz", "origem"):
+            return gerenciador_auth.verificar_permissao(token, "preamp", canal)
+        elif tipo.startswith("eq_") or tipo == "hp_freq":
+            return gerenciador_auth.verificar_permissao(token, "equalizador", canal)
+        elif tipo.startswith("comp_") or tipo.startswith("gate") or tipo in ("compressor", "gate"):
+            return gerenciador_auth.verificar_permissao(token, "dinamica", canal)
+
+        return True
+
+    # REVISÃO (Claude): categorias não previstas (ex.: mídia) não ficam liberadas por padrão.
+    return gerenciador_auth.verificar_permissao(token, "master")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Ciclo de vida da aplicação FastAPI: inicia cliente da mesa e encerra limpo."""
@@ -469,13 +617,28 @@ app = FastAPI(
 
 @app.post("/api/login")
 async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response):
-    """Autentica com o PIN de 6 dígitos e devolve token de sessão de 12 horas."""
+    """Autentica por PIN ou por Usuário/Senha com suporte a 'lembrar de mim'."""
     ip = obter_ip_cliente(request)
-    token = gerenciador_auth.autenticar_pin(cmd.pin, ip)
+    lembrar = bool(cmd.lembrar)
+
+    if cmd.usuario and (cmd.senha or cmd.pin):
+        senha_ou_pin = cmd.senha or cmd.pin or ""
+        token, usuario = gerenciador_auth.autenticar_credenciais(
+            cmd.usuario, senha_ou_pin, ip, lembrar=lembrar
+        )
+    elif cmd.pin:
+        token, usuario = gerenciador_auth.autenticar_pin(cmd.pin, ip, lembrar=lembrar)
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Forneça um PIN numérico ou o par usuário e senha para login.",
+        )
+
+    duracao = DURACAO_SESSAO_LEMBRADA if lembrar else DURACAO_SESSAO_PADRAO
     response.set_cookie(
         key="session_token",
         value=token,
-        max_age=DURACAO_SESSAO_SEGUNDOS,
+        max_age=duracao,
         httponly=True,
         samesite="strict",
         path="/",
@@ -483,7 +646,14 @@ async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response
     return {
         "sucesso": True,
         "token": token,
-        "expira_em_segundos": DURACAO_SESSAO_SEGUNDOS,
+        "usuario": {
+            "id": usuario.get("id"),
+            "nome": usuario.get("nome"),
+            "papel": usuario.get("papel"),
+            "permissoes": usuario.get("permissoes"),
+        },
+        "expira_em_segundos": duracao,
+        "lembrado": lembrar,
     }
 
 
@@ -499,10 +669,113 @@ async def logout_endpoint(request: Request, response: Response):
 
 @app.get("/api/auth/status")
 async def status_auth_endpoint(request: Request):
-    """Verifica se a requisição atual possui token de sessão válido."""
+    """Verifica se a requisição atual possui token de sessão válido e devolve dados do usuário."""
     token = obter_token_requisicao(request)
-    autenticado = bool(token and gerenciador_auth.validar_token(token))
-    return {"autenticado": autenticado}
+    sessao = gerenciador_auth.obter_sessao(token) if token else None
+    if sessao:
+        return {
+            "autenticado": True,
+            "usuario": {
+                "id": sessao.usuario_id,
+                "nome": sessao.nome,
+                "papel": sessao.papel,
+                "permissoes": sessao.permissoes,
+            },
+        }
+    return {"autenticado": False}
+
+
+@app.get("/api/auth/me")
+async def obter_usuario_logado(_token: str = Depends(exigir_autenticacao)):
+    """Retorna os dados completos do usuário autenticado."""
+    sessao = gerenciador_auth.obter_sessao(_token)
+    if not sessao:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão inválida.")
+    return {
+        "id": sessao.usuario_id,
+        "nome": sessao.nome,
+        "papel": sessao.papel,
+        "permissoes": sessao.permissoes,
+        "expira_em": sessao.expira_em,
+        "tempo_restante_segundos": max(0, int(sessao.expira_em - time.time())),
+        "lembrada": sessao.lembrada,
+    }
+
+
+@app.get("/api/auth/perfis")
+async def listar_perfis_disponiveis(_token: str = Depends(exigir_autenticacao)):
+    """Retorna os perfis com as permissões que valem hoje (padrão + ajustes do administrador)."""
+    return {
+        "perfis": gerenciador_auth.perfis_efetivos(),
+        "padroes": copy.deepcopy(PERMISSOES_PADRAO),
+        "personalizados": sorted(gerenciador_auth.perfis_personalizados),
+    }
+
+
+@app.put("/api/auth/perfis/{papel}")
+async def editar_perfil_api(papel: str, dados: Any = Body(...), _token: str = Depends(exigir_admin)):
+    """Administrador ajusta o que um perfil pode fazer (o perfil admin é fixo)."""
+    perfil = gerenciador_auth.salvar_perfil(papel, dados)
+    return {"sucesso": True, "papel": papel, "permissoes": perfil}
+
+
+@app.delete("/api/auth/perfis/{papel}")
+async def restaurar_perfil_api(papel: str, _token: str = Depends(exigir_admin)):
+    """Volta o perfil para o padrão de fábrica."""
+    perfil = gerenciador_auth.restaurar_perfil(papel)
+    return {"sucesso": True, "papel": papel, "permissoes": perfil}
+
+
+# ---------------------------------------------------------------------------
+# Gestão de Usuários (RBAC - Somente Administradores)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/usuarios")
+async def listar_usuarios_api(_token: str = Depends(exigir_admin)):
+    """Lista todos os usuários cadastrados."""
+    return {"usuarios": gerenciador_auth.listar_usuarios()}
+
+
+@app.post("/api/usuarios")
+async def criar_usuario_api(cmd: ComandoCriarUsuario, _token: str = Depends(exigir_admin)):
+    """Cria um novo usuário com papel e permissões."""
+    novo = gerenciador_auth.criar_usuario(cmd.model_dump())
+    return {"sucesso": True, "usuario": novo}
+
+
+@app.get("/api/usuarios/{usuario_id}")
+async def obter_usuario_api(usuario_id: str, _token: str = Depends(exigir_admin)):
+    """Obtém detalhes seguros de um usuário."""
+    u = gerenciador_auth.obter_usuario(usuario_id)
+    if not u:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return {"usuario": u}
+
+
+@app.put("/api/usuarios/{usuario_id}")
+async def atualizar_usuario_api(
+    usuario_id: str, cmd: ComandoAtualizarUsuario, _token: str = Depends(exigir_admin)
+):
+    """Atualiza dados, papel ou permissões de um usuário."""
+    dados = {k: v for k, v in cmd.model_dump().items() if v is not None}
+    atualizado = gerenciador_auth.atualizar_usuario(usuario_id, dados)
+    return {"sucesso": True, "usuario": atualizado}
+
+
+@app.delete("/api/usuarios/{usuario_id}")
+async def excluir_usuario_api(usuario_id: str, _token: str = Depends(exigir_admin)):
+    """Exclui um usuário do sistema."""
+    gerenciador_auth.excluir_usuario(usuario_id)
+    return {"sucesso": True, "mensagem": f"Usuário '{usuario_id}' excluído."}
+
+
+@app.post("/api/usuarios/{usuario_id}/redefinir-senha")
+async def redefinir_senha_api(
+    usuario_id: str, cmd: ComandoRedefinirSenha, _token: str = Depends(exigir_admin)
+):
+    """Redefine a senha e/ou o PIN de um usuário."""
+    gerenciador_auth.redefinir_senha(usuario_id, cmd.nova_senha, cmd.novo_pin)
+    return {"sucesso": True, "mensagem": "Credenciais atualizadas com sucesso."}
 
 
 @app.get("/api/info")
@@ -521,6 +794,40 @@ async def obter_info(request: Request):
         info["ip_mesa"] = mesa_cliente.ip
         info["porta_mesa"] = mesa_cliente.porta
     return info
+
+
+@app.get("/api/conectados")
+async def obter_conectados(_token: str = Depends(exigir_admin)):
+    """Aparelhos conectados ao painel agora (somente administrador)."""
+    return {"total": len(manager.info_conexoes), "limite": 15, "aparelhos": manager.listar_conectados()}
+
+
+@app.get("/api/sistema/autostart")
+async def obter_status_autostart(_token: str = Depends(exigir_autenticacao)):
+    """Retorna o status de inicialização com o Windows e os IPs locais para acesso de celulares."""
+    from painel.servidor.autostart import esta_configurado_iniciar_com_windows, obter_ips_locais_rede
+    return {
+        "iniciar_com_windows": esta_configurado_iniciar_com_windows(),
+        "ips_locais": obter_ips_locais_rede(),
+        "porta": 8000,
+    }
+
+
+@app.post("/api/sistema/autostart")
+async def definir_status_autostart(cmd: ComandoAutoStart, _token: str = Depends(exigir_admin)):
+    """Ativa ou desativa a inicialização automática com o Windows."""
+    from painel.servidor.autostart import (
+        definir_iniciar_com_windows,
+        esta_configurado_iniciar_com_windows,
+        obter_ips_locais_rede,
+    )
+    sucesso = definir_iniciar_com_windows(cmd.ativar)
+    return {
+        "sucesso": sucesso,
+        "iniciar_com_windows": esta_configurado_iniciar_com_windows(),
+        "ips_locais": obter_ips_locais_rede(),
+        "porta": 8000,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -554,6 +861,8 @@ async def obter_canais(_token: str = Depends(exigir_autenticacao)):
 @app.post("/api/canal/nome")
 async def renomear_canal(cmd: ComandoRenomearCanal, _token: str = Depends(exigir_autenticacao)):
     """Atualiza o nome de um canal e notifica todos os clientes conectados."""
+    if 1 <= cmd.canal <= TOTAL_CANAIS and not (gerenciador_auth.verificar_permissao(_token, "canal", cmd.canal) and gerenciador_auth.verificar_permissao(_token, "preamp", cmd.canal)):
+        raise _negar_sem_permissao()
     if not (1 <= cmd.canal <= TOTAL_CANAIS):
         raise HTTPException(status_code=400, detail="Número de canal inválido (1..24).")
 
@@ -572,6 +881,8 @@ async def renomear_canal(cmd: ComandoRenomearCanal, _token: str = Depends(exigir
 @app.post("/api/canal/48v")
 async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticacao)):
     """Executa a sequência segura de acionamento ou desligamento do 48V no canal."""
+    if 1 <= cmd.canal <= TOTAL_CANAIS and not validar_permissao_parametro(_token, obter_id(cmd.canal, "48v")):
+        raise _negar_sem_permissao()
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= cmd.canal <= TOTAL_CANAIS):
@@ -605,6 +916,8 @@ async def obter_eq_master_api(_token: str = Depends(exigir_autenticacao)):
 @app.post("/api/eq/master/zerar-ganhos")
 async def zerar_ganhos_eq_master_api(_token: str = Depends(exigir_autenticacao)):
     """Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500)."""
+    if not (gerenciador_auth.verificar_permissao(_token, "equalizador") and gerenciador_auth.verificar_permissao(_token, "master")):
+        raise _negar_sem_permissao()
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (mesa_cliente.conectado or mesa_cliente.permitir_estado_local):
@@ -634,6 +947,8 @@ async def obter_eq_canal_api(canal: int, _token: str = Depends(exigir_autenticac
 @app.post("/api/canal/{canal}/eq/zerar-ganhos")
 async def zerar_ganhos_eq_canal_api(canal: int, _token: str = Depends(exigir_autenticacao)):
     """Restaura o ganho das 5 bandas do EQ do canal para 0.0 dB (500)."""
+    if 1 <= canal <= TOTAL_CANAIS and not (gerenciador_auth.verificar_permissao(_token, "canal", canal) and gerenciador_auth.verificar_permissao(_token, "equalizador", canal)):
+        raise _negar_sem_permissao()
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= canal <= TOTAL_CANAIS):
@@ -686,6 +1001,7 @@ async def obter_dcas_api(_token: str = Depends(exigir_autenticacao)):
 @app.post("/api/dca/{k}/fader")
 async def definir_fader_dca_api(k: int, cmd: ComandoFaderDCA, _token: str = Depends(exigir_autenticacao)):
     """Define o fader do Grupo DCA k (0..1300)."""
+    _exigir_dca(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_DCAS):
@@ -704,6 +1020,7 @@ async def definir_fader_dca_api(k: int, cmd: ComandoFaderDCA, _token: str = Depe
 @app.post("/api/dca/{k}/alternar-canal")
 async def alternar_canal_dca_api(k: int, cmd: ComandoAlternarCanalGrupo, _token: str = Depends(exigir_autenticacao)):
     """Adiciona ou remove canal do Grupo DCA k via read-modify-write."""
+    _exigir_dca(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_DCAS):
@@ -723,6 +1040,7 @@ async def alternar_canal_dca_api(k: int, cmd: ComandoAlternarCanalGrupo, _token:
 @app.post("/api/dca/{k}/limpar")
 async def limpar_canais_dca_api(k: int, _token: str = Depends(exigir_autenticacao)):
     """Desmarca todos os canais associados ao Grupo DCA k."""
+    _exigir_dca(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_DCAS):
@@ -737,6 +1055,7 @@ async def limpar_canais_dca_api(k: int, _token: str = Depends(exigir_autenticaca
 @app.post("/api/dca/{k}/liga")
 async def definir_liga_dca_api(k: int, cmd: ComandoLigaDCA, _token: str = Depends(exigir_autenticacao)):
     """Liga ou desliga o Grupo DCA k (0=desligado/OFF, 1=ligado/ON)."""
+    _exigir_dca(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_DCAS):
@@ -762,6 +1081,7 @@ async def obter_mute_groups_api(_token: str = Depends(exigir_autenticacao)):
 @app.post("/api/mute-group/{k}/alternar-canal")
 async def alternar_canal_mute_group_api(k: int, cmd: ComandoAlternarCanalGrupo, _token: str = Depends(exigir_autenticacao)):
     """Adiciona ou remove canal do Grupo de Mute k via read-modify-write."""
+    _exigir_mute_groups(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_MUTE_GROUPS):
@@ -781,6 +1101,7 @@ async def alternar_canal_mute_group_api(k: int, cmd: ComandoAlternarCanalGrupo, 
 @app.post("/api/mute-group/{k}/limpar")
 async def limpar_canais_mute_group_api(k: int, _token: str = Depends(exigir_autenticacao)):
     """Desmarca todos os canais associados ao Grupo de Mute k."""
+    _exigir_mute_groups(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_MUTE_GROUPS):
@@ -795,6 +1116,7 @@ async def limpar_canais_mute_group_api(k: int, _token: str = Depends(exigir_aute
 @app.post("/api/mute-group/{k}/ativar")
 async def definir_ativar_mute_group_api(k: int, cmd: ComandoAtivarMuteGroup, _token: str = Depends(exigir_autenticacao)):
     """Ativa ou desativa o Grupo de Mute k (0=inativo, 1=ativo/mutado)."""
+    _exigir_mute_groups(_token)
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
     if not (1 <= k <= NUM_MUTE_GROUPS):
@@ -811,7 +1133,7 @@ async def definir_ativar_mute_group_api(k: int, cmd: ComandoAtivarMuteGroup, _to
 
 @app.post("/api/definir")
 async def definir_parametro(cmd: ComandoDefinir, _token: str = Depends(exigir_autenticacao)):
-    """Define o valor de um parâmetro respeitando lista permitida e taxas."""
+    """Define o valor de um parâmetro respeitando lista permitida, taxas e permissões."""
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
 
@@ -819,6 +1141,12 @@ async def definir_parametro(cmd: ComandoDefinir, _token: str = Depends(exigir_au
         validar_parametro(cmd.id, cmd.valor)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+    if not validar_permissao_parametro(_token, cmd.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para alterar este parâmetro.",
+        )
 
     try:
         await mesa_cliente.definir(cmd.id, cmd.valor)
@@ -830,6 +1158,11 @@ async def definir_parametro(cmd: ComandoDefinir, _token: str = Depends(exigir_au
 @app.post("/api/silenciar-tudo")
 async def silenciar_tudo(_token: str = Depends(exigir_autenticacao)):
     """Aciona mute em todos os 24 canais e no Master L/R (botão de emergência)."""
+    if not gerenciador_auth.verificar_permissao(_token, "mute_groups"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para usar silenciar tudo.",
+        )
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
 
@@ -843,6 +1176,11 @@ async def silenciar_tudo(_token: str = Depends(exigir_autenticacao)):
 @app.post("/api/desmutar-tudo")
 async def desmutar_tudo(_token: str = Depends(exigir_autenticacao)):
     """Desativa mute em todos os 24 canais e no Master L/R."""
+    if not gerenciador_auth.verificar_permissao(_token, "mute_groups"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para desmutar tudo.",
+        )
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
 
@@ -851,6 +1189,49 @@ async def desmutar_tudo(_token: str = Depends(exigir_autenticacao)):
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
     return {"sucesso": True, "mensagem": "Mute geral desativado"}
+
+
+class ComandoMediaRequisicao(BaseModel):
+    comando: str
+
+
+_ultimo_comando_media = 0.0
+
+
+def _limite_media_ok() -> bool:
+    """No máximo 1 comando de mídia a cada 0,3 s (evita cliques repetidos virarem rajada)."""
+    global _ultimo_comando_media
+    agora = time.monotonic()
+    if agora - _ultimo_comando_media < 0.3:
+        return False
+    _ultimo_comando_media = agora
+    return True
+
+
+@app.post("/api/media/comando")
+async def api_enviar_comando_media(req: ComandoMediaRequisicao, _token: str = Depends(exigir_autenticacao)):
+    """Envia comando de transporte de mídia (tipo 0xF2) para a mesa."""
+    if not gerenciador_auth.verificar_permissao(_token, "master"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Você não tem permissão para controlar a mídia.")
+    if req.comando.lower().strip() not in COMANDOS_MEDIA:
+        raise HTTPException(status_code=400, detail=f"Comando de mídia desconhecido: '{req.comando}'.")
+    if not _limite_media_ok():
+        raise HTTPException(status_code=429, detail="Comandos de mídia rápidos demais. Aguarde um instante.")
+    if mesa_cliente is None:
+        raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
+    try:
+        quadro = await mesa_cliente.enviar_comando_media(req.comando)
+        await manager.broadcast({
+            "tipo": "comando_media_executado",
+            "comando": req.comando,
+        })
+        return {"sucesso": True, "comando": req.comando, "quadro": quadro.hex()}
+    except MesaDesconectadaError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ---------------------------------------------------------------------------
@@ -878,6 +1259,11 @@ async def obter_detalhes_cena(nome: str, _token: str = Depends(exigir_autenticac
 @app.post("/api/cenas")
 async def salvar_cena_atual(cmd: ComandoSalvarCena, _token: str = Depends(exigir_autenticacao)):
     """Salva o estado atual da mesa e nomes de canais como uma nova cena."""
+    if not gerenciador_auth.verificar_permissao(_token, "cenas_salvar"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para salvar cenas.",
+        )
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
 
@@ -908,6 +1294,11 @@ async def salvar_cena_atual(cmd: ComandoSalvarCena, _token: str = Depends(exigir
 @app.post("/api/cenas/{nome}/carregar")
 async def carregar_cena_endpoint(nome: str, _token: str = Depends(exigir_autenticacao)):
     """Carrega uma cena aplicando rampa suave de faders (~3s)."""
+    if not gerenciador_auth.verificar_permissao(_token, "cenas_carregar"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para carregar cenas.",
+        )
     global nomes_canais
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
@@ -947,6 +1338,11 @@ async def carregar_cena_endpoint(nome: str, _token: str = Depends(exigir_autenti
 @app.post("/api/cenas/{nome}/renomear")
 async def renomear_cena_endpoint(nome: str, cmd: ComandoRenomearCena, _token: str = Depends(exigir_autenticacao)):
     """Renomeia uma cena existente."""
+    if not gerenciador_auth.verificar_permissao(_token, "cenas_salvar"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para alterar cenas.",
+        )
     novo_nome = cmd.novo_nome.strip()
     if not novo_nome:
         raise HTTPException(status_code=400, detail="Novo nome inválido.")
@@ -969,6 +1365,11 @@ async def renomear_cena_endpoint(nome: str, cmd: ComandoRenomearCena, _token: st
 @app.delete("/api/cenas/{nome}")
 async def excluir_cena_endpoint(nome: str, _token: str = Depends(exigir_autenticacao)):
     """Exclui uma cena salva."""
+    if not gerenciador_auth.verificar_permissao(_token, "cenas_salvar"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não tem permissão para excluir cenas.",
+        )
     sucesso = gerenciador_cenas.excluir_cena(nome)
     if not sucesso:
         raise HTTPException(status_code=404, detail=f"Cena '{nome}' não encontrada.")
@@ -986,7 +1387,7 @@ async def excluir_cena_endpoint(nome: str, _token: str = Depends(exigir_autentic
 # ---------------------------------------------------------------------------
 
 @app.post("/api/mesa/conectar")
-async def conectar_mesa_endpoint(cmd: ComandoConectarMesa, _token: str = Depends(exigir_autenticacao)):
+async def conectar_mesa_endpoint(cmd: ComandoConectarMesa, _token: str = Depends(exigir_admin)):
     """Testa a conectividade com a mesa e/ou atualiza o IP em config.json."""
     ip = cmd.ip.strip()
     porta = cmd.porta or 8088
@@ -1060,7 +1461,7 @@ async def obter_status_modo_demo():
 
 
 @app.post("/api/mesa/modo-demo")
-async def definir_modo_demo(cmd: ComandoModoDemo, _token: str = Depends(exigir_autenticacao)):
+async def definir_modo_demo(cmd: ComandoModoDemo, _token: str = Depends(exigir_admin)):
     """Ativa ou desativa o Modo Demonstração com simulador embutido."""
     if cmd.ativo:
         await gerenciador_modo_demo.ativar(mesa_cliente, manager)
@@ -1095,9 +1496,21 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.close(code=1008, reason="Não autorizado")
         return
 
-    await manager.conectar(websocket)
+    sessao_usuario = gerenciador_auth.obter_sessao(token)
+    await manager.conectar(websocket, info={
+        "usuario": sessao_usuario.nome if sessao_usuario else "Administrador",
+        "papel": sessao_usuario.papel if sessao_usuario else "admin",
+        "ip": websocket.client.host if websocket.client else "",
+    })
 
     # 1. Ao conectar, envia imediatamente o estado inicial completo
+    usuario_info = {
+        "id": sessao_usuario.usuario_id if sessao_usuario else "admin",
+        "nome": sessao_usuario.nome if sessao_usuario else "Administrador",
+        "papel": sessao_usuario.papel if sessao_usuario else "admin",
+        "permissoes": sessao_usuario.permissoes if sessao_usuario else copy.deepcopy(PERMISSOES_PADRAO["admin"]),
+    }
+
     if mesa_cliente is not None:
         estado_dict = {str(pid): val for pid, val in mesa_cliente.obter_estado_completo().items()}
         await websocket.send_text(json.dumps({
@@ -1110,6 +1523,7 @@ async def websocket_endpoint(websocket: WebSocket):
             "cenas": gerenciador_cenas.listar_cenas(),
             "ip_mesa": mesa_cliente.ip,
             "modo_demo": gerenciador_modo_demo.ativo,
+            "usuario": usuario_info,
         }, ensure_ascii=False))
 
     try:
@@ -1129,12 +1543,20 @@ async def websocket_endpoint(websocket: WebSocket):
             elif tipo_msg == "tela_ativa":
                 tela = str(msg.get("tela", "")).lower()
                 manager.definir_ouvinte_mixer(websocket, tela == "mixer")
+                if websocket in manager.info_conexoes:
+                    manager.info_conexoes[websocket]["tela"] = tela[:30]
 
             # Ação: definir parâmetro
             elif tipo_msg == "definir":
                 pid = msg.get("id")
                 valor = msg.get("valor")
                 if pid is not None and valor is not None and mesa_cliente is not None:
+                    if not validar_permissao_parametro(token, int(pid)):
+                        await websocket.send_text(json.dumps({
+                            "tipo": "erro_permissao",
+                            "mensagem": "Você não tem permissão para alterar este controle.",
+                        }, ensure_ascii=False))
+                        continue
                     try:
                         validar_parametro(int(pid), int(valor))
                         await mesa_cliente.definir(int(pid), int(valor))
@@ -1149,6 +1571,12 @@ async def websocket_endpoint(websocket: WebSocket):
                 valor = msg.get("valor")
                 duracao = msg.get("duracao_ms", 500)
                 if pid is not None and valor is not None and mesa_cliente is not None:
+                    if not validar_permissao_parametro(token, int(pid)):
+                        await websocket.send_text(json.dumps({
+                            "tipo": "erro_permissao",
+                            "mensagem": "Você não tem permissão para alterar este controle.",
+                        }, ensure_ascii=False))
+                        continue
                     try:
                         validar_parametro(int(pid), int(valor))
                         await mesa_cliente.definir_suave(int(pid), int(valor), duracao_ms=duracao)
@@ -1162,6 +1590,12 @@ async def websocket_endpoint(websocket: WebSocket):
                 canal = msg.get("canal")
                 nome = msg.get("nome", "").strip()[:30]
                 if canal and 1 <= int(canal) <= TOTAL_CANAIS:
+                    if not gerenciador_auth.verificar_permissao(token, "admin"):
+                        await websocket.send_text(json.dumps({
+                            "tipo": "erro_permissao",
+                            "mensagem": "Apenas administradores podem renomear canais.",
+                        }, ensure_ascii=False))
+                        continue
                     nomes_canais[str(canal)] = nome or f"Canal {canal}"
                     salvar_nomes_canais(nomes_canais)
                     await manager.broadcast({
@@ -1172,6 +1606,12 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # Ação: silenciar tudo (botão de emergência - só exige conexão)
             elif tipo_msg == "silenciar_tudo" and mesa_cliente is not None:
+                if not gerenciador_auth.verificar_permissao(token, "mute_groups"):
+                    await websocket.send_text(json.dumps({
+                        "tipo": "erro_permissao",
+                        "mensagem": "Você não tem permissão para acionar silenciar tudo.",
+                    }, ensure_ascii=False))
+                    continue
                 try:
                     await mesa_cliente.silenciar_tudo()
                 except MesaDesconectadaError as e:
@@ -1179,6 +1619,12 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # Ação: desmutar tudo
             elif tipo_msg == "desmutar_tudo" and mesa_cliente is not None:
+                if not gerenciador_auth.verificar_permissao(token, "mute_groups"):
+                    await websocket.send_text(json.dumps({
+                        "tipo": "erro_permissao",
+                        "mensagem": "Você não tem permissão para desmutar tudo.",
+                    }, ensure_ascii=False))
+                    continue
                 try:
                     await mesa_cliente.desmutar_tudo()
                 except MesaDesconectadaError as e:
@@ -1190,6 +1636,12 @@ async def websocket_endpoint(websocket: WebSocket):
                 ligar = bool(msg.get("ligar", False))
                 confirmacao = bool(msg.get("confirmacao", False))
                 if canal and 1 <= int(canal) <= TOTAL_CANAIS:
+                    if not (gerenciador_auth.verificar_permissao(token, "canal", int(canal)) and gerenciador_auth.verificar_permissao(token, "preamp", int(canal))):
+                        await websocket.send_text(json.dumps({
+                            "tipo": "erro_permissao",
+                            "mensagem": "Você não tem permissão para alterar o Phantom Power 48V deste canal.",
+                        }, ensure_ascii=False))
+                        continue
                     try:
                         await mesa_cliente.alternar_48v(int(canal), ligar, confirmacao)
                     except (MesaDesconectadaError, ValueError) as e:
@@ -1197,6 +1649,12 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # Ação: zerar ganhos do EQ Master
             elif tipo_msg == "eq_zerar_ganhos" and mesa_cliente is not None:
+                if not (gerenciador_auth.verificar_permissao(token, "equalizador") and gerenciador_auth.verificar_permissao(token, "master")):
+                    await websocket.send_text(json.dumps({
+                        "tipo": "erro_permissao",
+                        "mensagem": "Você não tem permissão para alterar o Equalizador Master.",
+                    }, ensure_ascii=False))
+                    continue
                 try:
                     await mesa_cliente.zerar_ganhos_eq_master()
                 except MesaDesconectadaError as e:
@@ -1336,6 +1794,28 @@ async def websocket_endpoint(websocket: WebSocket):
                     await gerenciador_modo_demo.ativar(mesa_cliente, manager)
                 else:
                     await gerenciador_modo_demo.desativar(mesa_cliente, manager)
+
+            # Ação: comando de transporte de mídia (tipo 0xF2)
+            elif tipo_msg == "comando_media" and mesa_cliente is not None:
+                cmd = msg.get("comando")
+                if cmd and not gerenciador_auth.verificar_permissao(token, "master"):
+                    await websocket.send_text(json.dumps({
+                        "tipo": "erro_permissao",
+                        "mensagem": "Você não tem permissão para controlar a mídia.",
+                    }, ensure_ascii=False))
+                    continue
+                if cmd and not _limite_media_ok():
+                    continue
+                if cmd:
+                    try:
+                        await mesa_cliente.enviar_comando_media(str(cmd))
+                        await manager.broadcast({
+                            "tipo": "comando_media_executado",
+                            "comando": str(cmd),
+                        })
+                    except Exception as e:
+                        logger.warning(f"Erro ao executar comando de mídia '{cmd}': {e}")
+                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": str(e)}, ensure_ascii=False))
 
     except WebSocketDisconnect:
         await manager.desconectar(websocket)

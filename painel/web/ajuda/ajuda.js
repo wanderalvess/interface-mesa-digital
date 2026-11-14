@@ -163,7 +163,7 @@ async function carregarInfoPainel() {
       window.INFO_PAINEL = {
         versaoPainel: dados.versao_painel || "1.0.0",
         modeloMesa: "AXIOS 24S",
-        firmware: "25.09.12",
+        firmware: "não informado",
         tipoConexao: dados.conectado ? (dados.ip_mesa ? `cabo de rede (${dados.ip_mesa}:${dados.porta_mesa})` : "cabo de rede") : "desconectado",
         ultimoContato: dados.conectado ? "conectado agora" : "sem conexão com a mesa",
         atrasoMs: atraso,
@@ -200,18 +200,18 @@ async function inicializarProblemas() {
 
   // Preenche a caixa de diagnóstico com informações do painel
   const info = window.INFO_PAINEL || {
-    versaoPainel: "0.1",
+    versaoPainel: "não informada",
     modeloMesa: "AXIOS 24S",
-    firmware: "25.09.12",
-    tipoConexao: "cabo de rede",
-    ultimoContato: "há 2 segundos",
-    atrasoMs: 18
+    firmware: "não informado",
+    tipoConexao: "não informado",
+    ultimoContato: "não informado",
+    atrasoMs: "--"
   };
 
   const textoDiagnostico =
     `Painel ${info.versaoPainel} · mesa ${info.modeloMesa}\n` +
     `Firmware ${info.firmware} · ${info.tipoConexao}\n` +
-    `Último contato: ${info.ultimoContato} · atraso ${info.atrasoMs} ms`;
+    `Último contato: ${info.ultimoContato} · atraso ${String(info.atrasoMs).replace(/ ms$/, "")} ms`;
 
   if (caixaDiagnosticoEl) {
     caixaDiagnosticoEl.textContent = textoDiagnostico;
