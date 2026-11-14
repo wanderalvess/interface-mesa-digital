@@ -272,6 +272,9 @@
                   <span class="marca-db db-m10" style="bottom: 84.6%;">−10</span>
                   <span class="marca-db db-m20" style="bottom: 76.9%;">−20</span>
                   <span class="marca-db db-m40" style="bottom: 61.5%;">−40</span>
+                  <span class="marca-db" style="bottom: 53.8%;">−50</span>
+                  <span class="marca-db" style="bottom: 46.2%;">−60</span>
+                  <span class="marca-db" style="bottom: 38.5%;">−70</span>
                   <span class="marca-db db-minf" style="bottom: 0%;">−∞</span>
                 </div>
 
@@ -424,6 +427,9 @@
                       <span class="marca-db db-m10" style="bottom: 84.6%;">−10</span>
                       <span class="marca-db db-m20" style="bottom: 76.9%;">−20</span>
                       <span class="marca-db db-m40" style="bottom: 61.5%;">−40</span>
+                      <span class="marca-db" style="bottom: 53.8%;">−50</span>
+                      <span class="marca-db" style="bottom: 46.2%;">−60</span>
+                      <span class="marca-db" style="bottom: 38.5%;">−70</span>
                       <span class="marca-db db-minf" style="bottom: 0%;">−∞</span>
                     </div>
 
@@ -519,24 +525,8 @@
 
                 <!-- Curva SVG do Equalizador -->
                 <div class="canvas-eq-canal-container">
-                  <svg id="svg-eq-canal-tela" width="100%" height="160" viewBox="0 0 326 190" preserveAspectRatio="none" role="img" aria-label="Curva de resposta do equalizador do canal">
-                    <!-- Linhas de grade horizontais (+12, 0, -12 dB) -->
-                    <line x1="0" y1="20" x2="326" y2="20" stroke="#1D252E" stroke-width="1" />
-                    <line x1="0" y1="95" x2="326" y2="95" stroke="#2B3540" stroke-width="1" />
-                    <line x1="0" y1="170" x2="326" y2="170" stroke="#1D252E" stroke-width="1" />
-                    <!-- Linhas de grade verticais -->
-                    <line x1="76" y1="0" x2="76" y2="190" stroke="#1D252E" stroke-width="1" />
-                    <line x1="185" y1="0" x2="185" y2="190" stroke="#1D252E" stroke-width="1" />
-                    <line x1="293" y1="0" x2="293" y2="190" stroke="#1D252E" stroke-width="1" />
-                    <!-- Rótulos -->
-                    <text x="6" y="16" fill="#98A2B0" font-size="10">+12 dB</text>
-                    <text x="6" y="91" fill="#98A2B0" font-size="10">0 dB</text>
-                    <text x="6" y="166" fill="#98A2B0" font-size="10">−12 dB</text>
-                    <!-- Curva SVG -->
-                    <path id="path-eq-canal-tela" d="M0 95 L326 95" stroke="#4DA3FF" stroke-width="2.5" fill="none" />
-                    <!-- Pontos das bandas desenhados dinamicamente -->
-                    <g id="g-eq-canal-pontos-tela"></g>
-                  </svg>
+                  <!-- Desenhado inteiro pelo app.js no tamanho real (sem esticar) -->
+                  <svg id="svg-eq-canal-tela" class="eq-grafico" width="100%" height="160" role="img" aria-label="Curva de resposta do equalizador do canal"></svg>
                 </div>
 
                 <!-- Sliders da Banda Selecionada -->
@@ -752,6 +742,9 @@
               <span class="marca-db" style="bottom: 84.6%;">−10</span>
               <span class="marca-db" style="bottom: 76.9%;">−20</span>
               <span class="marca-db" style="bottom: 61.5%;">−40</span>
+              <span class="marca-db" style="bottom: 53.8%;">−50</span>
+              <span class="marca-db" style="bottom: 46.2%;">−60</span>
+              <span class="marca-db" style="bottom: 38.5%;">−70</span>
               <span class="marca-db" style="bottom: 0%;">−∞</span>
             </div>
 
@@ -1675,6 +1668,9 @@
                     <span class="marca-db db-m10" style="bottom: 84.6%;">−10</span>
                     <span class="marca-db db-m20" style="bottom: 76.9%;">−20</span>
                     <span class="marca-db db-m40" style="bottom: 61.5%;">−40</span>
+                    <span class="marca-db" style="bottom: 53.8%;">−50</span>
+                    <span class="marca-db" style="bottom: 46.2%;">−60</span>
+                    <span class="marca-db" style="bottom: 38.5%;">−70</span>
                     <span class="marca-db db-minf" style="bottom: 0%;">−∞</span>
                   </div>
 

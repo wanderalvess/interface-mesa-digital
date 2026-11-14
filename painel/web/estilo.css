@@ -4219,13 +4219,27 @@ input[type="text"] {
 }
 
 .canvas-eq-canal-container {
-  background-color: var(--bg-header);
+  background-color: var(--bg-card);
   border: 1px solid var(--borda-suave);
   border-radius: 10px;
   overflow: hidden;
   position: relative;
   height: 160px;
 }
+.eq-grafico { display: block; font-family: inherit; }
+.eq-grafico .eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
+.eq-grafico .eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1.5; }
+.eq-grafico .eq-rotulo { fill: var(--texto-suave); font-size: 10px; }
+.eq-grafico .eq-curva { fill: none; stroke: var(--cor-destaque); stroke-width: 2.5; stroke-linejoin: round; }
+.eq-grafico .eq-area { fill: var(--cor-destaque); opacity: 0.12; stroke: none; }
+.eq-grafico .eq-ponto { cursor: pointer; }
+.eq-grafico .eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-destaque); stroke-width: 2; }
+.eq-grafico .eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; }
+.eq-grafico .eq-ponto:hover circle { stroke-width: 3; }
+.eq-grafico .eq-ponto.ativa circle { fill: var(--cor-destaque); }
+.eq-grafico .eq-ponto.ativa text { fill: #fff; }
+.eq-grafico .eq-ponto.desligada circle { stroke: var(--borda-controle); stroke-dasharray: 3 2; }
+.eq-grafico .eq-ponto.desligada text { fill: var(--texto-suave); }
 
 .linha-controles-eq-banda {
   display: grid;
@@ -5071,6 +5085,7 @@ body.mesa-travada #btn-desmutar-tudo {
 }
 
 .abas-eq-bandas {
+  flex-shrink: 0;
   display: flex;
   gap: 6px;
   overflow-x: auto;

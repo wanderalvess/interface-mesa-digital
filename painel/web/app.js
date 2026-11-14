@@ -1717,6 +1717,9 @@ function construirCanais() {
           <span class="marca-db" style="bottom: 84.6%;">−10</span>
           <span class="marca-db" style="bottom: 76.9%;">−20</span>
           <span class="marca-db" style="bottom: 61.5%;">−40</span>
+          <span class="marca-db" style="bottom: 53.8%;">−50</span>
+          <span class="marca-db" style="bottom: 46.2%;">−60</span>
+          <span class="marca-db" style="bottom: 38.5%;">−70</span>
           <span class="marca-db" style="bottom: 0%;">−∞</span>
         </div>
 
@@ -1768,6 +1771,9 @@ function construirCanais() {
         <span class="marca-db" style="bottom: 84.6%;">−10</span>
         <span class="marca-db" style="bottom: 76.9%;">−20</span>
         <span class="marca-db" style="bottom: 61.5%;">−40</span>
+        <span class="marca-db" style="bottom: 53.8%;">−50</span>
+        <span class="marca-db" style="bottom: 46.2%;">−60</span>
+        <span class="marca-db" style="bottom: 38.5%;">−70</span>
         <span class="marca-db" style="bottom: 0%;">−∞</span>
       </div>
       <div class="fader-trilha">
@@ -3133,9 +3139,11 @@ function desenharCurvaEqCanal() {
     bandas.push({ b, f, gDb, q, gVal, desligado });
   }
 
+  const svgTela = document.getElementById("svg-eq-canal-tela");
+  if (svgTela) desenharEqTela(svgTela, bandas, hp);
+
   if (pathEqCanalCurvaEl) pathEqCanalCurvaEl.setAttribute("stroke", "#4DA3FF");
-  const pathTela = document.getElementById("path-eq-canal-tela");
-  if (pathTela) pathTela.setAttribute("stroke", "#4DA3FF");
+  const pathTela = null;
 
   let d = "";
   const passos = 65;
@@ -3167,8 +3175,6 @@ function desenharCurvaEqCanal() {
   // Pontos interativos das 5 bandas + HP
   const alvosPontos = [];
   if (gEqCanalPontosEl) alvosPontos.push(gEqCanalPontosEl);
-  const gPontosTela = document.getElementById("g-eq-canal-pontos-tela");
-  if (gPontosTela) alvosPontos.push(gPontosTela);
 
   const svgNs = "http://www.w3.org/2000/svg";
 
@@ -3238,6 +3244,96 @@ function desenharCurvaEqCanal() {
     }
   });
 }
+
+// Ganho (dB) da soma das bandas + HP numa frequência f
+function ganhoEqEm(f, bandas, hp) {
+  let g = 0;
+  for (const b of bandas) {
+    if (!b.desligado && b.gDb !== 0 && b.f > 0) {
+      const r = b.q * (f / b.f - b.f / f);
+      g += b.gDb / (1 + r * r);
+    }
+  }
+  if (hp > 20 && f < hp) g -= 24 * Math.log2(hp / f);
+  return g;
+}
+
+// Desenha o gráfico do EQ no tamanho real em pixels (texto e bolinhas sem distorção)
+function desenharEqTela(svg, bandas, hp) {
+  const ns = "http://www.w3.org/2000/svg";
+  const W = Math.max(240, Math.round(svg.clientWidth || 600));
+  const H = Math.max(120, Math.round(svg.clientHeight || 160));
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = "";
+
+  const topo = 12, base = H - 20, meio = (topo + base) / 2;
+  const faixaDb = 15;
+  const yDe = (db) => meio - (db / faixaDb) * (base - topo) / 2;
+  const xDe = (f) => Math.max(0, Math.min(W, ((Math.log10(f) - Math.log10(20)) / 3) * W));
+  const el = (tag, attrs, pai = svg) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    pai.appendChild(e);
+    return e;
+  };
+
+  // Grade de dB
+  for (const db of [12, 6, 0, -6, -12]) {
+    const y = yDe(db).toFixed(1);
+    el("line", { x1: 0, y1: y, x2: W, y2: y, class: db === 0 ? "eq-grade-zero" : "eq-grade" });
+    if (db % 12 === 0) {
+      const t = el("text", { x: 6, y: (yDe(db) - 4).toFixed(1), class: "eq-rotulo" });
+      t.textContent = db > 0 ? `+${db} dB` : `${db} dB`;
+    }
+  }
+  // Grade de frequência
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
+    const x = xDe(f).toFixed(1);
+    el("line", { x1: x, y1: topo, x2: x, y2: base, class: "eq-grade" });
+    const t = el("text", { x, y: H - 5, "text-anchor": "middle", class: "eq-rotulo" });
+    t.textContent = f >= 1000 ? `${f / 1000}k` : String(f);
+  }
+
+  // Curva + área
+  let d = "";
+  const passos = Math.max(80, Math.round(W / 4));
+  for (let i = 0; i <= passos; i++) {
+    const x = (i / passos) * W;
+    const f = Math.pow(10, Math.log10(20) + (x / W) * 3);
+    const y = Math.max(topo - 6, Math.min(base + 6, yDe(ganhoEqEm(f, bandas, hp))));
+    d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  el("path", { d: `${d}L${W} ${meio} L0 ${meio} Z`, class: "eq-area" });
+  el("path", { d, class: "eq-curva" });
+
+  // Pontos (HP + 5 bandas)
+  const ponto = (id, x, y, rotulo, classes) => {
+    const g = el("g", { class: `eq-ponto ${classes}` });
+    g.addEventListener("click", () => selecionarBandaEqCanal(id));
+    el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 11 }, g);
+    const t = el("text", { x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": "middle" }, g);
+    t.textContent = rotulo;
+  };
+  if (hp > 20) {
+    ponto("H", xDe(hp), yDe(0), "HP", estado.eqCanalBandaAtiva === "H" ? "ativa" : "");
+  }
+  for (const b of bandas) {
+    const y = b.desligado ? yDe(0) : Math.max(topo, Math.min(base, yDe(b.gDb)));
+    const cls = [estado.eqCanalBandaAtiva === String(b.b) ? "ativa" : "", b.desligado ? "desligada" : ""].join(" ");
+    ponto(String(b.b), xDe(b.f), y, String(b.b), cls);
+  }
+}
+
+// Redesenha quando o gráfico muda de largura
+(function observarTamanhoEq() {
+  const svg = document.getElementById("svg-eq-canal-tela");
+  if (!svg || typeof ResizeObserver === "undefined") return;
+  let ultimo = 0;
+  new ResizeObserver(() => {
+    const w = svg.clientWidth;
+    if (w && w !== ultimo) { ultimo = w; desenharCurvaEqCanal(); }
+  }).observe(svg);
+})();
 
 function construirTelaEqCanal() {
   if (btnAbrirEqCanalEl) {
