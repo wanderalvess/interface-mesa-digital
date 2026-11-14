@@ -952,6 +952,93 @@ async function verificarAutenticacao() {
 }
 
 // ---------------------------------------------------------------------------
+// Tela de abertura, versão e "Sobre" (login)
+// ---------------------------------------------------------------------------
+
+const ABERTURA_MIN_MS = 600; // tempo mínimo para não "piscar"
+const aberturaInicio = Date.now();
+let infoPainel = null;
+
+function esconderAbertura() {
+  const el = document.getElementById("tela-abertura");
+  if (!el || el.classList.contains("saindo")) return;
+  const resto = Math.max(0, ABERTURA_MIN_MS - (Date.now() - aberturaInicio));
+  setTimeout(() => {
+    el.classList.add("saindo");
+    setTimeout(() => el.classList.add("oculto"), 300);
+  }, resto);
+}
+
+async function carregarInfoPainel() {
+  try {
+    const r = await fetch("/api/info");
+    if (!r.ok) return null;
+    infoPainel = await r.json();
+    const v = infoPainel.versao_painel ? `versão ${infoPainel.versao_painel}` : "";
+    ["abertura-versao", "login-versao"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && v) el.textContent = v;
+    });
+    const st = document.getElementById("abertura-status");
+    if (st) st.textContent = infoPainel.conectado ? "Mesa conectada. Conferindo seu acesso..." : "Conferindo seu acesso...";
+    return infoPainel;
+  } catch (_) {
+    return null;
+  }
+}
+
+function escaparHtml(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Converte o CHANGELOG.md (títulos ##/### e listas "-") em HTML simples e seguro.
+function markdownNotasParaHtml(md) {
+  let html = "";
+  let lista = false;
+  const fechar = () => { if (lista) { html += "</ul>"; lista = false; } };
+  const fmt = (x) => escaparHtml(x).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+  md.split(/\r?\n/).forEach((linha) => {
+    const t = linha.trim();
+    if (!t || t.startsWith("# ")) { fechar(); return; }
+    if (t.startsWith("### ")) { fechar(); html += `<h5>${fmt(t.slice(4))}</h5>`; }
+    else if (t.startsWith("## ")) { fechar(); html += `<h4>${fmt(t.slice(3))}</h4>`; }
+    else if (t.startsWith("- ")) { if (!lista) { html += "<ul>"; lista = true; } html += `<li>${fmt(t.slice(2))}</li>`; }
+    else { fechar(); html += `<p>${fmt(t)}</p>`; }
+  });
+  fechar();
+  return html;
+}
+
+async function abrirSobre() {
+  const modal = document.getElementById("modal-sobre");
+  if (!modal) return;
+  modal.classList.remove("oculto");
+  const info = infoPainel || (await carregarInfoPainel());
+  document.getElementById("sobre-versao").textContent = (info && info.versao_painel) || "—";
+  document.getElementById("sobre-mesa").textContent = info ? (info.conectado ? "Conectada" : "Não conectada") : "—";
+  const notas = document.getElementById("sobre-notas");
+  try {
+    const r = await fetch("/api/novidades");
+    const d = await r.json();
+    notas.innerHTML = d.texto ? markdownNotasParaHtml(d.texto) : "<p>Sem notas de versão.</p>";
+  } catch (_) {
+    notas.textContent = "Não foi possível carregar as novidades.";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  carregarInfoPainel();
+  setTimeout(esconderAbertura, 8000); // segurança: nunca prender a pessoa na abertura
+  const btn = document.getElementById("btn-login-sobre");
+  if (btn) btn.addEventListener("click", abrirSobre);
+  const fechar = document.getElementById("btn-sobre-fechar");
+  if (fechar) fechar.addEventListener("click", () => document.getElementById("modal-sobre").classList.add("oculto"));
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") document.getElementById("modal-sobre")?.classList.add("oculto");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Aplicação e Bloqueio Visual de Permissões na Interface (RBAC)
 // ---------------------------------------------------------------------------
 
@@ -6361,7 +6448,7 @@ document.addEventListener("DOMContentLoaded", () => {
   inicializarComportamentoUniversalModais();
   construirViewMedia();
   vincularEventosPin();
-  verificarAutenticacao();
+  verificarAutenticacao().finally(esconderAbertura);
 });
 
 

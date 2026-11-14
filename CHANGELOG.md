@@ -2,5 +2,31 @@
 
 ## 1.0.0 - 2026-11-14
 
-- Primeira versão estável do painel: design novo com 4 temas, perfis de acesso editáveis, telas de AUX, DIGI e FX, compressor da saída, medidores calibrados, guia de referência na Ajuda e cenas com confirmação de 48 V.
+Primeira versão estável do painel da mesa Duonn AXIOS 24S.
 
+### Para quem opera
+
+- **Mixer completo pelo celular, tablet ou PC**: volume em dB, mute, nome do canal, 48 V com confirmação, EQ, gate e compressor de cada canal.
+- **Retornos (AUX)**: envios por canal, master de cada AUX, GEQ e compressor do retorno.
+- **Saída principal**: GEQ de 15 bandas, EQ e compressor da saída.
+- **DCA e grupos de mute**, com confirmação antes de ativar um grupo.
+- **Cenas**: salvar, renomear e carregar, com aviso quando a cena liga o 48 V.
+- **Medidores** calibrados em dB.
+- **4 temas visuais** (Clássico, Palco, Claro e Alto contraste) pensados para a igreja escura ou com sol.
+- **Modo emergência**: página única para silenciar e controlar o básico direto pelo celular.
+
+### Acesso e segurança
+
+- Entrada por usuário e senha ou por PIN rápido.
+- Perfis de acesso editáveis pelo administrador (por exemplo, Voluntário só mexe em volume e mute; modo Leitura só olha).
+- A senha inicial do admin é sorteada no primeiro início e aparece na janela do painel.
+
+### Ajuda
+
+- Ajuda offline com guia de referência, problemas comuns e rede da mesa.
+- Modo Demonstração com mesa virtual, para treinar sem mexer no som.
+
+### Cuidados conhecidos
+
+- Só um programa pode falar com a mesa por vez: feche o app original antes de abrir o painel.
+- Controles de mídia (player/gravador) ainda não foram calibrados na mesa real.

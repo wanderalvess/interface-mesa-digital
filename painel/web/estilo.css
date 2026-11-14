@@ -6650,3 +6650,86 @@ svg circle[stroke="#4DA3FF"] { stroke: var(--cor-eq-curva); }
   font-weight: 700; font-size: 14px; text-decoration: none;
 }
 .btn-emergencia.primario { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+
+/* ==========================================================================
+   Tela de abertura e "Sobre" do login
+   ========================================================================== */
+.tela-abertura {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: var(--bg-principal);
+  color: var(--texto-principal);
+  transition: opacity 0.3s ease;
+}
+.tela-abertura.saindo { opacity: 0; pointer-events: none; }
+.abertura-conteudo { text-align: center; max-width: 320px; width: 100%; }
+.abertura-logo { color: var(--cor-destaque-fg, var(--cor-destaque)); margin-bottom: 12px; }
+.abertura-titulo { font-size: 26px; font-weight: 700; margin: 0; }
+.abertura-sub { margin: 4px 0 24px; color: var(--texto-secundario); font-size: 15px; letter-spacing: 0.04em; }
+.abertura-barra { height: 4px; border-radius: 4px; background: var(--borda-suave); overflow: hidden; }
+.abertura-barra span {
+  display: block; height: 100%; width: 40%; border-radius: 4px;
+  background: var(--cor-destaque);
+  animation: aberturaCarga 1.1s ease-in-out infinite;
+}
+@keyframes aberturaCarga { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.abertura-status { margin: 14px 0 0; font-size: 14px; color: var(--texto-secundario); }
+.abertura-versao { margin: 6px 0 0; font-size: 12px; color: var(--texto-secundario); opacity: 0.8; min-height: 1em; }
+@media (prefers-reduced-motion: reduce) {
+  .abertura-barra span { animation: none; width: 100%; }
+  .tela-abertura { transition: none; }
+}
+
+.login-links {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--texto-secundario);
+}
+.login-link {
+  background: none;
+  border: none;
+  padding: 10px 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: var(--cor-destaque-fg, var(--cor-destaque));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.login-versao { font-variant-numeric: tabular-nums; }
+
+.modal-sobre { z-index: 950; }
+.sobre-dados { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.sobre-dados dt { color: var(--texto-secundario); }
+.sobre-dados dd { margin: 0; font-weight: 600; color: var(--texto-principal); }
+.sobre-subtitulo { margin: 4px 0 -6px; font-size: 15px; color: var(--texto-principal); }
+.sobre-notas {
+  max-height: 42vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--borda-suave);
+  border-radius: 10px;
+  background: var(--bg-principal);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--texto-principal);
+}
+.sobre-notas h4 { margin: 10px 0 4px; font-size: 14px; color: var(--cor-destaque-fg, var(--cor-destaque)); }
+.sobre-notas h4:first-child { margin-top: 0; }
+.sobre-notas h5 { margin: 8px 0 2px; font-size: 13px; color: var(--texto-secundario); }
+.sobre-notas ul { margin: 0 0 6px; padding-left: 18px; }
+.sobre-notas li { margin: 2px 0; }
+.sobre-notas p { margin: 4px 0; }
+.sobre-btn-ajuda { text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; }

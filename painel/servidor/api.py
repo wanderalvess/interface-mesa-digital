@@ -803,6 +803,26 @@ async def obter_info(request: Request):
     return info
 
 
+def _arquivo_changelog() -> Path:
+    """CHANGELOG.md: na raiz do projeto ou, no executável, junto dos arquivos empacotados."""
+    candidatos = []
+    if hasattr(sys, "_MEIPASS"):
+        candidatos.append(Path(sys._MEIPASS) / "CHANGELOG.md")
+    candidatos += [DIR_PAINEL.parent / "CHANGELOG.md", DIR_PAINEL / "CHANGELOG.md"]
+    for c in candidatos:
+        if c.exists():
+            return c
+    return candidatos[-1]
+
+
+@app.get("/api/novidades")
+async def obter_novidades():
+    """Notas de versão (público, aparece no "Sobre" da tela de login)."""
+    arq = _arquivo_changelog()
+    texto = arq.read_text(encoding="utf-8") if arq.exists() else ""
+    return {"versao_painel": VERSAO, "texto": texto[:20000]}
+
+
 @app.get("/api/conectados")
 async def obter_conectados(_token: str = Depends(exigir_admin)):
     """Aparelhos conectados ao painel agora (somente administrador)."""
