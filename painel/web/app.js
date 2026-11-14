@@ -1666,6 +1666,21 @@ function construirCanais() {
   atualizarVisibilidadeAbas();
 }
 
+// A tela cheia do canal abre em qualquer tamanho de tela (PC, tablet e celular),
+// se o perfil puder ver o canal. Sem permissao (ex.: Voluntario/Leitura) so seleciona.
+function podeAbrirTelaCanal() {
+  if (!usuarioLogado) return true;
+  const perms = usuarioLogado.permissoes || {};
+  const isAdmin = usuarioLogado.papel === "admin" || perms.admin === true;
+  if (perfilSomenteLeitura(perms, isAdmin)) return false;
+  return perfilPodeVer("canal", perms, isAdmin);
+}
+
+function cliqueNoCanalDoMixer(canal) {
+  selecionarCanal(canal);
+  if (podeAbrirTelaCanal()) abrirTelaCanal(canal);
+}
+
 function vincularEventosCanais() {
   // Só as faixas de canal de verdade (as faixas do Master e do Master do AUX não têm data-canal).
   document.querySelectorAll(".canal-strip[data-canal]").forEach((strip) => {
@@ -1676,14 +1691,11 @@ function vincularEventosCanais() {
       if (e.target.closest(".fader-input") || e.target.closest(".btn-mute") || e.target.closest(".btn-solo") || e.target.closest("button, input, select, a")) {
         return;
       }
-      selecionarCanal(canal);
-      if (window.innerWidth <= 700) {
-        abrirTelaCanal(canal);
-      }
+      cliqueNoCanalDoMixer(canal);
     });
 
     strip.addEventListener("dblclick", () => {
-      abrirModalRenomearCanal(canal);
+      if (!podeAbrirTelaCanal()) abrirModalRenomearCanal(canal);
     });
   });
 
@@ -1691,14 +1703,13 @@ function vincularEventosCanais() {
     header.addEventListener("click", (e) => {
       const canal = parseInt(header.dataset.canal, 10);
       if (!Number.isInteger(canal)) return;
-      selecionarCanal(canal);
-      if (window.innerWidth <= 700) {
-        abrirTelaCanal(canal);
-      }
+      e.stopPropagation();
+      cliqueNoCanalDoMixer(canal);
     });
 
     header.addEventListener("dblclick", (e) => {
       e.stopPropagation();
+      if (podeAbrirTelaCanal()) return;
       const canal = parseInt(header.dataset.canal, 10);
       abrirModalRenomearCanal(canal);
     });
@@ -2109,7 +2120,7 @@ function aplicarParametroNoDOM(id, valor) {
     return;
   }
   if (id === ID_MASTER_EQ_L_DELAY || id === ID_MASTER_EQ_R_DELAY) {
-    if (eqDelayValorEl) eqDelayValorEl.textContent = `${valor} ms`;
+    if (eqDelayValorEl) eqDelayValorEl.textContent = `${valor} (unidade não confirmada)`;
     return;
   }
 
@@ -2642,7 +2653,7 @@ function atualizarTelaEqSaida() {
   const lp = estado.valores[ID_MASTER_EQ_L_LP] !== undefined ? estado.valores[ID_MASTER_EQ_L_LP] : 20000;
 
   atualizarBypassVisual(bypass);
-  if (eqDelayValorEl) eqDelayValorEl.textContent = `${delay} ms`;
+  if (eqDelayValorEl) eqDelayValorEl.textContent = delay === undefined || delay === null ? "não informado" : `${delay} (unidade não confirmada)`;
   if (eqHpValorEl) eqHpValorEl.textContent = hp <= 20 ? "Desligado" : `${hp} Hz`;
   if (eqLpValorEl) eqLpValorEl.textContent = lp >= 20000 ? "Desligado" : `${lp} Hz`;
 
@@ -3195,6 +3206,8 @@ function construirTelaEqCanal() {
 // ---------------------------------------------------------------------------
 
 function construirTelaGrupos() {
+  const btnVoltarDigifxEl = document.getElementById("btn-voltar-digifx");
+  if (btnVoltarDigifxEl) btnVoltarDigifxEl.addEventListener("click", () => mudarView("mixer"));
   if (btnVoltarGruposEl) {
     btnVoltarGruposEl.addEventListener("click", () => {
       mudarView(estado.viewAnterior || "mixer");
@@ -3453,8 +3466,8 @@ function atualizarTelaGrupos() {
   }
 
   if (painelDcaConteudoEl && painelMgConteudoEl) {
-    painelDcaConteudoEl.style.display = isDca ? "block" : "none";
-    painelMgConteudoEl.style.display = !isDca ? "block" : "none";
+    painelDcaConteudoEl.style.display = isDca ? "" : "none";
+    painelMgConteudoEl.style.display = !isDca ? "" : "none";
   }
 
   if (isDca) {
@@ -3753,13 +3766,13 @@ function abrirModalCarregarCena(nome) {
   modalCarregarCenaEl.classList.remove("oculto");
 }
 
-btnConfirmarCarregarCenaEl.addEventListener("click", async () => {
-  const nome = estado.cenaParaCarregar;
-  if (!nome) return;
-  modalCarregarCenaEl.classList.add("oculto");
-
+async function carregarCenaNoServidor(nome, confirmar48v) {
   try {
-    const resp = await fetch(`/api/cenas/${encodeURIComponent(nome)}/carregar`, { method: "POST" });
+    const resp = await fetch(`/api/cenas/${encodeURIComponent(nome)}/carregar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmar_48v: !!confirmar48v }),
+    });
     if (resp.status === 401) {
       tratarResposta401();
       return;
@@ -3769,14 +3782,59 @@ btnConfirmarCarregarCenaEl.addEventListener("click", async () => {
       atualizarIndicadorCenaTopo();
       atualizarTelaCenas();
       mostrarToast(`Cena "${nome}" carregada com sucesso!`, "sucesso");
-    } else {
-      const err = await resp.json().catch(() => ({}));
-      mostrarToast(err.detail || "Erro ao carregar cena.", "erro");
+      return;
     }
+    const err = await resp.json().catch(() => ({}));
+    if (resp.status === 409 && Array.isArray(err.canais_48v_ligar) && err.canais_48v_ligar.length) {
+      abrirModalCena48v(nome, err.canais_48v_ligar);
+      return;
+    }
+    mostrarToast(err.detail || err.detalhe || "Erro ao carregar cena.", "erro");
   } catch (e) {
     console.error("Erro ao carregar cena:", e);
     mostrarToast(`Erro ao carregar cena: ${e.message}`, "erro");
   }
+}
+
+btnConfirmarCarregarCenaEl.addEventListener("click", async () => {
+  const nome = estado.cenaParaCarregar;
+  if (!nome) return;
+  modalCarregarCenaEl.classList.add("oculto");
+  await carregarCenaNoServidor(nome, false);
+});
+
+// Cena que LIGA o 48 V: o servidor recusa (409) até o operador confirmar condensador.
+const modalCena48vEl = document.getElementById("modal-cena-48v");
+const textoCena48vEl = document.getElementById("texto-cena-48v");
+const checkCena48vEl = document.getElementById("check-cena-48v");
+const btnCena48vCarregarEl = document.getElementById("btn-cena-48v-carregar");
+const btnCena48vCancelarEl = document.getElementById("btn-cena-48v-cancelar");
+let cenaPendente48v = null;
+
+function abrirModalCena48v(nome, canais) {
+  cenaPendente48v = nome;
+  textoCena48vEl.textContent =
+    `Esta cena liga o 48 V nos canais ${canais.join(", ")}. Só confirme se TODOS são microfones condensador; microfone dinâmico ou de fita pode ser danificado.`;
+  checkCena48vEl.checked = false;
+  btnCena48vCarregarEl.disabled = true;
+  modalCena48vEl.classList.remove("oculto");
+}
+
+checkCena48vEl.addEventListener("change", () => {
+  btnCena48vCarregarEl.disabled = !checkCena48vEl.checked;
+});
+
+btnCena48vCancelarEl.addEventListener("click", () => {
+  modalCena48vEl.classList.add("oculto");
+  cenaPendente48v = null;
+});
+
+btnCena48vCarregarEl.addEventListener("click", async () => {
+  if (!checkCena48vEl.checked || !cenaPendente48v) return;
+  const nome = cenaPendente48v;
+  cenaPendente48v = null;
+  modalCena48vEl.classList.add("oculto");
+  await carregarCenaNoServidor(nome, true);
 });
 
 btnCancelarCarregarCenaEl.addEventListener("click", () => {
@@ -4231,15 +4289,43 @@ function atualizar48vVisual(valor) {
   }
 }
 
-function abrirModal48v(canal) {
-  const ch = canal || estado.canalSelecionado;
-  const nome = estado.nomes[ch] || `Canal ${ch}`;
-  if (label48vCanalEl) label48vCanalEl.textContent = `CANAL ${ch} · ${nome.toUpperCase()}`;
-  if (checkConfirma48vEl) checkConfirma48vEl.checked = false;
-  if (btnExecutar48vEl) {
-    btnExecutar48vEl.disabled = true;
-    btnExecutar48vEl.textContent = "Mutar canal e ligar 48 V";
+let canalModal48v = 1;
+
+function atualizarRotuloModal48v() {
+  const nome = estado.nomes[canalModal48v] || `Canal ${canalModal48v}`;
+  if (label48vCanalEl) label48vCanalEl.textContent = `CANAL ${canalModal48v} · ${nome.toUpperCase()}`;
+  if (btnExecutar48vEl) btnExecutar48vEl.textContent = `Mutar canal ${canalModal48v} e ligar 48 V`;
+}
+
+// escolher=true (atalho do Sistema): o usuário escolhe o canal no próprio modal.
+function abrirModal48v(canal, escolher) {
+  canalModal48v = canal || estado.canalSelecionado;
+  const linha = document.getElementById("linha-escolher-canal-48v");
+  const sel = document.getElementById("select-canal-48v");
+  if (linha) linha.classList.toggle("oculto", !escolher);
+  if (escolher && sel) {
+    sel.textContent = "";
+    for (let c = 1; c <= 24; c++) {
+      if (!podePreampTela(c)) continue;
+      const o = document.createElement("option");
+      o.value = String(c);
+      o.textContent = `Canal ${c} · ${estado.nomes[c] || "sem nome"}`;
+      sel.appendChild(o);
+    }
+    if (!sel.options.length) { mostrarToast("Seu perfil não pode ligar o 48 V.", "erro"); return; }
+    const pref = podePreampTela(canalModal48v) ? canalModal48v : parseInt(sel.options[0].value, 10);
+    canalModal48v = pref;
+    sel.value = String(pref);
+    sel.onchange = () => {
+      canalModal48v = parseInt(sel.value, 10);
+      if (checkConfirma48vEl) checkConfirma48vEl.checked = false;
+      if (btnExecutar48vEl) btnExecutar48vEl.disabled = true;
+      atualizarRotuloModal48v();
+    };
   }
+  if (checkConfirma48vEl) checkConfirma48vEl.checked = false;
+  if (btnExecutar48vEl) btnExecutar48vEl.disabled = true;
+  atualizarRotuloModal48v();
   if (modalConfirma48vEl) modalConfirma48vEl.classList.remove("oculto");
 }
 
@@ -4288,8 +4374,7 @@ if (btnExecutar48vEl) {
   btnExecutar48vEl.addEventListener("click", async () => {
     if (!checkConfirma48vEl || !checkConfirma48vEl.checked) return;
     if (modalConfirma48vEl) modalConfirma48vEl.classList.add("oculto");
-    const canal = estado.canalSelecionado;
-    await alternar48v(canal, true, true);
+    await alternar48v(canalModal48v, true, true);
   });
 }
 
@@ -4310,7 +4395,7 @@ if (btnAcionar48vCanalEl) {
 
 if (btnAbrirModal48vEl) {
   btnAbrirModal48vEl.addEventListener("click", () => {
-    abrirModal48v(1);
+    abrirModal48v(estado.canalSelecionado, true);
   });
 }
 
@@ -4636,7 +4721,13 @@ function construirListaEnviosCanalTela(c) {
     { tipo: "fx2", nome: "FX 2", chave: "fx2", max: 1200 },
   ];
 
-  envios.forEach((item) => {
+  const enviosPermitidos = envios.filter((item) => (
+    item.tipo.startsWith("aux") ? podeRetornoTela(parseInt(item.tipo.slice(3), 10)) : podeAjustesCanalTela(c)
+  ));
+  const cardEnvios = container.closest(".card-canal-envios");
+  if (cardEnvios) cardEnvios.classList.toggle("oculto-perfil", enviosPermitidos.length === 0);
+
+  enviosPermitidos.forEach((item) => {
     const id = obterIdCanal(c, item.tipo);
     const val = estado.valores[id] !== undefined ? estado.valores[id] : 0;
     const txtVal = item.max === 1300 ? faderParaDbTexto(val) : envioParaDbTexto(val);
@@ -6652,6 +6743,16 @@ function aplicarVisibilidadePorPerfil() {
   const rangeGanhoTablet = document.getElementById("tablet-range-ganho");
   if (rangeGanhoTablet && rangeGanhoTablet.closest(".controle-linha")) mostrarPorPerfil(rangeGanhoTablet.closest(".controle-linha"), cap("preamp"));
   mostrarPorPerfil("#tablet-btn-48v, #nb-footer-48v, #nb-footer-ganho", cap("preamp"));
+  // Ajustes do canal (pan e atraso): somem sem a capacidade, no tablet, no rodapé e na tela cheia do canal.
+  const aj = cap("ajustes_canal");
+  mostrarPorPerfil("#nb-footer-pan", aj);
+  const linhaPanTablet = document.getElementById("tablet-range-pan");
+  if (linhaPanTablet && linhaPanTablet.closest(".controle-linha")) mostrarPorPerfil(linhaPanTablet.closest(".controle-linha"), aj);
+  const atrasoTablet = document.getElementById("tablet-atraso-val");
+  if (atrasoTablet && atrasoTablet.closest(".controle-linha")) mostrarPorPerfil(atrasoTablet.closest(".controle-linha"), aj);
+  const linhaPanTela = document.getElementById("range-pan-canal-tela");
+  if (linhaPanTela && linhaPanTela.closest(".controle-linha")) mostrarPorPerfil(linhaPanTela.closest(".controle-linha"), aj);
+  mostrarPorPerfil(".controle-linha-atraso", aj);
   const rangeAux1Tablet = document.getElementById("tablet-range-aux1");
   if (rangeAux1Tablet && rangeAux1Tablet.closest(".controle-linha")) mostrarPorPerfil(rangeAux1Tablet.closest(".controle-linha"), podeRetornoTela(1));
   mostrarPorPerfil("#nb-footer-aux1", podeRetornoTela(1));
@@ -6832,7 +6933,7 @@ atualizarVisibilidadeAbas = function () {
 const ROTULO_PERFIL = {
   admin: ["Administrador", "Tudo, inclusive usuários e perfis."],
   operador: ["Operador", "Culto inteiro: canais, retornos, EQ, cenas e grupos."],
-  basico: ["Voluntário", "Sobe e desce volume e muta. Sem EQ, ganho, cenas nem configurações."],
+  basico: ["Voluntário", "Só sobe e desce o volume e muta os canais. Sem pan, atraso, envios, retornos, EQ, ganho, cenas nem configurações."],
   musico: ["Músico", "Só o próprio retorno (AUX)."],
   leitura: ["Leitura", "Só olha, sem mexer."],
 };
@@ -6850,6 +6951,7 @@ function descreverPermissoes(p) {
     ["Compressor e gate", p.dinamica === true, ""],
     ["Ganho de entrada, fase, 48 V, Hi-Z", p.preamp === true, ""],
     ["Grupos de mute", p.mute_groups === true, ""],
+    ["Ajustes do canal (pan, atraso, envios MAIN/FX, nomes)", p.ajustes_canal === true, ""],
     ["Carregar cenas", p.cenas_carregar === true, ""],
     ["Salvar cenas", p.cenas_salvar === true, ""],
     ["Usuários e perfis", p.admin === true, ""],
@@ -6909,6 +7011,7 @@ const CAPACIDADES_PERFIL = [
   ["mute_groups", "Grupos de mute"],
   ["cenas_carregar", "Carregar cenas"],
   ["cenas_salvar", "Salvar cenas"],
+  ["ajustes_canal", "Ajustes do canal: pan, atraso e nomes"],
 ];
 
 function montarSeletorLista(titulo, total, valorAtual, rotuloItem) {
@@ -7332,6 +7435,11 @@ function podeRetornoTela(k) {
   if (!p || p.admin) return true;
   const r = p.perms.retornos;
   return r === "*" || (Array.isArray(r) && r.map(Number).includes(k));
+}
+function podeAjustesCanalTela(c) {
+  const p = permsTela();
+  if (!p || p.admin) return true;
+  return p.perms.ajustes_canal === true && (c === undefined || canalPermitidoNaTela(c));
 }
 function podePreampTela(c) {
   const p = permsTela();
@@ -7767,4 +7875,29 @@ function atualizarTelaDigiFx() {
     }
     mv(nome);
   };
+})();
+
+
+/* Trilhas dos sliders horizontais (celular): preenchimento colorido via --pa/--pb */
+(function () {
+  function pintarSlider(r) {
+    if (!r || r.type !== "range" || r.classList.contains("fader-input") || r.classList.contains("geq-slider")) return;
+    const mn = parseFloat(r.min || "0"), mx = parseFloat(r.max || "100"), v = parseFloat(r.value);
+    if (!(mx > mn) || isNaN(v)) return;
+    const p = Math.min(1, Math.max(0, (v - mn) / (mx - mn)));
+    const bip = /(^|-)pan(-|$)|eq-ganho/.test(r.id || "") || r.dataset.bipolar === "1";
+    r.style.setProperty("--pa", (bip ? Math.min(p, 0.5) : 0).toFixed(4));
+    r.style.setProperty("--pb", (bip ? Math.max(p, 0.5) : p).toFixed(4));
+  }
+  try {
+    const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(HTMLInputElement.prototype, "value", {
+      configurable: true,
+      get() { return d.get.call(this); },
+      set(v) { d.set.call(this, v); if (this.type === "range") pintarSlider(this); },
+    });
+  } catch (e) { /* sem suporte: trilha fica sem preenchimento */ }
+  document.addEventListener("input", (e) => pintarSlider(e.target), true);
+  document.addEventListener("DOMContentLoaded", () => document.querySelectorAll('input[type="range"]').forEach(pintarSlider));
+  window.pintarSliders = () => document.querySelectorAll('input[type="range"]').forEach(pintarSlider);
 })();

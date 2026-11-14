@@ -1,17 +1,17 @@
 {
   "titulo": "Rede e Wi-Fi na igreja",
   "categoria": "AJUDA",
-  "introducao": "O Wi-Fi da própria mesa é fraco para uma igreja grande. O certo é ligar a mesa por cabo a um roteador e, para cobrir o salão todo, usar um segundo roteador também ligado por cabo.",
+  "introducao": "Não conte com o Wi-Fi da própria mesa para uma igreja grande: o alcance não foi medido e o cabo é mais seguro. O certo é ligar a mesa por cabo a um roteador e, para cobrir o salão todo, usar um segundo roteador também ligado por cabo.",
   "passos": [
     {
       "n": 1,
       "titulo": "Roteador A, perto da mesa",
-      "texto": "Ligue a mesa e o computador do painel nele, os dois por cabo de rede. Use a porta de rede da mesa, a que tem o nome Remote."
+      "texto": "Ligue a mesa e o computador do painel nele, os dois por cabo de rede. Use a porta de rede da mesa, a que tem o nome Remote. Para abrir o painel no celular (no mesmo Wi-Fi): no computador do painel, digite ipconfig no Prompt de Comando e anote o endereço do Wi-Fi; no celular, abra http://ENDEREÇO:8000."
     },
     {
       "n": 2,
       "titulo": "Endereço fixo para a mesa",
-      "texto": "No roteador A, reserve um endereço para a mesa (reserva de DHCP) ou configure um IP fixo nela. Anote o endereço, o painel vai pedir."
+      "texto": "No roteador A, reserve um endereço para a mesa (reserva de DHCP) ou configure um IP fixo nela (tela NETWORK da mesa). A etiqueta da mesa indica 192.168.1.1. Anote o endereço: o Administrador informa em Sistema > Conectar à mesa."
     },
     {
       "n": 3,
@@ -62,6 +62,6 @@
   ],
   "teste_cobertura": {
     "titulo": "TESTE DE COBERTURA",
-    "texto": "Ande pela igreja com o painel aberto e mova um fader sem uso em cada ponto, como o do canal 24. Se a luz \"Mesa conectada\" ficar vermelha ou o fader demorar, anote o lugar. Mude o roteador de posição ou use um terceiro ponto de acesso, também por cabo."
+    "texto": "Ande pela igreja com o painel aberto e mova um fader sem uso em cada ponto, como o do canal 24. Se aparecer \"Mesa desconectada\" ou o aviso \"Sem conexão com a mesa\", ou se o fader demorar, anote o lugar. Mude o roteador de posição ou use um terceiro ponto de acesso, também por cabo. Volte o fader ao que estava."
   }
 }

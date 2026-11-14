@@ -51,7 +51,8 @@ class TestPadraoDoVoluntario:
         assert p["cenas_salvar"] is False
         for k in ("equalizador", "dinamica", "preamp", "mute_groups", "admin"):
             assert p[k] is False, k
-        assert p["canais"] == "*" and p["retornos"] == "*"
+        assert p["canais"] == "*" and p["retornos"] == []
+        assert p["ajustes_canal"] is False
 
     def test_so_mexe_em_volume_e_mute_do_canal(self):
         with TestClient(app) as c:
@@ -84,7 +85,7 @@ class TestPadraoDoVoluntario:
                 c.delete("/api/auth/perfis/basico", headers=adm)
 
     def test_rotulo_do_perfil_no_front(self):
-        assert "Sobe e desce volume e muta. Sem EQ, ganho, cenas nem configurações." in APP_JS
+        assert "Só sobe e desce o volume e muta os canais." in APP_JS
 
 
 class TestRenomearCanal:
@@ -159,3 +160,75 @@ class TestFrontEscondeOQueNaoPode:
     def test_master_usa_seletor_real(self):
         assert 'getElementById("coluna-master")' not in APP_JS
         assert 'document.querySelector(".master-strip")' in APP_JS
+
+
+class TestAjustesCanal:
+    """Capacidade 'ajustes_canal': pan, atraso do canal e envios MAIN/FX. AUX seguem 'retornos'."""
+
+    def test_padroes_por_perfil(self):
+        assert PERMISSOES_PADRAO["admin"]["ajustes_canal"] is True
+        assert PERMISSOES_PADRAO["operador"]["ajustes_canal"] is True
+        for papel in ("basico", "musico", "leitura"):
+            assert PERMISSOES_PADRAO[papel]["ajustes_canal"] is False
+
+    def test_voluntario_so_volume_e_mute(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            vol = _criar(c, adm, "vol2", "basico")
+            assert _definir(c, vol, obter_id(3, "fader"), 800).status_code == 200
+            assert _definir(c, vol, obter_id(3, "mute"), 0).status_code == 200
+            for tipo, v in (("pan", 100), ("atraso", 5), ("aux1", 300), ("main_l", 1200), ("fx1", 100)):
+                assert _definir(c, vol, obter_id(3, tipo), v).status_code == 403, tipo
+
+    def test_operador_mantem_pan_atraso_envios(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            op = _criar(c, adm, "op2", "operador")
+            for tipo, v in (("pan", 100), ("atraso", 5), ("aux1", 300), ("fx1", 100)):
+                assert _definir(c, op, obter_id(3, tipo), v).status_code == 200, tipo
+
+    def test_musico_continua_no_proprio_aux_mas_sem_pan_nem_fx(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            mus = _criar(c, adm, "mus2", "musico")
+            assert _definir(c, mus, obter_id(3, "aux1"), 300).status_code == 200
+            assert _definir(c, mus, obter_id(3, "aux2"), 300).status_code == 403
+            assert _definir(c, mus, obter_id(3, "pan"), 100).status_code == 403
+            assert _definir(c, mus, obter_id(3, "fx1"), 100).status_code == 403
+
+    def test_admin_libera_ajustes_no_editor(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            vol = _criar(c, adm, "vol3", "basico")
+            assert c.put("/api/auth/perfis/basico", json={"ajustes_canal": True}, headers=adm).status_code == 200
+            try:
+                assert _definir(c, vol, obter_id(3, "pan"), 100).status_code == 200
+                assert _definir(c, vol, obter_id(3, "atraso"), 5).status_code == 200
+            finally:
+                c.delete("/api/auth/perfis/basico", headers=adm)
+
+    def test_ajustes_canal_deve_ser_booleano(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            assert c.put("/api/auth/perfis/basico", json={"ajustes_canal": "sim"}, headers=adm).status_code == 400
+
+    def test_usuario_antigo_segue_o_padrao_novo(self):
+        """Usuário criado antes da capacidade (sem a chave) e sem ajuste individual segue o perfil."""
+        import copy
+        antigo = {k: v for k, v in copy.deepcopy(PERMISSOES_PADRAO["basico"]).items() if k != "ajustes_canal"}
+        antigo["retornos"] = "*"
+        u = {"papel": "basico", "permissoes": antigo}
+        p = gerenciador_auth.permissoes_do_usuario(u)
+        assert p["ajustes_canal"] is False and p["retornos"] == []
+        # com ajuste individual (ex.: master liberado) mantém o que tinha, sem pan/atraso
+        antigo["master"] = True
+        p2 = gerenciador_auth.permissoes_do_usuario({"papel": "basico", "permissoes": antigo})
+        assert p2["master"] is True and p2["ajustes_canal"] is False and p2["retornos"] == "*"
+
+    def test_front_esconde_pan_atraso_e_modal_48v(self):
+        assert "ajustes_canal" in APP_JS and "podeAjustesCanalTela" in APP_JS
+        assert "Ajustes do canal: pan, atraso e nomes" in APP_JS
+        assert "select-canal-48v" in INDEX_HTML and "canalModal48v" in APP_JS
+        assert "abrirModal48v(1)" not in APP_JS
+        assert "MASTER L</span>" not in INDEX_HTML and "DIGI L</span>" in INDEX_HTML
+        assert "Canais 21 e 22" not in INDEX_HTML and "Canais 23 e 24" not in INDEX_HTML

@@ -47,6 +47,7 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
         "mute_groups": True,
         "cenas_salvar": True,
         "cenas_carregar": True,
+        "ajustes_canal": True,
         "admin": True,
     },
     "operador": {
@@ -59,18 +60,20 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
         "mute_groups": True,
         "cenas_salvar": True,
         "cenas_carregar": True,
+        "ajustes_canal": True,
         "admin": False,
     },
     "basico": {
         "master": False,
         "canais": "*",
-        "retornos": "*",
+        "retornos": [],
         "equalizador": False,
         "dinamica": False,
         "preamp": False,
         "mute_groups": False,
         "cenas_salvar": False,
         "cenas_carregar": False,
+        "ajustes_canal": False,
         "admin": False,
     },
     "musico": {
@@ -83,6 +86,7 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
         "mute_groups": False,
         "cenas_salvar": False,
         "cenas_carregar": False,
+        "ajustes_canal": False,
         "admin": False,
     },
     "leitura": {
@@ -95,6 +99,7 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
         "mute_groups": False,
         "cenas_salvar": False,
         "cenas_carregar": False,
+        "ajustes_canal": False,
         "admin": False,
     },
 }
@@ -102,7 +107,7 @@ PERMISSOES_PADRAO: Dict[str, Dict[str, Any]] = {
 
 CAPACIDADES_EDITAVEIS = (
     "master", "equalizador", "dinamica", "preamp",
-    "mute_groups", "cenas_carregar", "cenas_salvar",
+    "mute_groups", "cenas_carregar", "cenas_salvar", "ajustes_canal",
 )
 CANAIS_VALIDOS = range(1, 25)    # canais de entrada 1..24
 RETORNOS_VALIDOS = range(1, 9)   # envios AUX 1..8
@@ -410,6 +415,19 @@ class GerenciadorAutenticacao:
         padrao = PERMISSOES_PADRAO.get(papel, PERMISSOES_PADRAO["basico"])
         if not guardadas or guardadas == padrao:
             return self.perfil_efetivo(papel)
+        # Usuário criado antes da capacidade "ajustes_canal" (e, no Voluntário, antes de
+        # "retornos" vazio): se não tinha ajuste individual, segue o perfil de hoje.
+        sem_chave = {k: v for k, v in guardadas.items() if k != "ajustes_canal"}
+        if "ajustes_canal" not in guardadas:
+            padrao_antigo = {k: v for k, v in padrao.items() if k != "ajustes_canal"}
+            antigo_padrao = sem_chave == padrao_antigo or (
+                papel == "basico" and sem_chave == {**padrao_antigo, "retornos": "*"}
+            )
+            if antigo_padrao:
+                return self.perfil_efetivo(papel)
+            completo = copy.deepcopy(guardadas)
+            completo["ajustes_canal"] = bool(padrao.get("ajustes_canal", False))
+            return completo
         return copy.deepcopy(guardadas)
 
     def _atualizar_sessoes_abertas(self) -> None:
@@ -669,6 +687,14 @@ class GerenciadorAutenticacao:
 
         if tipo_acao == "mute_groups":
             return bool(perms.get("mute_groups", False))
+
+        if tipo_acao == "ajustes_canal":
+            # Pan, atraso do canal, envios MAIN/FX do canal. Sem a chave = negado.
+            if not perms.get("ajustes_canal", False):
+                return False
+            if recurso is not None:
+                return self.verificar_permissao(token, "canal", recurso)
+            return True
 
         if tipo_acao in ("equalizador", "dinamica", "preamp"):
             # Exige a permissão do recurso E permissão sobre o canal onde o recurso reside

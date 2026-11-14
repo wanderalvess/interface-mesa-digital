@@ -2,7 +2,7 @@
   "titulo": "Ajuda",
   "primeira_vez": {
     "etiqueta": "PRIMEIRA VEZ AQUI?",
-    "texto": "Ligue a mesa, ligue o cabo de rede no roteador e abra o painel no celular. O guia de Primeiros passos leva 5 minutos.",
+    "texto": "Ligue a mesa e o cabo de rede no roteador. Inicie o painel no computador e abra o endereço dele no celular, no mesmo Wi-Fi. O guia de Primeiros passos leva 5 minutos.",
     "botao_texto": "Começar pelos primeiros passos",
     "botao_href": "rede.html"
   },
@@ -44,5 +44,5 @@
       "href": "problemas.html#seguranca"
     }
   ],
-  "rodape": "A ajuda funciona sem internet. Painel versão 0.1"
+  "rodape": "A ajuda funciona sem internet."
 }

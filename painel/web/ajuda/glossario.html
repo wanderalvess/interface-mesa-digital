@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glossário — Ajuda AXIOS 24S</title>
+  <link rel="stylesheet" href="ajuda.css">
+  <script>try{var t=localStorage.getItem("tema_painel");if(t)document.documentElement.setAttribute("data-tema",t)}catch(e){}</script>
+</head>
+<body>
+  <div class="ajuda-container ajuda-larga">
+    <header class="ajuda-header">
+      <a href="index.html" class="btn-voltar" aria-label="Voltar à Ajuda" title="Voltar à Ajuda">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="header-titulos">
+        <span class="categoria-tag">AJUDA</span>
+        <h1>Glossário</h1>
+      </div>
+    </header>
+    <main class="ajuda-conteudo">
+      <p style="font-size: 15px; line-height: 1.55; color: var(--texto-suave);">
+        Palavras que você vai ouvir na mesa, explicadas de forma simples.
+      </p>
+      <div class="busca-wrapper">
+        <label for="busca-glossario" class="busca-label-invisivel">Buscar no glossário</label>
+        <svg class="busca-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="busca-glossario" class="busca-input" type="search" placeholder="Buscar: ganho, microfonia, PRE, DCA..." autocomplete="off">
+      </div>
+      <p id="glossario-contagem" class="guia-contagem" aria-live="polite"></p>
+      <div id="lista-glossario" class="lista-itens"></div>
+      <a href="guia.html" class="chip-indice">Ver o guia de referência completo</a>
+      <footer class="ajuda-rodape">
+        A ajuda funciona sem internet. Painel versão 0.1 · firmware da mesa 25.09.12
+      </footer>
+    </main>
+  </div>
+  <script src="conteudo/dados-fallback.js"></script>
+  <script src="ajuda.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", inicializarGlossario);
+  </script>
+</body>
+</html>

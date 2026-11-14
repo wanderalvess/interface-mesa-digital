@@ -196,3 +196,190 @@ class TestEndpointsCenasRest:
         assert resp.status_code == 200
         assert resp.json()["sucesso"] is True
         assert resp.json()["nome"] == "Culto de domingo"
+
+
+class TestCena48vSegura:
+    """48 V ao carregar cena passa pela sequência segura de alternar_48v."""
+
+    def _mesa(self, monkeypatch, eventos):
+        mesa = ClienteMesa(ip="127.0.0.1", porta=1)
+        mesa.permitir_estado_local = True
+
+        async def definir(pid, valor, espelhar=True):
+            eventos.append(("w", pid, valor))
+            mesa.estado[pid] = valor
+
+        async def dormir(t):
+            eventos.append(("sleep", t))
+
+        monkeypatch.setattr(mesa, "definir", definir)
+        monkeypatch.setattr("painel.servidor.mesa.asyncio.sleep", dormir)
+        return mesa
+
+    @pytest.mark.asyncio
+    async def test_ligar_muta_espera_muda_espera_e_restaura(self, dir_cenas_temporario, monkeypatch):
+        ev = []
+        mesa = self._mesa(monkeypatch, ev)
+        v48, mu, fa = obter_id(3, "48v"), obter_id(3, "mute"), obter_id(3, "pan")
+        mesa.estado.update({v48: 0, mu: 1, fa: 100})
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("C", {v48: 1, mu: 1, fa: 200}, {})
+        await g.carregar_cena("C", mesa, duracao_fader_ms=10, passos_rampa=1, confirmar_48v=True)
+        seq = [e for e in ev if e[0] == "sleep" or e[1] in (v48, mu)]
+        assert seq[:5] == [("w", mu, 0), ("sleep", 1.0), ("w", v48, 1), ("sleep", 3.0), ("w", mu, 1)]
+        # resto da cena só depois da sequência segura
+        assert ev.index(("w", fa, 200)) > ev.index(("sleep", 3.0))
+        assert mesa.estado[v48] == 1 and mesa.estado[mu] == 1
+
+    @pytest.mark.asyncio
+    async def test_canal_mutado_continua_mutado_e_desligar_so_espera_1s(self, dir_cenas_temporario, monkeypatch):
+        ev = []
+        mesa = self._mesa(monkeypatch, ev)
+        v48, mu = obter_id(4, "48v"), obter_id(4, "mute")
+        mesa.estado.update({v48: 1, mu: 0})
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("D", {v48: 0, mu: 0}, {})
+        await g.carregar_cena("D", mesa)
+        sleeps = [e[1] for e in ev if e[0] == "sleep"]
+        assert 3.0 not in sleeps and 1.0 in sleeps
+        assert ("w", mu, 1) not in ev  # estava mutado: não reabre
+        assert mesa.estado[v48] == 0
+
+    @pytest.mark.asyncio
+    async def test_48v_que_nao_muda_nao_e_tocado(self, dir_cenas_temporario, monkeypatch):
+        ev = []
+        mesa = self._mesa(monkeypatch, ev)
+        v48, fa = obter_id(5, "48v"), obter_id(5, "ganho")
+        mesa.estado.update({v48: 1, fa: 10})
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("E", {v48: 1, fa: 20}, {})
+        await g.carregar_cena("E", mesa)
+        assert not any(e[0] == "w" and e[1] == v48 for e in ev)
+        assert not any(e[0] == "sleep" and e[1] in (1.0, 3.0) for e in ev)
+
+    @pytest.mark.asyncio
+    async def test_mesa_desconectada_nao_escreve_nada(self, dir_cenas_temporario, monkeypatch):
+        from painel.servidor.mesa import MesaDesconectadaError
+        ev = []
+        mesa = self._mesa(monkeypatch, ev)
+        mesa.permitir_estado_local = False
+        v48 = obter_id(6, "48v")
+        mesa.estado[v48] = 0
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("F", {v48: 1}, {})
+        with pytest.raises(MesaDesconectadaError):
+            await g.carregar_cena("F", mesa)
+        assert ev == []
+
+    @pytest.mark.asyncio
+    async def test_ligar_48v_sem_confirmacao_levanta_e_nao_escreve(self, dir_cenas_temporario, monkeypatch):
+        from painel.servidor.cenas import Cena48vConfirmacaoError
+        ev = []
+        mesa = self._mesa(monkeypatch, ev)
+        v48, mu, fa = obter_id(7, "48v"), obter_id(7, "mute"), obter_id(7, "pan")
+        mesa.estado.update({v48: 0, mu: 1, fa: 100})
+        antes = dict(mesa.estado)
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("G", {v48: 1, fa: 200}, {})
+        with pytest.raises(Cena48vConfirmacaoError) as ei:
+            await g.carregar_cena("G", mesa)
+        assert ei.value.canais == [7]
+        assert ev == [] and mesa.estado == antes
+
+    @pytest.mark.asyncio
+    async def test_desligar_48v_nao_pede_confirmacao(self, dir_cenas_temporario, monkeypatch):
+        ev = []
+        mesa = self._mesa(monkeypatch, ev)
+        v48 = obter_id(8, "48v")
+        mesa.estado[v48] = 1
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("H", {v48: 0}, {})
+        assert g.canais_48v_a_ligar("H", mesa) == []
+        await g.carregar_cena("H", mesa)
+        assert mesa.estado[v48] == 0
+
+
+class TestCena48vConfirmacaoApi:
+    """409 com canais_48v_ligar; nada tocado sem confirmar_48v=true; preamp exigido."""
+
+    @pytest.fixture
+    def client(self):
+        from painel.servidor import api as api_mod
+        with TestClient(app) as c:
+            assert c.post("/api/login", json={"pin": "123456"}).status_code == 200
+            api_mod.mesa_cliente.conhecidos.update(api_mod.mesa_cliente.ids_nao_lidos())
+            yield c
+
+    def _preparar(self, nome, valores, estado_inicial):
+        from painel.servidor import api as api_mod
+        gerenciador_cenas.salvar_cena(nome, valores, {})
+        api_mod.mesa_cliente.estado.update(estado_inicial)
+
+    def test_409_sem_confirmacao_e_nada_escrito(self, client, monkeypatch):
+        from painel.servidor import api as api_mod
+        v48, fa = obter_id(9, "48v"), obter_id(9, "pan")
+        self._preparar("Liga48", {v48: 1, fa: 300}, {v48: 0, fa: 100})
+        escritas = []
+        orig_def = api_mod.mesa_cliente.definir
+
+        async def espiao(*a, **k):
+            escritas.append(a)
+            return await orig_def(*a, **k)
+
+        monkeypatch.setattr(api_mod.mesa_cliente, "definir", espiao)
+        antes = dict(api_mod.mesa_cliente.estado)
+        r = client.post("/api/cenas/Liga48/carregar")
+        assert r.status_code == 409
+        corpo = r.json()
+        assert corpo["canais_48v_ligar"] == [9] and corpo["detalhe"]
+        assert escritas == []
+        assert api_mod.mesa_cliente.estado == antes
+
+    def test_com_confirmacao_aplica_pela_sequencia_segura(self, client, monkeypatch):
+        from painel.servidor import api as api_mod
+        v48, fa = obter_id(10, "48v"), obter_id(10, "pan")
+        self._preparar("Liga48b", {v48: 1, fa: 300}, {v48: 0, fa: 100})
+        chamadas = []
+        orig = api_mod.mesa_cliente.alternar_48v
+
+        async def espiao(canal, ligar, confirmacao=False):
+            chamadas.append((canal, ligar, confirmacao))
+            return await orig(canal, ligar, confirmacao)
+
+        monkeypatch.setattr(api_mod.mesa_cliente, "alternar_48v", espiao)
+        r = client.post("/api/cenas/Liga48b/carregar", json={"confirmar_48v": True})
+        assert r.status_code == 200, r.text
+        assert chamadas == [(10, True, True)]
+        assert api_mod.mesa_cliente.estado[v48] == 1
+
+    def test_cena_sem_48v_novo_carrega_direto(self, client):
+        from painel.servidor import api as api_mod
+        v48, fa = obter_id(11, "48v"), obter_id(11, "pan")
+        self._preparar("Sem48", {v48: 1, fa: 300}, {v48: 1, fa: 100})
+        r = client.post("/api/cenas/Sem48/carregar")
+        assert r.status_code == 200
+
+    def test_desligar_48v_nao_pede_confirmacao(self, client):
+        from painel.servidor import api as api_mod
+        v48 = obter_id(12, "48v")
+        self._preparar("Desl48", {v48: 0}, {v48: 1})
+        r = client.post("/api/cenas/Desl48/carregar")
+        assert r.status_code == 200
+        assert api_mod.mesa_cliente.estado[v48] == 0
+
+    def test_perfil_sem_preamp_recebe_403_sem_aplicar(self, client, monkeypatch):
+        from painel.servidor import api as api_mod
+        v48, fa = obter_id(13, "48v"), obter_id(13, "pan")
+        self._preparar("Liga48c", {v48: 1, fa: 300}, {v48: 0, fa: 100})
+        orig = api_mod.gerenciador_auth.verificar_permissao
+
+        def sem_preamp(token, tipo, recurso=None):
+            if tipo == "preamp":
+                return False
+            return orig(token, tipo, recurso)
+
+        monkeypatch.setattr(api_mod.gerenciador_auth, "verificar_permissao", sem_preamp)
+        antes = dict(api_mod.mesa_cliente.estado)
+        r = client.post("/api/cenas/Liga48c/carregar", json={"confirmar_48v": True})
+        assert r.status_code == 403
+        assert api_mod.mesa_cliente.estado == antes

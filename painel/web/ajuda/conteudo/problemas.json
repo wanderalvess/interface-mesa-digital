@@ -8,8 +8,8 @@
       "aberto_padrao": true,
       "passos": [
         "Veja se a mesa está ligada e se o cabo de rede está firme nas duas pontas.",
-        "Feche o app original da mesa em todos os aparelhos. A mesa aceita só um controle por vez.",
-        "Confira o endereço da mesa em Sistema, Rede, e use Mudar endereço se ele for outro."
+        "Feche o app original da mesa em todos os aparelhos: celular, navegador em 192.168.1.1 e programa do computador. A mesa aceita só um controle por vez.",
+        "Confira o endereço na tela da mesa (SYSTEM > NETWORK). No painel, toque em Mudar endereço, ou o Administrador abre Sistema > Conectar à mesa."
       ]
     },
     {
@@ -17,8 +17,9 @@
       "titulo": "O fader não responde ou volta sozinho",
       "aberto_padrao": false,
       "passos": [
-        "Veja se a luz \"Mesa conectada\" está verde.",
-        "Se outro aparelho mexeu no mesmo canal, o fader mostra o último valor enviado."
+        "Veja se o indicador \"Mesa conectada\" está ligado.",
+        "Veja se o seu perfil pode mexer nesse canal: perfis como Leitura e Músico não mexem.",
+        "Se outro aparelho do painel mexeu no mesmo canal, o fader acompanha o último valor. Se o app original estiver aberto, feche-o."
       ]
     },
     {
@@ -28,7 +29,7 @@
       "passos": [
         "Abaixe o fader do canal que está apitando, ou o envio dele para o retorno.",
         "Afaste o microfone da caixa e aponte a caixa do retorno para onde o microfone não capta.",
-        "Na tela EQ da saída, corte a frequência que apita (banda estreita, 3 a 6 dB). Corte pouco, de cada vez."
+        "Na tela EQ das saídas, abaixe no GEQ o fader da frequência que apita, de 3 a 6 dB, pouco de cada vez. No retorno, use Retornos > GEQ e comp. A frequência e o Q do EQ paramétrico da saída o painel só mostra."
       ]
     },
     {
@@ -37,7 +38,8 @@
       "aberto_padrao": false,
       "passos": [
         "Em salão comprido, o som da caixa principal chega atrasado ao fundo.",
-        "Use caixas de apoio no fundo, ligadas a uma saída AUX, e acerte o atraso da saída na tela EQ da saída."
+        "Use caixas de apoio no fundo, ligadas a uma saída AUX. O atraso da saída só se ajusta no app original: o painel apenas mostra o valor.",
+        "O atraso do canal vai só até 10 ms (uns 3,4 metros): não resolve o fundo da igreja."
       ]
     },
     {
@@ -45,8 +47,9 @@
       "titulo": "Estalo ao ligar o 48 V",
       "aberto_padrao": false,
       "passos": [
-        "Mute o canal e só então ligue o 48 V. O painel faz isso sozinho.",
-        "Espere uns 3 segundos antes de desmutar."
+        "O painel já muta o canal, espera 1 segundo, liga o 48 V e espera 3 segundos antes de desmutar.",
+        "Se estalar mesmo assim, abaixe o fader do canal e o volume do amplificador antes de ligar o 48 V.",
+        "Ligue só em microfone condensador. Em dinâmico ou de fita, não."
       ]
     },
     {
@@ -54,7 +57,7 @@
       "titulo": "O Wi-Fi cai no fundo da igreja",
       "aberto_padrao": false,
       "passos": [
-        "Faça o teste de cobertura em Rede e Wi-Fi na igreja.",
+        "Faça o teste de cobertura na página Rede e Wi-Fi na igreja.",
         "Coloque o segundo roteador, ligado por cabo, mais perto do fundo."
       ]
     },
@@ -63,8 +66,17 @@
       "titulo": "Não sei qual canal é cada microfone",
       "aberto_padrao": false,
       "passos": [
-        "Toque no nome do canal e renomeie. As cenas guardam os nomes.",
-        "Use o Solo do canal e ouça nos fones para identificar."
+        "Só o Administrador renomeia: na tela do canal, toque no ícone de lápis ao lado do nome (até 30 letras). As cenas guardam os nomes.",
+        "Use o Solo do canal e ouça nos fones da mesa para identificar."
+      ]
+    },
+    {
+      "id": "sem-botao",
+      "titulo": "Falta um botão ou uma tela",
+      "aberto_padrao": false,
+      "passos": [
+        "O painel esconde o que o seu perfil não pode usar. Voluntário, Músico e Leitura veem menos que o Operador.",
+        "Peça ao Administrador para conferir o seu perfil em Sistema > Perfis de acesso."
       ]
     }
   ],

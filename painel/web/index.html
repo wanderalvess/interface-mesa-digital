@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Painel Mesa AXIOS 24S</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
@@ -704,7 +704,7 @@
             <span class="canal-nome" id="label-retorno-nome">AUX 1</span>
           </div>
 
-          <span class="tag-sub" style="font-size: 8px; letter-spacing: 0.05em; color: var(--cor-destaque);">MASTER AUX</span>
+          <span class="tag-sub tag-master-aux">MASTER AUX</span>
 
           <div class="fader-container fader-container-master">
             <div class="fader-escala-db" aria-hidden="true">
@@ -745,10 +745,13 @@
          3. VIEW: MÍDIA & GRAVAÇÃO (DESIGN AUTÊNTICO AXIOS 24S)
          ==================================================================== -->
     <div id="view-digifx" class="view-secao">
-      <header class="secao-cabecalho">
-        <div>
+      <header class="secao-cabecalho-com-voltar">
+        <button id="btn-voltar-digifx" class="btn-icone-voltar" aria-label="Voltar ao Mixer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="cabecalho-titulos">
+          <span class="tag-sub">ENTRADA DIGITAL E EFEITOS</span>
           <h1>DIGI e FX</h1>
-          <span>Entrada digital estéreo (DIGI) e retornos de efeito (FX1 e FX2). Níveis em dB.</span>
         </div>
       </header>
       <div class="secao-conteudo-scroll" id="digifx-conteudo"></div>
@@ -902,7 +905,7 @@
                 <span class="status-dot-gravador" id="gravador-status-dot"></span>
                 <span class="status-texto-destaque" id="gravador-status">Pronto para gravar</span>
               </div>
-              <span class="badge-tipo-formato">SAÍDA MASTER L/R</span>
+              <span class="badge-tipo-formato">NÍVEL DIGI L/R</span>
             </div>
 
             <!-- Visor do Cronômetro da Gravação -->
@@ -911,21 +914,21 @@
               <span class="gravador-timer-digital" id="gravador-timer">00:00:00</span>
               <div class="gravador-meta-linha">
                 <span class="gravador-arquivo-gerado" id="gravador-arquivo-gerado">Arquivo: <strong>--</strong></span>
-                <span class="gravador-espaco-sub" id="gravador-espaco-sub">Gravação direta na saída Master L/R</span>
+                <span class="gravador-espaco-sub" id="gravador-espaco-sub">Gravação do USB (nível mostrado: DIGI L/R)</span>
               </div>
             </div>
 
             <!-- Medidor de Nível VU Estéreo da Gravação -->
             <div class="gravador-vumeter-bloco">
               <div class="vumeter-linha">
-                <span class="vumeter-canal-label">MASTER L</span>
+                <span class="vumeter-canal-label">DIGI L</span>
                 <div class="vumeter-barra-fundo">
                   <div class="vumeter-barra-preenchimento" id="gravador-vu-l" style="width: 0%;"></div>
                 </div>
                 <span class="vumeter-db-label" id="gravador-vu-db-l">Sem sinal</span>
               </div>
               <div class="vumeter-linha">
-                <span class="vumeter-canal-label">MASTER R</span>
+                <span class="vumeter-canal-label">DIGI R</span>
                 <div class="vumeter-barra-fundo">
                   <div class="vumeter-barra-preenchimento" id="gravador-vu-r" style="width: 0%;"></div>
                 </div>
@@ -1012,7 +1015,7 @@
             <div class="media-espec-grid">
               <div class="media-espec-item">
                 <span class="tag-sub">CANAIS DE ENTRADA</span>
-                <span class="media-espec-valor">Canais 21 e 22 (Par Estéreo Digital)</span>
+                <span class="media-espec-valor">não informado</span>
               </div>
               <div class="media-espec-item">
                 <span class="tag-sub">CODEC COMPATÍVEL</span>
@@ -1080,7 +1083,7 @@
               </div>
               <div class="media-espec-item">
                 <span class="tag-sub">DESTINO DO ÁUDIO</span>
-                <span class="media-espec-valor">Canais 23 e 24 da mesa</span>
+                <span class="media-espec-valor">não informado</span>
               </div>
             </div>
           </section>
@@ -1096,7 +1099,7 @@
     <div id="view-cenas" class="view-secao">
       <header class="secao-cabecalho">
         <h1>Cenas</h1>
-        <span>Uma cena guarda a posição de todos os faders, mutes e envios.</span>
+        <span>Uma cena guarda tudo o que o painel lê da mesa. Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V passa pela sequência segura. Se a cena liga o 48 V, o painel pergunta antes se são microfones condensador.</span>
       </header>
 
       <div class="secao-conteudo-scroll">
@@ -1138,6 +1141,14 @@
             <div>
               <span class="item-titulo">Ajuda e guias</span>
               <span class="item-sub">Como usar, rede e Wi-Fi, problemas comuns</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </a>
+
+          <a href="ajuda/guia.html" class="item-menu-sistema">
+            <div>
+              <span class="item-titulo">Guia de referência</span>
+              <span class="item-sub">O que cada botão e campo faz, com exemplos</span>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </a>
@@ -1411,7 +1422,7 @@
               <span class="dica-card">Para caixas de apoio no fundo da igreja</span>
             </div>
             <div class="linha-delay-controles">
-              <span id="eq-delay-valor" class="campo-valor">0</span>
+              <span id="eq-delay-valor" class="campo-valor">não informado</span>
               <span class="badge-leitura">somente leitura</span>
             </div>
           </div>
@@ -1814,11 +1825,36 @@
         </div>
         <div class="modal-texto-bloco">
           <h2 id="modal-carregar-cena-titulo">Carregar cena?</h2>
-          <p>Ao carregar uma cena, os faders sobem aos poucos, em cerca de <strong>3 segundos</strong>, para evitar estouro nas caixas ou microfonia.</p>
+          <p>Ao carregar uma cena, os faders sobem aos poucos, em cerca de <strong>3 segundos</strong>, para evitar estouro nas caixas ou microfonia. Se a cena <strong>liga o 48 V</strong> em algum canal, o painel pergunta antes se são microfones condensador.</p>
         </div>
         <div class="modal-acoes-verticais">
           <button id="btn-confirmar-carregar-cena" class="btn-modal-destaque">Carregar agora</button>
           <button id="btn-cancelar-carregar-cena" class="btn-modal-secundario">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: cena que liga 48 V (pede confirmacao de condensador) -->
+    <div id="modal-cena-48v" class="modal-overlay oculto" role="dialog" aria-modal="true" aria-label="Cena liga o 48 V">
+      <div class="modal-card">
+        <button class="btn-modal-fechar-topo" aria-label="Fechar">&times;</button>
+        <div class="modal-linha-titulo-icone">
+          <div class="modal-icone-48v">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          </div>
+          <div>
+            <span class="tag-sub">ESTA CENA LIGA O 48 V</span>
+            <h2>Confirmar 48 V?</h2>
+          </div>
+        </div>
+        <p class="modal-paragrafo-explicativo" id="texto-cena-48v"></p>
+        <label class="checkbox-confirmacao-label">
+          <input type="checkbox" id="check-cena-48v" class="checkbox-custom">
+          <span>Confirmo que são condensador</span>
+        </label>
+        <div class="modal-acoes-verticais">
+          <button id="btn-cena-48v-carregar" class="btn-modal-destaque" disabled>Carregar mesmo assim</button>
+          <button id="btn-cena-48v-cancelar" class="btn-modal-secundario">Cancelar</button>
         </div>
       </div>
     </div>
@@ -1829,7 +1865,7 @@
         <button class="btn-modal-fechar-topo" aria-label="Fechar">&times;</button>
         <div class="modal-texto-bloco">
           <h2>Salvar nova cena</h2>
-          <p>Guarda a posição de todos os 24 faders, mutes, pans e envios atuais.</p>
+          <p>Guarda os ajustes atuais que o painel lê da mesa (faders, mutes, pan, ganho, 48 V, EQ, envios e outros). Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V muda pela sequência segura (muta o canal, espera, muda).</p>
         </div>
         <input type="text" id="input-nome-nova-cena" maxlength="35" class="input-modal-texto" placeholder="Nome da cena">
         <div class="modal-acoes-verticais">
@@ -1890,6 +1926,11 @@
             <span class="tag-sub" id="label-48v-canal">CANAL 1 · VOZ 1</span>
             <h2>Ligar 48 V?</h2>
           </div>
+        </div>
+
+        <div id="linha-escolher-canal-48v" class="oculto" style="margin:0 0 12px">
+          <label for="select-canal-48v" class="tag-sub">ESCOLHA O CANAL</label>
+          <select id="select-canal-48v" class="input-modal-texto" aria-label="Canal para ligar o 48 V"></select>
         </div>
 
         <p class="modal-paragrafo-explicativo">

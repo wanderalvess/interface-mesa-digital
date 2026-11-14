@@ -40,7 +40,7 @@ from painel.servidor.auth import (
     obter_token_requisicao,
     obter_token_websocket,
 )
-from painel.servidor.cenas import GerenciadorCenas
+from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
@@ -273,6 +273,10 @@ class ComandoSalvarCena(BaseModel):
     nome: str
 
 
+class ComandoCarregarCena(BaseModel):
+    confirmar_48v: bool = False
+
+
 class ComandoRenomearCena(BaseModel):
     novo_nome: str
 
@@ -490,6 +494,8 @@ def validar_permissao_parametro(token: str, param_id: int) -> bool:
         if not gerenciador_auth.verificar_permissao(token, "canal", canal):
             return False
 
+        if tipo in ("pan", "atraso", "main_l", "main_r") or tipo in ("fx1", "fx2"):
+            return gerenciador_auth.verificar_permissao(token, "ajustes_canal", canal)
         if tipo in ("48v", "ganho", "fase", "hiz", "origem"):
             return gerenciador_auth.verificar_permissao(token, "preamp", canal)
         elif tipo.startswith("eq_") or tipo == "hp_freq":
@@ -1292,7 +1298,11 @@ async def salvar_cena_atual(cmd: ComandoSalvarCena, _token: str = Depends(exigir
 
 
 @app.post("/api/cenas/{nome}/carregar")
-async def carregar_cena_endpoint(nome: str, _token: str = Depends(exigir_autenticacao)):
+async def carregar_cena_endpoint(
+    nome: str,
+    cmd: Optional[ComandoCarregarCena] = None,
+    _token: str = Depends(exigir_autenticacao),
+):
     """Carrega uma cena aplicando rampa suave de faders (~3s)."""
     if not gerenciador_auth.verificar_permissao(_token, "cenas_carregar"):
         raise HTTPException(
@@ -1312,8 +1322,28 @@ async def carregar_cena_endpoint(nome: str, _token: str = Depends(exigir_autenti
             detail="A mesa ainda não foi lida por completo. Espere a conexão e tente de novo.",
         )
 
+    confirmar_48v = bool(cmd.confirmar_48v) if cmd else False
     try:
-        res = await gerenciador_cenas.carregar_cena(nome, mesa_cliente, duracao_fader_ms=3000)
+        ligar_48v = gerenciador_cenas.canais_48v_a_ligar(nome, mesa_cliente)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Cena '{nome}' não encontrada.")
+    # Ligar 48 V exige preamp em TODOS os canais afetados (nada é aplicado se faltar).
+    sem_preamp = [c for c in ligar_48v if not gerenciador_auth.verificar_permissao(_token, "preamp", c)]
+    if sem_preamp:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Esta cena liga o 48 V nos canais {', '.join(map(str, sem_preamp))} e você não tem permissão de pré-amplificador neles. Nada foi aplicado.",
+        )
+
+    try:
+        res = await gerenciador_cenas.carregar_cena(
+            nome, mesa_cliente, duracao_fader_ms=3000, confirmar_48v=confirmar_48v
+        )
+    except Cena48vConfirmacaoError as e:
+        return JSONResponse(status_code=409, content={
+            "detalhe": f"Esta cena liga o 48 V nos canais {', '.join(map(str, e.canais))}. Confirme que são microfones condensador.",
+            "canais_48v_ligar": e.canais,
+        })
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail=f"Cena '{nome}' não encontrada.")
     except Exception as e:
@@ -1762,9 +1792,29 @@ async def websocket_endpoint(websocket: WebSocket):
                     }, ensure_ascii=False))
                     continue
 
+                if not gerenciador_auth.verificar_permissao(token, "cenas_carregar"):
+                    await websocket.send_text(json.dumps({
+                        "tipo": "erro_permissao",
+                        "mensagem": "Você não tem permissão para carregar cenas.",
+                    }, ensure_ascii=False))
+                    continue
+
                 if nome_cena:
                     try:
-                        res = await gerenciador_cenas.carregar_cena(nome_cena, mesa_cliente)
+                        try:
+                            ligar_48v = gerenciador_cenas.canais_48v_a_ligar(nome_cena, mesa_cliente)
+                        except FileNotFoundError:
+                            ligar_48v = []
+                        sem_preamp = [c for c in ligar_48v if not gerenciador_auth.verificar_permissao(token, "preamp", c)]
+                        if sem_preamp:
+                            await websocket.send_text(json.dumps({
+                                "tipo": "erro_permissao",
+                                "mensagem": f"Esta cena liga o 48 V nos canais {', '.join(map(str, sem_preamp))} e você não tem permissão neles. Nada foi aplicado.",
+                            }, ensure_ascii=False))
+                            continue
+                        res = await gerenciador_cenas.carregar_cena(
+                            nome_cena, mesa_cliente, confirmar_48v=bool(msg.get("confirmar_48v", False))
+                        )
                         if res.get("nomes_canais"):
                             nomes_canais.update(res["nomes_canais"])
                             salvar_nomes_canais(nomes_canais)
@@ -1775,6 +1825,13 @@ async def websocket_endpoint(websocket: WebSocket):
                             "cenas": gerenciador_cenas.listar_cenas(),
                             "nomes": nomes_canais,
                         })
+                    except Cena48vConfirmacaoError as e:
+                        await websocket.send_text(json.dumps({
+                            "tipo": "cena_48v_confirmar",
+                            "nome": nome_cena,
+                            "canais_48v_ligar": e.canais,
+                            "mensagem": f"Esta cena liga o 48 V nos canais {', '.join(map(str, e.canais))}. Confirme que são microfones condensador.",
+                        }, ensure_ascii=False))
                     except Exception as e:
                         logger.error(f"Erro ao carregar cena via WS: {e}")
                         await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": str(e)}, ensure_ascii=False))

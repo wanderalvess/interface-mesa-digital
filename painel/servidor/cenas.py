@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from painel.servidor.mesa import ClienteMesa
+from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
 from painel.servidor.protocolo import (
     TOTAL_CANAIS,
     obter_id,
@@ -49,6 +49,14 @@ def sanitizar_nome_arquivo(nome: str) -> str:
     """Gera um nome de arquivo seguro a partir do nome da cena."""
     nome_limpo = re.sub(r'[\\/*?:"<>|]', "", nome).strip()
     return nome_limpo or "Cena Sem Nome"
+
+
+class Cena48vConfirmacaoError(Exception):
+    """A cena liga o 48 V em canais onde está desligado e não foi confirmado."""
+
+    def __init__(self, canais: List[int]):
+        self.canais = list(canais)
+        super().__init__(f"A cena liga o 48 V nos canais {self.canais}: exige confirmação.")
 
 
 class GerenciadorCenas:
@@ -197,14 +205,36 @@ class GerenciadorCenas:
             "atualizado_em": agora_iso,
         }
 
+    def canais_48v_a_ligar(self, nome: str, mesa: ClienteMesa) -> List[int]:
+        """Canais cujo 48 V passaria de desligado para ligado ao carregar a cena.
+        Só leitura: não escreve nada na mesa. Cena inexistente: FileNotFoundError."""
+        dados = self.obter_cena(nome)
+        if not dados:
+            raise FileNotFoundError(f"Cena '{nome}' não encontrada.")
+        canais = set()
+        for k, v in dados.get("valores", {}).items():
+            try:
+                pid, valor = int(k), int(v)
+            except (TypeError, ValueError):
+                continue
+            pinfo = obter_parametro(pid)
+            if pinfo is not None and pinfo.tipo == "48v" and valor and mesa.estado.get(pid) != 1:
+                canais.add(int(pinfo.canal))
+        return sorted(canais)
+
     async def carregar_cena(
         self,
         nome: str,
         mesa: ClienteMesa,
         duracao_fader_ms: int = 3000,
         passos_rampa: int = 15,
+        confirmar_48v: bool = False,
     ) -> Dict[str, Any]:
         """Carrega uma cena e aplica todos os parâmetros na mesa física.
+
+        Se a cena LIGA o 48 V em algum canal onde hoje está desligado e
+        `confirmar_48v` for False, levanta Cena48vConfirmacaoError ANTES de
+        escrever qualquer coisa (microfone dinâmico/fita pode ser danificado).
 
         Regra de Segurança Crítica:
         "Carregar uma cena exige confirmação e sobe os faders gradualmente."
@@ -238,6 +268,29 @@ class GerenciadorCenas:
                 faders_para_rampar[pid] = valor_alvo
             else:
                 outros_parametros[pid] = valor_alvo
+
+        # 0. 48 V: canais cujo 48 V VAI MUDAR passam pela sequência segura
+        #    (mutar, 1 s, mudar, 3 s ao ligar, restaurar mute só se estava aberto)
+        #    ANTES do resto da cena. Canais cujo 48 V não muda não são tocados.
+        #    Mesa desconectada: nada é escrito.
+        if not mesa.conectado and not mesa.permitir_estado_local:
+            raise MesaDesconectadaError("A mesa está desconectada: a cena não foi carregada.")
+        canais_48v: Dict[int, bool] = {}
+        for pid in list(outros_parametros):
+            pinfo = obter_parametro(pid)
+            if pinfo is not None and pinfo.tipo == "48v":
+                alvo = 1 if outros_parametros.pop(pid) else 0
+                if mesa.estado.get(pid) != alvo:
+                    canais_48v[int(pinfo.canal)] = bool(alvo)
+        ligar_48v = sorted(ch for ch, lig in canais_48v.items() if lig)
+        if ligar_48v and not confirmar_48v:
+            raise Cena48vConfirmacaoError(ligar_48v)
+        if canais_48v:
+            logger.info(f"Cena '{nome}': 48 V muda nos canais {sorted(canais_48v)} (sequência segura).")
+            await asyncio.gather(*[
+                mesa.alternar_48v(ch, ligar, confirmacao=True)
+                for ch, ligar in canais_48v.items()
+            ])
 
         # 1. Aplica parâmetros instantâneos (mutes, ganhos, pans, auxes, solos)
         for pid, valor in outros_parametros.items():

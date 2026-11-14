@@ -1,0 +1,69 @@
+{
+  "titulo": "Passo a passo",
+  "tarefas": [
+    {
+      "id": "subir-pastor",
+      "titulo": "Subir o microfone do pastor",
+      "intro": "Quando o pastor fala baixo e não dá para ouvir no fundo.",
+      "passos": [
+        "No Mixer, ache a faixa do pastor (por exemplo \"Voz Pastor\").",
+        "Peça para ele falar. Olhe o medidor ao lado do fader: tem que passar pelo verde nas frases mais fortes.",
+        "Suba o fader devagar. 0 dB é o ponto normal.",
+        "Se o medidor fica quase parado mesmo com o fader alto, mute o microfone, toque no canal e suba o Ganho aos poucos. Se o seu perfil não mostra o Ganho, peça ao técnico.",
+        "Se começar um apito, baixe o fader na hora (veja \"O que fazer se der microfonia\")."
+      ],
+      "aviso": "Nunca suba o fader até o topo (+10 dB). Suba aos poucos."
+    },
+    {
+      "id": "mutar-canal",
+      "titulo": "Mutar um canal",
+      "intro": "Tirar um microfone do som sem mexer no fader.",
+      "passos": [
+        "No Mixer, ache a faixa do canal.",
+        "Toque no botão M. Ele fica vermelho quando o canal está mutado.",
+        "Para voltar, toque de novo em M. O fader continua onde estava.",
+        "Para mutar todos de uma vez, use \"Silenciar tudo\" no topo e confirme. Para voltar, use \"Desmutar\". Esses botões só aparecem para quem tem permissão de grupos de mute."
+      ],
+      "aviso": "Na mesa, mute é 0 = mutado. O painel já mostra isso em vermelho. \"Silenciar tudo\" muta também o Master L e R."
+    },
+    {
+      "id": "retorno-musico",
+      "titulo": "Ajustar o retorno do músico",
+      "intro": "O músico quer ouvir mais de si mesmo sem mudar o som da igreja.",
+      "passos": [
+        "Abra Retornos e escolha o AUX do músico (AUX 1 a 8).",
+        "Escolha o banco de canais (1–8, 9–16, 17–24 ou Todos).",
+        "Suba o envio do canal do músico até ele ouvir bem.",
+        "Se o retorno inteiro estiver alto ou baixo, use o fader \"Volume Geral\" (o Master do AUX).",
+        "Se o retorno apita, baixe o envio do microfone nesse AUX, não o fader do canal."
+      ],
+      "aviso": "Mexer no AUX só muda o retorno, não as caixas da igreja."
+    },
+    {
+      "id": "carregar-cena",
+      "titulo": "Carregar uma cena",
+      "intro": "Voltar ao ajuste de um culto anterior.",
+      "passos": [
+        "Abra Cenas.",
+        "Toque em Carregar na cena escolhida (por exemplo \"Culto de domingo\").",
+        "Leia o aviso e confirme em \"Carregar agora\".",
+        "Só os faders sobem aos poucos, em cerca de 3 segundos. Mutes, ganho, envios e EQ mudam na hora. Se a cena LIGA o 48 V em algum canal, o painel avisa quais canais e só segue depois de você marcar \"Confirmo que são condensador\" e tocar em \"Carregar mesmo assim\" (se houver dúvida, toque em Cancelar: nada é aplicado). Ao mudar o 48 V, o painel muta o canal, espera e só então muda (leva alguns segundos). Fique perto dos mutes.",
+        "Confira os medidores e o nome da cena no botão \"Cena:\" no topo."
+      ],
+      "aviso": "Carregar uma cena muda quase tudo, inclusive o 48 V. Só faça se tiver permissão e se o som estiver parado ou o culto permitir."
+    },
+    {
+      "id": "microfonia",
+      "titulo": "O que fazer se der microfonia",
+      "intro": "Apito alto e crescente nas caixas.",
+      "passos": [
+        "Aperte o M do microfone que está perto das caixas, ou use \"Silenciar tudo\".",
+        "Baixe o fader do microfone que apitou.",
+        "Peça para afastar o microfone das caixas e apontar para longe delas.",
+        "Desmute e suba devagar. Se voltar o apito, deixe o fader um pouco mais baixo.",
+        "Se acontecer sempre num mesmo tom, avise o técnico: ele pode baixar essa frequência no GEQ da saída."
+      ],
+      "aviso": "Não suba o volume geral para compensar. Isso piora."
+    }
+  ]
+}

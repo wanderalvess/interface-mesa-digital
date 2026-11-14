@@ -1,0 +1,189 @@
+{
+  "titulo": "Glossário",
+  "termos": [
+    {
+      "nome": "Ganho (gain)",
+      "texto": "Quanto a entrada do microfone é amplificada. Se estiver baixo, chia; se estiver alto, distorce. Mede-se em dB."
+    },
+    {
+      "nome": "Fader",
+      "texto": "Controle deslizante de volume. Para cima, mais volume."
+    },
+    {
+      "nome": "Bus (barramento)",
+      "texto": "Um caminho onde vários canais são somados. O MAIN L/R é um bus, cada AUX também."
+    },
+    {
+      "nome": "AUX",
+      "texto": "Saída auxiliar. Normalmente alimenta um retorno de palco ou fone. A mesa tem 8."
+    },
+    {
+      "nome": "PRE / POST (POS)",
+      "texto": "PRE = antes do fader do canal; POST = depois. Em PRE o envio não acompanha o fader."
+    },
+    {
+      "nome": "DCA",
+      "texto": "Grupo de volume: um fader controla vários canais juntos. A mesa tem 4."
+    },
+    {
+      "nome": "Grupo de mute",
+      "texto": "Botão que muta vários canais de uma vez. A mesa tem 4."
+    },
+    {
+      "nome": "Clip",
+      "texto": "Sinal alto demais que distorce. No painel é o quadradinho vermelho no alto do medidor."
+    },
+    {
+      "nome": "Feedback / microfonia",
+      "texto": "Apito que acontece quando o microfone capta o som das caixas e o repete em ciclo. Para parar: mute ou baixe o volume, afaste o microfone."
+    },
+    {
+      "nome": "dB (decibel)",
+      "texto": "Medida de volume. 0 dB é o ponto normal; números negativos são mais baixos. 3 dB já é perceptível; 10 dB parece o dobro de volume."
+    },
+    {
+      "nome": "−∞ (menos infinito)",
+      "texto": "Silêncio total do fader."
+    },
+    {
+      "nome": "Mute",
+      "texto": "Tira o canal do som. Na mesa, 0 = mutado."
+    },
+    {
+      "nome": "Solo",
+      "texto": "Só você ouve aquele canal no fone; o povo não ouve diferença."
+    },
+    {
+      "nome": "Pan",
+      "texto": "Esquerda/direita. 0 = todo à esquerda, 100 = centro, 200 = todo à direita."
+    },
+    {
+      "nome": "EQ (equalizador)",
+      "texto": "Aumenta ou diminui graves, médios e agudos."
+    },
+    {
+      "nome": "PEQ",
+      "texto": "EQ paramétrico: cada banda tem frequência, ganho e Q."
+    },
+    {
+      "nome": "GEQ",
+      "texto": "EQ gráfico de 15 faders fixos, usado nas saídas."
+    },
+    {
+      "nome": "Q",
+      "texto": "Largura da banda do EQ. Alto = estreito."
+    },
+    {
+      "nome": "HP / LP",
+      "texto": "Corta-graves e corta-agudos."
+    },
+    {
+      "nome": "Compressor",
+      "texto": "Segura os picos de volume para o som ficar parelho."
+    },
+    {
+      "nome": "Gate",
+      "texto": "Fecha o canal quando o som cai, cortando ruído."
+    },
+    {
+      "nome": "Threshold (limiar)",
+      "texto": "O nível a partir do qual gate ou compressor começa a agir."
+    },
+    {
+      "nome": "Ratio (razão)",
+      "texto": "Quanto o compressor reduz acima do limiar."
+    },
+    {
+      "nome": "Attack / Release",
+      "texto": "Tempo para o compressor começar e para soltar."
+    },
+    {
+      "nome": "Phantom / 48 V",
+      "texto": "Energia que a mesa manda pelo cabo para microfones condensadores. Perigoso em alguns dinâmicos e de fita."
+    },
+    {
+      "nome": "Hi-Z",
+      "texto": "Entrada para instrumento direto (violão, guitarra). Só canais 1 e 2."
+    },
+    {
+      "nome": "Delay (atraso)",
+      "texto": "Atrasa o som alguns milésimos de segundo. Serve para alinhar caixas do fundo com as da frente."
+    },
+    {
+      "nome": "Fase",
+      "texto": "Inverter a fase (+ / −) ajuda quando dois microfones se cancelam."
+    },
+    {
+      "nome": "Retorno / monitor",
+      "texto": "Caixa ou fone virado para o músico, para ele se ouvir."
+    },
+    {
+      "nome": "PA",
+      "texto": "As caixas principais da igreja."
+    },
+    {
+      "nome": "MAIN L/R",
+      "texto": "Saída principal esquerda e direita."
+    },
+    {
+      "nome": "DIGI",
+      "texto": "Entrada digital estéreo (Bluetooth, USB, coaxial)."
+    },
+    {
+      "nome": "FX",
+      "texto": "Efeito interno (reverb etc.). A mesa tem FX1 e FX2."
+    },
+    {
+      "nome": "Cena",
+      "texto": "Foto dos ajustes do culto para carregar depois."
+    },
+    {
+      "nome": "Patch",
+      "texto": "A ligação entre as entradas/saídas físicas e os canais da mesa."
+    },
+    {
+      "nome": "Perfil",
+      "texto": "Conjunto de permissões: Administrador, Operador, Voluntário, Músico e Leitura."
+    },
+    {
+      "nome": "IP",
+      "texto": "Endereço da mesa na rede. A etiqueta da mesa indica 192.168.1.1 (cabo); pelo Wi-Fi da mesa é 172.14.45.1."
+    },
+    {
+      "nome": "Medidor / VU",
+      "texto": "Barra que mostra o nível do som. Erro de cerca de ±2 dB, conferido só até cerca de −11 dB."
+    },
+    {
+      "nome": "Impedância",
+      "texto": "Resistência elétrica da entrada. Hi-Z é para instrumento direto."
+    },
+    {
+      "nome": "Condensador / dinâmico",
+      "texto": "Tipos de microfone. Condensador precisa de 48 V; dinâmico comum não."
+    },
+    {
+      "nome": "Bypass",
+      "texto": "Tirar o EQ do caminho do som sem apagar os ajustes. Na mesa, 0 = bypass ligado (EQ fora)."
+    },
+    {
+      "nome": "Make-up (ganho de saída)",
+      "texto": "Volume extra aplicado depois do compressor para compensar o que ele reduziu."
+    },
+    {
+      "nome": "LINK",
+      "texto": "Liga dois lados ou dois canais para andarem juntos, como o MAIN L e R."
+    },
+    {
+      "nome": "Master",
+      "texto": "O volume geral da saída principal."
+    },
+    {
+      "nome": "Banco de canais",
+      "texto": "Grupo de canais mostrado de cada vez no Mixer: 1–8, 9–16 e 17–24 (no celular, de 4 em 4)."
+    },
+    {
+      "nome": "Firmware",
+      "texto": "O programa que roda dentro da mesa. Atualizar é coisa de técnico."
+    }
+  ]
+}

@@ -95,10 +95,10 @@ class TestVisibilidadePerfil:
         assert all(self.mapa("operador").values())
 
     def test_basico_so_volume_e_mute(self):
-        """Voluntario: so Mixer e Retornos; nada de EQ, DIGI/FX, Grupos, Cenas nem Midia."""
+        """Voluntario: so o Mixer (fader e mute); nada de Retornos, EQ, DIGI/FX, Grupos, Cenas nem Midia."""
         m = self.mapa("basico")
-        assert m["mixer"] and m["retornos"]
-        for v in ["eq_saida", "grupos", "cenas", "media"]:
+        assert m["mixer"]
+        for v in ["retornos", "eq_saida", "grupos", "cenas", "media"]:
             assert m[v] is False, v
         assert js([("perfilPodeVer", ["digifx", PERMISSOES_PADRAO["basico"], False])])[0] is False
 
