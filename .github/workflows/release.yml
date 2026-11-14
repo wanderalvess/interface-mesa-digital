@@ -32,7 +32,7 @@ jobs:
         shell: cmd
         run: >
           pyinstaller --noconsole --name MesaDigital --icon painel\web\icone.ico
-          --add-data "painel\web;painel\web" --add-data "painel\cenas;painel\cenas"
+          --add-data "painel\web;painel\web" --add-data "painel\cenas;painel\cenas" --add-data "CHANGELOG.md;."
           --hidden-import uvicorn --hidden-import uvicorn.logging --hidden-import uvicorn.loops
           --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols
           --hidden-import uvicorn.protocols.http --hidden-import uvicorn.protocols.http.auto
