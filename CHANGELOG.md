@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.1.5 - 2026-11-14
+
+- Tela de canal do DIGI (botao DIGI na barra e clique no Mixer): volume, mute, pan, atraso e fase; barra com os 24 canais; IDs do DIGI confirmados no app original
+
 ## 1.1.4 - 2026-11-14
 
 ### Equalizador da saída

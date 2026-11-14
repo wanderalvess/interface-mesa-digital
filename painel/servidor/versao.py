@@ -1,2 +1,2 @@
 """Versão do painel. É alterada por ferramentas/lancar_versao.py (não edite à mão ao lançar)."""
-VERSAO = "1.1.4"
+VERSAO = "1.1.5"
