@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title Mapeamento da Aba Mídia - AXIOS 24S
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo ======================================================================
 echo   MAPEAMENTO DA ABA MÍDIA / PLAYER / GRAVADOR - DUONN AXIOS 24S

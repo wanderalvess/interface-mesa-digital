@@ -21,13 +21,14 @@ Interface web moderna, leve e responsiva para controle da mesa de som digital **
 
 ### 📚 Documentação Técnica
 
+- **[`docs/README.md`](docs/README.md)**: índice de toda a documentação, roteiros de teste e planos.
 - **[`PROTOCOLO.md`](PROTOCOLO.md)**: Especificação detalhada do protocolo binário WebSocket da mesa (quadros, CRC-16, IDs de parâmetros e calibrações).
-- **[`ARQUITETURA_DESKTOP_E_SERVICO.md`](ARQUITETURA_DESKTOP_E_SERVICO.md)**: Arquitetura do aplicativo desktop nativo, inicialização com o Windows (auto-start) e servidor Wi-Fi.
-- **[`PLANO_CONTINGENCIA_SEM_PC.md`](PLANO_CONTINGENCIA_SEM_PC.md)**: Plano de contingência e estratégias de operação sem o PC ligado (Modo Direto no Celular / Mini PC de Rack).
-- **[`PLANO_DESENVOLVIMENTO.md`](PLANO_DESENVOLVIMENTO.md)**: Planejamento, arquitetura e fases do projeto.
-- **[`BRIEFING_PROJETO_SOM_IGREJA.md`](BRIEFING_PROJETO_SOM_IGREJA.md)**: Contexto e requisitos específicos do ambiente da igreja.
-- **[`COBERTURA_FUNCOES.md`](COBERTURA_FUNCOES.md)**: Mapeamento de cobertura das funções da mesa.
-- **[`PLANO_MCP_CONTROLE_IA.md`](PLANO_MCP_CONTROLE_IA.md)**: Planejamento arquitetural para integração de IA e controle da mesa via Model Context Protocol (MCP).
+- **[`ARQUITETURA_DESKTOP_E_SERVICO.md`](docs/ARQUITETURA_DESKTOP_E_SERVICO.md)**: Arquitetura do aplicativo desktop nativo, inicialização com o Windows (auto-start) e servidor Wi-Fi.
+- **[`PLANO_CONTINGENCIA_SEM_PC.md`](docs/PLANO_CONTINGENCIA_SEM_PC.md)**: Plano de contingência e estratégias de operação sem o PC ligado (Modo Direto no Celular / Mini PC de Rack).
+- **[`PLANO_DESENVOLVIMENTO.md`](docs/PLANO_DESENVOLVIMENTO.md)**: Planejamento, arquitetura e fases do projeto.
+- **[`BRIEFING_PROJETO_SOM_IGREJA.md`](docs/BRIEFING_PROJETO_SOM_IGREJA.md)**: Contexto e requisitos específicos do ambiente da igreja.
+- **[`COBERTURA_FUNCOES.md`](docs/COBERTURA_FUNCOES.md)**: Mapeamento de cobertura das funções da mesa.
+- **[`PLANO_MCP_CONTROLE_IA.md`](docs/PLANO_MCP_CONTROLE_IA.md)**: Planejamento arquitetural para integração de IA e controle da mesa via Model Context Protocol (MCP).
 
 ---
 

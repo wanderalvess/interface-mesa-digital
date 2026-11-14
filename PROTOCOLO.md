@@ -112,7 +112,7 @@ def byte_do_canal(valores, canal):
 
 ## CALIBRAÇÃO DO FADER (confirmada na mesa real, 2026-11-12, `ferramentas/calibrar.py`, 17 pontos)
 **dB = (valor − 1200) / 10**, linear, de **−70 dB (valor 500)** a **+10 dB (valor 1300)**; **valor 0 = −∞**. Exemplos: 1200 = 0 dB, 1300 = +10, 800 = −40, 600 = −60, 783 = −41,7, 1017 = −18,3. Resolução: 1 unidade = 0,1 dB. Valores entre 1 e 499 (abaixo de −70 dB) não foram medidos.
-Dados brutos: `calibracao_fader_ch24.csv`. Ganho de entrada (0..63) e envios AUX (0..1200) ainda sem calibração.
+Dados brutos: `dados/calibracao_fader_ch24.csv`. Ganho de entrada (0..63) e envios AUX (0..1200) ainda sem calibração.
 
 ## CALIBRAÇÃO DO GANHO DE ENTRADA (confirmada na mesa real, 2026-11-12, `calibrar.py 05da`)
 **O valor do ganho já é o dB mostrado na tela: 1 unidade = 1 dB, de 0 a 63 dB** (3 -> 3, 9 -> 9, 27 -> 27, 48 -> 48, 63 -> 63...). Dados: `calibracao_ganho_ch24.csv` (as 4 primeiras linhas, com valor 0, foram digitadas antes de mexer o ganho e não contam).

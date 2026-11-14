@@ -11,6 +11,9 @@ Valor 46517 (0xB5B5) = sem sinal. Digite um ROTULO + Enter ANTES de cada situaca
 Cada situacao deve durar uns 10 segundos. No fim aparece, para cada situacao, quais IDs subiram.
 Resultado completo em medidores_mapa.json.
 """
+import os
+DIR_DADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dados')
+os.makedirs(DIR_DADOS, exist_ok=True)
 import asyncio
 import json
 import sys
@@ -66,7 +69,7 @@ def resumo():
             continue
         itens = ", ".join(f"0x{i:04x} (max {max(v)})" for i, v in sorted(sobem.items()))
         print(f"- {nome}: {itens}")
-    with open("medidores_mapa.json", "w", encoding="utf-8") as f:
+    with open(os.path.join(DIR_DADOS, "medidores_mapa.json"), "w", encoding="utf-8") as f:
         json.dump({n: {f"{i:04x}": {"min": min(v), "max": max(v), "n": len(v)} for i, v in d.items() if v}
                    for n, d in fases.items()}, f, indent=1)
     print("\nGravado em medidores_mapa.json")

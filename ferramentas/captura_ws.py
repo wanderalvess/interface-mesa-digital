@@ -3,6 +3,9 @@ Uso: python captura_ws.py [ip] [segundos] [--ka]
 --ka envia o batimento (tipo 0x06) a cada 1 s: NECESSARIO, senao a mesa fecha em ~5 s.
 Durante a captura, digite um rotulo + Enter ANTES de cada acao (ex: 'fader canal 1 sobe');
 ele fica marcado no log (captura_ws.log) para eu decifrar cada parametro."""
+import os
+DIR_DADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dados')
+os.makedirs(DIR_DADOS, exist_ok=True)
 import asyncio, sys, time
 import websockets  # pip install websockets
 
@@ -41,7 +44,7 @@ async def rotulos(f, t0):
 
 async def main():
     t0 = time.time()
-    with open("captura_ws.log", "w", encoding="utf-8") as f:
+    with open(os.path.join(DIR_DADOS, "captura_ws.log"), "w", encoding="utf-8") as f:
       try:
         async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
             t0 = time.time()

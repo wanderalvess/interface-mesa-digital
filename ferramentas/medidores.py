@@ -12,6 +12,9 @@ Durante a captura, digite um rotulo + Enter ANTES de cada situacao, por exemplo:
   musica canal 5          (toque algo no canal 5)
 Resultado: medidores.log (tudo) e um resumo na tela de quais bytes mudam.
 """
+import os
+DIR_DADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dados')
+os.makedirs(DIR_DADOS, exist_ok=True)
 import asyncio, sys, time
 import websockets
 
@@ -42,7 +45,7 @@ def valido(b):
 async def main():
     assert valido(PEDIDO), "pedido com CRC invalido"
     ultimo = {}
-    with open("medidores.log", "w", encoding="utf-8") as f:
+    with open(os.path.join(DIR_DADOS, "medidores.log"), "w", encoding="utf-8") as f:
         t0 = time.time()
         async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
             async def enviar():

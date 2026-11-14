@@ -42,4 +42,4 @@ O canvas está dividido em páginas: Celular, Tablet, Notebook e Ajuda.
 
 ## Atenção
 - Fader mostrado em **porcentagem**, não em dB (0 dB ainda não calibrado).
-- Telas com funções ainda sem ID mapeado (EQ, gate, comp, DCA, 48 V, AUX 2–8...) são desenho: veja `COBERTURA_FUNCOES.md`. Não implemente controle real do que não tem ID no `PROTOCOLO.md`.
+- Telas com funções ainda sem ID mapeado (EQ, gate, comp, DCA, 48 V, AUX 2–8...) são desenho: veja `docs/COBERTURA_FUNCOES.md`. Não implemente controle real do que não tem ID no `PROTOCOLO.md`.

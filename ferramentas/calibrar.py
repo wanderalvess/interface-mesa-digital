@@ -10,6 +10,9 @@ Como usar: no app original, ponha o controle numa posicao, LEIA o numero que a m
 Se a mesa mostrar -inf, digite: -inf
 Resultado: calibracao_<nome>.csv
 """
+import os
+DIR_DADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dados')
+os.makedirs(DIR_DADOS, exist_ok=True)
 import asyncio
 import sys
 import time
@@ -56,7 +59,7 @@ async def ler(ws, pid):
 
 
 async def main():
-    arq = f"calibracao_{NOME}.csv"
+    arq = os.path.join(DIR_DADOS, f"calibracao_{NOME}.csv")
     novo = True
     try:
         open(arq, encoding="utf-8").close()
