@@ -1107,6 +1107,13 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
                                            nome=f"DIGI_{lado}_MUTE", descricao=f"Mute do DIGI {lado} (0 = mutado)")
         mapa[0x061C + off] = ParametroInfo(id=0x061C + off, canal="digi", tipo="fader", min_val=0, max_val=1300,
                                            nome=f"DIGI_{lado}_FADER", descricao=f"Fader do DIGI {lado}")
+        # CONFIRMADO no app original (2026-11-14, teste automatico: IDs L e R mudam juntos): pan, atraso e fase do DIGI.
+        mapa[0x061B + off] = ParametroInfo(id=0x061B + off, canal="digi", tipo="pan", min_val=0, max_val=200,
+                                           nome=f"DIGI_{lado}_PAN", descricao=f"Pan do DIGI {lado} (100 = centro)")
+        mapa[0x062C + off] = ParametroInfo(id=0x062C + off, canal="digi", tipo="atraso", min_val=0, max_val=100,
+                                           nome=f"DIGI_{lado}_ATRASO", descricao=f"Atraso do DIGI {lado} (0,1 ms por unidade)")
+        mapa[0x0619 + off] = ParametroInfo(id=0x0619 + off, canal="digi", tipo="fase", min_val=0, max_val=1,
+                                           nome=f"DIGI_{lado}_FASE", descricao=f"Fase do DIGI {lado} (1 = normal, 0 = invertida)")
     for n in (1, 2):
         F = 0x0B53 + 0x2D * (n - 1)
         cn = f"fx{n}"

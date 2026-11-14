@@ -487,7 +487,7 @@
                 </div>
 
                 <!-- Atraso (Delay) -->
-                <div class="controle-linha-atraso nao-digi">
+                <div class="controle-linha-atraso">
                   <span class="label-atraso">Atraso (delay):</span>
                   <div class="atraso-btn-group">
                     <button id="btn-atraso-menos-1-tela" class="btn-passo-atraso" aria-label="Diminuir 1 ms">−1 ms</button>
@@ -499,9 +499,9 @@
                 </div>
 
                 <!-- Fase e 48V -->
-                <div class="linha-dupla-botoes nao-digi">
+                <div class="linha-dupla-botoes">
                   <button id="btn-fase-canal-tela" class="btn-toggle-fase" aria-pressed="false">Fase: normal (+)</button>
-                  <button id="btn-48v-canal-tela" class="btn-toggle-48v" aria-pressed="false">48 V: desligado</button>
+                  <button id="btn-48v-canal-tela" class="btn-toggle-48v nao-digi" aria-pressed="false">48 V: desligado</button>
                 </div>
               </div>
             </section>
@@ -640,7 +640,7 @@
             <!-- COLUNA C: Envios e Grupos -->
             <section class="canal-coluna canal-coluna-c" data-secao="envios">
               <!-- Card Envios -->
-              <div class="card-painel card-canal-envios">
+              <div class="card-painel card-canal-envios nao-digi">
                 <h2 class="card-secao-titulo">ENVIOS DESTE CANAL</h2>
                 <div class="lista-envios-canal" id="lista-envios-canal-tela">
                   <!-- 12 envios (AUX 1..8, MAIN L, MAIN R, FX 1, FX 2) gerados dinamicamente via JS -->

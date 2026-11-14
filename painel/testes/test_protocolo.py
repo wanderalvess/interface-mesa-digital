@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1605
+        assert len(todos) == 1611  # +6: DIGI pan, atraso e fase (L e R)
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None

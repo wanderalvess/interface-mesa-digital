@@ -15,6 +15,8 @@ IP = next((a for a in args if a[:1].isdigit() and "." in a), "192.168.1.1")
 JANELA = float(args[args.index("--janela") + 1]) if "--janela" in args else 9.0
 SO = args[args.index("--so") + 1].split(",") if "--so" in args else None
 REFAZER = "--refazer" in args
+# --feed ARQ: em vez de esperar Enter, espera uma linha nova ser acrescentada a ARQ (uso automatizado)
+FEED = args[args.index("--feed") + 1] if "--feed" in args else None
 HB = bytes.fromhex("800706000000007f13")
 ARQ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mapa_ids.json")
 
@@ -72,6 +74,21 @@ PASSOS = [
      "Toque em CH24 (liga), espere 2 s e toque de novo (desliga)."),
     ("mutegrp1_ch24", "Grupo de mute 1 inclui o canal 24", "Pagina do canal CH24, area MUTE GROUP.",
      "Toque em 1 (liga), espere 2 s e toque de novo (desliga)."),
+    # ---- DIGI (canal 25 = L): previsto pela formula 0x3E; aqui so confirmamos ----
+    ("digi_delay", "DIGI -> atraso", "Toque em DIGI (barra de cima) para abrir a pagina do DIGI.",
+     "Toque no valor de DELAY, mude um pouco (ex.: 5 ms) e volte a 0."),
+    ("digi_fase", "DIGI -> inverter fase", "Pagina do DIGI.",
+     "Toque no botao PHASE (o '+'), espere 2 s e toque de novo para voltar."),
+    ("digi_gate_on", "DIGI -> ligar Gate", "Pagina do DIGI.",
+     "Toque no quadro GATE, ligue o gate, espere 2 s e desligue."),
+    ("digi_comp_on", "DIGI -> ligar Compressor", "Pagina do DIGI.",
+     "Toque no quadro COMP, ligue o compressor, espere 2 s e desligue."),
+    ("digi_peq_g1", "DIGI -> EQ banda 1, ganho", "Pagina do DIGI > toque no quadro PEQ.",
+     "Na banda 1, mude o GAIN para cerca de +6 dB e volte a 0."),
+    ("digi_peq_f1", "DIGI -> EQ banda 1, frequencia", "Mesma tela do PEQ do DIGI.",
+     "Na banda 1, mude a FREQ para outro valor e volte."),
+    ("digi_pan", "DIGI -> pan (para conferir L/R)", "Pagina do DIGI.",
+     "Arraste o PAN um pouco para a direita e VOLTE ao centro."),
     # ---- Opcional (risco de estalo: amplificadores DESLIGADOS) ----
     ("phantom24", "Canal 24 -> 48 V (phantom)  [OPCIONAL]",
      "Amplificadores DESLIGADOS e nenhum microfone no canal 24. Aba CH17-24.",
@@ -140,8 +157,20 @@ async def main():
             print(f"=== Passo {n}/{len(fila)}: {titulo}")
             print(f"  Preparo: {preparo}")
             print(f"  Acao   : {acao}")
-            r = await loop.run_in_executor(
-                None, lambda: input("  Quando estiver pronto aperte Enter (ou digite p para pular): "))
+            if FEED:
+                def espera_feed(n=n):
+                    import time
+                    print("  Aguardando sinal no arquivo de feed...", flush=True)
+                    while True:
+                        with open(FEED, encoding="utf-8") as ff:
+                            linhas = ff.read().splitlines()
+                        if len(linhas) >= n:
+                            return linhas[n - 1]
+                        time.sleep(0.2)
+                r = await loop.run_in_executor(None, espera_feed)
+            else:
+                r = await loop.run_in_executor(
+                    None, lambda: input("  Quando estiver pronto aperte Enter (ou digite p para pular): "))
             if r.strip().lower() == "p":
                 print("  pulado\n")
                 continue

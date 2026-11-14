@@ -285,3 +285,15 @@ Cada AUX k tem o mesmo layout do MAIN a partir do fader **F = 0x068C + 0x6D·(k�
 - **Não mexidos de propósito:** NETWORK (muda a rede da mesa), RESET, LOCK, LANGUAGE, SCENE (grava na memória da mesa), SIGNAL (gerador de sinal), RECORD, COPY/PASTE, PHANTOM GROUP, VERSION. O painel já cobre cenas e grupos de mute por conta própria.
 
 - **DCA 3 e 4, liga/OFF (confirmado no app em 2026-11-14):** DCA3 = **0x0BDD**, DCA4 = **0x0BE6** (passo 9 a partir do DCA1 = 0x0BCB). Clicar em OFF no app levou o valor a 1 (ON) e o clique seguinte devolveu a 0 (OFF), igual ao DCA2: **1 = ON, 0 = OFF** nos quatro DCA. Estado final lido: todos em 0, como estavam.
+
+### DIGI: tela de canal (2026-11-14, teste automatico com o app original, tudo restaurado)
+- O DIGI segue a formula dos canais com canal 25 = L e 26 = R (+0x3E). Confirmado mexendo no app original e lendo os IDs (`mapear_guiado.py`, passos `digi_*`; L e R mudam juntos nos dois lados):
+  - **Atraso** 0x062C / 0x066A (0..100, 0,1 ms por unidade; a roda do mouse muda 0,1 ms).
+  - **Fase** 0x0619 / 0x0657 (1 = normal, 0 = invertida).
+  - **Pan** 0x061B / 0x0659 (100 = centro; os dois lados mudam juntos).
+  - **Gate liga** 0x0612 / 0x0650 (1 = ligado) e **Compressor liga** 0x062D / 0x066B (1 = ligado); no estado de antes do teste os dois estavam ligados.
+  - **EQ banda LOW**: frequencia 0x063B / 0x0679 (bit 15 ligado, resto em 0,1 Hz: 33568 = 80,0 Hz) e ganho 0x063C / 0x067A (500 = 0 dB).
+- O EQ do DIGI no app original tem **HP e LP + 4 bandas (LOW, L MID, H MID, HIGH)**, diferente do canal (HP + 5 bandas); so a banda 1 foi conferida. Threshold, ratio etc. do gate/compressor do DIGI nao foram medidos.
+- O painel (tela de canal em modo DIGI) usa so o confirmado: volume, mute, pan, atraso e fase. Envios do DIGI e EQ/gate/compressor ficaram escondidos ate serem mapeados (envio tem bit PRE/POS e botoes L/R por AUX).
+- Observacao de teste: a frequencia da banda LOW do DIGI ficou em 80,2 Hz (era 80,0): a roda anda em passos nao exatos.
+

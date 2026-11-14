@@ -5258,6 +5258,11 @@ function vincularEventosTelaCanal() {
       const panTxt = formatarPan(val);
       const vEl = document.getElementById("valor-pan-canal-tela");
       if (vEl) vEl.textContent = panTxt;
+      if (ch === CANAL_DIGI) {
+        const idPanR = obterIdCanal(CANAL_DIGI + 1, "pan");
+        estado.valores[idPanR] = val;
+        enviarComando("definir", { id: idPanR, valor: val });
+      }
       const stripPan = document.getElementById(`strip-pan-${ch}`);
       if (stripPan) stripPan.textContent = panTxt;
       const tVal = document.getElementById("tablet-pan-val");
@@ -5289,7 +5294,8 @@ function vincularEventosTelaCanal() {
       estado.valores[id] = novo;
       atualizarFaseVisual(novo);
       enviarComando("definir", { id, valor: novo });
-      mostrarToast(`Fase do CH ${ch}: ${novo === 1 ? "Normal (+)" : "Invertida (−)"}`, "sucesso", 2000);
+      if (ch === CANAL_DIGI) enviarComando("definir", { id: obterIdCanal(CANAL_DIGI + 1, "fase"), valor: novo });
+      mostrarToast(`Fase do ${ch === CANAL_DIGI ? "DIGI" : "CH " + ch}: ${novo === 1 ? "Normal (+)" : "Invertida (−)"}`, "sucesso", 2000);
     });
   }
 
@@ -5702,6 +5708,7 @@ function alterarAtrasoCanal(deltaMs) {
   estado.valores[id] = novo;
   atualizarAtrasoVisual(novo);
   enviarComando("definir", { id, valor: novo });
+  if (canal === CANAL_DIGI) enviarComando("definir", { id: obterIdCanal(CANAL_DIGI + 1, "atraso"), valor: novo });
 }
 
 function atualizarFaseVisual(valor) {

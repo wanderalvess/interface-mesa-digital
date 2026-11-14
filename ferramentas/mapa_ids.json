@@ -2233,5 +2233,138 @@
     "ultimo": 380
    }
   }
+ },
+ "digi_delay": {
+  "titulo": "DIGI -> atraso",
+  "ids": {
+   "062c": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 1,
+    "ultimo": 0
+   },
+   "066a": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 1,
+    "ultimo": 0
+   }
+  }
+ },
+ "digi_fase": {
+  "titulo": "DIGI -> inverter fase",
+  "ids": {
+   "0619": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   },
+   "0657": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   }
+  }
+ },
+ "digi_gate_on": {
+  "titulo": "DIGI -> ligar Gate",
+  "ids": {
+   "0612": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   },
+   "0650": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   }
+  }
+ },
+ "digi_peq_f1": {
+  "titulo": "DIGI -> EQ banda 1, frequencia",
+  "ids": {
+   "063b": {
+    "n": 8,
+    "min": 33570,
+    "max": 33594,
+    "primeiro": 33594,
+    "ultimo": 33570
+   },
+   "0679": {
+    "n": 8,
+    "min": 33570,
+    "max": 33594,
+    "primeiro": 33594,
+    "ultimo": 33570
+   }
+  }
+ },
+ "digi_pan": {
+  "titulo": "DIGI -> pan (para conferir L/R)",
+  "ids": {
+   "061b": {
+    "n": 10,
+    "min": 100,
+    "max": 134,
+    "primeiro": 115,
+    "ultimo": 100
+   },
+   "0659": {
+    "n": 10,
+    "min": 100,
+    "max": 134,
+    "primeiro": 115,
+    "ultimo": 100
+   }
+  }
+ },
+ "digi_comp_on": {
+  "titulo": "DIGI -> ligar Compressor",
+  "ids": {
+   "062d": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   },
+   "066b": {
+    "n": 8,
+    "min": 0,
+    "max": 1,
+    "primeiro": 0,
+    "ultimo": 1
+   }
+  }
+ },
+ "digi_peq_g1": {
+  "titulo": "DIGI -> EQ banda 1, ganho",
+  "ids": {
+   "063c": {
+    "n": 8,
+    "min": 500,
+    "max": 501,
+    "primeiro": 501,
+    "ultimo": 500
+   },
+   "067a": {
+    "n": 8,
+    "min": 500,
+    "max": 501,
+    "primeiro": 501,
+    "ultimo": 500
+   }
+  }
  }
 }
