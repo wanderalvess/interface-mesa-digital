@@ -42,6 +42,7 @@ from painel.servidor.auth import (
 )
 from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
+from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
     COMANDOS_MEDIA,
@@ -791,7 +792,7 @@ async def obter_info(request: Request):
     token = obter_token_requisicao(request)
     logado = bool(token and gerenciador_auth.validar_token(token))
     info = {
-        "versao_painel": "1.0.0",
+        "versao_painel": VERSAO,
         "conectado": mesa_cliente.conectado if mesa_cliente else False,
         "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
         "atraso_leitura_ms": atraso,
