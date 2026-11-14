@@ -3894,7 +3894,9 @@ input[type="text"] {
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  max-width: 580px;
+  max-width: 900px; /* cabem os 24 chips + DIGI; em telas menores rola */
+  min-width: 0;
+  flex-shrink: 1;
   padding: 2px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -6763,3 +6765,9 @@ svg circle[stroke="#4DA3FF"] { stroke: var(--cor-eq-curva); }
 @media (min-width: 1151px) {
   .grid-canais .canal-strip-digi { grid-column: 13; grid-row: 1 / span 2; }
 }
+
+/* Tela de canal em modo DIGI (mídia): só o que já foi confirmado na mesa (volume, mute, pan, envios) */
+#view-canal.modo-digi .nao-digi { display: none !important; }
+#view-canal.modo-digi .card-canal-entrada .card-secao-titulo { margin-bottom: 8px; }
+.chip-canal-btn[hidden] { display: none !important; }
+.chip-canal-btn.chip-canal-digi { flex: 0 0 48px; letter-spacing: 0.3px; }

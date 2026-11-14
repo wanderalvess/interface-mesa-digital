@@ -383,7 +383,7 @@
               <span class="canal-num-tag" id="view-canal-num">CANAL 1</span>
               <div class="canal-nome-edit-wrap">
                 <h1 class="canal-nome-titulo" id="view-canal-nome">Canal 1</h1>
-                <button id="btn-renomear-canal-view" class="btn-icone-editar" title="Renomear canal" aria-label="Renomear canal">
+                <button id="btn-renomear-canal-view" class="btn-icone-editar nao-digi" title="Renomear canal" aria-label="Renomear canal">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 </button>
               </div>
@@ -403,8 +403,8 @@
           <!-- Navegação por Sub-abas em Tablet e Celular (< 1150px) -->
           <nav class="subtabs-canal-mobile" role="tablist" aria-label="Seções do canal">
             <button class="subtab-canal-btn ativa" data-subtab="entrada" role="tab" aria-selected="true">Entrada &amp; Volume</button>
-            <button class="subtab-canal-btn" data-subtab="eq" role="tab" aria-selected="false">Equalizador</button>
-            <button class="subtab-canal-btn" data-subtab="dinamica" role="tab" aria-selected="false">Dinâmica (Gate/Comp)</button>
+            <button class="subtab-canal-btn nao-digi" data-subtab="eq" role="tab" aria-selected="false">Equalizador</button>
+            <button class="subtab-canal-btn nao-digi" data-subtab="dinamica" role="tab" aria-selected="false">Dinâmica (Gate/Comp)</button>
             <button class="subtab-canal-btn" data-subtab="envios" role="tab" aria-selected="false">Envios e Grupos</button>
           </nav>
 
@@ -454,7 +454,7 @@
                     Mutar
                     <span class="btn-subtexto">tira o canal do som</span>
                   </button>
-                  <button id="btn-solo-canal-tela" class="btn-canal-solo-grande" aria-pressed="false" aria-label="Solo canal">
+                  <button id="btn-solo-canal-tela" class="btn-canal-solo-grande nao-digi" aria-pressed="false" aria-label="Solo canal">
                     Solo
                     <span class="btn-subtexto">só você ouve</span>
                   </button>
@@ -467,7 +467,7 @@
                 <h2 class="card-secao-titulo">ENTRADA</h2>
 
                 <!-- Ganho de Entrada -->
-                <div class="controle-linha">
+                <div class="controle-linha nao-digi">
                   <div class="controle-linha-header">
                     <span>Ganho de entrada:</span>
                     <span id="valor-ganho-canal-tela" class="valor-destaque">0 dB</span>
@@ -487,7 +487,7 @@
                 </div>
 
                 <!-- Atraso (Delay) -->
-                <div class="controle-linha-atraso">
+                <div class="controle-linha-atraso nao-digi">
                   <span class="label-atraso">Atraso (delay):</span>
                   <div class="atraso-btn-group">
                     <button id="btn-atraso-menos-1-tela" class="btn-passo-atraso" aria-label="Diminuir 1 ms">−1 ms</button>
@@ -499,7 +499,7 @@
                 </div>
 
                 <!-- Fase e 48V -->
-                <div class="linha-dupla-botoes">
+                <div class="linha-dupla-botoes nao-digi">
                   <button id="btn-fase-canal-tela" class="btn-toggle-fase" aria-pressed="false">Fase: normal (+)</button>
                   <button id="btn-48v-canal-tela" class="btn-toggle-48v" aria-pressed="false">48 V: desligado</button>
                 </div>
@@ -509,7 +509,7 @@
             <!-- COLUNA B: EQ, Gate e Compressor -->
             <section class="canal-coluna canal-coluna-b" data-secao="eq-dinamica">
               <!-- Card Equalizador do Canal -->
-              <div class="card-painel card-canal-eq" data-secao="eq">
+              <div class="card-painel card-canal-eq nao-digi" data-secao="eq">
                 <div class="eq-header-linha">
                   <h2 class="card-secao-titulo">EQUALIZADOR DO CANAL</h2>
                   <div role="tablist" aria-label="Banda do equalizador" class="abas-eq-bandas-canal" id="abas-eq-bandas-canal-tela">
@@ -558,7 +558,7 @@
               </div>
 
               <!-- Linha Dinâmica: Gate e Compressor Lado a Lado -->
-              <div class="linha-dinamica" data-secao="dinamica">
+              <div class="linha-dinamica nao-digi" data-secao="dinamica">
                 <!-- Sub-card Gate -->
                 <div class="card-painel subcard-gate">
                   <div class="dinamica-card-header">
@@ -648,7 +648,7 @@
               </div>
 
               <!-- Card Grupos -->
-              <div class="card-painel card-canal-grupos">
+              <div class="card-painel card-canal-grupos nao-digi">
                 <h2 class="card-secao-titulo">GRUPOS</h2>
 
                 <div class="linha-grupo-chips">

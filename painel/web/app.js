@@ -50,6 +50,9 @@ const ID_MASTER_EQ_R_HP = 0x0A73;
 const ID_MASTER_EQ_R_LP = 0x0A75;
 const BASE_MASTER_EQ_R_BANDA = 0x0A76;
 
+// O DIGI (mídia) é o "canal 25" (L) e o 26 (R) no layout da mesa; a tela de canal abre nele em modo reduzido.
+const CANAL_DIGI = 25;
+
 function obterIdCanal(canal, tipo) {
   const offset = PASSO_CANAL * (canal - 1);
   if (tipo === "48v" || tipo === "phantom") return BASE_48V + offset;
@@ -1795,6 +1798,12 @@ function construirCanais() {
     </div>
   `;
   gridCanaisEl.appendChild(digi);
+  // Clicar na faixa do DIGI (fora do fader e do mute) abre a tela DIGI e FX.
+  digi.addEventListener("click", (e) => {
+    if (e.target.closest("button, input, select, a")) return;
+    abrirTelaCanal(CANAL_DIGI);
+  });
+  digi.style.cursor = "pointer";
 
   vincularEventosCanais();
   atualizarVisibilidadeAbas();
@@ -4675,7 +4684,7 @@ btnDesmutarTudoEl.addEventListener("click", () => {
 // ---------------------------------------------------------------------------
 
 function selecionarCanal(canal) {
-  const c = Math.max(1, Math.min(24, parseInt(canal, 10) || 1));
+  const c = Math.max(1, Math.min(CANAL_DIGI, parseInt(canal, 10) || 1));
   estado.canalSelecionado = c;
 
   // Atualiza classe selecionado na grade de faixas do mixer
@@ -4743,10 +4752,11 @@ function selecionarCanal(canal) {
 }
 
 function abrirTelaCanal(canal) {
-  const c = Math.max(1, Math.min(24, parseInt(canal, 10) || 1));
+  const c = Math.max(1, Math.min(CANAL_DIGI, parseInt(canal, 10) || 1));
   estado.canalSelecionado = c;
   estado.canalEqAtivo = c;
   selecionarCanal(c);
+  if (c === CANAL_DIGI && ["eq", "dinamica"].includes(estado.subtabCanalAtiva)) estado.subtabCanalAtiva = "entrada";
   mudarView("canal");
   atualizarTelaCanal(c);
   mudarSubtabCanal(estado.subtabCanalAtiva || "entrada");
@@ -4779,7 +4789,7 @@ function mudarSubtabCanal(subtab) {
 }
 
 function atualizarTelaCanal(canal) {
-  const c = Math.max(1, Math.min(24, parseInt(canal, 10) || 1));
+  const c = Math.max(1, Math.min(CANAL_DIGI, parseInt(canal, 10) || 1));
   estado.canalSelecionado = c;
   estado.canalEqAtivo = c;
 
@@ -4788,17 +4798,21 @@ function atualizarTelaCanal(canal) {
   // Cabeçalho
   const numEl = document.getElementById("view-canal-num");
   const nomeEl = document.getElementById("view-canal-nome");
-  if (numEl) numEl.textContent = `CANAL ${c}`;
-  if (nomeEl) nomeEl.textContent = nomeAtual;
+  const ehDigi = c === CANAL_DIGI;
+  const viewCanalEl = document.getElementById("view-canal");
+  if (viewCanalEl) viewCanalEl.classList.toggle("modo-digi", ehDigi);
+  if (numEl) numEl.textContent = ehDigi ? "DIGI" : `CANAL ${c}`;
+  if (nomeEl) nomeEl.textContent = ehDigi ? "Mídia (Bluetooth, USB, coaxial)" : nomeAtual;
 
   // Chips Switcher de Canal (1 a 24)
   const chipsWrap = document.getElementById("chips-canais-switcher");
   if (chipsWrap) {
     if (chipsWrap.children.length === 0) {
-      for (let i = 1; i <= 24; i++) {
+      for (let i = 1; i <= CANAL_DIGI; i++) {
         const btn = document.createElement("button");
-        btn.className = `chip-canal-btn${i === c ? " ativo" : ""}`;
-        btn.textContent = i;
+        btn.className = `chip-canal-btn${i === CANAL_DIGI ? " chip-canal-digi" : ""}${i === c ? " ativo" : ""}`;
+        btn.textContent = i === CANAL_DIGI ? "DIGI" : i;
+        if (i === CANAL_DIGI) btn.hidden = !podeMasterTela();
         btn.dataset.canal = i;
         btn.setAttribute("role", "tab");
         btn.setAttribute("aria-selected", i === c ? "true" : "false");
@@ -4813,6 +4827,7 @@ function atualizarTelaCanal(canal) {
         const ativo = num === c;
         btn.classList.toggle("ativo", ativo);
         btn.setAttribute("aria-selected", ativo ? "true" : "false");
+        if (num === CANAL_DIGI) btn.hidden = !podeMasterTela();
       });
     }
   }
@@ -5177,6 +5192,12 @@ function vincularEventosTelaCanal() {
       estado.valores[idFader] = val;
       atualizarFaderVisual(idFader, val);
       enviarComando("definir", { id: idFader, valor: val });
+      // DIGI é estéreo: o lado R (canal 26) anda junto com o L.
+      if (ch === CANAL_DIGI) {
+        const idFaderR = obterIdCanal(CANAL_DIGI + 1, "fader");
+        estado.valores[idFaderR] = val;
+        enviarComando("definir", { id: idFaderR, valor: val });
+      }
     });
     rangeFader.addEventListener("change", () => { estado.arrastando = null; });
     rangeFader.addEventListener("touchend", () => { estado.arrastando = null; });
@@ -5187,9 +5208,11 @@ function vincularEventosTelaCanal() {
     btnMute.addEventListener("click", () => {
       const ch = estado.canalSelecionado;
       const idMute = obterIdCanal(ch, "mute");
+      if (ch === CANAL_DIGI && estado.valores[idMute] === undefined) return; // DIGI ainda não lido: não chuta
       const atual = estado.valores[idMute] || 0;
       const novo = atual === 1 ? 0 : 1;
       enviarComando("definir", { id: idMute, valor: novo });
+      if (ch === CANAL_DIGI) enviarComando("definir", { id: obterIdCanal(CANAL_DIGI + 1, "mute"), valor: novo });
     });
   }
 
