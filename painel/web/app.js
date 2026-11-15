@@ -6595,7 +6595,7 @@ window.addEventListener("resize", () => {
 function aplicarTema(nomeTema) {
   const legado = { titanio: "classico", obsidian: "palco", "luz-solar": "claro" };
   if (legado[nomeTema]) nomeTema = legado[nomeTema];
-  if (!nomeTema) nomeTema = "classico";
+  if (!nomeTema) nomeTema = "forge";
   document.documentElement.setAttribute("data-tema", nomeTema);
   try {
     localStorage.setItem("tema_painel", nomeTema);
@@ -6616,11 +6616,11 @@ function aplicarTema(nomeTema) {
 }
 
 function inicializarGerenciadorTemas() {
-  let temaSalvo = "classico";
+  let temaSalvo = "forge";
   try {
-    temaSalvo = localStorage.getItem("tema_painel") || "classico";
+    temaSalvo = localStorage.getItem("tema_painel") || "forge";
   } catch (e) {
-    temaSalvo = "classico";
+    temaSalvo = "forge";
   }
   aplicarTema(temaSalvo);
 
