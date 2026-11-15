@@ -1251,16 +1251,24 @@
             </div>
           </div>
 
-          <!-- Seletor de Tema Visual: Clássico (padrão), Palco, Claro, Alto contraste -->
+          <!-- Seletor de Tema Visual: Clássico, Palco, Claro, Alto contraste -->
           <div class="item-menu-sistema card-tema-container sem-hover-linha">
             <div class="card-tema-info">
               <span class="item-titulo">Tema Visual da Mesa</span>
               <span class="item-sub">O tema muda só as cores; os controles ficam no mesmo lugar</span>
               <div class="grid-selecao-tema" role="radiogroup" aria-label="Tema visual">
-                <button type="button" class="btn-opcao-tema ativo" data-tema-val="classico" id="btn-tema-classico" role="radio" aria-checked="true">
+                <button type="button" class="btn-opcao-tema ativo" data-tema-val="forge" id="btn-tema-forge" role="radio" aria-checked="true">
+                  <span class="preview-cor-tema preview-forge" aria-hidden="true"></span>
+                  <div class="tema-info-texto">
+                    <span class="tema-nome">Studio Forge (padrão)</span>
+                    <span class="tema-desc">Grafite industrial com destaque âmbar</span>
+                  </div>
+                  <span class="badge-tema-ativo">Ativo</span>
+                </button>
+                <button type="button" class="btn-opcao-tema" data-tema-val="classico" id="btn-tema-classico" role="radio" aria-checked="false">
                   <span class="preview-cor-tema preview-classico" aria-hidden="true"></span>
                   <div class="tema-info-texto">
-                    <span class="tema-nome">Clássico (padrão)</span>
+                    <span class="tema-nome">Clássico</span>
                     <span class="tema-desc">Azul-marinho, igual ao software original da mesa</span>
                   </div>
                   <span class="badge-tema-ativo">Ativo</span>

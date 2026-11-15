@@ -2,7 +2,7 @@
    Painel de Controle Web — Mesa Duonn AXIOS 24S
    Design Industrial Studio Forge — Hardware Digital de Alta Precisão
    Tokens Base: Fundo #0C0E12, Cards #15181E, Borda #252A33, Destaque #E09E3A
-   Compatibilidade com testes: --bg-principal: #0F1318 (Tema FOH Obsidian)
+   Tema padrão = :root (data-tema="forge"); os demais temas sobrescrevem as variáveis
    ========================================================================== */
 
 :root {
@@ -5949,6 +5949,10 @@ body.mesa-travada #btn-desmutar-tudo {
   border-radius: 50%;
   flex-shrink: 0;
   border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.preview-forge {
+  background: linear-gradient(135deg, #0C0E12 50%, #E09E3A 50%);
 }
 
 .preview-classico {
