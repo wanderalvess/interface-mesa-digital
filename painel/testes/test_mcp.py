@@ -1,16 +1,15 @@
 """Testes unitários e de integração para o servidor MCP da Mesa Digital AXIOS 24S.
 
-Valida a arquitetura pura de API e as salvaguardas reais de segurança:
+Valida a arquitetura pura de API e as salvaguardas rígidas de segurança sem override:
 1. Comunicação exclusiva via API HTTP (sem segundo cliente direto / sem mock em memória).
 2. Erro claro e imediato caso a API local esteja indisponível.
 3. Leituras e telemetria 100% reais através dos endpoints FastAPI.
-4. Trava Human-in-the-Loop para Phantom Power (48V) com código de desafio de uso único.
-5. Trava Human-in-the-Loop para Faders acima de 0.0 dB com código de desafio de uso único.
+4. Proibição categórica de acionamento de Phantom Power (48V) pela IA (sem override).
+5. Teto estrito e inviolável de 0.0 dB para faders e retornos (sem override).
 6. Botão de pânico (Silenciar Tudo) e Desmutar Tudo via API.
 """
 
 import json
-import re
 import httpx
 import pytest
 
@@ -144,53 +143,44 @@ async def test_mcp_status_e_consulta_canais_reais():
 
 
 @pytest.mark.asyncio
-async def test_mcp_trava_humana_fader_acima_de_zero():
-    """Valida que faders acima de 0.0 dB exigem código de autorização gerado para o operador humano."""
+async def test_mcp_proibicao_fader_acima_de_zero():
+    """Valida que faders acima de 0.0 dB são estritamente proibidos para a IA, sem qualquer override."""
     # Fader <= 0.0 dB deve passar diretamente
     res_seguro = await ajustar_fader(1, 0.0)
     assert "+0.0 dB" in res_seguro
 
-    # Fader > 0.0 dB sem código DEVE falhar gerando o código de desafio
+    # Fader > 0.0 dB DEVE falhar categoricamente
     with pytest.raises(ValueError) as excinfo:
         await ajustar_fader(1, 2.5)
     mensagem = str(excinfo.value)
-    assert "SEGURANÇA DE ÁUDIO (TETO DE 0.0 dB EXCEDIDO)" in mensagem
-    m = re.search(r"\[(AUTH-GAIN-\d+)\]", mensagem)
-    assert m is not None, "Deve conter código no formato [AUTH-GAIN-XXXX]"
-    codigo_desafio = m.group(1)
-
-    # Reenvio com código de autorização humana aprovado
-    res_aprovado = await ajustar_fader(1, 2.5, codigo_autorizacao_humana=codigo_desafio)
-    assert "+2.5 dB" in res_aprovado
+    assert "OPERAÇÃO BLOQUEADA (TETO DE 0.0 dB)" in mensagem
 
 
 @pytest.mark.asyncio
-async def test_mcp_trava_humana_phantom_power_48v():
-    """Valida que 48V exige obrigatoriamente aprovação e código do operador humano."""
-    # Ligar 48V sem código DEVE falhar gerando o desafio
+async def test_mcp_proibicao_ligar_phantom_power_48v():
+    """Valida que a IA é estritamente proibida de ligar 48V (sem override), mas pode desativar."""
+    # Ligar 48V DEVE falhar categoricamente
     with pytest.raises(ValueError) as excinfo:
         await ativar_48v(canal=3, ativo=True)
     mensagem = str(excinfo.value)
-    assert "TRAVA CRÍTICA (PHANTOM POWER 48V - CANAL 3)" in mensagem
-    m = re.search(r"\[(AUTH-48V-\d+)\]", mensagem)
-    assert m is not None
-    codigo_desafio = m.group(1)
+    assert "OPERAÇÃO BLOQUEADA (PHANTOM POWER 48V)" in mensagem
 
-    # Reenvio com o código aprovado pelo operador humano
-    res_aprovado = await ativar_48v(canal=3, ativo=True, codigo_autorizacao_humana=codigo_desafio)
-    assert "ativado no canal 3" in res_aprovado
-
-    # Desligar não necessita código de autorização
+    # Desligar não necessita confirmação e é permitido como salvaguarda
     res_desliga = await ativar_48v(canal=3, ativo=False)
     assert "desativado no canal 3" in res_desliga
 
 
 @pytest.mark.asyncio
 async def test_mcp_fader_relativo_leitura_real():
-    """Valida ajuste de fader relativo com leitura da API."""
+    """Valida ajuste de fader relativo com leitura da API e respeito ao teto de 0.0 dB."""
     await ajustar_fader(2, -8.0)
     res = await ajustar_fader_relativo(2, delta_db=+3.0)
     assert "alterado de -8.0 dB para -5.0 dB" in res
+
+    # Ajuste que ultrapassaria 0.0 dB é bloqueado
+    with pytest.raises(ValueError) as excinfo:
+        await ajustar_fader_relativo(2, delta_db=+10.0)
+    assert "TETO DE 0.0 dB" in str(excinfo.value)
 
 
 @pytest.mark.asyncio
@@ -221,14 +211,14 @@ async def test_mcp_silenciar_tudo_e_desmutar():
 
 @pytest.mark.asyncio
 async def test_mcp_envio_auxiliar():
-    """Valida envio de canal para monitor AUX (1..8)."""
+    """Valida envio de canal para monitor AUX (1..8) e bloqueio rígido > 0.0 dB."""
     res = await ajustar_envio_aux(aux=1, canal=5, db=-6.0)
     assert "Canal 5 para AUX 1 ajustado para -6.0 dB" in res
 
-    # Nível > 0 dB em AUX requer autorização humana
+    # Nível > 0 dB em AUX é terminantemente proibido
     with pytest.raises(ValueError) as excinfo:
         await ajustar_envio_aux(aux=1, canal=5, db=1.5)
-    assert "SEGURANÇA DE RETORNO" in str(excinfo.value)
+    assert "TETO DE 0.0 dB" in str(excinfo.value)
 
 
 @pytest.mark.asyncio

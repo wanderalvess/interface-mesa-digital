@@ -1,18 +1,19 @@
 """Servidor MCP (Model Context Protocol) para controle seguro da Mesa Digital Duonn AXIOS 24S por IA.
 
-Arquitetura e Salvaguardas:
+Arquitetura e Salvaguardas Rígidas:
 1. Comunicação Exclusivamente via API HTTP local (http://127.0.0.1:8000/api):
    - Não abre conexão direta com a mesa física (evitando conflito de múltiplos clientes no hardware).
-   - Se o painel local não estiver respondendo, falha ruidosamente e com clareza.
+   - Se o painel local não estiver respondendo, falha com clareza.
 2. Autenticação Segura:
    - Utiliza token próprio via variável de ambiente MESA_API_TOKEN ou MESA_MCP_TOKEN.
    - Não lê PINs em texto puro de arquivos locais.
 3. Telemetria e Leituras 100% Reais:
    - Todas as consultas leem o estado real e medidores expostos pela API.
    - Nenhum valor fictício ou mock em memória é reportado à IA.
-4. Confirmação Humana Real (Human-in-the-Loop):
-   - Ativação de 48V e Faders acima de 0.0 dB geram códigos de desafio temporários.
-   - A operação só é executada quando o operador humano autoriza e fornece o código de segurança.
+4. Travas Estritas Sem Override (Segurança Física e Acústica):
+   - Teto Inviolável de 0.0 dB: A IA NUNCA ajusta faders acima de 0.0 dB (ganho unitário), seja em canais, master ou retornos AUX.
+   - Proibição Absoluta de Ligar 48V: A IA NUNCA liga Phantom Power 48V. O acionamento de 48V e ganhos acima de 0.0 dB
+     devem ser feitos exclusivamente por uma pessoa diretamente no painel físico ou web. A IA pode apenas desligar o 48V.
 """
 
 from __future__ import annotations
@@ -20,9 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-import secrets
-import time
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
 import httpx
 from mcp.server.fastmcp import FastMCP
@@ -54,37 +53,6 @@ from painel.servidor.protocolo import (
 logger = logging.getLogger("mcp_servidor")
 
 
-class GerenciadorConfirmacaoHumana:
-    """Gerencia códigos de autorização humana com tempo de expiração para operações críticas."""
-
-    def __init__(self, validade_segundos: float = 120.0):
-        self._validade = validade_segundos
-        self._desafios: Dict[str, Tuple[str, float]] = {}  # chave -> (codigo, expira_em)
-
-    def gerar_desafio(self, chave: str, prefixo: str = "AUTH") -> str:
-        """Gera um código de 4 dígitos para autorização pelo operador humano."""
-        numero = secrets.randbelow(9000) + 1000  # 1000..9999
-        codigo = f"{prefixo}-{numero}"
-        self._desafios[chave] = (codigo, time.time() + self._validade)
-        return codigo
-
-    def validar_desafio(self, chave: str, codigo_fornecido: str) -> bool:
-        """Verifica se o código fornecido é válido e não expirou."""
-        if not codigo_fornecido:
-            return False
-        item = self._desafios.get(chave)
-        if not item:
-            return False
-        codigo_esperado, expira_em = item
-        if time.time() > expira_em:
-            self._desafios.pop(chave, None)
-            return False
-        if secrets.compare_digest(codigo_esperado.strip().upper(), codigo_fornecido.strip().upper()):
-            self._desafios.pop(chave, None)  # Código de uso único
-            return True
-        return False
-
-
 class ClienteAPIMesaMCP:
     """Cliente HTTP dedicado para comunicação do MCP com a API local da mesa."""
 
@@ -92,7 +60,6 @@ class ClienteAPIMesaMCP:
         url_padrao = os.getenv("MESA_API_URL", "http://127.0.0.1:8000/api")
         self.api_url = (api_url or url_padrao).rstrip("/")
         self.token = token or os.getenv("MESA_API_TOKEN") or os.getenv("MESA_MCP_TOKEN")
-        self.confirmacoes = GerenciadorConfirmacaoHumana()
 
     def _headers(self) -> Dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -219,21 +186,15 @@ class ClienteAPIMesaMCP:
 
         raise ValueError(f"Canal inválido '{canal}'. Use 1..24, 'master' ou 'aux1'..'aux8'.")
 
-    async def ajustar_fader(
-        self, canal: Union[int, str], db: float, codigo_autorizacao_humana: str = ""
-    ) -> Dict[str, Any]:
-        # Salvaguarda: Teto de 0.0 dB requer autorização humana explícita com código
+    async def ajustar_fader(self, canal: Union[int, str], db: float) -> Dict[str, Any]:
+        # Salvaguarda rígida: Teto de 0.0 dB sem override para a IA
         if db > 0.0:
-            chave = f"fader_acima_0db:{canal}"
-            if not self.confirmacoes.validar_desafio(chave, codigo_autorizacao_humana):
-                cod = self.confirmacoes.gerar_desafio(chave, prefixo="AUTH-GAIN")
-                raise ValueError(
-                    f"SEGURANÇA DE ÁUDIO (TETO DE 0.0 dB EXCEDIDO):\n"
-                    f"O ajuste solicitado para {db:+.1f} dB ultrapassa o ganho unitário e pode causar microfonia estridente no templo.\n"
-                    f"Esta operação requer aprovação de um operador humano no chat.\n"
-                    f"Código de Autorização Humana: [{cod}]\n"
-                    f"Solicite a confirmação humana e reenvie com codigo_autorizacao_humana='{cod}'."
-                )
+            raise ValueError(
+                f"OPERAÇÃO BLOQUEADA (TETO DE 0.0 dB): Faders acima de 0.0 dB são estritamente "
+                f"proibidos via IA/MCP ({db:+.1f} dB solicitado). Para evitar microfonia estridente "
+                f"e danos acústicos no templo, níveis de ganho acima de 0.0 dB devem ser ajustados "
+                f"exclusivamente por um operador humano diretamente no painel."
+            )
 
         valor_fader = 0 if db < FADER_MIN_DB else db_para_fader(db)
 
@@ -261,9 +222,7 @@ class ClienteAPIMesaMCP:
 
         raise ValueError(f"Canal inválido '{canal}'. Use 1..24, 'master' ou 'aux1'..'aux8'.")
 
-    async def ajustar_fader_relativo(
-        self, canal: Union[int, str], delta_db: float, codigo_autorizacao_humana: str = ""
-    ) -> Dict[str, Any]:
+    async def ajustar_fader_relativo(self, canal: Union[int, str], delta_db: float) -> Dict[str, Any]:
         # Lê nível REAL atual via API
         canais = await self.consultar_canais()
         db_atual = FADER_MIN_DB
@@ -274,16 +233,21 @@ class ClienteAPIMesaMCP:
                     db_atual = c.get("fader_db") or FADER_MIN_DB
                     break
         elif isinstance(canal, str) and canal.lower() in ("main", "master"):
-            # Consulta master nos canais ou estado
             for c in canais:
                 if str(c.get("canal")).lower() in ("main", "master"):
                     db_atual = c.get("fader_db") or FADER_MIN_DB
                     break
 
         novo_db = round(db_atual + delta_db, 1)
-        novo_db = max(FADER_MIN_DB, min(FADER_MAX_DB, novo_db))
+        if novo_db > 0.0:
+            raise ValueError(
+                f"OPERAÇÃO BLOQUEADA (TETO DE 0.0 dB): O ajuste relativo de {delta_db:+.1f} dB "
+                f"faria o fader atingir {novo_db:+.1f} dB (acima de 0.0 dB). A IA não tem permissão "
+                f"para ultrapassar 0.0 dB. Ajuste manualmente no painel se necessário."
+            )
+        novo_db = max(FADER_MIN_DB, min(0.0, novo_db))
 
-        res = await self.ajustar_fader(canal, novo_db, codigo_autorizacao_humana=codigo_autorizacao_humana)
+        res = await self.ajustar_fader(canal, novo_db)
         res["db_anterior"] = db_atual
         res["db_novo"] = novo_db
         return res
@@ -294,47 +258,35 @@ class ClienteAPIMesaMCP:
     async def desmutar_tudo(self) -> Dict[str, Any]:
         return await self._requisicao("POST", "/desmutar-tudo")
 
-    async def ativar_48v(
-        self, canal: int, ativo: bool, codigo_autorizacao_humana: str = ""
-    ) -> Dict[str, Any]:
+    async def ativar_48v(self, canal: int, ativo: bool) -> Dict[str, Any]:
         if not (1 <= canal <= TOTAL_CANAIS):
             raise ValueError(f"Canal {canal} inválido (1..{TOTAL_CANAIS}).")
 
-        # Salvaguarda: Ligar 48V requer autorização humana explícita com código
+        # Proibição Absoluta: A IA NUNCA pode ligar 48V
         if ativo:
-            chave = f"48v_canal_{canal}"
-            if not self.confirmacoes.validar_desafio(chave, codigo_autorizacao_humana):
-                cod = self.confirmacoes.gerar_desafio(chave, prefixo="AUTH-48V")
-                raise ValueError(
-                    f"TRAVA CRÍTICA (PHANTOM POWER 48V - CANAL {canal}):\n"
-                    f"Ligar 48V pode danificar permanentemente microfones de fita e instrumentos desbalanceados.\n"
-                    f"Esta operação requer confirmação e aprovação por um operador humano.\n"
-                    f"Código de Autorização Humana: [{cod}]\n"
-                    f"Solicite ao operador humano que confirme se o microfone é condensador e reenvie com codigo_autorizacao_humana='{cod}'."
-                )
+            raise ValueError(
+                f"OPERAÇÃO BLOQUEADA (PHANTOM POWER 48V): A IA é estritamente proibida de ligar o 48V "
+                f"no canal {canal} para evitar danos irreversíveis a microfones de fita e instrumentos desbalanceados. "
+                f"O 48V deve ser ligado exclusivamente por uma pessoa através do painel físico ou web."
+            )
 
+        # Desligar 48V é permitido por ser uma medida de proteção/segurança
         return await self._requisicao(
-            "POST", "/canal/48v", json={"canal": canal, "ligar": ativo, "confirmacao": True}
+            "POST", "/canal/48v", json={"canal": canal, "ligar": False, "confirmacao": True}
         )
 
-    async def ajustar_envio_aux(
-        self, aux: int, canal: int, db: float, codigo_autorizacao_humana: str = ""
-    ) -> Dict[str, Any]:
+    async def ajustar_envio_aux(self, aux: int, canal: int, db: float) -> Dict[str, Any]:
         if not (1 <= aux <= NUM_AUX):
             raise ValueError(f"Auxiliar AUX {aux} inválido (1..{NUM_AUX}).")
         if not (1 <= canal <= TOTAL_CANAIS):
             raise ValueError(f"Canal {canal} inválido (1..{TOTAL_CANAIS}).")
 
         if db > 0.0:
-            chave = f"aux_acima_0db:{aux}:{canal}"
-            if not self.confirmacoes.validar_desafio(chave, codigo_autorizacao_humana):
-                cod = self.confirmacoes.gerar_desafio(chave, prefixo="AUTH-AUX")
-                raise ValueError(
-                    f"SEGURANÇA DE RETORNO (ENVIO AUX {aux} NO CANAL {canal} ACIMA DE 0.0 dB):\n"
-                    f"Nível de envio ({db:+.1f} dB) pode causar realimentação acústica no palco/retorno.\n"
-                    f"Código de Autorização Humana: [{cod}]\n"
-                    f"Solicite a confirmação humana e reenvie com codigo_autorizacao_humana='{cod}'."
-                )
+            raise ValueError(
+                f"OPERAÇÃO BLOQUEADA (TETO DE 0.0 dB EM RETORNO AUX {aux}): O envio do canal {canal} para {db:+.1f} dB "
+                f"ultrapassa o limite seguro de 0.0 dB. Para proteger a audição dos músicos e evitar realimentação "
+                f"no palco, envios acima de 0 dB só podem ser feitos por um operador humano no painel."
+            )
 
         valor_envio = 0 if db < FADER_MIN_DB else min(1200, db_para_fader(db))
         id_aux = obter_id(canal, f"aux{aux}")
@@ -505,26 +457,22 @@ async def mutar_canal(canal: Union[int, str], mutado: bool) -> str:
 
 
 @mcp.tool()
-async def ajustar_fader(
-    canal: Union[int, str], db: float, codigo_autorizacao_humana: str = ""
-) -> str:
-    """Ajusta o fader em decibéis (-70.0 dB a +10.0 dB).
+async def ajustar_fader(canal: Union[int, str], db: float) -> str:
+    """Ajusta o fader em decibéis (-70.0 dB a 0.0 dB).
 
-    Trava Humana: Níveis acima de 0.0 dB exigem código de autorização gerado e aprovado pelo operador humano.
+    Trava de Segurança: Valores acima de 0.0 dB são estritamente bloqueados para a IA e devem ser ajustados no painel.
     """
-    res = await cliente_api_mcp.ajustar_fader(
-        canal, db, codigo_autorizacao_humana=codigo_autorizacao_humana
-    )
+    res = await cliente_api_mcp.ajustar_fader(canal, db)
     return f"Fader do canal {res['canal']} ajustado para {res['db']:+.1f} dB."
 
 
 @mcp.tool()
-async def ajustar_fader_relativo(
-    canal: Union[int, str], delta_db: float, codigo_autorizacao_humana: str = ""
-) -> str:
-    """Incrementa ou decrementa o nível real do fader em dB lendo o valor atual da mesa."""
-    res = await cliente_api_mcp.ajustar_fader_relativo(
-        canal, delta_db, codigo_autorizacao_humana=codigo_autorizacao_humana
+async def ajustar_fader_relativo(canal: Union[int, str], delta_db: float) -> str:
+    """Incrementa ou decrementa o nível real do fader em dB (limitado ao teto seguro de 0.0 dB)."""
+    res = await cliente_api_mcp.ajustar_fader_relativo(canal, delta_db)
+    return (
+        f"Fader do canal {res['canal']} alterado de {res['db_anterior']:+.1f} dB "
+        f"para {res['db_novo']:+.1f} dB ({delta_db:+.1f} dB)."
     )
     return (
         f"Fader do canal {res['canal']} alterado de {res['db_anterior']:+.1f} dB "
@@ -547,26 +495,20 @@ async def desmutar_tudo() -> str:
 
 
 @mcp.tool()
-async def ativar_48v(canal: int, ativo: bool, codigo_autorizacao_humana: str = "") -> str:
-    """Liga ou desliga Phantom Power 48V.
+async def ativar_48v(canal: int, ativo: bool) -> str:
+    """Desativa Phantom Power 48V (ativo=False).
 
-    Trava Humana: Ligar 48V exige obrigatoriamente aprovação e código fornecido pelo operador humano.
+    Trava de Segurança: Ligar 48V (ativo=True) é terminantemente proibido para a IA e deve ser feito no painel.
     """
-    res = await cliente_api_mcp.ativar_48v(
-        canal, ativo, codigo_autorizacao_humana=codigo_autorizacao_humana
-    )
+    res = await cliente_api_mcp.ativar_48v(canal, ativo)
     estado = "ativado" if ativo else "desativado"
     return f"Phantom Power 48V {estado} no canal {res['canal']} via sequência segura."
 
 
 @mcp.tool()
-async def ajustar_envio_aux(
-    aux: int, canal: int, db: float, codigo_autorizacao_humana: str = ""
-) -> str:
-    """Ajusta o envio de áudio do canal (1..24) para o retorno/monitor AUX (1..8)."""
-    await cliente_api_mcp.ajustar_envio_aux(
-        aux, canal, db, codigo_autorizacao_humana=codigo_autorizacao_humana
-    )
+async def ajustar_envio_aux(aux: int, canal: int, db: float) -> str:
+    """Ajusta o envio de áudio do canal (1..24) para o retorno/monitor AUX (1..8), até o limite de 0.0 dB."""
+    await cliente_api_mcp.ajustar_envio_aux(aux, canal, db)
     return f"Envio do Canal {canal} para AUX {aux} ajustado para {db:+.1f} dB."
 
 
@@ -688,7 +630,7 @@ def prompt_passagem_de_som(canal: int = 1, instrumento: str = "voz") -> str:
         f"Você é um técnico de som experiente orientando um voluntário na passagem de som do canal {canal} ({instrumento}).\n\n"
         "Roteiro de 5 passos:\n"
         "1. Segurança: Mantenha o canal mutado antes de conectar instrumentos.\n"
-        "2. Phantom Power: Só ative 48V se o microfone for comprovadamente condensador (requer autorização humana).\n"
+        "2. Phantom Power: A IA não pode ligar 48V. Se for microfone condensador, peça para o operador ligar no painel físico/web.\n"
         "3. Estrutura de Ganho: Ajuste o pré-amplificador para picos entre -18 e -12 dBFS.\n"
         "4. Filtro Passa-Alta: Para voz, ative o corte em 80-100 Hz.\n"
         "5. Retorno: Ajuste os monitores dentro de níveis seguros de audição."
