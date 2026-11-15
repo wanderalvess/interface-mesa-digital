@@ -2141,12 +2141,14 @@ input[type="text"] {
   gap: 12px;
   background-color: var(--bg-card);
   border: 1px solid var(--borda-suave);
-  transition: border-color 0.2s;
+  border-top: 2px solid transparent;
+  transition: border-color 0.15s ease-out;
 }
 
 .card-cena.ativo {
   background-color: var(--cor-nivel-bg);
   border: 1px solid var(--cor-nivel-borda);
+  border-top: 2px solid var(--cor-nivel);
 }
 
 .card-cena-topo {
@@ -2163,22 +2165,24 @@ input[type="text"] {
 }
 
 .card-cena-nome {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .card-cena-meta {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--texto-secundario);
+  font-family: var(--fonte-mono);
 }
 
 .badge-em-uso {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--bg-principal);
   background-color: var(--cor-nivel);
-  border-radius: 999px;
-  padding: 4px 10px;
+  border-radius: var(--raio-btn);
+  padding: 3px 8px;
   white-space: nowrap;
 }
 
@@ -2190,10 +2194,10 @@ input[type="text"] {
 .btn-cena-carregar {
   flex: 1;
   min-height: var(--altura-min-toque);
-  border-radius: 10px;
+  border-radius: var(--raio-btn);
   background-color: var(--cor-destaque);
   color: var(--on-destaque);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2203,18 +2207,18 @@ input[type="text"] {
 .btn-cena-secundario {
   min-height: var(--altura-min-toque);
   padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--borda-foco);
-  background-color: var(--borda-suave);
+  border-radius: var(--raio-btn);
+  border: 1px solid var(--borda-suave);
+  background-color: var(--bg-card);
   color: var(--texto-principal);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .btn-cena-excluir {
   min-height: var(--altura-min-toque);
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--raio-btn);
   border: 1px solid var(--cor-perigo-borda);
   background-color: var(--cor-perigo-bg);
   color: var(--cor-perigo-suave);
@@ -2610,8 +2614,9 @@ input[type="text"] {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background-color: var(--bg-modal);
-  border: 1px solid var(--borda-foco);
-  border-radius: 18px;
+  border: 1px solid var(--borda-suave);
+  border-top: 3px solid var(--cor-destaque);
+  border-radius: var(--raio-card);
   padding: 24px 22px 22px;
   display: flex;
   flex-direction: column;
@@ -2628,9 +2633,9 @@ input[type="text"] {
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--raio-btn);
   border: 1px solid var(--borda-suave);
   background-color: var(--bg-card);
   color: var(--texto-secundario);
@@ -2657,9 +2662,9 @@ input[type="text"] {
 }
 
 .modal-icone-perigo {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--raio-btn);
   background-color: var(--cor-perigo-bg);
   color: var(--cor-perigo-suave);
   display: flex;
@@ -2669,9 +2674,9 @@ input[type="text"] {
 }
 
 .modal-icone-destaque {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--raio-btn);
   background-color: var(--cor-destaque-bg);
   color: var(--cor-destaque-fg);
   display: flex;
@@ -2683,7 +2688,7 @@ input[type="text"] {
 .modal-icone-48v {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--raio-btn);
   background-color: var(--cor-aviso-bg);
   color: var(--cor-destaque-fg);
   display: flex;
@@ -2699,15 +2704,16 @@ input[type="text"] {
 }
 
 .modal-texto-bloco h2 {
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   margin: 0;
   color: var(--texto-principal);
   line-height: 1.25;
 }
 
 .modal-texto-bloco p {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--texto-suave);
   margin-top: 6px;
@@ -2726,12 +2732,12 @@ input[type="text"] {
 }
 
 .btn-modal-destaque {
-  min-height: 50px;
-  border-radius: 12px;
+  min-height: 46px;
+  border-radius: var(--raio-btn);
   border: none;
   background-color: var(--cor-destaque);
   color: var(--on-destaque);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2755,12 +2761,12 @@ input[type="text"] {
 }
 
 .btn-modal-perigo {
-  min-height: 50px;
-  border-radius: 12px;
+  min-height: 46px;
+  border-radius: var(--raio-btn);
   border: none;
-  background-color: var(--cor-perigo-borda);
+  background-color: var(--cor-perigo);
   color: var(--on-perigo);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2784,12 +2790,12 @@ input[type="text"] {
 }
 
 .btn-modal-secundario {
-  min-height: 50px;
-  border-radius: 12px;
-  border: 1px solid var(--borda-foco);
-  background-color: var(--borda-suave);
+  min-height: 46px;
+  border-radius: var(--raio-btn);
+  border: 1px solid var(--borda-suave);
+  background-color: var(--bg-card);
   color: var(--texto-principal);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -2800,8 +2806,8 @@ input[type="text"] {
 }
 
 .btn-modal-secundario:hover {
-  background-color: var(--borda-suave);
-  border-color: var(--borda-suave);
+  background-color: var(--bg-card-hover);
+  border-color: var(--borda-foco);
 }
 
 .btn-modal-secundario:active {
@@ -2809,26 +2815,26 @@ input[type="text"] {
 }
 
 .input-modal-texto {
-  min-height: 48px;
-  border-radius: 10px;
-  border: 1.5px solid var(--borda-foco);
-  background-color: var(--bg-principal);
+  min-height: 44px;
+  border-radius: var(--raio-btn);
+  border: 1px solid var(--borda-controle);
+  background-color: var(--bg-header);
   color: var(--texto-principal);
   padding: 0 14px;
-  font-size: 16px;
+  font-size: 14px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input-modal-texto:focus {
   border-color: var(--cor-destaque);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor-destaque) 20%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cor-destaque) 25%, transparent);
 }
 
 .caixa-passos-seguranca {
   background-color: var(--bg-header);
   border: 1px solid var(--borda-suave);
-  border-radius: 12px;
+  border-radius: var(--raio-card);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -4278,9 +4284,9 @@ input[type="text"] {
 }
 
 .canvas-eq-canal-container {
-  background-color: var(--bg-card);
+  background-color: var(--bg-principal);
   border: 1px solid var(--borda-suave);
-  border-radius: 10px;
+  border-radius: var(--raio-card);
   overflow: hidden;
   position: relative;
   height: 160px;
@@ -4288,14 +4294,14 @@ input[type="text"] {
 .eq-grafico { display: block; font-family: inherit; }
 .eq-grafico .eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
 .eq-grafico .eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1.5; }
-.eq-grafico .eq-rotulo { fill: var(--texto-suave); font-size: 10px; }
-.eq-grafico .eq-curva { fill: none; stroke: var(--cor-destaque); stroke-width: 2.5; stroke-linejoin: round; }
-.eq-grafico .eq-area { fill: var(--cor-destaque); opacity: 0.12; stroke: none; }
+.eq-grafico .eq-rotulo { fill: var(--texto-secundario); font-size: 10px; font-family: var(--fonte-mono); }
+.eq-grafico .eq-curva { fill: none; stroke: var(--cor-eq-curva); stroke-width: 2.5; stroke-linejoin: round; }
+.eq-grafico .eq-area { fill: var(--cor-eq-curva); opacity: 0.12; stroke: none; }
 .eq-grafico .eq-ponto { cursor: pointer; }
-.eq-grafico .eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-destaque); stroke-width: 2; }
-.eq-grafico .eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; }
+.eq-grafico .eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-eq-curva); stroke-width: 2; }
+.eq-grafico .eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; font-family: var(--fonte-mono); }
 .eq-grafico .eq-ponto:hover circle { stroke-width: 3; }
-.eq-grafico .eq-ponto.ativa circle { fill: var(--cor-destaque); }
+.eq-grafico .eq-ponto.ativa circle { fill: var(--cor-eq-curva); }
 .eq-grafico .eq-ponto.ativa text { fill: #fff; }
 .eq-grafico .eq-ponto.desligada circle { stroke: var(--borda-controle); stroke-dasharray: 3 2; }
 .eq-grafico .eq-ponto.desligada text { fill: var(--texto-suave); }
@@ -5324,19 +5330,21 @@ body.mesa-travada #btn-desmutar-tudo {
 
 .btn-canal-grupo {
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: var(--raio-btn);
   padding: 0;
   font-size: 13px;
   font-weight: 700;
-  border: 1px solid var(--borda-foco);
+  font-family: var(--fonte-mono);
+  border: 1px solid var(--borda-suave);
   background-color: var(--bg-card);
   color: var(--texto-principal);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.12s ease-out;
 }
 
 .btn-canal-grupo.ativo {
-  border-color: var(--cor-destaque);
+  border-color: var(--cor-destaque-borda);
+  border-top: 2px solid var(--cor-destaque);
   background-color: var(--cor-destaque-bg);
   color: var(--cor-destaque-fg);
 }
@@ -5344,14 +5352,15 @@ body.mesa-travada #btn-desmutar-tudo {
 .btn-dca-canal,
 .btn-mg-canal {
   min-height: 42px;
-  border-radius: 10px;
-  border: 1px solid var(--borda-foco);
+  border-radius: var(--raio-btn);
+  border: 1px solid var(--borda-suave);
   background-color: var(--bg-card);
   color: var(--texto-principal);
   font-size: 13px;
   font-weight: 600;
+  font-family: var(--fonte-mono);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.12s ease-out;
 }
 
 .btn-dca-canal.ativo,
@@ -5911,12 +5920,12 @@ body.mesa-travada #btn-desmutar-tudo {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+  border: 1px solid var(--borda-suave);
   background-color: var(--bg-card);
   cursor: pointer;
   text-align: left;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease-out;
   position: relative;
   min-height: 52px;
   color: var(--texto-principal);
@@ -5928,9 +5937,10 @@ body.mesa-travada #btn-desmutar-tudo {
 }
 
 .btn-opcao-tema.ativo {
-  border-color: var(--cor-destaque);
+  border-color: var(--cor-destaque-borda);
+  border-top: 2px solid var(--cor-destaque);
   background-color: var(--cor-destaque-bg);
-  box-shadow: 0 0 0 1px var(--cor-destaque), 0 0 10px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 0 0 1px var(--cor-destaque-borda);
 }
 
 .preview-cor-tema {
