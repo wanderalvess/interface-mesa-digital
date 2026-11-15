@@ -347,6 +347,7 @@ const views = {
   eq_saida: document.getElementById("view-eq-saida"),
   digifx: document.getElementById("view-digifx"),
   eq_canal: document.getElementById("view-eq-canal"),
+  meu_retorno: document.getElementById("view-meu-retorno"),
 };
 const navBtns = document.querySelectorAll(".nav-btn");
 
@@ -1657,6 +1658,8 @@ function mudarView(nomeView) {
     atualizarTelaGrupos();
   } else if (nomeView === "media") {
     atualizarViewMedia();
+  } else if (nomeView === "meu_retorno") {
+    atualizarTelaMeuRetorno();
   }
 }
 
@@ -6940,6 +6943,7 @@ function perfilPodeVer(view, perms, isAdmin) {
     case "mixer": return temCanais || perms.master === true || perfilSomenteLeitura(perms, isAdmin);
     case "canal": return temCanais;
     case "retornos": return temRetorno;
+    case "meu_retorno": return temRetorno;
     case "eq_saida": return perms.master === true && perms.equalizador === true;
     case "eq_canal": return temCanais && perms.equalizador === true;
     case "digifx": return perms.master === true;
@@ -8190,14 +8194,109 @@ function atualizarTelaDigiFx() {
   window.pintarSliders = () => document.querySelectorAll('input[type="range"]').forEach(pintarSlider);
 })();
 
-// Mantém o painel abaixo do banner do Modo Demonstração (a altura muda no celular, onde o texto quebra).
+// ==========================================================================
+// View: MODO MEU RETORNO (Dedicado para músicos no celular / tablet)
+// ==========================================================================
+let auxAtivoMeuRetorno = 1;
+
+function atualizarTelaMeuRetorno() {
+  const container = document.getElementById("meu-retorno-canais");
+  const nomeAuxEl = document.getElementById("meu-retorno-nome-aux");
+  const selectAuxEl = document.getElementById("select-aux-meu-retorno");
+  const masterValEl = document.getElementById("meu-retorno-master-valor");
+  const masterRangeEl = document.getElementById("meu-retorno-master-range");
+
+  // Se o usuário logado tiver permissão restrita a um retorno específico
+  if (usuarioLogado && usuarioLogado.permissoes && Array.isArray(usuarioLogado.permissoes.retornos)) {
+    const permitidos = usuarioLogado.permissoes.retornos;
+    if (permitidos.length > 0 && !permitidos.includes(auxAtivoMeuRetorno)) {
+      auxAtivoMeuRetorno = permitidos[0];
+    }
+    if (selectAuxEl) {
+      Array.from(selectAuxEl.options).forEach((opt) => {
+        opt.disabled = !permitidos.includes(parseInt(opt.value, 10));
+      });
+    }
+  }
+
+  if (selectAuxEl) selectAuxEl.value = String(auxAtivoMeuRetorno);
+  if (nomeAuxEl) nomeAuxEl.textContent = `AUX ${auxAtivoMeuRetorno}`;
+
+  // Atualiza fader master do retorno selecionado
+  const idMasterAux = 0x068C + 0x006D * (auxAtivoMeuRetorno - 1);
+  const valMaster = estado.parametros[idMasterAux] ?? 0;
+  if (masterRangeEl) masterRangeEl.value = String(valMaster);
+  if (masterValEl) masterValEl.textContent = valorParaDbTexto(valMaster);
+
+  if (!container) return;
+  container.innerHTML = "";
+
+  for (let ch = 1; ch <= 24; ch++) {
+    const card = document.createElement("div");
+    card.className = "meu-retorno-card-canal";
+
+    // Cálculo do ID do envio deste canal para o AUX ativo
+    const idEnvio = 0x004D + (auxAtivoMeuRetorno - 1) + 62 * (ch - 1);
+    const valEnvio = estado.parametros[idEnvio] ?? 0;
+    const nomeCh = estado.canais[ch] || `CH ${ch}`;
+    const pct = ((valEnvio / 1200) * 100).toFixed(1);
+
+    card.innerHTML = `
+      <span class="meu-retorno-ch-num">CH ${ch}</span>
+      <span class="meu-retorno-ch-nome" title="${nomeCh}">${nomeCh}</span>
+      <div class="fader-container meu-retorno-fader-container">
+        <div class="fader-trilha">
+          <div class="fader-preenchimento" style="height: ${pct}%"></div>
+          <div class="fader-thumb" style="bottom: calc(${pct}% - 14px)"></div>
+        </div>
+        <input type="range" class="fader-input" min="0" max="1200" value="${valEnvio}" orient="vertical" aria-label="Envio CH ${ch} para AUX ${auxAtivoMeuRetorno}">
+      </div>
+      <span class="meu-retorno-db-leitura">${valorParaDbTexto(valEnvio)}</span>
+    `;
+
+    const input = card.querySelector(".fader-input");
+    const thumb = card.querySelector(".fader-thumb");
+    const preenchimento = card.querySelector(".fader-preenchimento");
+    const leitura = card.querySelector(".meu-retorno-db-leitura");
+
+    input.addEventListener("input", (e) => {
+      const novoVal = parseInt(e.target.value, 10);
+      const novoPct = ((novoVal / 1200) * 100).toFixed(1);
+      if (thumb) thumb.style.bottom = `calc(${novoPct}% - 14px)`;
+      if (preenchimento) preenchimento.style.height = `${novoPct}%`;
+      if (leitura) leitura.textContent = valorParaDbTexto(novoVal);
+      enviarComando("definir_parametro", { id: idEnvio, valor: novoVal });
+    });
+
+    container.appendChild(card);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  const banner = document.getElementById("banner-modo-demo");
-  if (!banner || typeof ResizeObserver === "undefined") return;
-  const ajustar = () => {
-    document.documentElement.style.setProperty("--altura-banner-demo", `${banner.offsetHeight}px`);
-  };
-  new ResizeObserver(ajustar).observe(banner);
-  new MutationObserver(ajustar).observe(banner, { attributes: true, attributeFilter: ["class"] });
-  ajustar();
+  const selectAuxEl = document.getElementById("select-aux-meu-retorno");
+  if (selectAuxEl) {
+    selectAuxEl.addEventListener("change", (e) => {
+      auxAtivoMeuRetorno = parseInt(e.target.value, 10);
+      atualizarTelaMeuRetorno();
+    });
+  }
+
+  const btnSairMeuRetorno = document.getElementById("btn-sair-meu-retorno");
+  if (btnSairMeuRetorno) {
+    btnSairMeuRetorno.addEventListener("click", () => {
+      mudarView("mixer");
+    });
+  }
+
+  const masterRangeEl = document.getElementById("meu-retorno-master-range");
+  if (masterRangeEl) {
+    masterRangeEl.addEventListener("input", (e) => {
+      const novoVal = parseInt(e.target.value, 10);
+      const masterValEl = document.getElementById("meu-retorno-master-valor");
+      if (masterValEl) masterValEl.textContent = valorParaDbTexto(novoVal);
+      const idMasterAux = 0x068C + 0x006D * (auxAtivoMeuRetorno - 1);
+      enviarComando("definir_parametro", { id: idMasterAux, valor: novoVal });
+    });
+  }
 });
+

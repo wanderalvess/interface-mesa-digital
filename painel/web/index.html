@@ -166,6 +166,10 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
             <span>Retornos</span>
           </button>
+          <button class="nav-sidebar-btn" data-view="meu_retorno" id="btn-sidebar-meu-retorno">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span>Meu Retorno</span>
+          </button>
           <button class="nav-sidebar-btn" data-view="digifx">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
             <span>DIGI e FX</span>
@@ -221,6 +225,7 @@
             <nav class="nav-tablet" id="nav-tablet" aria-label="Navegação tablet">
               <button class="nav-tablet-btn ativo" data-view="mixer">Mixer</button>
               <button class="nav-tablet-btn" data-view="retornos">Retornos</button>
+              <button class="nav-tablet-btn" data-view="meu_retorno" id="btn-tablet-meu-retorno">Meu Retorno</button>
               <button class="nav-tablet-btn" data-view="digifx">DIGI e FX</button>
               <button class="nav-tablet-btn" data-view="eq_saida">EQ Saída</button>
               <button class="nav-tablet-btn" data-view="grupos">Grupos</button>
@@ -771,6 +776,48 @@
           </div>
         </aside>
       </div>
+    </div>
+
+    <!-- ====================================================================
+         2.5 VIEW: MODO MEU RETORNO (DEDICADO PARA MÚSICOS NO CELULAR)
+         ==================================================================== -->
+    <div id="view-meu-retorno" class="view-secao">
+      <header class="meu-retorno-header">
+        <div class="meu-retorno-titulo-bloco">
+          <span class="tag-sub">MEU RETORNO</span>
+          <h1 id="meu-retorno-nome-aux">AUX 1</h1>
+        </div>
+        <div class="meu-retorno-seletor-aux" id="wrap-seletor-meu-retorno">
+          <label for="select-aux-meu-retorno" class="sr-only">Retorno</label>
+          <select id="select-aux-meu-retorno" class="select-aux-retorno-musico" aria-label="Escolher retorno">
+            <option value="1">AUX 1</option>
+            <option value="2">AUX 2</option>
+            <option value="3">AUX 3</option>
+            <option value="4">AUX 4</option>
+            <option value="5">AUX 5</option>
+            <option value="6">AUX 6</option>
+            <option value="7">AUX 7</option>
+            <option value="8">AUX 8</option>
+          </select>
+        </div>
+        <button id="btn-sair-meu-retorno" class="btn-acao btn-sair-retorno" type="button" title="Voltar ao modo normal">Painel</button>
+      </header>
+
+      <!-- Grade vertical de canais para o músico -->
+      <main id="meu-retorno-canais" class="meu-retorno-grade-canais" aria-label="Volumes dos instrumentos no retorno">
+        <!-- Gerado dinamicamente -->
+      </main>
+
+      <!-- Master Fader Geral do Retorno no rodapé -->
+      <footer class="meu-retorno-master-barra">
+        <div class="meu-retorno-master-info">
+          <span class="tag-sub">VOLUME GERAL</span>
+          <span class="meu-retorno-master-db" id="meu-retorno-master-valor">0,0 dB</span>
+        </div>
+        <div class="meu-retorno-master-slider-wrap">
+          <input type="range" id="meu-retorno-master-range" class="slider-horizontal slider-master-retorno" min="0" max="1300" value="0" aria-label="Volume geral do retorno">
+        </div>
+      </footer>
     </div>
 
     <!-- ====================================================================
@@ -1783,6 +1830,11 @@
       <button class="nav-btn" data-view="retornos" aria-label="Aba Retornos">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
         <span>Retornos</span>
+      </button>
+
+      <button class="nav-btn" data-view="meu_retorno" id="btn-nav-meu-retorno" aria-label="Aba Meu Retorno">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Meu Retorno</span>
       </button>
 
       <button class="nav-btn" data-view="digifx" aria-label="Aba DIGI e FX">
