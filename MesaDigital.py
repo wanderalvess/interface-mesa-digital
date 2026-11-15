@@ -280,6 +280,17 @@ def main():
         webview.start(icon=str(CAMINHO_ICONE_ICO) if CAMINHO_ICONE_ICO.exists() else None)
     except KeyboardInterrupt:
         pass
+    except Exception as erro:
+        # Janela nativa indisponivel (ex.: pythonnet/WebView2 bloqueado pelo Windows).
+        # Cai para o navegador padrao e mantem o servidor + bandeja vivos.
+        print(f"[AVISO] Janela nativa falhou ({erro}). Abrindo no navegador padrao.")
+        if not args.minimized:
+            webbrowser.open(url_local)
+        try:
+            while not fechando_totalmente:
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            pass
     finally:
         acao_sair_totalmente()
 
