@@ -2641,21 +2641,33 @@ function atualizarTelaRetornos() {
 }
 
 function atualizarEnvioRetornoVisual(canal, valor, aux) {
-  if (estado.auxAtivo !== aux) return;
-  const valEl = document.getElementById(`retorno-val-${canal}`);
-  const slider = document.getElementById(`retorno-slider-${canal}`);
-  const pct = envioParaPorcentagem(valor);
   const pctAltura = Math.min(100, Math.max(0, (valor / 1200) * 100));
-
-  if (valEl) valEl.textContent = envioParaDbTexto(valor);
   const idAux = obterIdCanal(canal, `aux${aux}`);
-  if (slider && estado.arrastando !== idAux) {
-    slider.value = valor;
+
+  if (estado.auxAtivo === aux) {
+    const valEl = document.getElementById(`retorno-val-${canal}`);
+    const slider = document.getElementById(`retorno-slider-${canal}`);
+    if (valEl) valEl.textContent = envioParaDbTexto(valor);
+    if (slider && estado.arrastando !== idAux) {
+      slider.value = valor;
+    }
+    const preenchimento = document.getElementById(`preenchimento-retorno-${canal}`);
+    const thumb = document.getElementById(`thumb-retorno-${canal}`);
+    if (preenchimento) preenchimento.style.height = `${pctAltura}%`;
+    if (thumb) thumb.style.bottom = `${pctAltura}%`;
   }
-  const preenchimento = document.getElementById(`preenchimento-retorno-${canal}`);
-  const thumb = document.getElementById(`thumb-retorno-${canal}`);
-  if (preenchimento) preenchimento.style.height = `${pctAltura}%`;
-  if (thumb) thumb.style.bottom = `${pctAltura}%`;
+
+  // Atualização em tempo real na tela Meu Retorno (se ativa para este aux)
+  if (typeof auxAtivoMeuRetorno !== "undefined" && auxAtivoMeuRetorno === aux) {
+    const sliderMR = document.getElementById(`meu-retorno-slider-${canal}`);
+    const valMR = document.getElementById(`meu-retorno-db-${canal}`);
+    const preenchMR = document.getElementById(`meu-retorno-preench-${canal}`);
+    const thumbMR = document.getElementById(`meu-retorno-thumb-${canal}`);
+    if (valMR) valMR.textContent = valorParaDbTexto(valor);
+    if (sliderMR && estado.arrastando !== idAux) sliderMR.value = valor;
+    if (preenchMR) preenchMR.style.height = `${pctAltura}%`;
+    if (thumbMR) thumbMR.style.bottom = `calc(${pctAltura}% - 14px)`;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -6117,6 +6129,8 @@ function processarMensagemServidor(msg) {
         atualizarTelaEqCanal();
       } else if (estado.viewAtiva === "grupos") {
         atualizarTelaGrupos();
+      } else if (estado.viewAtiva === "meu_retorno") {
+        atualizarTelaMeuRetorno();
       }
       break;
 
@@ -7692,6 +7706,12 @@ function desenharAuxMaster() {
     aplicar(id, valor);
     for (let k = 1; k <= 8; k++) {
       if (id === idAuxMaster(k) && k === (estado.auxAtivo || 1)) desenharAuxMaster();
+      if (typeof auxAtivoMeuRetorno !== "undefined" && id === idAuxMaster(k) && k === auxAtivoMeuRetorno) {
+        const masterRangeMR = document.getElementById("meu-retorno-master-range");
+        const masterValMR = document.getElementById("meu-retorno-master-valor");
+        if (masterRangeMR && estado.arrastando !== id) masterRangeMR.value = String(valor);
+        if (masterValMR) masterValMR.textContent = valorParaDbTexto(valor);
+      }
     }
   };
 })();
@@ -8224,7 +8244,7 @@ function atualizarTelaMeuRetorno() {
 
   // Atualiza fader master do retorno selecionado
   const idMasterAux = 0x068C + 0x006D * (auxAtivoMeuRetorno - 1);
-  const valMaster = estado.parametros[idMasterAux] ?? 0;
+  const valMaster = (estado.valores && estado.valores[idMasterAux]) ?? 0;
   if (masterRangeEl) masterRangeEl.value = String(valMaster);
   if (masterValEl) masterValEl.textContent = valorParaDbTexto(valMaster);
 
@@ -8237,8 +8257,8 @@ function atualizarTelaMeuRetorno() {
 
     // Cálculo do ID do envio deste canal para o AUX ativo
     const idEnvio = 0x004D + (auxAtivoMeuRetorno - 1) + 62 * (ch - 1);
-    const valEnvio = estado.parametros[idEnvio] ?? 0;
-    const nomeCh = estado.canais[ch] || `CH ${ch}`;
+    const valEnvio = (estado.valores && estado.valores[idEnvio]) ?? 0;
+    const nomeCh = (estado.nomes && estado.nomes[ch]) || `CH ${ch}`;
     const pct = ((valEnvio / 1200) * 100).toFixed(1);
 
     card.innerHTML = `
@@ -8246,12 +8266,12 @@ function atualizarTelaMeuRetorno() {
       <span class="meu-retorno-ch-nome" title="${nomeCh}">${nomeCh}</span>
       <div class="fader-container meu-retorno-fader-container">
         <div class="fader-trilha">
-          <div class="fader-preenchimento" style="height: ${pct}%"></div>
-          <div class="fader-thumb" style="bottom: calc(${pct}% - 14px)"></div>
+          <div class="fader-preenchimento" id="meu-retorno-preench-${ch}" style="height: ${pct}%"></div>
+          <div class="fader-thumb" id="meu-retorno-thumb-${ch}" style="bottom: calc(${pct}% - 14px)"></div>
         </div>
-        <input type="range" class="fader-input" min="0" max="1200" value="${valEnvio}" orient="vertical" aria-label="Envio CH ${ch} para AUX ${auxAtivoMeuRetorno}">
+        <input type="range" class="fader-input" id="meu-retorno-slider-${ch}" min="0" max="1200" value="${valEnvio}" orient="vertical" aria-label="Envio CH ${ch} para AUX ${auxAtivoMeuRetorno}">
       </div>
-      <span class="meu-retorno-db-leitura">${valorParaDbTexto(valEnvio)}</span>
+      <span class="meu-retorno-db-leitura" id="meu-retorno-db-${ch}">${valorParaDbTexto(valEnvio)}</span>
     `;
 
     const input = card.querySelector(".fader-input");
@@ -8265,7 +8285,7 @@ function atualizarTelaMeuRetorno() {
       if (thumb) thumb.style.bottom = `calc(${novoPct}% - 14px)`;
       if (preenchimento) preenchimento.style.height = `${novoPct}%`;
       if (leitura) leitura.textContent = valorParaDbTexto(novoVal);
-      enviarComando("definir_parametro", { id: idEnvio, valor: novoVal });
+      enviarComando("definir", { id: idEnvio, valor: novoVal });
     });
 
     container.appendChild(card);
@@ -8295,7 +8315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const masterValEl = document.getElementById("meu-retorno-master-valor");
       if (masterValEl) masterValEl.textContent = valorParaDbTexto(novoVal);
       const idMasterAux = 0x068C + 0x006D * (auxAtivoMeuRetorno - 1);
-      enviarComando("definir_parametro", { id: idMasterAux, valor: novoVal });
+      enviarComando("definir", { id: idMasterAux, valor: novoVal });
     });
   }
 });
