@@ -462,14 +462,28 @@ class ControladorMesaMCP:
 
     async def carregar_cena(self, nome: str, confirmar_48v: bool = False) -> Dict[str, Any]:
         """Carrega uma cena armazenada com transição de faders."""
+        if await self._verificar_api():
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    token = await self._autenticar_api(client)
+                    headers = {"Authorization": f"Bearer {token}"} if token else {}
+                    resp = await client.post(
+                        f"{self.api_url}/cenas/{nome}/carregar",
+                        json={"confirmar_48v": confirmar_48v},
+                        headers=headers,
+                    )
+                    if resp.status_code == 200:
+                        return resp.json()
+            except Exception as e:
+                logger.warning(f"Falha ao carregar cena via API: {e}")
+
         gc = self._obter_gerenciador_cenas()
         cli = self._obter_cliente_direto()
 
         try:
             resultado = await gc.carregar_cena(
                 nome=nome,
-                estado_atual=cli.estado,
-                callback_definir=cli.definir_suave,
+                mesa=cli,
                 confirmar_48v=confirmar_48v,
             )
             return {"sucesso": True, "cena": nome, "resultado": resultado}
@@ -481,11 +495,31 @@ class ControladorMesaMCP:
 
     async def salvar_cena(self, nome: str, descricao: str = "") -> Dict[str, Any]:
         """Salva um snapshot da configuração atual da mesa."""
+        if await self._verificar_api():
+            try:
+                async with httpx.AsyncClient(timeout=5.0) as client:
+                    token = await self._autenticar_api(client)
+                    headers = {"Authorization": f"Bearer {token}"} if token else {}
+                    resp = await client.post(
+                        f"{self.api_url}/cenas",
+                        json={"nome": nome, "meta": descricao},
+                        headers=headers,
+                    )
+                    if resp.status_code == 200:
+                        return resp.json()
+            except Exception as e:
+                logger.warning(f"Falha ao salvar cena via API: {e}")
+
         gc = self._obter_gerenciador_cenas()
         cli = self._obter_cliente_direto()
         nomes = self._obter_nomes_locais()
 
-        cenas = gc.salvar_cena(nome=nome, estado=cli.estado, nomes_canais=nomes, descricao=descricao)
+        cenas = gc.salvar_cena(
+            nome=nome,
+            valores=cli.estado,
+            nomes_canais=nomes,
+            meta_customizada=descricao,
+        )
         return {"sucesso": True, "cena": nome, "mensagem": "Cena salva com sucesso."}
 
     async def consultar_eq_canal(self, canal: int) -> Dict[str, Any]:

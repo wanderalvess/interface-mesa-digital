@@ -28,6 +28,8 @@ from painel.servidor.mcp_servidor import (
     ajustar_envio_aux,
     consultar_retorno_aux,
     listar_cenas,
+    carregar_cena,
+    salvar_cena,
     ajustar_corte_graves_hpf,
     ajustar_eq_banda,
     consultar_eq_canal,
@@ -188,3 +190,27 @@ async def test_mcp_verificar_medidores():
     """Valida telemetria de VU meters e alerta de clipping."""
     res = await verificar_medidores()
     assert "Níveis de áudio operando dentro da margem de segurança" in res
+
+
+@pytest.mark.asyncio
+async def test_mcp_cenas():
+    """Valida salvar, listar e carregar cenas via MCP com transição suave."""
+    from painel.servidor.cenas import GerenciadorCenas
+
+    nome_teste = "Cena_Teste_MCP_Unit"
+    gc = GerenciadorCenas()
+
+    try:
+        # Salva nova cena
+        res_salvar = await salvar_cena(nome_teste, "Snapshot teste unitario MCP")
+        assert "salva com sucesso" in res_salvar
+
+        # Lista cenas
+        cenas_raw = await listar_cenas()
+        assert nome_teste in cenas_raw
+
+        # Carrega cena
+        res_carregar = await carregar_cena(nome_teste)
+        assert f"Cena '{nome_teste}' carregada com sucesso" in res_carregar
+    finally:
+        gc.excluir_cena(nome_teste)
