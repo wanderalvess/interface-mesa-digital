@@ -8242,8 +8242,8 @@ function atualizarTelaMeuRetorno() {
   if (selectAuxEl) selectAuxEl.value = String(auxAtivoMeuRetorno);
   if (nomeAuxEl) nomeAuxEl.textContent = `AUX ${auxAtivoMeuRetorno}`;
 
-  // Atualiza fader master do retorno selecionado
-  const idMasterAux = 0x068C + 0x006D * (auxAtivoMeuRetorno - 1);
+  // Atualiza fader master do retorno selecionado via idAuxMaster
+  const idMasterAux = idAuxMaster(auxAtivoMeuRetorno);
   const valMaster = (estado.valores && estado.valores[idMasterAux]) ?? 0;
   if (masterRangeEl) masterRangeEl.value = String(valMaster);
   if (masterValEl) masterValEl.textContent = valorParaDbTexto(valMaster);
@@ -8255,15 +8255,16 @@ function atualizarTelaMeuRetorno() {
     const card = document.createElement("div");
     card.className = "meu-retorno-card-canal";
 
-    // Cálculo do ID do envio deste canal para o AUX ativo
-    const idEnvio = 0x004D + (auxAtivoMeuRetorno - 1) + 62 * (ch - 1);
+    // Cálculo do ID do envio deste canal para o AUX ativo via obterIdCanal
+    const idEnvio = obterIdCanal(ch, `aux${auxAtivoMeuRetorno}`);
     const valEnvio = (estado.valores && estado.valores[idEnvio]) ?? 0;
     const nomeCh = (estado.nomes && estado.nomes[ch]) || `CH ${ch}`;
+    const nomeChEscapado = escaparHtml(nomeCh);
     const pct = ((valEnvio / 1200) * 100).toFixed(1);
 
     card.innerHTML = `
       <span class="meu-retorno-ch-num">CH ${ch}</span>
-      <span class="meu-retorno-ch-nome" title="${nomeCh}">${nomeCh}</span>
+      <span class="meu-retorno-ch-nome" title="${nomeChEscapado}">${nomeChEscapado}</span>
       <div class="fader-container meu-retorno-fader-container">
         <div class="fader-trilha">
           <div class="fader-preenchimento" id="meu-retorno-preench-${ch}" style="height: ${pct}%"></div>
@@ -8314,9 +8315,20 @@ document.addEventListener("DOMContentLoaded", () => {
       const novoVal = parseInt(e.target.value, 10);
       const masterValEl = document.getElementById("meu-retorno-master-valor");
       if (masterValEl) masterValEl.textContent = valorParaDbTexto(novoVal);
-      const idMasterAux = 0x068C + 0x006D * (auxAtivoMeuRetorno - 1);
+      const idMasterAux = idAuxMaster(auxAtivoMeuRetorno);
       enviarComando("definir", { id: idMasterAux, valor: novoVal });
     });
+  }
+
+  // Mantém o painel abaixo do banner do Modo Demonstração (a altura muda no celular, onde o texto quebra).
+  const banner = document.getElementById("banner-modo-demo");
+  if (banner && typeof ResizeObserver !== "undefined") {
+    const ajustar = () => {
+      document.documentElement.style.setProperty("--altura-banner-demo", `${banner.offsetHeight}px`);
+    };
+    new ResizeObserver(ajustar).observe(banner);
+    new MutationObserver(ajustar).observe(banner, { attributes: true, attributeFilter: ["class"] });
+    ajustar();
   }
 });
 
