@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import socket
 import subprocess
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 from pathlib import Path
 from typing import Optional
@@ -39,6 +41,7 @@ janela_webview = None
 tray_icon = None
 servidor_uvicorn = None
 fechando_totalmente = False
+erro_servidor: Optional[str] = None
 
 
 def copiar_para_clipboard(texto: str) -> None:
@@ -63,19 +66,44 @@ def obter_url_movel() -> str:
 
 def rodar_servidor_uvicorn(host: str = "0.0.0.0", port: int = 8000) -> None:
     """Inicia o servidor Uvicorn em uma thread dedicada em segundo plano."""
-    global servidor_uvicorn
-    import uvicorn
-    from painel.servidor.api import app
+    global servidor_uvicorn, erro_servidor
+    try:
+        import uvicorn
+        from painel.servidor.api import app
 
-    config = uvicorn.Config(
-        app,
-        host=host,
-        port=port,
-        log_level="warning",
-        access_log=False,
-    )
-    servidor_uvicorn = uvicorn.Server(config)
-    servidor_uvicorn.run()
+        # Com --noconsole nao existe stdout/stderr: o uvicorn quebra ao configurar o log.
+        # Usa log_config=None para nao depender de console.
+        config = uvicorn.Config(
+            app,
+            host=host,
+            port=port,
+            log_level="warning",
+            access_log=False,
+            log_config=None,
+        )
+        servidor_uvicorn = uvicorn.Server(config)
+        servidor_uvicorn.run()
+    except BaseException:
+        erro_servidor = traceback.format_exc()
+        try:
+            (DIR_RAIZ / "mesa_digital_erro.log").write_text(erro_servidor, encoding="utf-8")
+        except Exception:
+            pass
+        print(erro_servidor)
+
+
+def aguardar_servidor(port: int, timeout: float = 20.0) -> bool:
+    """Espera a porta aceitar conexoes. Retorna False se o servidor morreu ou estourou o tempo."""
+    limite = time.time() + timeout
+    while time.time() < limite:
+        if erro_servidor:
+            return False
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False
 
 
 def acao_abrir_painel(_icon=None, _item=None) -> None:
@@ -206,8 +234,23 @@ def main():
     t_servidor = threading.Thread(target=rodar_servidor_uvicorn, kwargs={"port": args.port}, daemon=True)
     t_servidor.start()
 
-    # Aguarda o servidor subir
-    time.sleep(0.8)
+    # Aguarda o servidor subir (antes era um sleep fixo, curto demais no .exe)
+    if not aguardar_servidor(args.port):
+        motivo = erro_servidor or f"O servidor nao respondeu na porta {args.port} (porta em uso?)."
+        try:
+            (DIR_RAIZ / "mesa_digital_erro.log").write_text(motivo, encoding="utf-8")
+        except Exception:
+            pass
+        if sys.platform == "win32":
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(
+                0,
+                f"Nao foi possivel iniciar o servidor.\n\n{motivo[-600:]}\n\nDetalhes em mesa_digital_erro.log",
+                "Mesa Digital AXIOS 24S",
+                0x10,
+            )
+        return
 
     url_local = f"http://localhost:{args.port}"
     url_movel = obter_url_movel()
@@ -220,7 +263,10 @@ def main():
     print("=" * 65)
 
     # 2. Inicia o ícone na bandeja do sistema
-    iniciar_bandeja_sistema(iniciado_minimizado=args.minimized)
+    try:
+        iniciar_bandeja_sistema(iniciado_minimizado=args.minimized)
+    except Exception as erro:
+        print(f"[AVISO] Bandeja do sistema indisponivel: {erro}")
 
     # 3. Modo apenas navegador
     if args.browser:
