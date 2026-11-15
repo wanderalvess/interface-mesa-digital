@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.2.0 - 2026-11-15
+
+- fix(ui): tornar Studio Forge o tema padrao e adicionar ao seletor de temas
+- feat(ui): estender acabamento Studio Forge a todas as telas, modais e subsecoes
+- feat(ui): implementar redesign industrial Studio Forge na aplicacao
+
 ## 1.1.5 - 2026-11-14
 
 - Tela de canal do DIGI (botao DIGI na barra e clique no Mixer): volume, mute, pan, atraso e fase; barra com os 24 canais; IDs do DIGI confirmados no app original
