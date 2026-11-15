@@ -8206,26 +8206,47 @@ document.addEventListener("DOMContentLoaded", () => {
 // PWA: Registro do Service Worker e Instalação na Tela Inicial (Add to Home)
 // ==========================================================================
 (function inicializarPWA() {
-  if ("serviceWorker" in navigator) {
+  const ehOrigemSegura = Boolean(
+    window.isSecureContext ||
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1"
+  );
+
+  const btnInstalarPWA = document.getElementById("btn-instalar-pwa");
+
+  if ("serviceWorker" in navigator && ehOrigemSegura) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Ignora silenciosamente caso o protocolo/ambiente restrinja SW
+      navigator.serviceWorker.register("/sw.js").catch((err) => {
+        console.warn("[PWA] Falha ao registrar Service Worker:", err);
       });
+    });
+  } else if (!ehOrigemSegura && btnInstalarPWA) {
+    // Alerta informativo: em rede Wi-Fi pura via IP (http://192.168.x.x), navegadores restringem SW/PWA
+    btnInstalarPWA.classList.remove("oculto");
+    const subEl = btnInstalarPWA.querySelector(".item-sub");
+    if (subEl) {
+      subEl.textContent = "Navegadores móveis exigem conexão HTTPS para instalação de PWA na rede local (Wi-Fi).";
+    }
+    btnInstalarPWA.addEventListener("click", () => {
+      mostrarToast("Para instalar o app pelo celular, configure HTTPS no servidor ou acesse via domínio seguro.", "aviso");
     });
   }
 
   let eventoInstalacaoPWA = null;
-  const btnInstalarPWA = document.getElementById("btn-instalar-pwa");
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     eventoInstalacaoPWA = e;
     if (btnInstalarPWA) {
       btnInstalarPWA.classList.remove("oculto");
+      const subEl = btnInstalarPWA.querySelector(".item-sub");
+      if (subEl) {
+        subEl.textContent = "Adicione à tela inicial para abrir em tela cheia sem barra de navegador";
+      }
     }
   });
 
-  if (btnInstalarPWA) {
+  if (btnInstalarPWA && ehOrigemSegura) {
     btnInstalarPWA.addEventListener("click", async () => {
       if (!eventoInstalacaoPWA) return;
       eventoInstalacaoPWA.prompt();

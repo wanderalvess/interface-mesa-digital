@@ -13,11 +13,18 @@ const ASSETS_STATIC = [
   "/icone.ico"
 ];
 
-// Instalação: pré-carrega os arquivos estáticos principais
+// Instalação: pré-carrega os arquivos estáticos de forma resiliente
+// (se algum arquivo individual falhar ou der 404, não invalida o cache dos demais)
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_STATIC);
+      return Promise.allSettled(
+        ASSETS_STATIC.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn(`[PWA SW] Aviso: não foi possível pré-carregar '${url}':`, err);
+          })
+        )
+      );
     }).then(() => self.skipWaiting())
   );
 });
