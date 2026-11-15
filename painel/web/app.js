@@ -8201,3 +8201,45 @@ document.addEventListener("DOMContentLoaded", () => {
   new MutationObserver(ajustar).observe(banner, { attributes: true, attributeFilter: ["class"] });
   ajustar();
 });
+
+// ==========================================================================
+// PWA: Registro do Service Worker e Instalação na Tela Inicial (Add to Home)
+// ==========================================================================
+(function inicializarPWA() {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Ignora silenciosamente caso o protocolo/ambiente restrinja SW
+      });
+    });
+  }
+
+  let eventoInstalacaoPWA = null;
+  const btnInstalarPWA = document.getElementById("btn-instalar-pwa");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    eventoInstalacaoPWA = e;
+    if (btnInstalarPWA) {
+      btnInstalarPWA.classList.remove("oculto");
+    }
+  });
+
+  if (btnInstalarPWA) {
+    btnInstalarPWA.addEventListener("click", async () => {
+      if (!eventoInstalacaoPWA) return;
+      eventoInstalacaoPWA.prompt();
+      const { outcome } = await eventoInstalacaoPWA.userChoice;
+      if (outcome === "accepted") {
+        btnInstalarPWA.classList.add("oculto");
+        mostrarToast("Aplicativo instalado com sucesso!", "sucesso");
+      }
+      eventoInstalacaoPWA = null;
+    });
+  }
+
+  window.addEventListener("appinstalled", () => {
+    if (btnInstalarPWA) btnInstalarPWA.classList.add("oculto");
+    eventoInstalacaoPWA = null;
+  });
+})();
