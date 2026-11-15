@@ -106,6 +106,80 @@ def aguardar_servidor(port: int, timeout: float = 20.0) -> bool:
     return False
 
 
+def mostrar_falha_servidor(port: int) -> None:
+    """Registra e exibe o motivo de o servidor nao ter subido (sem console no .exe)."""
+    motivo = erro_servidor or f"O servidor nao respondeu na porta {port} (porta em uso?)."
+    try:
+        (DIR_RAIZ / "mesa_digital_erro.log").write_text(motivo, encoding="utf-8")
+    except Exception:
+        pass
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(
+            0,
+            f"Nao foi possivel iniciar o servidor.\n\n{motivo[-600:]}\n\nDetalhes em mesa_digital_erro.log",
+            "Mesa Digital AXIOS 24S",
+            0x10,
+        )
+
+
+ABERTURA_MIN_SEG = 3.2
+
+_ABERTURA_HTML = """<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Mesa Digital</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0e14;color:#e8ecf4;
+  font-family:"Segoe UI",system-ui,sans-serif;cursor:default;user-select:none}
+body{display:flex;align-items:center;justify-content:center;transition:opacity .45s ease;
+  background:radial-gradient(ellipse at 50% 38%,#1a2233 0%,#0b0e14 68%)}
+body.saindo{opacity:0}
+.cena{text-align:center;width:min(440px,86vw)}
+.faders{display:flex;justify-content:center;align-items:flex-end;gap:9px;height:92px;margin-bottom:30px}
+.faders i{display:block;width:9px;border-radius:5px;background:linear-gradient(180deg,#38e1ff,#1b7cff);
+  box-shadow:0 0 18px rgba(56,225,255,.45);height:20px;animation:sobe 1.5s ease-in-out infinite}
+.faders i:nth-child(1){animation-delay:-.1s}.faders i:nth-child(2){animation-delay:-.4s}
+.faders i:nth-child(3){animation-delay:-.7s}.faders i:nth-child(4){animation-delay:-1s}
+.faders i:nth-child(5){animation-delay:-.25s}.faders i:nth-child(6){animation-delay:-.55s}
+.faders i:nth-child(7){animation-delay:-.85s}.faders i:nth-child(8){animation-delay:-1.15s}
+.faders i:nth-child(9){animation-delay:-.05s}.faders i:nth-child(10){animation-delay:-.65s}
+@keyframes sobe{0%,100%{height:16px;opacity:.55}50%{height:86px;opacity:1}}
+h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  opacity:0;transform:translateY(10px);animation:entra .9s .2s ease forwards}
+.sub{margin:8px 0 34px;color:#38e1ff;font-size:14px;letter-spacing:.42em;text-transform:uppercase;
+  opacity:0;animation:entra .9s .55s ease forwards}
+.barra{height:3px;border-radius:3px;background:#1d2636;overflow:hidden;opacity:0;animation:entra .6s .9s ease forwards}
+.barra span{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);
+  background:linear-gradient(90deg,#1b7cff,#38e1ff);animation:carga 3.1s .9s cubic-bezier(.3,.6,.3,1) forwards}
+.status{margin:16px 0 0;font-size:13px;color:#8c97ad;min-height:1.2em;opacity:0;animation:entra .6s 1s ease forwards}
+.versao{position:fixed;bottom:16px;left:0;right:0;text-align:center;font-size:12px;color:#566077;letter-spacing:.08em}
+@keyframes entra{to{opacity:1;transform:none}}
+@keyframes carga{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.faders i{animation:none;height:50px}}
+</style></head>
+<body><div class="cena">
+<div class="faders"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<h1>Mesa Digital</h1><div class="sub">Duonn AXIOS 24S</div>
+<div class="barra"><span></span></div>
+<p class="status" id="st">Iniciando o servidor...</p></div>
+<div class="versao">__VERSAO__</div>
+<script>
+var msgs=["Iniciando o servidor...","Preparando o painel...","Conectando a mesa...","Quase pronto..."],i=0;
+setInterval(function(){i=Math.min(i+1,msgs.length-1);document.getElementById("st").textContent=msgs[i]},900);
+</script></body></html>"""
+
+
+def montar_html_abertura() -> str:
+    try:
+        from painel.servidor.versao import VERSAO
+
+        versao = f"v{VERSAO}"
+    except Exception:
+        versao = ""
+    return _ABERTURA_HTML.replace("__VERSAO__", versao)
+
+
 def acao_abrir_painel(_icon=None, _item=None) -> None:
     """Restaura ou foca a janela nativa do aplicativo."""
     global janela_webview
@@ -234,25 +308,15 @@ def main():
     t_servidor = threading.Thread(target=rodar_servidor_uvicorn, kwargs={"port": args.port}, daemon=True)
     t_servidor.start()
 
-    # Aguarda o servidor subir (antes era um sleep fixo, curto demais no .exe)
-    if not aguardar_servidor(args.port):
-        motivo = erro_servidor or f"O servidor nao respondeu na porta {args.port} (porta em uso?)."
-        try:
-            (DIR_RAIZ / "mesa_digital_erro.log").write_text(motivo, encoding="utf-8")
-        except Exception:
-            pass
-        if sys.platform == "win32":
-            import ctypes
+    url_local = f"http://localhost:{args.port}"
+    modo_janela = not args.browser
 
-            ctypes.windll.user32.MessageBoxW(
-                0,
-                f"Nao foi possivel iniciar o servidor.\n\n{motivo[-600:]}\n\nDetalhes em mesa_digital_erro.log",
-                "Mesa Digital AXIOS 24S",
-                0x10,
-            )
+    # Aguarda o servidor subir (antes era um sleep fixo, curto demais no .exe).
+    # No modo janela a espera acontece atras da tela de abertura.
+    if not modo_janela and not aguardar_servidor(args.port):
+        mostrar_falha_servidor(args.port)
         return
 
-    url_local = f"http://localhost:{args.port}"
     url_movel = obter_url_movel()
 
     print("=" * 65)
@@ -303,14 +367,33 @@ def main():
 
     janela_webview = webview.create_window(
         title="Mesa Digital — Duonn AXIOS 24S",
-        url=url_local,
+        html=montar_html_abertura(),
         width=1280,
         height=820,
         min_size=(1024, 600),
-        background_color="#12151c",
+        background_color="#0b0e14",
     )
 
     janela_webview.events.closing += ao_fechar_janela
+
+    def carregar_painel():
+        """Roda em segundo plano: mantem a abertura na tela, espera o servidor e entra no painel."""
+        inicio = time.time()
+        ok = aguardar_servidor(args.port)
+        # Abertura visivel por um tempo minimo para dar tempo de ver (e nao "piscar").
+        restante = ABERTURA_MIN_SEG - (time.time() - inicio)
+        if restante > 0:
+            time.sleep(restante)
+        if not ok:
+            mostrar_falha_servidor(args.port)
+            acao_sair_totalmente()
+            return
+        try:
+            janela_webview.evaluate_js("document.body.classList.add('saindo')")
+            time.sleep(0.45)
+        except Exception:
+            pass
+        janela_webview.load_url(url_local)
 
     # Inicia o loop da interface gráfica
     try:
@@ -323,7 +406,7 @@ def main():
 
             threading.Thread(target=esconder_inicial, daemon=True).start()
 
-        webview.start(icon=str(CAMINHO_ICONE_ICO) if CAMINHO_ICONE_ICO.exists() else None)
+        webview.start(carregar_painel, icon=str(CAMINHO_ICONE_ICO) if CAMINHO_ICONE_ICO.exists() else None)
     except KeyboardInterrupt:
         pass
     except Exception as erro:
