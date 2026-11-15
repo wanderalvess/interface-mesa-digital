@@ -325,10 +325,20 @@ class ClienteAPIMesaMCP:
     async def listar_cenas(self) -> List[Dict[str, Any]]:
         return await self._requisicao("GET", "/cenas")
 
-    async def carregar_cena(self, nome: str, confirmar_48v: bool = False) -> Dict[str, Any]:
-        return await self._requisicao(
-            "POST", f"/cenas/{nome}/carregar", json={"confirmar_48v": confirmar_48v}, timeout=10.0
-        )
+    async def carregar_cena(self, nome: str) -> Dict[str, Any]:
+        try:
+            return await self._requisicao(
+                "POST", f"/cenas/{nome}/carregar", json={"confirmar_48v": False}, timeout=10.0
+            )
+        except ValueError as e:
+            msg = str(e)
+            if "409" in msg or "48" in msg:
+                raise ValueError(
+                    f"OPERAÇÃO BLOQUEADA: A cena '{nome}' necessita ativar o Phantom Power 48V. "
+                    f"A IA não tem permissão para ligar 48V por segurança de hardware. "
+                    f"Um operador humano deve carregar esta cena diretamente pelo painel."
+                ) from e
+            raise
 
     async def salvar_cena(self, nome: str, descricao: str = "") -> Dict[str, Any]:
         return await self._requisicao("POST", "/cenas", json={"nome": nome, "meta": descricao})
@@ -527,9 +537,13 @@ async def listar_cenas() -> str:
 
 
 @mcp.tool()
-async def carregar_cena(nome: str, confirmar_48v: bool = False) -> str:
-    """Carrega uma cena salva com transição suave de faders gerenciada pelo backend."""
-    res = await cliente_api_mcp.carregar_cena(nome, confirmar_48v=confirmar_48v)
+async def carregar_cena(nome: str) -> str:
+    """Carrega uma cena salva com transição suave de faders gerenciada pelo backend.
+
+    Trava de Segurança: A IA nunca confirma acionamento de 48V. Se a cena exigir 48V,
+    ela deve ser carregada diretamente pelo operador humano através do painel.
+    """
+    await cliente_api_mcp.carregar_cena(nome)
     return f"Cena '{nome}' carregada com sucesso."
 
 

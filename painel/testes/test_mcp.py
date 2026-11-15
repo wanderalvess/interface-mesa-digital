@@ -9,6 +9,7 @@ Valida a arquitetura pura de API e as salvaguardas rígidas de segurança sem ov
 6. Botão de pânico (Silenciar Tudo) e Desmutar Tudo via API.
 """
 
+import inspect
 import json
 import httpx
 import pytest
@@ -243,6 +244,42 @@ async def test_mcp_cenas():
     cenas_raw = await listar_cenas()
     cenas_info = json.loads(cenas_raw)
     assert "cenas" in cenas_info
+
+
+@pytest.mark.asyncio
+async def test_mcp_carregar_cena_sem_parametro_confirmar_48v():
+    """Garante que a ferramenta carregar_cena não possui o parâmetro confirmar_48v."""
+    sig_tool = inspect.signature(carregar_cena)
+    assert "confirmar_48v" not in sig_tool.parameters
+    assert list(sig_tool.parameters.keys()) == ["nome"]
+
+    sig_cli = inspect.signature(cliente_api_mcp.carregar_cena)
+    assert "confirmar_48v" not in sig_cli.parameters
+    assert list(sig_cli.parameters.keys()) == ["nome"]
+
+    # Invocar com confirmar_48v deve falhar com TypeError
+    with pytest.raises(TypeError):
+        await carregar_cena("qualquer_cena", confirmar_48v=True)  # type: ignore
+
+
+@pytest.mark.asyncio
+async def test_mcp_carregar_cena_bloqueada_se_exigir_48v(monkeypatch):
+    """Garante que se a cena exigir ativação de 48V, a IA é bloqueada e orientada a carregar no painel."""
+    async def req_mock_409(metodo: str, caminho: str, **kwargs):
+        if "carregar" in caminho:
+            raise ValueError(
+                "HTTP 409: Esta cena liga o 48 V nos canais 1, 2. Confirme que são microfones condensador."
+            )
+        return {}
+
+    monkeypatch.setattr(cliente_api_mcp, "_requisicao", req_mock_409)
+
+    with pytest.raises(ValueError) as excinfo:
+        await carregar_cena("CenaCom48V")
+
+    msg = str(excinfo.value)
+    assert "OPERAÇÃO BLOQUEADA" in msg
+    assert "painel" in msg.lower()
 
 
 @pytest.mark.asyncio
