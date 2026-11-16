@@ -6834,10 +6834,171 @@ svg circle[stroke="#4DA3FF"] { stroke: var(--cor-eq-curva); }
   .banner-demo-msg { display: none; }
 }
 
-/* Faixa do DIGI (mídia) no Mixer: depois do CH24, ocupa as duas linhas no desktop */
-.canal-strip-digi { border-color: var(--cor-destaque); cursor: default; }
-@media (min-width: 1151px) {
-  .grid-canais .canal-strip-digi { grid-column: 13; grid-row: 1 / span 2; }
+/* ==========================================================================
+   Modo Dedicado: MEU RETORNO (Músicos no Celular)
+   ========================================================================== */
+.meu-retorno-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background-color: var(--bg-header);
+  border-bottom: 1px solid var(--borda-suave);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.meu-retorno-titulo-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.meu-retorno-titulo-bloco h1 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--cor-destaque-fg);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.select-aux-retorno-musico {
+  background-color: var(--bg-card);
+  color: var(--texto-principal);
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-btn);
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.select-aux-retorno-musico:focus {
+  border-color: var(--cor-destaque);
+}
+
+.btn-sair-retorno {
+  background-color: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  color: var(--texto-secundario);
+  font-size: 12px;
+  min-height: 34px;
+}
+
+.btn-sair-retorno:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--texto-principal);
+}
+
+.meu-retorno-grade-canais {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  padding: 12px 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background-color: var(--bg-principal);
+  -webkit-overflow-scrolling: touch;
+}
+
+.meu-retorno-card-canal {
+  flex: 0 0 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-top: 3px solid transparent;
+  border-radius: var(--raio-card);
+  padding: 8px 4px;
+  box-sizing: border-box;
+  height: 100%;
+  position: relative;
+}
+
+.meu-retorno-card-canal:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.meu-retorno-card-canal.ativo-toque {
+  border-top-color: var(--cor-destaque);
+}
+
+.meu-retorno-ch-num {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.meu-retorno-ch-nome {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 78px;
+  text-align: center;
+}
+
+.meu-retorno-fader-container {
+  position: relative;
+  width: 72px;
+  flex: 1;
+  min-height: 180px;
+  display: flex;
+  justify-content: center;
+}
+
+.meu-retorno-db-leitura {
+  font-family: var(--fonte-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-destaque-fg);
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+
+.meu-retorno-master-barra {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  background-color: var(--bg-header);
+  border-top: 1px solid var(--cor-destaque-borda);
+  flex-shrink: 0;
+}
+
+.meu-retorno-master-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 90px;
+}
+
+.meu-retorno-master-db {
+  font-family: var(--fonte-mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--cor-destaque-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.meu-retorno-master-slider-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.slider-master-retorno {
+  width: 100%;
+}
+
 }
 
 /* Tela de canal em modo DIGI (mídia): só o que já foi confirmado na mesa (volume, mute, pan, envios) */

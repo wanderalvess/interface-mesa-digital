@@ -347,6 +347,7 @@ const views = {
   eq_saida: document.getElementById("view-eq-saida"),
   digifx: document.getElementById("view-digifx"),
   eq_canal: document.getElementById("view-eq-canal"),
+  meu_retorno: document.getElementById("view-meu-retorno"),
 };
 const navBtns = document.querySelectorAll(".nav-btn");
 
@@ -1657,6 +1658,8 @@ function mudarView(nomeView) {
     atualizarTelaGrupos();
   } else if (nomeView === "media") {
     atualizarViewMedia();
+  } else if (nomeView === "meu_retorno") {
+    atualizarTelaMeuRetorno();
   }
 }
 
@@ -2638,21 +2641,33 @@ function atualizarTelaRetornos() {
 }
 
 function atualizarEnvioRetornoVisual(canal, valor, aux) {
-  if (estado.auxAtivo !== aux) return;
-  const valEl = document.getElementById(`retorno-val-${canal}`);
-  const slider = document.getElementById(`retorno-slider-${canal}`);
-  const pct = envioParaPorcentagem(valor);
   const pctAltura = Math.min(100, Math.max(0, (valor / 1200) * 100));
-
-  if (valEl) valEl.textContent = envioParaDbTexto(valor);
   const idAux = obterIdCanal(canal, `aux${aux}`);
-  if (slider && estado.arrastando !== idAux) {
-    slider.value = valor;
+
+  if (estado.auxAtivo === aux) {
+    const valEl = document.getElementById(`retorno-val-${canal}`);
+    const slider = document.getElementById(`retorno-slider-${canal}`);
+    if (valEl) valEl.textContent = envioParaDbTexto(valor);
+    if (slider && estado.arrastando !== idAux) {
+      slider.value = valor;
+    }
+    const preenchimento = document.getElementById(`preenchimento-retorno-${canal}`);
+    const thumb = document.getElementById(`thumb-retorno-${canal}`);
+    if (preenchimento) preenchimento.style.height = `${pctAltura}%`;
+    if (thumb) thumb.style.bottom = `${pctAltura}%`;
   }
-  const preenchimento = document.getElementById(`preenchimento-retorno-${canal}`);
-  const thumb = document.getElementById(`thumb-retorno-${canal}`);
-  if (preenchimento) preenchimento.style.height = `${pctAltura}%`;
-  if (thumb) thumb.style.bottom = `${pctAltura}%`;
+
+  // Atualização em tempo real na tela Meu Retorno (se ativa para este aux)
+  if (typeof auxAtivoMeuRetorno !== "undefined" && auxAtivoMeuRetorno === aux) {
+    const sliderMR = document.getElementById(`meu-retorno-slider-${canal}`);
+    const valMR = document.getElementById(`meu-retorno-db-${canal}`);
+    const preenchMR = document.getElementById(`meu-retorno-preench-${canal}`);
+    const thumbMR = document.getElementById(`meu-retorno-thumb-${canal}`);
+    if (valMR) valMR.textContent = valorParaDbTexto(valor);
+    if (sliderMR && estado.arrastando !== idAux) sliderMR.value = valor;
+    if (preenchMR) preenchMR.style.height = `${pctAltura}%`;
+    if (thumbMR) thumbMR.style.bottom = `calc(${pctAltura}% - 14px)`;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -6114,6 +6129,8 @@ function processarMensagemServidor(msg) {
         atualizarTelaEqCanal();
       } else if (estado.viewAtiva === "grupos") {
         atualizarTelaGrupos();
+      } else if (estado.viewAtiva === "meu_retorno") {
+        atualizarTelaMeuRetorno();
       }
       break;
 
@@ -6940,6 +6957,7 @@ function perfilPodeVer(view, perms, isAdmin) {
     case "mixer": return temCanais || perms.master === true || perfilSomenteLeitura(perms, isAdmin);
     case "canal": return temCanais;
     case "retornos": return temRetorno;
+    case "meu_retorno": return temRetorno;
     case "eq_saida": return perms.master === true && perms.equalizador === true;
     case "eq_canal": return temCanais && perms.equalizador === true;
     case "digifx": return perms.master === true;
@@ -7688,6 +7706,12 @@ function desenharAuxMaster() {
     aplicar(id, valor);
     for (let k = 1; k <= 8; k++) {
       if (id === idAuxMaster(k) && k === (estado.auxAtivo || 1)) desenharAuxMaster();
+      if (typeof auxAtivoMeuRetorno !== "undefined" && id === idAuxMaster(k) && k === auxAtivoMeuRetorno) {
+        const masterRangeMR = document.getElementById("meu-retorno-master-range");
+        const masterValMR = document.getElementById("meu-retorno-master-valor");
+        if (masterRangeMR && estado.arrastando !== id) masterRangeMR.value = String(valor);
+        if (masterValMR) masterValMR.textContent = valorParaDbTexto(valor);
+      }
     }
   };
 })();
@@ -8190,16 +8214,122 @@ function atualizarTelaDigiFx() {
   window.pintarSliders = () => document.querySelectorAll('input[type="range"]').forEach(pintarSlider);
 })();
 
-// Mantém o painel abaixo do banner do Modo Demonstração (a altura muda no celular, onde o texto quebra).
+// ==========================================================================
+// View: MODO MEU RETORNO (Dedicado para músicos no celular / tablet)
+// ==========================================================================
+let auxAtivoMeuRetorno = 1;
+
+function atualizarTelaMeuRetorno() {
+  const container = document.getElementById("meu-retorno-canais");
+  const nomeAuxEl = document.getElementById("meu-retorno-nome-aux");
+  const selectAuxEl = document.getElementById("select-aux-meu-retorno");
+  const masterValEl = document.getElementById("meu-retorno-master-valor");
+  const masterRangeEl = document.getElementById("meu-retorno-master-range");
+
+  // Se o usuário logado tiver permissão restrita a um retorno específico
+  if (usuarioLogado && usuarioLogado.permissoes && Array.isArray(usuarioLogado.permissoes.retornos)) {
+    const permitidos = usuarioLogado.permissoes.retornos;
+    if (permitidos.length > 0 && !permitidos.includes(auxAtivoMeuRetorno)) {
+      auxAtivoMeuRetorno = permitidos[0];
+    }
+    if (selectAuxEl) {
+      Array.from(selectAuxEl.options).forEach((opt) => {
+        opt.disabled = !permitidos.includes(parseInt(opt.value, 10));
+      });
+    }
+  }
+
+  if (selectAuxEl) selectAuxEl.value = String(auxAtivoMeuRetorno);
+  if (nomeAuxEl) nomeAuxEl.textContent = `AUX ${auxAtivoMeuRetorno}`;
+
+  // Atualiza fader master do retorno selecionado via idAuxMaster
+  const idMasterAux = idAuxMaster(auxAtivoMeuRetorno);
+  const valMaster = (estado.valores && estado.valores[idMasterAux]) ?? 0;
+  if (masterRangeEl) masterRangeEl.value = String(valMaster);
+  if (masterValEl) masterValEl.textContent = valorParaDbTexto(valMaster);
+
+  if (!container) return;
+  container.innerHTML = "";
+
+  for (let ch = 1; ch <= 24; ch++) {
+    const card = document.createElement("div");
+    card.className = "meu-retorno-card-canal";
+
+    // Cálculo do ID do envio deste canal para o AUX ativo via obterIdCanal
+    const idEnvio = obterIdCanal(ch, `aux${auxAtivoMeuRetorno}`);
+    const valEnvio = (estado.valores && estado.valores[idEnvio]) ?? 0;
+    const nomeCh = (estado.nomes && estado.nomes[ch]) || `CH ${ch}`;
+    const nomeChEscapado = escaparHtml(nomeCh);
+    const pct = ((valEnvio / 1200) * 100).toFixed(1);
+
+    card.innerHTML = `
+      <span class="meu-retorno-ch-num">CH ${ch}</span>
+      <span class="meu-retorno-ch-nome" title="${nomeChEscapado}">${nomeChEscapado}</span>
+      <div class="fader-container meu-retorno-fader-container">
+        <div class="fader-trilha">
+          <div class="fader-preenchimento" id="meu-retorno-preench-${ch}" style="height: ${pct}%"></div>
+          <div class="fader-thumb" id="meu-retorno-thumb-${ch}" style="bottom: calc(${pct}% - 14px)"></div>
+        </div>
+        <input type="range" class="fader-input" id="meu-retorno-slider-${ch}" min="0" max="1200" value="${valEnvio}" orient="vertical" aria-label="Envio CH ${ch} para AUX ${auxAtivoMeuRetorno}">
+      </div>
+      <span class="meu-retorno-db-leitura" id="meu-retorno-db-${ch}">${valorParaDbTexto(valEnvio)}</span>
+    `;
+
+    const input = card.querySelector(".fader-input");
+    const thumb = card.querySelector(".fader-thumb");
+    const preenchimento = card.querySelector(".fader-preenchimento");
+    const leitura = card.querySelector(".meu-retorno-db-leitura");
+
+    input.addEventListener("input", (e) => {
+      const novoVal = parseInt(e.target.value, 10);
+      const novoPct = ((novoVal / 1200) * 100).toFixed(1);
+      if (thumb) thumb.style.bottom = `calc(${novoPct}% - 14px)`;
+      if (preenchimento) preenchimento.style.height = `${novoPct}%`;
+      if (leitura) leitura.textContent = valorParaDbTexto(novoVal);
+      enviarComando("definir", { id: idEnvio, valor: novoVal });
+    });
+
+    container.appendChild(card);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  const selectAuxEl = document.getElementById("select-aux-meu-retorno");
+  if (selectAuxEl) {
+    selectAuxEl.addEventListener("change", (e) => {
+      auxAtivoMeuRetorno = parseInt(e.target.value, 10);
+      atualizarTelaMeuRetorno();
+    });
+  }
+
+  const btnSairMeuRetorno = document.getElementById("btn-sair-meu-retorno");
+  if (btnSairMeuRetorno) {
+    btnSairMeuRetorno.addEventListener("click", () => {
+      mudarView("mixer");
+    });
+  }
+
+  const masterRangeEl = document.getElementById("meu-retorno-master-range");
+  if (masterRangeEl) {
+    masterRangeEl.addEventListener("input", (e) => {
+      const novoVal = parseInt(e.target.value, 10);
+      const masterValEl = document.getElementById("meu-retorno-master-valor");
+      if (masterValEl) masterValEl.textContent = valorParaDbTexto(novoVal);
+      const idMasterAux = idAuxMaster(auxAtivoMeuRetorno);
+      enviarComando("definir", { id: idMasterAux, valor: novoVal });
+    });
+  }
+
+  // Mantém o painel abaixo do banner do Modo Demonstração (a altura muda no celular, onde o texto quebra).
   const banner = document.getElementById("banner-modo-demo");
-  if (!banner || typeof ResizeObserver === "undefined") return;
-  const ajustar = () => {
-    document.documentElement.style.setProperty("--altura-banner-demo", `${banner.offsetHeight}px`);
-  };
-  new ResizeObserver(ajustar).observe(banner);
-  new MutationObserver(ajustar).observe(banner, { attributes: true, attributeFilter: ["class"] });
-  ajustar();
+  if (banner && typeof ResizeObserver !== "undefined") {
+    const ajustar = () => {
+      document.documentElement.style.setProperty("--altura-banner-demo", `${banner.offsetHeight}px`);
+    };
+    new ResizeObserver(ajustar).observe(banner);
+    new MutationObserver(ajustar).observe(banner, { attributes: true, attributeFilter: ["class"] });
+    ajustar();
+  }
 });
 
 // ==========================================================================
