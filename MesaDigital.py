@@ -56,24 +56,37 @@ def copiar_para_clipboard(texto: str) -> None:
 
 def obter_url_movel() -> str:
     """Retorna a URL formatada para celulares na rede local."""
+    from painel.servidor.api import carregar_config
+    cfg_web = carregar_config().get("servidor_web", {})
+    ssl_key = cfg_web.get("ssl_keyfile")
+    ssl_cert = cfg_web.get("ssl_certfile")
+    proto = "https" if (ssl_key and ssl_cert and Path(ssl_key).exists() and Path(ssl_cert).exists()) else "http"
     ips = obter_ips_locais_rede()
     ip = ips[0] if ips else "localhost"
-    return f"http://{ip}:8000"
+    return f"{proto}://{ip}:8000"
 
 
 def rodar_servidor_uvicorn(host: str = "0.0.0.0", port: int = 8000) -> None:
     """Inicia o servidor Uvicorn em uma thread dedicada em segundo plano."""
     global servidor_uvicorn
     import uvicorn
-    from painel.servidor.api import app
+    from painel.servidor.api import app, carregar_config
 
-    config = uvicorn.Config(
-        app,
-        host=host,
-        port=port,
-        log_level="warning",
-        access_log=False,
-    )
+    cfg_web = carregar_config().get("servidor_web", {})
+    ssl_key = cfg_web.get("ssl_keyfile")
+    ssl_cert = cfg_web.get("ssl_certfile")
+
+    kwargs = {
+        "host": host,
+        "port": port,
+        "log_level": "warning",
+        "access_log": False,
+    }
+    if ssl_key and ssl_cert and Path(ssl_key).exists() and Path(ssl_cert).exists():
+        kwargs["ssl_keyfile"] = str(Path(ssl_key).resolve())
+        kwargs["ssl_certfile"] = str(Path(ssl_cert).resolve())
+
+    config = uvicorn.Config(app, **kwargs)
     servidor_uvicorn = uvicorn.Server(config)
     servidor_uvicorn.run()
 
