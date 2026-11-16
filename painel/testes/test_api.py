@@ -406,6 +406,19 @@ class TestArquivosEstaticos:
         assert "carregarInfoPainel" in resp_js.text
 
 
+def receber_sem_medidores(ws, limite=60):
+    """Le a proxima mensagem relevante, ignorando o fluxo periodico de 'medidores'.
+
+    O servidor emite 'medidores' em paralelo; sem esse filtro os testes ficam
+    intermitentes (a mensagem de medidores pode chegar antes do broadcast esperado).
+    """
+    for _ in range(limite):
+        m = ws.receive_json()
+        if m.get("tipo") != "medidores":
+            return m
+    raise TimeoutError("Não recebeu mensagem relevante")
+
+
 class TestWebSocketTempoReal:
     """Testes do canal WebSocket bidirecional para celulares e tablets."""
 
@@ -429,13 +442,13 @@ class TestWebSocketTempoReal:
 
                 # Salvar cena via WS
                 ws1.send_json({"tipo": "salvar_cena", "nome": "Cena Culto Quarta"})
-                m2 = ws2.receive_json()
+                m2 = receber_sem_medidores(ws2)
                 assert m2["tipo"] == "cenas_atualizadas"
                 assert m2["cena_ativa"] == "Cena Culto Quarta"
 
                 # Carregar cena via WS
                 ws1.send_json({"tipo": "carregar_cena", "nome": "Cena Culto Quarta"})
-                m_carregada = ws2.receive_json()
+                m_carregada = receber_sem_medidores(ws2)
                 assert m_carregada["tipo"] == "cena_carregada"
                 assert m_carregada["nome"] == "Cena Culto Quarta"
 
@@ -459,7 +472,7 @@ class TestWebSocketTempoReal:
                 ws1.send_json({"tipo": "definir", "id": id_fader_24, "valor": 820})
 
                 # Cliente 2 deve receber a mudança
-                msg_recebida = ws2.receive_json()
+                msg_recebida = receber_sem_medidores(ws2)
                 tempo_decorrido_ms = (time.time() - t0) * 1000.0
 
                 assert msg_recebida["tipo"] == "mudanca"
@@ -500,7 +513,7 @@ class TestWebSocketTempoReal:
                 ws1.send_json({"tipo": "silenciar_tudo"})
 
                 # Cliente 2 deve receber atualizações de mute (0 = mutado, confirmado na mesa real)
-                msg = ws2.receive_json()
+                msg = receber_sem_medidores(ws2)
                 assert msg["tipo"] == "mudanca"
                 assert msg["valor"] == 0
 
@@ -513,7 +526,7 @@ class TestWebSocketTempoReal:
                 ws2.receive_json()
 
                 ws1.send_json({"tipo": "definir", "id": id_aux2_ch1, "valor": 600})
-                msg = ws2.receive_json()
+                msg = receber_sem_medidores(ws2)
                 assert msg["tipo"] == "mudanca"
                 assert msg["id"] == id_aux2_ch1
                 assert msg["valor"] == 600
@@ -539,13 +552,6 @@ class TestWebSocketTempoReal:
                 assert api_mod.mesa_cliente.estado[id_g] == 500
 
     def test_websocket_dca_e_mute_group_comandos(self, client):
-        def receber_sem_medidores(ws):
-            for _ in range(10):
-                m = ws.receive_json()
-                if m.get("tipo") != "medidores":
-                    return m
-            raise TimeoutError("Não recebeu mensagem relevante")
-
         with client.websocket_connect("/ws") as ws1:
             ws1.receive_json()
             with client.websocket_connect("/ws") as ws2:

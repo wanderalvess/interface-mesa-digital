@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.3.0 - 2026-11-15
+
+- test: ignora mensagens de medidores nos testes de WebSocket
+- feat: tela de abertura animada na janela nativa
+- fix: espera o servidor subir antes de abrir a janela e registra erros
+- fix: abre no navegador quando a janela nativa (pywebview/pythonnet) falha
+
 ## 1.2.0 - 2026-11-15
 
 - fix(ui): tornar Studio Forge o tema padrao e adicionar ao seletor de temas

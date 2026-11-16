@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import socket
 import subprocess
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 from pathlib import Path
 from typing import Optional
@@ -39,6 +41,7 @@ janela_webview = None
 tray_icon = None
 servidor_uvicorn = None
 fechando_totalmente = False
+erro_servidor: Optional[str] = None
 
 
 def copiar_para_clipboard(texto: str) -> None:
@@ -68,27 +71,126 @@ def obter_url_movel() -> str:
 
 def rodar_servidor_uvicorn(host: str = "0.0.0.0", port: int = 8000) -> None:
     """Inicia o servidor Uvicorn em uma thread dedicada em segundo plano."""
-    global servidor_uvicorn
-    import uvicorn
-    from painel.servidor.api import app, carregar_config
+    global servidor_uvicorn, erro_servidor
+    try:
+        import uvicorn
+        from painel.servidor.api import app, carregar_config
 
-    cfg_web = carregar_config().get("servidor_web", {})
-    ssl_key = cfg_web.get("ssl_keyfile")
-    ssl_cert = cfg_web.get("ssl_certfile")
+        cfg_web = carregar_config().get("servidor_web", {})
+        ssl_key = cfg_web.get("ssl_keyfile")
+        ssl_cert = cfg_web.get("ssl_certfile")
 
-    kwargs = {
-        "host": host,
-        "port": port,
-        "log_level": "warning",
-        "access_log": False,
-    }
-    if ssl_key and ssl_cert and Path(ssl_key).exists() and Path(ssl_cert).exists():
-        kwargs["ssl_keyfile"] = str(Path(ssl_key).resolve())
-        kwargs["ssl_certfile"] = str(Path(ssl_cert).resolve())
+        # Com --noconsole nao existe stdout/stderr: o uvicorn quebra ao configurar o log.
+        # Usa log_config=None para nao depender de console.
+        kwargs = {
+            "host": host,
+            "port": port,
+            "log_level": "warning",
+            "access_log": False,
+            "log_config": None,
+        }
+        if ssl_key and ssl_cert and Path(ssl_key).exists() and Path(ssl_cert).exists():
+            kwargs["ssl_keyfile"] = str(Path(ssl_key).resolve())
+            kwargs["ssl_certfile"] = str(Path(ssl_cert).resolve())
 
-    config = uvicorn.Config(app, **kwargs)
-    servidor_uvicorn = uvicorn.Server(config)
-    servidor_uvicorn.run()
+        config = uvicorn.Config(app, **kwargs)
+        servidor_uvicorn = uvicorn.Server(config)
+        servidor_uvicorn.run()
+    except BaseException:
+        erro_servidor = traceback.format_exc()
+        try:
+            (DIR_RAIZ / "mesa_digital_erro.log").write_text(erro_servidor, encoding="utf-8")
+        except Exception:
+            pass
+        print(erro_servidor)
+
+
+def aguardar_servidor(port: int, timeout: float = 20.0) -> bool:
+    """Espera a porta aceitar conexoes. Retorna False se o servidor morreu ou estourou o tempo."""
+    limite = time.time() + timeout
+    while time.time() < limite:
+        if erro_servidor:
+            return False
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False
+
+
+def mostrar_falha_servidor(port: int) -> None:
+    """Registra e exibe o motivo de o servidor nao ter subido (sem console no .exe)."""
+    motivo = erro_servidor or f"O servidor nao respondeu na porta {port} (porta em uso?)."
+    try:
+        (DIR_RAIZ / "mesa_digital_erro.log").write_text(motivo, encoding="utf-8")
+    except Exception:
+        pass
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(
+            0,
+            f"Nao foi possivel iniciar o servidor.\n\n{motivo[-600:]}\n\nDetalhes em mesa_digital_erro.log",
+            "Mesa Digital AXIOS 24S",
+            0x10,
+        )
+
+
+ABERTURA_MIN_SEG = 3.2
+
+_ABERTURA_HTML = """<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Mesa Digital</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0e14;color:#e8ecf4;
+  font-family:"Segoe UI",system-ui,sans-serif;cursor:default;user-select:none}
+body{display:flex;align-items:center;justify-content:center;transition:opacity .45s ease;
+  background:radial-gradient(ellipse at 50% 38%,#1a2233 0%,#0b0e14 68%)}
+body.saindo{opacity:0}
+.cena{text-align:center;width:min(440px,86vw)}
+.faders{display:flex;justify-content:center;align-items:flex-end;gap:9px;height:92px;margin-bottom:30px}
+.faders i{display:block;width:9px;border-radius:5px;background:linear-gradient(180deg,#38e1ff,#1b7cff);
+  box-shadow:0 0 18px rgba(56,225,255,.45);height:20px;animation:sobe 1.5s ease-in-out infinite}
+.faders i:nth-child(1){animation-delay:-.1s}.faders i:nth-child(2){animation-delay:-.4s}
+.faders i:nth-child(3){animation-delay:-.7s}.faders i:nth-child(4){animation-delay:-1s}
+.faders i:nth-child(5){animation-delay:-.25s}.faders i:nth-child(6){animation-delay:-.55s}
+.faders i:nth-child(7){animation-delay:-.85s}.faders i:nth-child(8){animation-delay:-1.15s}
+.faders i:nth-child(9){animation-delay:-.05s}.faders i:nth-child(10){animation-delay:-.65s}
+@keyframes sobe{0%,100%{height:16px;opacity:.55}50%{height:86px;opacity:1}}
+h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  opacity:0;transform:translateY(10px);animation:entra .9s .2s ease forwards}
+.sub{margin:8px 0 34px;color:#38e1ff;font-size:14px;letter-spacing:.42em;text-transform:uppercase;
+  opacity:0;animation:entra .9s .55s ease forwards}
+.barra{height:3px;border-radius:3px;background:#1d2636;overflow:hidden;opacity:0;animation:entra .6s .9s ease forwards}
+.barra span{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);
+  background:linear-gradient(90deg,#1b7cff,#38e1ff);animation:carga 3.1s .9s cubic-bezier(.3,.6,.3,1) forwards}
+.status{margin:16px 0 0;font-size:13px;color:#8c97ad;min-height:1.2em;opacity:0;animation:entra .6s 1s ease forwards}
+.versao{position:fixed;bottom:16px;left:0;right:0;text-align:center;font-size:12px;color:#566077;letter-spacing:.08em}
+@keyframes entra{to{opacity:1;transform:none}}
+@keyframes carga{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.faders i{animation:none;height:50px}}
+</style></head>
+<body><div class="cena">
+<div class="faders"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<h1>Mesa Digital</h1><div class="sub">Duonn AXIOS 24S</div>
+<div class="barra"><span></span></div>
+<p class="status" id="st">Iniciando o servidor...</p></div>
+<div class="versao">__VERSAO__</div>
+<script>
+var msgs=["Iniciando o servidor...","Preparando o painel...","Conectando a mesa...","Quase pronto..."],i=0;
+setInterval(function(){i=Math.min(i+1,msgs.length-1);document.getElementById("st").textContent=msgs[i]},900);
+</script></body></html>"""
+
+
+def montar_html_abertura() -> str:
+    try:
+        from painel.servidor.versao import VERSAO
+
+        versao = f"v{VERSAO}"
+    except Exception:
+        versao = ""
+    return _ABERTURA_HTML.replace("__VERSAO__", versao)
 
 
 def acao_abrir_painel(_icon=None, _item=None) -> None:
@@ -219,10 +321,15 @@ def main():
     t_servidor = threading.Thread(target=rodar_servidor_uvicorn, kwargs={"port": args.port}, daemon=True)
     t_servidor.start()
 
-    # Aguarda o servidor subir
-    time.sleep(0.8)
-
     url_local = f"http://localhost:{args.port}"
+    modo_janela = not args.browser
+
+    # Aguarda o servidor subir (antes era um sleep fixo, curto demais no .exe).
+    # No modo janela a espera acontece atras da tela de abertura.
+    if not modo_janela and not aguardar_servidor(args.port):
+        mostrar_falha_servidor(args.port)
+        return
+
     url_movel = obter_url_movel()
 
     print("=" * 65)
@@ -233,7 +340,10 @@ def main():
     print("=" * 65)
 
     # 2. Inicia o ícone na bandeja do sistema
-    iniciar_bandeja_sistema(iniciado_minimizado=args.minimized)
+    try:
+        iniciar_bandeja_sistema(iniciado_minimizado=args.minimized)
+    except Exception as erro:
+        print(f"[AVISO] Bandeja do sistema indisponivel: {erro}")
 
     # 3. Modo apenas navegador
     if args.browser:
@@ -270,14 +380,33 @@ def main():
 
     janela_webview = webview.create_window(
         title="Mesa Digital — Duonn AXIOS 24S",
-        url=url_local,
+        html=montar_html_abertura(),
         width=1280,
         height=820,
         min_size=(1024, 600),
-        background_color="#12151c",
+        background_color="#0b0e14",
     )
 
     janela_webview.events.closing += ao_fechar_janela
+
+    def carregar_painel():
+        """Roda em segundo plano: mantem a abertura na tela, espera o servidor e entra no painel."""
+        inicio = time.time()
+        ok = aguardar_servidor(args.port)
+        # Abertura visivel por um tempo minimo para dar tempo de ver (e nao "piscar").
+        restante = ABERTURA_MIN_SEG - (time.time() - inicio)
+        if restante > 0:
+            time.sleep(restante)
+        if not ok:
+            mostrar_falha_servidor(args.port)
+            acao_sair_totalmente()
+            return
+        try:
+            janela_webview.evaluate_js("document.body.classList.add('saindo')")
+            time.sleep(0.45)
+        except Exception:
+            pass
+        janela_webview.load_url(url_local)
 
     # Inicia o loop da interface gráfica
     try:
@@ -290,9 +419,20 @@ def main():
 
             threading.Thread(target=esconder_inicial, daemon=True).start()
 
-        webview.start(icon=str(CAMINHO_ICONE_ICO) if CAMINHO_ICONE_ICO.exists() else None)
+        webview.start(carregar_painel, icon=str(CAMINHO_ICONE_ICO) if CAMINHO_ICONE_ICO.exists() else None)
     except KeyboardInterrupt:
         pass
+    except Exception as erro:
+        # Janela nativa indisponivel (ex.: pythonnet/WebView2 bloqueado pelo Windows).
+        # Cai para o navegador padrao e mantem o servidor + bandeja vivos.
+        print(f"[AVISO] Janela nativa falhou ({erro}). Abrindo no navegador padrao.")
+        if not args.minimized:
+            webbrowser.open(url_local)
+        try:
+            while not fechando_totalmente:
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            pass
     finally:
         acao_sair_totalmente()
 
