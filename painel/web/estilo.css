@@ -7006,3 +7006,26 @@ svg circle[stroke="#4DA3FF"] { stroke: var(--cor-eq-curva); }
 #view-canal.modo-digi .card-canal-entrada .card-secao-titulo { margin-bottom: 8px; }
 .chip-canal-btn[hidden] { display: none !important; }
 .chip-canal-btn.chip-canal-digi { flex: 0 0 48px; letter-spacing: 0.3px; }
+
+
+/* ---- Medição acústica (Fase 1) ---- */
+.medicao-conteudo { max-width: 860px; width: 100%; margin: 0 auto; }
+.medicao-card { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.medicao-card h2 { font-size: 16px; margin: 0; }
+.medicao-card h3 { font-size: 14px; margin: 8px 0 0; color: var(--texto-suave); }
+.medicao-campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--texto-suave); }
+.medicao-campo select, .medicao-campo input[type="range"] { width: 100%; min-height: 40px; }
+.medicao-campo select { background: var(--bg-principal); color: var(--texto-principal); border: 1px solid var(--borda-suave); border-radius: 8px; padding: 6px 8px; }
+.medicao-check { flex-direction: row; align-items: flex-start; gap: 8px; }
+.medicao-check input { margin-top: 3px; width: 20px; height: 20px; flex-shrink: 0; }
+.medicao-nota { font-size: 12.5px; color: var(--texto-secundario); margin: 0; }
+.medicao-botoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.medicao-canvas { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--borda-suave); }
+.medicao-diag { display: flex; flex-direction: column; gap: 6px; }
+.medicao-aviso { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; border-left: 4px solid var(--borda-suave); background: var(--bg-principal); }
+.medicao-alerta { border-left-color: var(--cor-perigo); }
+.medicao-atencao { border-left-color: var(--cor-aviso); }
+.medicao-ok { border-left-color: var(--cor-nivel); }
+.medicao-rt60 { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.medicao-rt60-celula { background: var(--bg-principal); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--texto-secundario); }
+.medicao-rt60-celula b { font-size: 16px; color: var(--texto-principal); }

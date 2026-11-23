@@ -348,6 +348,7 @@ const views = {
   digifx: document.getElementById("view-digifx"),
   eq_canal: document.getElementById("view-eq-canal"),
   meu_retorno: document.getElementById("view-meu-retorno"),
+  medicao: document.getElementById("view-medicao"),
 };
 const navBtns = document.querySelectorAll(".nav-btn");
 
@@ -1610,6 +1611,7 @@ async function salvarRedefinirSenhaForm(e) {
 
 function mudarView(nomeView) {
   if (!views[nomeView]) return;
+  if (nomeView !== "medicao" && typeof pararRtaMedicao === "function") pararRtaMedicao();
   estado.viewAtiva = nomeView;
   document.body.dataset.view = nomeView; // o CSS usa isto para mostrar a barra de baixo no tablet
 
@@ -1660,6 +1662,8 @@ function mudarView(nomeView) {
     atualizarViewMedia();
   } else if (nomeView === "meu_retorno") {
     atualizarTelaMeuRetorno();
+  } else if (nomeView === "medicao") {
+    iniciarTelaMedicao();
   }
 }
 
@@ -6964,6 +6968,7 @@ function perfilPodeVer(view, perms, isAdmin) {
     case "grupos": return perms.master === true || perms.mute_groups === true;
     case "cenas": return perms.cenas_carregar === true || perms.cenas_salvar === true;
     case "media": return perms.master === true;
+    case "medicao": return false; // administrador já passou por "if (isAdmin) return true"
     default: return true;
   }
 }
@@ -7007,7 +7012,7 @@ function aplicarVisibilidadePorPerfil() {
 
   document.querySelectorAll("[data-view]").forEach((el) => {
     const v = el.getAttribute("data-view");
-    if (!v || !["mixer", "retornos", "eq_saida", "digifx", "grupos", "cenas", "media"].includes(v)) return;
+    if (!v || !["mixer", "retornos", "eq_saida", "digifx", "grupos", "cenas", "media", "medicao"].includes(v)) return;
     el.style.display = perfilPodeVer(v, perms, isAdmin) ? "" : "none";
   });
 
@@ -8392,5 +8397,287 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("appinstalled", () => {
     if (btnInstalarPWA) btnInstalarPWA.classList.add("oculto");
     eventoInstalacaoPWA = null;
+  });
+})();
+
+
+// ---------------------------------------------------------------------------
+// Medição acústica (Fase 1): RTA, sweep, RT60. Só administrador.
+// ---------------------------------------------------------------------------
+
+const medicaoEstado = { rtaLigado: false, timer: null, carregouDispositivos: false, medindo: false };
+
+function medEl(id) { return document.getElementById(id); }
+
+function medCor(nome, padrao) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+  return v || padrao;
+}
+
+async function medApi(url, corpo) {
+  const opcoes = corpo === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  };
+  const resp = await fetch(url, opcoes);
+  let dados = {};
+  try { dados = await resp.json(); } catch (e) { /* sem corpo */ }
+  if (!resp.ok) throw new Error(dados.detail || `Erro ${resp.status}`);
+  return dados;
+}
+
+function medPreencherSelect(sel, lista, rotuloPadrao) {
+  sel.innerHTML = "";
+  const padrao = document.createElement("option");
+  padrao.value = "";
+  padrao.textContent = rotuloPadrao;
+  sel.appendChild(padrao);
+  lista.forEach((d) => {
+    const o = document.createElement("option");
+    o.value = d.id;
+    o.textContent = `${d.nome} (${d.api})`;
+    sel.appendChild(o);
+  });
+}
+
+async function iniciarTelaMedicao() {
+  if (medicaoEstado.carregouDispositivos) return;
+  try {
+    const d = await medApi("/api/medicao/dispositivos");
+    medPreencherSelect(medEl("med-entrada"), d.entradas || [], "Entrada padrão do computador");
+    medPreencherSelect(medEl("med-saida"), d.saidas || [], "Saída padrão do computador");
+    medicaoEstado.carregouDispositivos = true;
+    const aviso = medEl("med-aviso-dispositivos");
+    if (!d.disponivel) {
+      aviso.textContent = `${d.motivo || "Áudio indisponível."} Use o modo simulado para testar.`;
+      medEl("med-simulado").checked = true;
+      medEl("med-confirma-linha").classList.add("oculto");
+    } else {
+      aviso.textContent = "Dica: para medir pela mesa, escolha a saída USB da mesa e o microfone de medição na entrada.";
+    }
+  } catch (e) {
+    medEl("med-aviso-dispositivos").textContent = e.message;
+  }
+}
+
+function medValorDispositivo(id) {
+  const v = medEl(id).value;
+  return v === "" ? null : parseInt(v, 10);
+}
+
+// ---- Desenho -------------------------------------------------------------
+
+function medPrepararCanvas(canvas) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = medCor("--bg-card", "#15181E");
+  ctx.fillRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function medDesenharEixoY(ctx, w, h, m, opc) {
+  ctx.font = "11px sans-serif";
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = medCor("--borda-suave", "#252A33");
+  ctx.fillStyle = medCor("--texto-secundario", "#858D98");
+  ctx.textAlign = "right";
+  for (let v = opc.yMin; v <= opc.yMax; v += opc.yPasso) {
+    const y = m.t + (opc.yMax - v) / (opc.yMax - opc.yMin) * (h - m.t - m.b);
+    ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke();
+    ctx.fillText(String(v), m.l - 4, y + 4);
+  }
+}
+
+function medX(f, w, m) {
+  return m.l + (Math.log(f / 20) / Math.log(20000 / 20)) * (w - m.l - m.r);
+}
+
+function medEixoFrequencia(ctx, w, h, m) {
+  ctx.fillStyle = medCor("--texto-secundario", "#858D98");
+  ctx.strokeStyle = medCor("--borda-suave", "#252A33");
+  ctx.textAlign = "center";
+  [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
+    const x = medX(f, w, m);
+    ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, h - m.b); ctx.stroke();
+    ctx.fillText(f >= 1000 ? `${f / 1000}k` : String(f), x, h - m.b + 14);
+  });
+}
+
+function desenharRta(dados) {
+  const { ctx, w, h } = medPrepararCanvas(medEl("med-canvas-rta"));
+  const m = { l: 36, r: 8, t: 8, b: 20 };
+  const yMin = -100, yMax = 0;
+  medDesenharEixoY(ctx, w, h, m, { yMin, yMax, yPasso: 20 });
+  medEixoFrequencia(ctx, w, h, m);
+  const larg = (w - m.l - m.r) / dados.centros.length;
+  ctx.fillStyle = medCor("--cor-nivel", "#3CB371");
+  dados.centros.forEach((fc, i) => {
+    const v = dados.db[i];
+    if (v === null || v === undefined) return;
+    const x = medX(fc, w, m);
+    const norm = Math.max(0, Math.min(1, (v - yMin) / (yMax - yMin)));
+    const alt = norm * (h - m.t - m.b);
+    ctx.fillRect(x - larg * 0.4, h - m.b - alt, larg * 0.8, alt);
+  });
+}
+
+function desenharResposta(resp) {
+  const { ctx, w, h } = medPrepararCanvas(medEl("med-canvas-resp"));
+  const m = { l: 36, r: 8, t: 8, b: 20 };
+  const yMin = -30, yMax = 30;
+  medDesenharEixoY(ctx, w, h, m, { yMin, yMax, yPasso: 10 });
+  medEixoFrequencia(ctx, w, h, m);
+  ctx.strokeStyle = medCor("--cor-destaque", "#E09E3A");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  resp.freq.forEach((f, i) => {
+    const v = Math.max(yMin, Math.min(yMax, resp.db[i]));
+    const x = medX(f, w, m);
+    const y = m.t + (yMax - v) / (yMax - yMin) * (h - m.t - m.b);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function desenharDecaimento(env, passoMs) {
+  const { ctx, w, h } = medPrepararCanvas(medEl("med-canvas-ir"));
+  const m = { l: 36, r: 8, t: 8, b: 20 };
+  const yMin = -80, yMax = 0;
+  medDesenharEixoY(ctx, w, h, m, { yMin, yMax, yPasso: 20 });
+  const total = env.length * passoMs;
+  ctx.fillStyle = medCor("--texto-secundario", "#858D98");
+  ctx.textAlign = "center";
+  for (let ms = 0; ms <= total; ms += 200) {
+    const x = m.l + ms / total * (w - m.l - m.r);
+    ctx.fillText(`${(ms / 1000).toFixed(1)}s`, x, h - m.b + 14);
+  }
+  ctx.strokeStyle = medCor("--cor-destaque", "#E09E3A");
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  env.forEach((v, i) => {
+    const x = m.l + (i * passoMs) / total * (w - m.l - m.r);
+    const vv = Math.max(yMin, Math.min(yMax, v));
+    const y = m.t + (yMax - vv) / (yMax - yMin) * (h - m.t - m.b);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+// ---- RTA -----------------------------------------------------------------
+
+async function lerRtaMedicao() {
+  if (!medicaoEstado.rtaLigado) return;
+  try {
+    const d = await medApi("/api/medicao/rta");
+    desenharRta(d);
+    medEl("med-rta-info").textContent = `${d.simulado ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`;
+  } catch (e) {
+    medEl("med-rta-info").textContent = e.message;
+  }
+  if (medicaoEstado.rtaLigado) medicaoEstado.timer = setTimeout(lerRtaMedicao, 250);
+}
+
+async function alternarRtaMedicao() {
+  if (medicaoEstado.rtaLigado) { await pararRtaMedicao(); return; }
+  try {
+    await medApi("/api/medicao/rta/iniciar", {
+      dispositivo: medValorDispositivo("med-entrada"),
+      simulado: medEl("med-simulado").checked,
+    });
+    medicaoEstado.rtaLigado = true;
+    medEl("med-rta-toggle").textContent = "Desligar RTA";
+    lerRtaMedicao();
+  } catch (e) {
+    mostrarToast(e.message, "erro");
+  }
+}
+
+async function pararRtaMedicao() {
+  if (medicaoEstado.timer) { clearTimeout(medicaoEstado.timer); medicaoEstado.timer = null; }
+  if (!medicaoEstado.rtaLigado) return;
+  medicaoEstado.rtaLigado = false;
+  const btn = medEl("med-rta-toggle");
+  if (btn) btn.textContent = "Ligar RTA";
+  try { await medApi("/api/medicao/rta/parar", {}); } catch (e) { /* já parado */ }
+}
+
+// ---- Sweep ---------------------------------------------------------------
+
+function medMostrarResultado(r) {
+  medEl("med-resultado").classList.remove("oculto");
+  const diag = medEl("med-diagnostico");
+  diag.innerHTML = "";
+  r.diagnostico.forEach((d) => {
+    const p = document.createElement("p");
+    p.className = `medicao-aviso medicao-${d.nivel}`;
+    p.textContent = d.texto;
+    diag.appendChild(p);
+  });
+  desenharResposta(r.resposta);
+  desenharDecaimento(r.envelope_db, r.envelope_ms);
+  const tab = medEl("med-rt60-tabela");
+  tab.innerHTML = "";
+  r.rt60.bandas.forEach((b) => {
+    const cel = document.createElement("div");
+    cel.className = "medicao-rt60-celula";
+    const rotulo = document.createElement("span");
+    rotulo.textContent = b.freq >= 1000 ? `${b.freq / 1000} kHz` : `${b.freq} Hz`;
+    const valor = document.createElement("b");
+    valor.textContent = b.rt60 === null ? "—" : `${b.rt60.toFixed(2)} s`;
+    cel.appendChild(rotulo);
+    cel.appendChild(valor);
+    tab.appendChild(cel);
+  });
+  const medio = r.rt60.rt60_medio === null ? "—" : `${r.rt60.rt60_medio.toFixed(2)} s`;
+  medEl("med-resumo").textContent =
+    `${r.simulado ? "RESULTADO SIMULADO (sala de mentira). " : ""}RT60 médio (500 Hz–1 kHz): ${medio}. ` +
+    `Clareza C50: ${r.rt60.c50_db} dB, C80: ${r.rt60.c80_db} dB. Sinal/ruído: ${r.snr_db} dB.`;
+}
+
+async function medirSalaMedicao() {
+  if (medicaoEstado.medindo) return;
+  const simulado = medEl("med-simulado").checked;
+  if (!simulado && !medEl("med-confirma").checked) {
+    mostrarToast("Marque a confirmação de volume antes de tocar o teste.", "erro");
+    return;
+  }
+  await pararRtaMedicao(); // a entrada de áudio fica livre para o teste
+  medicaoEstado.medindo = true;
+  const btn = medEl("med-medir");
+  btn.disabled = true;
+  medEl("med-status").textContent = simulado
+    ? "Simulando… (alguns segundos)"
+    : "Tocando o teste… fique em silêncio (cerca de 10 s)";
+  try {
+    const r = await medApi("/api/medicao/sweep", {
+      entrada: medValorDispositivo("med-entrada"),
+      saida: medValorDispositivo("med-saida"),
+      nivel_db: parseFloat(medEl("med-nivel").value),
+      simulado,
+      confirmar_volume: medEl("med-confirma").checked,
+    });
+    medMostrarResultado(r);
+    medEl("med-status").textContent = "Pronto.";
+    medEl("med-resultado").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    medEl("med-status").textContent = "";
+    mostrarToast(e.message, "erro", 8000);
+  } finally {
+    medicaoEstado.medindo = false;
+    btn.disabled = false;
+  }
+}
+
+(function ligarEventosMedicao() {
+  const nivel = medEl("med-nivel");
+  if (!nivel) return;
+  nivel.addEventListener("input", () => { medEl("med-nivel-txt").textContent = `${nivel.value} dBFS`; });
+  medEl("med-rta-toggle").addEventListener("click", alternarRtaMedicao);
+  medEl("med-medir").addEventListener("click", medirSalaMedicao);
+  medEl("med-simulado").addEventListener("change", () => {
+    medEl("med-confirma-linha").classList.toggle("oculto", medEl("med-simulado").checked);
+    pararRtaMedicao();
   });
 })();

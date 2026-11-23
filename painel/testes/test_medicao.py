@@ -1,0 +1,129 @@
+"""Medição acústica (Fase 1): DSP, modo simulado e rotas (só administrador)."""
+
+import numpy as np
+import pytest
+from starlette.testclient import TestClient
+
+from painel.servidor import medicao
+from painel.servidor.api import app, gerenciador_auth
+
+RT_VERDADEIRO = {125: 2.4, 250: 2.2, 500: 2.0, 1000: 1.9, 2000: 1.6, 4000: 1.3}
+
+
+def test_senoide_de_1khz_cai_na_banda_certa_com_0_dbfs():
+    t = np.arange(16384) / medicao.FS_PADRAO
+    r = medicao.espectro_terco_oitava(np.sin(2 * np.pi * 1000 * t))
+    i = medicao.CENTROS_TERCO.index(1000)
+    assert r["db"][i] == pytest.approx(0.0, abs=0.5)
+    assert r["db"][i - 3] < r["db"][i] - 30  # bem longe da banda de 1 kHz
+    assert r["pico_dbfs"] == pytest.approx(0.0, abs=0.1)
+
+
+def test_rta_rejeita_pouco_audio():
+    with pytest.raises(medicao.ErroMedicao):
+        medicao.espectro_terco_oitava(np.zeros(100))
+
+
+def test_sweep_deconvolvido_de_sistema_ideal_da_impulso_limpo():
+    sweep, inverso = medicao.gerar_sweep(duracao=2.0)
+    ir = medicao.resposta_ao_impulso(np.concatenate([np.zeros(4800), sweep, np.zeros(48000)]), inverso)
+    assert int(np.argmax(np.abs(ir))) == pytest.approx(240, abs=5)  # 5 ms de pré-impulso
+    resp = medicao.resposta_de_frequencia(ir)
+    # Plana entre 50 Hz e 16 kHz (as pontas do sweep, 20 Hz e 20 kHz, sempre caem um pouco).
+    meio = [d for f, d in zip(resp["freq"], resp["db"]) if 50 <= f <= 16000]
+    assert max(abs(v) for v in meio) < 1.5
+
+
+def test_rt60_simulado_bate_com_o_verdadeiro():
+    r = medicao.medir_sweep(None, None, -30.0, simulado=True)
+    medidos = {b["freq"]: b["rt60"] for b in r["rt60"]["bandas"]}
+    for fc, verdadeiro in RT_VERDADEIRO.items():
+        assert medidos[fc] == pytest.approx(verdadeiro, rel=0.15), fc
+    assert r["rt60"]["rt60_medio"] == pytest.approx(1.95, rel=0.1)
+    assert r["snr_db"] > 40
+    assert r["pico_gravacao_dbfs"] < -6
+    assert any(d["nivel"] == "atencao" for d in r["diagnostico"])
+    assert len(r["resposta"]["freq"]) == len(r["resposta"]["db"]) > 50
+
+
+def test_nivel_fora_do_limite_e_recusado():
+    with pytest.raises(medicao.ErroMedicao):
+        medicao.medir_sweep(None, None, 0.0, simulado=True)
+    with pytest.raises(medicao.ErroMedicao):
+        medicao.medir_sweep(None, None, -90.0, simulado=True)
+
+
+# ---------------------------------------------------------------------------
+# Rotas
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def admin(tmp_path):
+    gerenciador_auth.arq_usuarios = tmp_path / "usuarios_teste.json"
+    gerenciador_auth.usuarios = {}
+    gerenciador_auth.carregar_usuarios()
+    gerenciador_auth.redefinir_senha("admin", "senha-de-teste")
+    gerenciador_auth.limpar_tentativas()
+    with TestClient(app) as c:
+        r = c.post("/api/login", json={"usuario": "admin", "senha": "senha-de-teste"})
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        yield c, h
+    medicao.rta.parar()
+    gerenciador_auth.limpar_tentativas()
+
+
+def test_rotas_exigem_login(admin):
+    with TestClient(app) as sem_login:
+        assert sem_login.get("/api/medicao/dispositivos").status_code == 401
+        assert sem_login.post("/api/medicao/sweep", json={"simulado": True}).status_code == 401
+
+
+def test_so_administrador_mede(admin):
+    c, h = admin
+    corpo = {"id": "vol", "nome": "vol", "papel": "voluntario", "senha": "senha-vol"}
+    assert c.post("/api/usuarios", json=corpo, headers=h).status_code == 200
+    r = c.post("/api/login", json={"usuario": "vol", "senha": "senha-vol"})
+    hv = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert c.post("/api/medicao/sweep", json={"simulado": True}, headers=hv).status_code == 403
+    assert c.post("/api/medicao/rta/iniciar", json={"simulado": True}, headers=hv).status_code == 403
+
+
+def test_sweep_real_exige_confirmar_volume(admin):
+    c, h = admin
+    r = c.post("/api/medicao/sweep", json={"simulado": False}, headers=h)
+    assert r.status_code == 400
+    assert "volume" in r.json()["detail"].lower()
+
+
+def test_sweep_simulado_pela_api(admin):
+    c, h = admin
+    r = c.post("/api/medicao/sweep", json={"simulado": True, "nivel_db": -30}, headers=h)
+    assert r.status_code == 200
+    assert r.json()["simulado"] is True
+    assert r.json()["rt60"]["rt60_medio"] > 1.5
+
+
+def test_sweep_nivel_perigoso_recusado_pela_api(admin):
+    c, h = admin
+    r = c.post("/api/medicao/sweep", json={"simulado": True, "nivel_db": 0}, headers=h)
+    assert r.status_code == 400
+
+
+def test_rta_simulado_liga_le_e_para(admin):
+    c, h = admin
+    assert c.get("/api/medicao/rta", headers=h).status_code == 400  # desligado
+    assert c.post("/api/medicao/rta/iniciar", json={"simulado": True}, headers=h).status_code == 200
+    r = c.get("/api/medicao/rta", headers=h)
+    assert r.status_code == 200
+    d = r.json()
+    assert len(d["centros"]) == len(d["db"])
+    assert d["simulado"] is True
+    assert c.post("/api/medicao/rta/parar", headers=h).status_code == 200
+    assert c.get("/api/medicao/rta", headers=h).status_code == 400
+
+
+def test_lista_dispositivos_nao_quebra(admin):
+    c, h = admin
+    r = c.get("/api/medicao/dispositivos", headers=h)
+    assert r.status_code == 200
+    assert "entradas" in r.json() and "saidas" in r.json()

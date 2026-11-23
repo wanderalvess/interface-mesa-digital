@@ -42,6 +42,7 @@ from painel.servidor.auth import (
 )
 from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
+from painel.servidor import medicao
 from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
@@ -295,7 +296,7 @@ class ComandoModoDemo(BaseModel):
 class GerenciadorModoDemo:
     """Gerencia a ativação do Modo Demonstração com simulador embutido."""
 
-    def __init__(self, porta_simulador: int = 8089):
+    def __init__(self, porta_simulador: int = 38089):
         self.ativo: bool = False
         self.porta_simulador = porta_simulador
         self.simulador: Optional[SimuladorMesa] = None
@@ -342,7 +343,7 @@ class GerenciadorModoDemo:
             return True
 
     @staticmethod
-    def _escolher_porta_livre(preferida: int = 8089) -> int:
+    def _escolher_porta_livre(preferida: int = 38089) -> int:
         """Devolve a porta preferida se estiver livre; senão, qualquer porta livre do sistema."""
         for porta in (preferida, 0):
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -1939,6 +1940,73 @@ async def websocket_endpoint(websocket: WebSocket):
     except Exception as e:
         logger.error(f"Erro na conexão WebSocket: {e}")
         await manager.desconectar(websocket)
+
+
+# ---------------------------------------------------------------------------
+# Medição acústica (Fase 1): RTA, resposta por sweep e RT60
+# ---------------------------------------------------------------------------
+# Só administrador. Nada aqui manda comando para a mesa: o teste toca um sinal pela
+# saída de áudio escolhida (ex.: USB da mesa) e grava pelo microfone.
+
+class ComandoRTA(BaseModel):
+    dispositivo: Optional[int] = None
+    simulado: bool = False
+
+
+class ComandoSweep(BaseModel):
+    entrada: Optional[int] = None
+    saida: Optional[int] = None
+    nivel_db: float = medicao.NIVEL_PADRAO_DB
+    simulado: bool = False
+    confirmar_volume: bool = False
+
+
+def _erro_medicao(e: medicao.ErroMedicao) -> HTTPException:
+    return HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/medicao/dispositivos")
+async def medicao_dispositivos(_token: str = Depends(exigir_admin)):
+    return await asyncio.to_thread(medicao.listar_dispositivos)
+
+
+@app.post("/api/medicao/rta/iniciar")
+async def medicao_rta_iniciar(cmd: ComandoRTA, _token: str = Depends(exigir_admin)):
+    try:
+        await asyncio.to_thread(medicao.rta.iniciar, cmd.dispositivo, cmd.simulado)
+    except medicao.ErroMedicao as e:
+        raise _erro_medicao(e)
+    return {"ok": True, "simulado": cmd.simulado}
+
+
+@app.get("/api/medicao/rta")
+async def medicao_rta_ler(_token: str = Depends(exigir_admin)):
+    try:
+        return await asyncio.to_thread(medicao.rta.ler)
+    except medicao.ErroMedicao as e:
+        raise _erro_medicao(e)
+
+
+@app.post("/api/medicao/rta/parar")
+async def medicao_rta_parar(_token: str = Depends(exigir_admin)):
+    await asyncio.to_thread(medicao.rta.parar)
+    return {"ok": True}
+
+
+@app.post("/api/medicao/sweep")
+async def medicao_sweep(cmd: ComandoSweep, _token: str = Depends(exigir_admin)):
+    """Toca o sinal de teste (sweep) e mede a sala. Em modo real exige confirmação de volume."""
+    if not cmd.simulado and not cmd.confirmar_volume:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirme o aviso de volume antes de tocar o teste: o sinal vai sair pelas caixas.",
+        )
+    try:
+        return await asyncio.to_thread(
+            medicao.medir_sweep, cmd.entrada, cmd.saida, cmd.nivel_db, cmd.simulado
+        )
+    except medicao.ErroMedicao as e:
+        raise _erro_medicao(e)
 
 
 # ---------------------------------------------------------------------------

@@ -197,6 +197,10 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
             <span>Mídia</span>
           </button>
+          <button class="nav-sidebar-btn" data-view="medicao">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>
+            <span>Medição</span>
+          </button>
           <button class="nav-sidebar-btn" data-view="sistema">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
             <span>Sistema</span>
@@ -238,6 +242,7 @@
               <button class="nav-tablet-btn" data-view="grupos">Grupos</button>
               <button class="nav-tablet-btn" data-view="cenas">Cenas</button>
               <button class="nav-tablet-btn" data-view="media">Mídia</button>
+              <button class="nav-tablet-btn" data-view="medicao">Medição</button>
               <button class="nav-tablet-btn" data-view="sistema">Sistema</button>
             </nav>
 
@@ -1684,6 +1689,70 @@
     </div>
 
     <!-- ====================================================================
+         VIEW: MEDIÇÃO ACÚSTICA (Fase 1: RTA, resposta por sweep, RT60)
+         ==================================================================== -->
+    <div id="view-medicao" class="view-secao">
+      <header class="secao-cabecalho">
+        <h1>Medição da sala</h1>
+        <span>Mede como a igreja soa: espectro ao vivo (RTA), resposta de frequência e reverberação (RT60). Só mede e sugere; não muda nada na mesa.</span>
+      </header>
+
+      <div class="secao-conteudo-scroll medicao-conteudo">
+        <section class="medicao-card">
+          <h2>1. Entrada e saída de áudio</h2>
+          <label class="medicao-campo">Microfone (entrada)
+            <select id="med-entrada"></select>
+          </label>
+          <label class="medicao-campo">Caixa de teste (saída)
+            <select id="med-saida"></select>
+          </label>
+          <label class="medicao-campo medicao-check">
+            <input type="checkbox" id="med-simulado">
+            <span>Modo simulado (sem microfone e sem som: só para testar o painel)</span>
+          </label>
+          <p id="med-aviso-dispositivos" class="medicao-nota"></p>
+        </section>
+
+        <section class="medicao-card">
+          <h2>2. Espectro ao vivo (RTA)</h2>
+          <div class="medicao-botoes">
+            <button id="med-rta-toggle" class="btn-acao" type="button">Ligar RTA</button>
+            <span id="med-rta-info" class="medicao-nota"></span>
+          </div>
+          <canvas id="med-canvas-rta" class="medicao-canvas" width="720" height="260" aria-label="Espectro em 1/3 de oitava"></canvas>
+        </section>
+
+        <section class="medicao-card">
+          <h2>3. Teste da sala (sweep)</h2>
+          <p class="medicao-nota">O teste toca um chiado que sobe de grave a agudo por cerca de 6 segundos, pelas caixas. Fique em silêncio durante o teste.</p>
+          <label class="medicao-campo">Volume do teste: <b id="med-nivel-txt">-30 dBFS</b>
+            <input type="range" id="med-nivel" min="-60" max="-6" step="1" value="-30">
+          </label>
+          <label class="medicao-campo medicao-check" id="med-confirma-linha">
+            <input type="checkbox" id="med-confirma">
+            <span>Entendi: o som vai sair pelas caixas. Deixei o volume da mesa e dos amplificadores baixo e avisei as pessoas por perto.</span>
+          </label>
+          <div class="medicao-botoes">
+            <button id="med-medir" class="btn-acao" type="button">Medir a sala</button>
+            <span id="med-status" class="medicao-nota" role="status"></span>
+          </div>
+        </section>
+
+        <section id="med-resultado" class="medicao-card oculto">
+          <h2>Resultado</h2>
+          <div id="med-diagnostico" class="medicao-diag"></div>
+          <h3>Resposta de frequência</h3>
+          <canvas id="med-canvas-resp" class="medicao-canvas" width="720" height="260" aria-label="Resposta de frequência"></canvas>
+          <h3>Reverberação (RT60) por faixa</h3>
+          <div id="med-rt60-tabela" class="medicao-rt60"></div>
+          <h3>Decaimento do som</h3>
+          <canvas id="med-canvas-ir" class="medicao-canvas" width="720" height="200" aria-label="Decaimento da energia"></canvas>
+          <p id="med-resumo" class="medicao-nota"></p>
+        </section>
+      </div>
+    </div>
+
+    <!-- ====================================================================
          VIEW: GRUPOS DCA E MUTE (Grupos.dc.html)
          ==================================================================== -->
     <div id="view-grupos" class="view-secao">
@@ -1869,6 +1938,11 @@
       <button class="nav-btn" data-view="media" aria-label="Aba Mídia">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
         <span>Mídia</span>
+      </button>
+
+      <button class="nav-btn" data-view="medicao" aria-label="Aba Medição">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>
+        <span>Medição</span>
       </button>
 
       <button class="nav-btn" data-view="sistema" aria-label="Aba Sistema">
