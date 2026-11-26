@@ -2273,6 +2273,7 @@ input[type="text"] {
 }
 
 .card-menu-lista {
+  flex-shrink: 0;
   background-color: var(--bg-card);
   border: 1px solid var(--borda-suave);
   border-radius: var(--raio-card);
@@ -5904,9 +5905,7 @@ body.mesa-travada #btn-desmutar-tudo {
 
 .btn-opcao-tema.ativo {
   border-color: var(--cor-destaque-borda);
-  border-top: 2px solid var(--cor-destaque);
   background-color: var(--cor-destaque-bg);
-  box-shadow: 0 0 0 1px var(--cor-destaque-borda);
 }
 
 .preview-cor-tema {
