@@ -6302,10 +6302,9 @@ body.modo-leitura #view-mixer .btn-solo { opacity: 0.7; cursor: default; }
   #view-sistema .card-menu-lista {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    background-color: var(--borda-suave);
+    gap: 0;
   }
-  #view-sistema .card-menu-lista > .item-menu-sistema { background-color: var(--bg-card); border-bottom: none; }
+  #view-sistema .card-menu-lista > .item-menu-sistema { border-bottom: none; box-shadow: inset -1px -1px 0 var(--borda-suave); }
   #view-sistema .card-menu-lista > .card-tema-container { grid-column: 1 / -1; }
   #view-sistema .card-menu-lista > a.item-menu-sistema:hover,
   #view-sistema .card-menu-lista > button.item-menu-sistema:hover { background-color: var(--bg-card-hover); }
