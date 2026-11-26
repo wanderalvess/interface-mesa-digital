@@ -2710,6 +2710,10 @@ input[type="text"] {
   gap: 10px;
 }
 
+.botoes-lado-a-lado > button {
+  flex: 1;
+}
+
 .btn-modal-destaque {
   min-height: 46px;
   border-radius: var(--raio-btn);
@@ -2807,13 +2811,13 @@ input[type="text"] {
 
 .input-modal-texto:focus {
   border-color: var(--cor-destaque);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cor-destaque) 25%, transparent);
+  box-shadow: none;
 }
 
 .caixa-passos-seguranca {
   background-color: var(--bg-header);
   border: 1px solid var(--borda-suave);
-  border-radius: var(--raio-card);
+  border-radius: 4px;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -2837,17 +2841,15 @@ input[type="text"] {
 }
 
 .passo-numero {
-  flex: 0 0 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: var(--borda-suave);
-  color: var(--cor-destaque-fg);
-  font-size: 12px;
+  flex: 0 0 16px;
+  color: var(--texto-secundario);
+  font-size: 13px;
   font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
+
+.passo-numero::after { content: "."; }
 
 .checkbox-confirmacao-label {
   display: flex;
@@ -2890,12 +2892,12 @@ input[type="text"] {
 
 .input-ip {
   min-height: 48px;
-  border-radius: 10px;
-  border: 1.5px solid var(--borda-foco);
+  border-radius: 4px;
+  border: 1px solid var(--borda-controle);
   background-color: var(--bg-principal);
   color: var(--texto-principal);
   padding: 0 14px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   outline: none;
@@ -2904,7 +2906,7 @@ input[type="text"] {
 
 .input-ip:focus {
   border-color: var(--cor-destaque);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor-destaque) 20%, transparent);
+  box-shadow: none;
 }
 
 .dica-ip {
@@ -2916,7 +2918,7 @@ input[type="text"] {
 .caixa-status-ip {
   background-color: var(--cor-nivel-bg);
   border: 1px solid var(--cor-nivel-borda);
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 10px 14px;
   font-size: 13px;
   color: var(--cor-nivel-fg);
@@ -5570,7 +5572,7 @@ body.mesa-travada #btn-desmutar-tudo {
   color: var(--texto-secundario);
   background-color: var(--bg-header);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   border: 1px solid var(--borda-suave);
 }
 
@@ -5590,7 +5592,7 @@ body.mesa-travada #btn-desmutar-tudo {
   padding: 12px 14px;
   background-color: var(--bg-header);
   border: 1px solid var(--borda-suave);
-  border-radius: 12px;
+  border-radius: 6px;
   gap: 12px;
   transition: border-color 0.15s ease;
 }
@@ -5600,7 +5602,7 @@ body.mesa-travada #btn-desmutar-tudo {
 }
 
 .card-usuario-item.usuario-logado {
-  border-left: 3px solid var(--cor-destaque);
+  border-color: var(--cor-destaque);
 }
 
 .usuario-info-esquerda {
@@ -5610,23 +5612,20 @@ body.mesa-travada #btn-desmutar-tudo {
 }
 
 .usuario-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 15px;
-  color: #FFFFFF;
+  font-size: 14px;
+  color: var(--texto-principal);
+  background-color: var(--bg-card);
+  border: 1px solid var(--borda-controle);
 }
 
-.avatar-admin { background-color: #7C3AED; }
-.avatar-operador { background-color: #2563EB; }
-.avatar-musico { background-color: #059669; }
-.avatar-basico { background-color: #D97706; }
-.avatar-leitura { background-color: #4B5563; }
-.avatar-custom { background-color: #DB2777; }
+.avatar-admin { border-color: var(--cor-destaque); color: var(--cor-destaque-fg); }
 
 .usuario-detalhes {
   display: flex;
@@ -5655,16 +5654,14 @@ body.mesa-travada #btn-desmutar-tudo {
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: 4px;
   text-transform: uppercase;
+  background: var(--bg-card);
+  color: var(--texto-suave);
+  border: 1px solid var(--borda-controle);
 }
 
-.papel-badge-admin { background: #371B66; color: #C4B5FD; border: 1px solid #5B21B6; }
-.papel-badge-operador { background: #172554; color: #93C5FD; border: 1px solid #1E40AF; }
-.papel-badge-musico { background: #064E3B; color: #6EE7B7; border: 1px solid #065F46; }
-.papel-badge-basico { background: #451A03; color: #FCD34D; border: 1px solid #78350F; }
-.papel-badge-leitura { background: #1F2937; color: #D1D5DB; border: 1px solid #374151; }
-.papel-badge-custom { background: #500724; color: #F472B6; border: 1px solid #831843; }
+.papel-badge-admin { color: var(--cor-destaque-fg); border-color: var(--cor-destaque); }
 
 .usuario-resumo-permissoes {
   font-size: 11.5px;
@@ -5680,7 +5677,7 @@ body.mesa-travada #btn-desmutar-tudo {
 .btn-acao-usuario {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 4px;
   border: 1px solid var(--borda-suave);
   background-color: var(--bg-card);
   color: var(--texto-suave);
@@ -6601,7 +6598,7 @@ body.modo-leitura #view-mixer .btn-solo { opacity: 0.7; cursor: default; }
   color: var(--desab-texto);
   border: 1px dashed var(--borda-controle);
 }
-.passo-numero { background-color: var(--cor-destaque-bg); color: var(--cor-destaque-fg); border: 1px solid var(--cor-destaque); }
+
 .btn-atalho-sel, .btn-acao-micro { color: var(--texto-principal); border: 1px solid var(--borda-controle); background-color: var(--bg-header); border-radius: 8px; }
 @media (max-width: 700px) {
   .btn-modal-fechar-topo, .btn-fechar-editor-usuario, #btn-fechar-editor-usuario { width: 44px; height: 44px; top: 10px; right: 10px; }
