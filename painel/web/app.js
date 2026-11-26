@@ -1249,9 +1249,9 @@ function renderizarListaUsuarios(usuarios) {
       const partes = [];
       if (p.master) partes.push("Master");
       if (p.canais === "*") partes.push("Canais 1-24");
-      else if (Array.isArray(p.canais)) partes.push(`Canais [${p.canais.join(", ")}]`);
+      else if (Array.isArray(p.canais) && p.canais.length) partes.push(`Canais ${p.canais.join(", ")}`);
       if (p.retornos === "*") partes.push("Todos Auxiliares");
-      else if (Array.isArray(p.retornos)) partes.push(`AUX [${p.retornos.join(", ")}]`);
+      else if (Array.isArray(p.retornos) && p.retornos.length) partes.push(`AUX ${p.retornos.join(", ")}`);
       if (p.equalizador) partes.push("EQ");
       if (p.dinamica) partes.push("Dinâmica");
       resumo = partes.length > 0 ? `Pode mexer: ${partes.join(" · ")}` : "Apenas visualização";
