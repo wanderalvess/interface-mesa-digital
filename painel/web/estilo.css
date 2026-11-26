@@ -2710,6 +2710,16 @@ input[type="text"] {
   gap: 10px;
 }
 
+.modal-acoes-horizontais {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.modal-acoes-horizontais > button {
+  flex: 1;
+}
+
 .botoes-lado-a-lado > button {
   flex: 1;
 }
