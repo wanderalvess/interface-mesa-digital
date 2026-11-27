@@ -149,7 +149,7 @@ A troca não move arquivos: o servidor já escolhe o front pela chave `"front"` 
 - [ ] **F6.5** Teste guiado na mesa real (roteiro `TESTE_PAINEL_NA_MESA.md`, canal 24 sem nada ligado, amplificadores desligados).
 
 ## Fase 7 — Depois da migração (backlog vindo do AX Control)
-1. Presets por canal (31 de fábrica nossos + meus + exportar/importar arquivo).
+1. ✅ **Presets por canal** (2026-11-27). Servidor: `painel/servidor/presets.py` (modelo em Hz/dB/ms, conversão para a mesa, arquivo `painel/presets.json`, fora do git) e `presets_fabrica.py` (13 presets nossos: neutro, vozes, pregação, coral, violão, guitarra, baixo, teclado, bumbo, caixa, tons, overhead). Rotas: `GET/POST /api/presets`, `DELETE /api/presets/{id}`, `GET/POST /api/canal/{n}/ajustes` (o POST devolve o "anterior" para Desfazer). Front: cartão "Presets" na tela do canal (`telas/PresetsCanal.tsx`): escolher, resumo em palavras, aplicar com confirmação, Desfazer, salvar o canal como preset, exportar e importar arquivo. Regras: só EQ (frequência, ganho, Q das 5 bandas), gate e compressor; nunca ganho, fader, pan, mute, 48 V nem envios; precisa de permissão de equalizador **e** dinâmica no canal (a mesma regra no servidor); o corta-graves é só sugestão em texto porque o protocolo ainda não deixa escrevê-lo; sem leitura do canal não há Desfazer. Testes: `test_presets.py` (24), `dominio/presets.test.ts` (9), `telas/PresetsCanal.test.tsx` (9). Conferido no navegador com o simulador (aplicar Bumbo e desfazer).
 2. Monitor Pessoal (código de sessão, pedir entrada, operador aprova e escolhe o AUX).
 3. Descoberta automática da mesa e tela Início.
 4. Routing (USB, analógico, insert do GEQ), efeitos e TAP TEMPO, cenas da própria mesa, RTA da mesa.

@@ -1,5 +1,9 @@
 import { apagarToken, tokenAtual } from "./token";
 import type {
+  AjustesCanal,
+  Preset,
+  PresetNovo,
+  RespostaPresets,
   CorpoUsuario,
   CredenciaisLogin,
   RespostaAutostart,
@@ -103,6 +107,14 @@ export const api = {
     chamar<{ sucesso: boolean }>("POST", "/api/canal/48v", { canal, ligar, confirmacao }),
   zerarEqMaster: () => chamar<{ sucesso: boolean }>("POST", "/api/eq/master/zerar-ganhos"),
   zerarEqCanal: (canal: number) => chamar<{ sucesso: boolean }>("POST", `/api/canal/${canal}/eq/zerar-ganhos`),
+
+  // Presets de canal
+  presets: () => chamar<RespostaPresets>("GET", "/api/presets"),
+  salvarPreset: (novo: PresetNovo) => chamar<{ sucesso: boolean; preset: Preset }>("POST", "/api/presets", novo),
+  excluirPreset: (id: string) => chamar<{ sucesso: boolean }>("DELETE", `/api/presets/${encodeURIComponent(id)}`),
+  ajustesDoCanal: (canal: number) => chamar<{ canal: number; ajustes: AjustesCanal }>("GET", `/api/canal/${canal}/ajustes`),
+  aplicarAjustes: (canal: number, ajustes: AjustesCanal) =>
+    chamar<{ sucesso: boolean; escritos: number; anterior: AjustesCanal | null }>("POST", `/api/canal/${canal}/ajustes`, { ajustes }),
 
   // Medição (só administrador)
   medicaoDispositivos: () => chamar<DispositivosMedicao>("GET", "/api/medicao/dispositivos"),

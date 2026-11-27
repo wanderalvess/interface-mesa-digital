@@ -47,6 +47,7 @@ def main() -> None:
     (tmp / "cenas").mkdir()
     api_mod.gerenciador_cenas.dir_cenas = tmp / "cenas"
     api_mod.gerenciador_cenas.cena_ativa = None
+    api_mod.gerenciador_presets.arquivo = tmp / "presets.json"
 
     def rodar_simulador() -> None:
         loop = asyncio.new_event_loop()

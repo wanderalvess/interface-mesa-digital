@@ -148,6 +148,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/canal/{canal}/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obter Ajustes Canal
+         * @description EQ, gate e compressor atuais do canal, no formato de preset (para salvar como preset).
+         */
+        get: operations["obter_ajustes_canal_api_canal__canal__ajustes_get"];
+        put?: never;
+        /**
+         * Aplicar Ajustes Canal
+         * @description Aplica um preset (EQ, gate e compressor) no canal. Devolve os ajustes anteriores para Desfazer.
+         */
+        post: operations["aplicar_ajustes_canal_api_canal__canal__ajustes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/canal/{canal}/compressor": {
         parameters: {
             query?: never;
@@ -848,6 +872,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Presets
+         * @description Presets de fábrica e os salvos pelo usuário.
+         */
+        get: operations["listar_presets_api_presets_get"];
+        put?: never;
+        /**
+         * Salvar Preset
+         * @description Guarda um preset do usuário (vindo do canal atual ou de um arquivo importado).
+         */
+        post: operations["salvar_preset_api_presets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/presets/{preset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir Preset
+         * @description Exclui um preset do usuário. Os de fábrica não podem ser excluídos.
+         */
+        delete: operations["excluir_preset_api_presets__preset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/silenciar-tudo": {
         parameters: {
             query?: never;
@@ -1128,6 +1196,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AjustesCanal */
+        AjustesCanal: {
+            compressor: components["schemas"]["Compressor"];
+            /**
+             * Corta Graves Sugerido Hz
+             * @description Só texto: o painel não escreve o HPF
+             */
+            corta_graves_sugerido_hz?: number | null;
+            /** Eq */
+            eq: components["schemas"]["BandaEq"][];
+            gate: components["schemas"]["Gate"];
+        };
+        /** BandaEq */
+        BandaEq: {
+            /** Freq Hz */
+            freq_hz: number;
+            /** Ganho Db */
+            ganho_db: number;
+            /** Q */
+            q: number;
+        };
         /** Comando48V */
         Comando48V: {
             /** Canal */
@@ -1139,6 +1228,10 @@ export interface components {
             confirmacao: boolean | null;
             /** Ligar */
             ligar: boolean;
+        };
+        /** ComandoAjustesCanal */
+        ComandoAjustesCanal: {
+            ajustes: components["schemas"]["AjustesCanal"];
         };
         /** ComandoAlternarCanalGrupo */
         ComandoAlternarCanalGrupo: {
@@ -1316,10 +1409,56 @@ export interface components {
              */
             simulado: boolean;
         };
+        /** Compressor */
+        Compressor: {
+            /** Attack Ms */
+            attack_ms: number;
+            /** Ganho Db */
+            ganho_db: number;
+            /** Ligado */
+            ligado: boolean;
+            /**
+             * Ratio
+             * @description 1:N; ignorado se ratio_infinito
+             */
+            ratio: number;
+            /**
+             * Ratio Infinito
+             * @default false
+             */
+            ratio_infinito: boolean;
+            /** Release Ms */
+            release_ms: number;
+            /** Threshold Db */
+            threshold_db: number;
+        };
+        /** Gate */
+        Gate: {
+            /** Ligado */
+            ligado: boolean;
+            /** Threshold Db */
+            threshold_db: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** PresetNovo */
+        PresetNovo: {
+            ajustes: components["schemas"]["AjustesCanal"];
+            /**
+             * Categoria
+             * @default Meus
+             */
+            categoria: string;
+            /**
+             * Descricao
+             * @default
+             */
+            descricao: string;
+            /** Nome */
+            nome: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1532,6 +1671,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ComandoRenomearCanal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_ajustes_canal_api_canal__canal__ajustes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                canal: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aplicar_ajustes_canal_api_canal__canal__ajustes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                canal: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoAjustesCanal"];
             };
         };
         responses: {
@@ -2608,6 +2813,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    listar_presets_api_presets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    salvar_preset_api_presets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresetNovo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    excluir_preset_api_presets__preset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

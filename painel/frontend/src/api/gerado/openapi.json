@@ -1,6 +1,75 @@
 {
   "components": {
     "schemas": {
+      "AjustesCanal": {
+        "properties": {
+          "compressor": {
+            "$ref": "#/components/schemas/Compressor"
+          },
+          "corta_graves_sugerido_hz": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 20.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só texto: o painel não escreve o HPF",
+            "title": "Corta Graves Sugerido Hz"
+          },
+          "eq": {
+            "items": {
+              "$ref": "#/components/schemas/BandaEq"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "title": "Eq",
+            "type": "array"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/Gate"
+          }
+        },
+        "required": [
+          "eq",
+          "gate",
+          "compressor"
+        ],
+        "title": "AjustesCanal",
+        "type": "object"
+      },
+      "BandaEq": {
+        "properties": {
+          "freq_hz": {
+            "maximum": 20000.0,
+            "minimum": 20.0,
+            "title": "Freq Hz",
+            "type": "integer"
+          },
+          "ganho_db": {
+            "maximum": 12.0,
+            "minimum": -12.0,
+            "title": "Ganho Db",
+            "type": "number"
+          },
+          "q": {
+            "maximum": 10.0,
+            "minimum": 0.1,
+            "title": "Q",
+            "type": "number"
+          }
+        },
+        "required": [
+          "freq_hz",
+          "ganho_db",
+          "q"
+        ],
+        "title": "BandaEq",
+        "type": "object"
+      },
       "Comando48V": {
         "properties": {
           "canal": {
@@ -29,6 +98,18 @@
           "ligar"
         ],
         "title": "Comando48V",
+        "type": "object"
+      },
+      "ComandoAjustesCanal": {
+        "properties": {
+          "ajustes": {
+            "$ref": "#/components/schemas/AjustesCanal"
+          }
+        },
+        "required": [
+          "ajustes"
+        ],
+        "title": "ComandoAjustesCanal",
         "type": "object"
       },
       "ComandoAlternarCanalGrupo": {
@@ -529,6 +610,80 @@
         "title": "ComandoSweep",
         "type": "object"
       },
+      "Compressor": {
+        "properties": {
+          "attack_ms": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Attack Ms",
+            "type": "number"
+          },
+          "ganho_db": {
+            "maximum": 12.0,
+            "minimum": -12.0,
+            "title": "Ganho Db",
+            "type": "number"
+          },
+          "ligado": {
+            "title": "Ligado",
+            "type": "boolean"
+          },
+          "ratio": {
+            "description": "1:N; ignorado se ratio_infinito",
+            "maximum": 20.24,
+            "minimum": 1.0,
+            "title": "Ratio",
+            "type": "number"
+          },
+          "ratio_infinito": {
+            "default": false,
+            "title": "Ratio Infinito",
+            "type": "boolean"
+          },
+          "release_ms": {
+            "maximum": 2000.0,
+            "minimum": 10.0,
+            "title": "Release Ms",
+            "type": "number"
+          },
+          "threshold_db": {
+            "maximum": 0.0,
+            "minimum": -60.0,
+            "title": "Threshold Db",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ligado",
+          "threshold_db",
+          "ratio",
+          "attack_ms",
+          "release_ms",
+          "ganho_db"
+        ],
+        "title": "Compressor",
+        "type": "object"
+      },
+      "Gate": {
+        "properties": {
+          "ligado": {
+            "title": "Ligado",
+            "type": "boolean"
+          },
+          "threshold_db": {
+            "maximum": 0.0,
+            "minimum": -80.0,
+            "title": "Threshold Db",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ligado",
+          "threshold_db"
+        ],
+        "title": "Gate",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -540,6 +695,38 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "PresetNovo": {
+        "properties": {
+          "ajustes": {
+            "$ref": "#/components/schemas/AjustesCanal"
+          },
+          "categoria": {
+            "default": "Meus",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Categoria",
+            "type": "string"
+          },
+          "descricao": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Descricao",
+            "type": "string"
+          },
+          "nome": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "ajustes"
+        ],
+        "title": "PresetNovo",
         "type": "object"
       },
       "ValidationError": {
@@ -815,6 +1002,90 @@
           }
         },
         "summary": "Renomear Canal"
+      }
+    },
+    "/api/canal/{canal}/ajustes": {
+      "get": {
+        "description": "EQ, gate e compressor atuais do canal, no formato de preset (para salvar como preset).",
+        "operationId": "obter_ajustes_canal_api_canal__canal__ajustes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "canal",
+            "required": true,
+            "schema": {
+              "title": "Canal",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obter Ajustes Canal"
+      },
+      "post": {
+        "description": "Aplica um preset (EQ, gate e compressor) no canal. Devolve os ajustes anteriores para Desfazer.",
+        "operationId": "aplicar_ajustes_canal_api_canal__canal__ajustes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "canal",
+            "required": true,
+            "schema": {
+              "title": "Canal",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAjustesCanal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aplicar Ajustes Canal"
       }
     },
     "/api/canal/{canal}/compressor": {
@@ -2003,6 +2274,96 @@
           }
         },
         "summary": "Obter Novidades"
+      }
+    },
+    "/api/presets": {
+      "get": {
+        "description": "Presets de fábrica e os salvos pelo usuário.",
+        "operationId": "listar_presets_api_presets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Presets"
+      },
+      "post": {
+        "description": "Guarda um preset do usuário (vindo do canal atual ou de um arquivo importado).",
+        "operationId": "salvar_preset_api_presets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetNovo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Salvar Preset"
+      }
+    },
+    "/api/presets/{preset_id}": {
+      "delete": {
+        "description": "Exclui um preset do usuário. Os de fábrica não podem ser excluídos.",
+        "operationId": "excluir_preset_api_presets__preset_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "title": "Preset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Excluir Preset"
       }
     },
     "/api/silenciar-tudo": {

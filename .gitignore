@@ -31,6 +31,7 @@ Desktop.ini
 
 # Credenciais locais (PINs e hashes de senha)
 painel/usuarios.json
+painel/presets.json
 dist/
 build/
 *.spec

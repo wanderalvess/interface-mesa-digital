@@ -42,6 +42,15 @@ from painel.servidor.auth import (
 )
 from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
+from painel.servidor.presets import (
+    AjustesCanal,
+    GerenciadorPresets,
+    PresetNovo,
+    de_parametros,
+    ids_do_canal,
+    para_parametros,
+    validar_parametros,
+)
 from painel.servidor import medicao
 from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
@@ -427,6 +436,7 @@ class GerenciadorModoDemo:
 manager = GerenciadorWebSockets()
 mesa_cliente: Optional[ClienteMesa] = None
 gerenciador_cenas = GerenciadorCenas()
+gerenciador_presets = GerenciadorPresets(DIR_PAINEL / "presets.json")
 gerenciador_auth = GerenciadorAutenticacao(arq_config=ARQ_CONFIG)
 gerenciador_modo_demo = GerenciadorModoDemo()
 nomes_canais: Dict[str, str] = {}
@@ -953,6 +963,106 @@ async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticac
         raise HTTPException(status_code=400, detail=str(e))
 
     return {"sucesso": True, "canal": cmd.canal, "ligar": cmd.ligar}
+
+
+# ---------------------------------------------------------------------------
+# Presets de canal (EQ, gate e compressor prontos; nunca ganho, fader, mute, 48 V nem envios)
+# ---------------------------------------------------------------------------
+
+class ComandoAjustesCanal(BaseModel):
+    ajustes: AjustesCanal
+
+
+def _canal_valido(canal: int) -> None:
+    if not (1 <= canal <= TOTAL_CANAIS):
+        raise HTTPException(status_code=400, detail=f"Canal {canal} inválido (1..{TOTAL_CANAIS}).")
+
+
+def _ajustes_lidos(canal: int) -> bool:
+    """Os parâmetros que um preset mexe neste canal já foram lidos da mesa (não são só o valor padrão)?"""
+    if mesa_cliente is None:
+        return False
+    if mesa_cliente.permitir_estado_local:
+        return True
+    return all(pid in mesa_cliente.conhecidos for pid in ids_do_canal(canal))
+
+
+def _pode_mexer_em_presets(token: str) -> bool:
+    return gerenciador_auth.verificar_permissao(token, "equalizador") and gerenciador_auth.verificar_permissao(token, "dinamica")
+
+
+@app.get("/api/presets")
+async def listar_presets(_token: str = Depends(exigir_autenticacao)):
+    """Presets de fábrica e os salvos pelo usuário."""
+    todos = gerenciador_presets.listar()
+    return {"fabrica": [p.model_dump() for p in todos["fabrica"]], "meus": [p.model_dump() for p in todos["meus"]]}
+
+
+@app.post("/api/presets")
+async def salvar_preset(novo: PresetNovo, _token: str = Depends(exigir_autenticacao)):
+    """Guarda um preset do usuário (vindo do canal atual ou de um arquivo importado)."""
+    if not _pode_mexer_em_presets(_token):
+        raise _negar_sem_permissao()
+    try:
+        preset = gerenciador_presets.salvar(novo)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"sucesso": True, "preset": preset.model_dump()}
+
+
+@app.delete("/api/presets/{preset_id}")
+async def excluir_preset(preset_id: str, _token: str = Depends(exigir_autenticacao)):
+    """Exclui um preset do usuário. Os de fábrica não podem ser excluídos."""
+    if not _pode_mexer_em_presets(_token):
+        raise _negar_sem_permissao()
+    if preset_id.startswith("fabrica-"):
+        raise HTTPException(status_code=400, detail="Presets de fábrica não podem ser excluídos.")
+    if not gerenciador_presets.excluir(preset_id):
+        raise HTTPException(status_code=404, detail="Preset não encontrado.")
+    return {"sucesso": True}
+
+
+@app.get("/api/canal/{canal}/ajustes")
+async def obter_ajustes_canal(canal: int, _token: str = Depends(exigir_autenticacao)):
+    """EQ, gate e compressor atuais do canal, no formato de preset (para salvar como preset)."""
+    _canal_valido(canal)
+    if not gerenciador_auth.verificar_permissao(_token, "canal", canal):
+        raise _negar_sem_permissao()
+    if mesa_cliente is None:
+        raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
+    if not _ajustes_lidos(canal):
+        raise HTTPException(status_code=409, detail="O painel ainda não leu o EQ, o gate e o compressor deste canal. Abra a tela do canal e espere a leitura.")
+    return {"canal": canal, "ajustes": de_parametros(canal, mesa_cliente.obter_estado_completo()).model_dump()}
+
+
+@app.post("/api/canal/{canal}/ajustes")
+async def aplicar_ajustes_canal(canal: int, cmd: ComandoAjustesCanal, _token: str = Depends(exigir_autenticacao)):
+    """Aplica um preset (EQ, gate e compressor) no canal. Devolve os ajustes anteriores para Desfazer."""
+    _canal_valido(canal)
+    pares = para_parametros(canal, cmd.ajustes)
+    if not all(validar_permissao_parametro(_token, pid) for pid, _ in pares):
+        raise HTTPException(status_code=403, detail="Seu perfil não pode mudar o equalizador e a dinâmica deste canal.")
+    if mesa_cliente is None:
+        raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
+    if not (mesa_cliente.conectado or mesa_cliente.permitir_estado_local):
+        raise HTTPException(status_code=503, detail="A mesa está desconectada.")
+    try:
+        validar_parametros(pares)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    anterior = de_parametros(canal, mesa_cliente.obter_estado_completo()).model_dump() if _ajustes_lidos(canal) else None
+    escritos = 0
+    try:
+        for pid, valor in pares:
+            await mesa_cliente.definir(pid, valor)
+            escritos += 1
+    except MesaDesconectadaError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"A mesa caiu no meio: {escritos} de {len(pares)} ajustes foram aplicados. {e}",
+        )
+    return {"sucesso": True, "canal": canal, "escritos": escritos, "anterior": anterior}
 
 
 @app.get("/api/eq/master")

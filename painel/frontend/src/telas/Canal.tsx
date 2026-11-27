@@ -28,6 +28,7 @@ import { enviar } from "../estado/controlador";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
+import { PresetsCanal } from "./PresetsCanal";
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
 
@@ -418,6 +419,7 @@ export function Canal() {
             </section>
           )}
           {pode.dinamica && <Dinamica c={c} />}
+          {pode.eq && pode.dinamica && <PresetsCanal key={c} c={c} />}
         </div>
 
         <div class="canal-coluna">

@@ -41,6 +41,8 @@ def isolar_painel(tmp_path, monkeypatch):
     monkeypatch.setattr(cenas_mod, "ARQ_ESTADO_CENA_ATIVA", tmp_path / "cena_ativa.txt")
     monkeypatch.setattr(api_mod.gerenciador_cenas, "dir_cenas", pasta)
     api_mod.gerenciador_cenas.cena_ativa = None
+    # Presets do usuário em arquivo temporário.
+    monkeypatch.setattr(api_mod.gerenciador_presets, "arquivo", tmp_path / "presets.json")
     # Só nos testes o cliente sem conexão pode atualizar o estado local (em produção recusa).
     monkeypatch.setattr(ClienteMesa, "permitir_estado_local", True)
     yield

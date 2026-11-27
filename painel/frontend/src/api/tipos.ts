@@ -220,3 +220,20 @@ export type MensagemCliente =
   | { tipo: "eq_canal_zerar_ganhos"; canal: number }
   | { tipo: "mixer_ativo"; ativo: boolean }
   | { tipo: "tela_ativa"; tela: string };
+
+// --- Presets de canal (formato vindo do servidor: painel/servidor/presets.py) -----------------
+import type { components } from "./gerado/schema";
+
+export type AjustesCanal = components["schemas"]["AjustesCanal"];
+export type BandaEq = components["schemas"]["BandaEq"];
+export type PresetNovo = components["schemas"]["PresetNovo"];
+export interface Preset extends Required<Pick<PresetNovo, "nome" | "ajustes">> {
+  id: string;
+  fabrica: boolean;
+  categoria: string;
+  descricao: string;
+}
+export interface RespostaPresets {
+  fabrica: Preset[];
+  meus: Preset[];
+}

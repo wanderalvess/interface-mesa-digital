@@ -182,7 +182,8 @@ describe("Canal: 48 V seguro", () => {
     expect(ligar.disabled).toBe(true);
     await u.click(within(dialogo).getByLabelText(/condensador/));
     await u.click(ligar);
-    await waitFor(() => expect(chamadas[0]).toMatchObject({ metodo: "POST", url: "/api/canal/48v", corpo: { canal: 1, ligar: true, confirmacao: true } }));
+    // A tela do canal também busca a lista de presets: procura a chamada do 48 V.
+    await waitFor(() => expect(chamadas.find((c) => c.url === "/api/canal/48v")).toMatchObject({ metodo: "POST", url: "/api/canal/48v", corpo: { canal: 1, ligar: true, confirmacao: true } }));
     expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idCanal(1, "48v") })); // nunca direto
   });
 
@@ -193,7 +194,7 @@ describe("Canal: 48 V seguro", () => {
     montar("canal");
     await userEvent.setup().click(screen.getByRole("button", { name: "48 V: ligado" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(chamadas[0]?.corpo).toEqual({ canal: 1, ligar: false, confirmacao: false }));
+    await waitFor(() => expect(chamadas.find((c) => c.url === "/api/canal/48v")?.corpo).toEqual({ canal: 1, ligar: false, confirmacao: false }));
   });
 });
 
