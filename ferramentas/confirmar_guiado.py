@@ -1,6 +1,7 @@
 """Confirmacao guiada de controles (fase, gate, compressor, atraso, EQ do canal, DCA, grupos de mute).
 
-Uso:  python confirmar_guiado.py [ip] [--so fase_on,gate_on] [--refazer]
+Uso:  python confirmar_guiado.py [ip] [--so fase_on,gate_on] [--grupo saida] [--refazer] [--porta 8088]
+      Grupos: saida, gate, geq, polaridade, pendentes (os quatro juntos).
 
 Como funciona (so LEITURA, nao altera nada na mesa):
   1. O script tira uma foto de todos os IDs da mesa ("base").
@@ -61,7 +62,39 @@ PASSOS = [
     ("delay_out_10", "Saida MAIN L: atraso de 10.0 ms", "Aba MAIN > selecione LEFT. No DELAY da saida, ponha exatamente 10.0 ms."),
     ("delay_out_50", "Saida MAIN L: atraso de 50.0 ms", "Mesma tela (MAIN LEFT). DELAY em 50.0 ms (se a mesa nao deixar, ponha o maior valor possivel e ANOTE qual ficou)."),
     ("delay_out_max", "Saida MAIN L: atraso MAXIMO", "Mesma tela (MAIN LEFT). Ponha o DELAY no MAIOR valor que a mesa aceitar e ANOTE o que a tela mostra (ms)."),
+    # ---- Rodada de 2026-11-27: o que ainda falta no PROTOCOLO.md ----
+    # Gate do canal: faixa do threshold e os outros controles (se existirem no app).
+    ("gate_thr_min", "Gate do CH24: THRESHOLD no MINIMO", "Quadro GATE do CH24 (confira o titulo GATE): arraste o THRESHOLD todo para BAIXO. ANOTE o que a tela mostra."),
+    ("gate_thr_max", "Gate do CH24: THRESHOLD no MAXIMO", "Mesmo quadro GATE: arraste o THRESHOLD todo para CIMA. ANOTE o que a tela mostra."),
+    ("gate_attack", "Gate do CH24: ATTACK", "Quadro GATE: mude o ATTACK para outro valor (se nao existir ATTACK, digite p). ANOTE o valor novo."),
+    ("gate_hold", "Gate do CH24: HOLD", "Quadro GATE: mude o HOLD (se nao existir, digite p). ANOTE o valor novo."),
+    ("gate_release", "Gate do CH24: RELEASE", "Quadro GATE: mude o RELEASE (se nao existir, digite p). ANOTE o valor novo."),
+    # Compressor da SAIDA: ON (0x09FA) e ratio (0x09FB) ja mapeados; falta confirmar os outros IDs (hoje deduzidos).
+    ("out_comp_threshold", "Saida MAIN L: compressor THRESHOLD -20.0 dB", "MAIN LEFT > COMP: THRESHOLD em -20.0 dB."),
+    ("out_comp_attack", "Saida MAIN L: compressor ATTACK 30 ms", "MAIN LEFT > COMP: ATTACK em 30 ms (ou o mais proximo; ANOTE)."),
+    ("out_comp_release", "Saida MAIN L: compressor RELEASE 200 ms", "MAIN LEFT > COMP: RELEASE em 200 ms (ou o mais proximo; ANOTE)."),
+    ("out_comp_gain", "Saida MAIN L: compressor GAIN +6.0 dB", "MAIN LEFT > COMP: GAIN (ganho de saida) em +6.0 dB."),
+    # Escala do GEQ da saida (so o centro e conhecido: 498 = 0 dB).
+    ("geq_b1_max", "GEQ MAIN L: banda 25 Hz no TOPO", "MAIN LEFT > GEQ: leve a banda de 25 Hz ate o TOPO. ANOTE o que a tela mostra (ex.: +12 dB)."),
+    ("geq_b1_min", "GEQ MAIN L: banda 25 Hz no FUNDO", "Mesma banda: leve ate o FUNDO. ANOTE o que a tela mostra."),
+    ("geq_b1_m6", "GEQ MAIN L: banda 25 Hz em -6 dB", "Mesma banda: ponha em -6 dB (ou o mais perto). ANOTE o valor exato da tela."),
+    # Polaridades que o painel ainda supoe. (LINK L&R ja confirmado: 0x0BF0 = 16 ligado.)
+    ("dca1_onoff", "DCA 1: qual valor e ON e qual e OFF", "Aba DCA1-4 > PARAM: toque UMA vez no botao ON/OFF do DCA1. ANOTE o que ele mostra AGORA (ON ou OFF)."),
+    ("hiz_ch2", "Canal 2: botao HI-Z", "Pagina do CH2: toque no HI-Z (se o CH2 nao tiver HI-Z, digite p). ANOTE se ficou ligado ou desligado."),
 ]
+
+# Blocos para rodar so uma parte:  --grupo saida   (varios: --grupo gate,geq)
+GRUPOS = {
+    "saida": ["delay_out_10", "delay_out_50", "delay_out_max", "out_comp_threshold",
+              "out_comp_attack", "out_comp_release", "out_comp_gain"],
+    "gate": ["gate_thr_min", "gate_thr_max", "gate_attack", "gate_hold", "gate_release"],
+    "geq": ["geq_b1_max", "geq_b1_min", "geq_b1_m6"],
+    "polaridade": ["dca1_onoff", "hiz_ch2"],
+}
+GRUPOS["pendentes"] = GRUPOS["saida"] + GRUPOS["gate"] + GRUPOS["geq"] + GRUPOS["polaridade"]
+
+# Passos em que o que a TELA mostra importa (polaridade, maximo, escala): o script pede a anotacao.
+PEDE_NOTA = {chave for chave, _, acao in PASSOS if "ANOTE" in acao}
 
 
 def crc(d):
@@ -147,6 +180,14 @@ async def main():
     args = sys.argv[1:]
     ip = next((a for a in args if "." in a and not a.startswith("--")), "192.168.1.1")
     so = args[args.index("--so") + 1].split(",") if "--so" in args else None
+    if "--grupo" in args:
+        so = so or []
+        for g in args[args.index("--grupo") + 1].split(","):
+            if g not in GRUPOS:
+                print(f"Grupo desconhecido: {g}. Use: {', '.join(GRUPOS)}")
+                return
+            so += GRUPOS[g]
+    porta = int(args[args.index("--porta") + 1]) if "--porta" in args else 8088
     refazer = "--refazer" in args
     resultados = carrega()
     fila_passos = [p for p in PASSOS if (so is None or p[0] in so) and (refazer or so or p[0] not in resultados)]
@@ -155,7 +196,7 @@ async def main():
         return
     loop = asyncio.get_running_loop()
     print(f"{len(fila_passos)} passos. SEGURANCA: canal 24 sem nada ligado, amplificadores desligados ou volume baixo.\n")
-    async with websockets.connect(f"ws://{ip}:8088/", max_size=None, ping_interval=None) as ws:
+    async with websockets.connect(f"ws://{ip}:{porta}/", max_size=None, ping_interval=None) as ws:
         mesa = Mesa(ws)
 
         async def bat():
@@ -205,6 +246,11 @@ async def main():
                     "titulo": titulo,
                     "mudancas": [{"id": f"{i:04x}", "antes": va, "depois": vb} for i, va, vb in mudou],
                 }
+                if chave in PEDE_NOTA:
+                    nota = await loop.run_in_executor(
+                        None, lambda: input("  O que a TELA do app mostra agora? (ex.: OFF, +12 dB, 50.0 ms): ").strip())
+                    if nota:
+                        resultados[chave]["nota"] = nota
                 salva(resultados)
                 print("  gravado.")
                 await loop.run_in_executor(None, lambda: input("  Agora DESFACA a mudanca no app e aperte Enter: "))
