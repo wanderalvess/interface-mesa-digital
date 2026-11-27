@@ -1,0 +1,222 @@
+import type { Permissoes } from "../dominio/permissoes";
+
+export interface Usuario {
+  id: string | number | null;
+  nome: string;
+  papel: string;
+  permissoes: Permissoes;
+}
+
+export interface CredenciaisLogin {
+  usuario?: string;
+  senha?: string;
+  pin?: string;
+  lembrar?: boolean;
+}
+
+export interface RespostaLogin {
+  sucesso: boolean;
+  token: string;
+  usuario: Usuario;
+  expira_em_segundos: number;
+  lembrado: boolean;
+}
+
+/** Resposta pública de /api/auth/status: não dá erro 401 quando ninguém está logado. */
+export interface RespostaStatusAuth {
+  autenticado: boolean;
+  usuario?: Usuario;
+}
+
+export interface RespostaMe extends Usuario {
+  expira_em: number;
+  tempo_restante_segundos: number;
+  lembrada: boolean;
+}
+
+export interface Cena {
+  nome: string;
+  meta?: string;
+  ativo?: boolean;
+  criado_em?: string;
+  atualizado_em?: string;
+}
+
+export interface RespostaCenas {
+  cena_ativa: string;
+  cenas: Cena[];
+}
+
+export interface DispositivoAudio {
+  id: number;
+  nome: string;
+  api: string;
+}
+export interface DispositivosMedicao {
+  disponivel: boolean;
+  motivo?: string;
+  entradas: DispositivoAudio[];
+  saidas: DispositivoAudio[];
+}
+export interface LeituraRta {
+  centros: number[];
+  db: Array<number | null>;
+  pico_dbfs: number;
+  simulado?: boolean;
+}
+export interface ResultadoSweep {
+  simulado: boolean;
+  diagnostico: Array<{ nivel: string; texto: string }>;
+  resposta: { freq: number[]; db: number[] };
+  envelope_db: number[];
+  envelope_ms: number;
+  rt60: { bandas: Array<{ freq: number; rt60: number | null }>; rt60_medio: number | null; c50_db: number; c80_db: number };
+  snr_db: number;
+}
+
+/** Usuário como o administrador o vê na lista (sem senha nem PIN). */
+export interface UsuarioLista {
+  id: string;
+  nome: string;
+  papel: string;
+  permissoes: Permissoes;
+  ativo?: boolean;
+}
+
+export interface CorpoUsuario {
+  id?: string;
+  nome: string;
+  papel: string;
+  senha?: string;
+  pin?: string;
+  permissoes: Permissoes;
+}
+
+export interface Aparelho {
+  usuario?: string;
+  papel?: string;
+  ip?: string;
+  tela?: string;
+  desde?: string;
+}
+
+export interface RespostaConectados {
+  total: number;
+  limite: number;
+  aparelhos: Aparelho[];
+}
+
+export interface RespostaPerfis {
+  perfis: Record<string, Permissoes>;
+  padroes: Record<string, Permissoes>;
+  personalizados: string[];
+}
+
+export interface RespostaAutostart {
+  sucesso?: boolean;
+  iniciar_com_windows: boolean;
+  ips_locais: string[];
+  porta: number;
+}
+
+export interface RespostaTesteMesa {
+  sucesso: boolean;
+  mesa_encontrada: boolean;
+  ip: string;
+  porta: number;
+  tempo_resposta_ms: number | null;
+  modelo: string;
+  firmware: string;
+  mensagem: string;
+}
+
+/** Valores dos parâmetros da mesa: id do parâmetro (inteiro, como texto) → valor bruto. */
+export type ValoresMesa = Record<string, number>;
+
+// --- WebSocket: servidor → front -------------------------------------------------------------
+export interface MsgEstadoInicial {
+  tipo: "estado_inicial";
+  usuario?: Usuario;
+  modo_demo?: boolean;
+  conectado: boolean;
+  estado_lido?: boolean;
+  ip_mesa?: string;
+  nomes?: Record<string, string>;
+  cenas?: Cena[];
+  cena_ativa?: string;
+  estado?: ValoresMesa;
+}
+export interface MsgMudanca {
+  tipo: "mudanca";
+  id: number;
+  valor: number;
+}
+export interface MsgStatusConexao {
+  tipo: "status_conexao";
+  conectado: boolean;
+  estado_lido?: boolean;
+}
+export interface MsgEstadoLido {
+  tipo: "estado_lido";
+  estado_lido: boolean;
+}
+export interface MsgErro {
+  tipo: "erro" | "erro_permissao";
+  mensagem?: string;
+}
+export interface MsgCanalRenomeado {
+  tipo: "canal_renomeado";
+  canal: number;
+  nome: string;
+}
+export interface MsgCenaCarregada {
+  tipo: "cena_carregada";
+  nome: string;
+  cenas?: Cena[];
+  nomes?: Record<string, string>;
+}
+export interface MsgCenasAtualizadas {
+  tipo: "cenas_atualizadas";
+  cenas?: Cena[];
+  cena_ativa?: string;
+}
+export interface MsgComandoMedia {
+  tipo: "comando_media_executado";
+  comando: string;
+}
+export interface MsgMedidores {
+  tipo: "medidores";
+  [chave: string]: unknown;
+}
+export interface MsgModoDemo {
+  tipo: "modo_demo";
+  ativo: boolean;
+}
+
+export type MensagemServidor =
+  | MsgEstadoInicial
+  | MsgMudanca
+  | MsgStatusConexao
+  | MsgEstadoLido
+  | MsgErro
+  | MsgCanalRenomeado
+  | MsgCenaCarregada
+  | MsgCenasAtualizadas
+  | MsgComandoMedia
+  | MsgMedidores
+  | MsgModoDemo;
+
+// --- WebSocket: front → servidor -------------------------------------------------------------
+export type MensagemCliente =
+  | { tipo: "definir"; id: number; valor: number }
+  | { tipo: "comando_media"; comando: string; [extra: string]: unknown }
+  | { tipo: "dca_alternar_canal"; dca: number; canal: number }
+  | { tipo: "dca_limpar"; dca: number }
+  | { tipo: "mute_group_alternar_canal"; grupo: number; canal: number }
+  | { tipo: "mute_group_limpar"; grupo: number }
+  | { tipo: "silenciar_tudo" }
+  | { tipo: "desmutar_tudo" }
+  | { tipo: "renomear_canal"; canal: number; nome: string }
+  | { tipo: "eq_canal_zerar_ganhos"; canal: number }
+  | { tipo: "mixer_ativo"; ativo: boolean }
+  | { tipo: "tela_ativa"; tela: string };

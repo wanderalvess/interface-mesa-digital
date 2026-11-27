@@ -1,0 +1,53 @@
+// Medidores de nível. O servidor manda a posição 0..1 na escala do app original
+// (−30 dB embaixo, +14 dB em cima; ±2 dB). Aqui só há contas: quem desenha é o componente,
+// fora do ciclo do Preact.
+
+export const DB_MIN = -30;
+export const DB_MAX = 14;
+export const PICO_SEGURA_MS = 2000;
+export const CLIP_SEGURA_MS = 2000;
+
+export const limitar01 = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
+
+/** Texto do nível em dB (nunca %). 0 = sem sinal. */
+export function nivelTexto(pos: number): string {
+  if (pos <= 0) return "Sem sinal";
+  const db = Math.round(DB_MIN + pos * (DB_MAX - DB_MIN));
+  return `${db > 0 ? "+" : ""}${db} dB`.replace("-", "−");
+}
+
+export interface EstadoMedidor {
+  nivel: number;
+  pico: number;
+  tempoPico: number;
+  clipAte: number;
+}
+
+export const medidorVazio = (): EstadoMedidor => ({ nivel: 0, pico: 0, tempoPico: 0, clipAte: 0 });
+
+/** Atualiza nível, pico (segura 2 s) e "estourou" (acende 2 s ao chegar no topo). */
+export function atualizarMedidor(m: EstadoMedidor, valor: number, agora: number): EstadoMedidor {
+  const nivel = limitar01(valor);
+  let { pico, tempoPico, clipAte } = m;
+  if (nivel >= pico || agora - tempoPico > PICO_SEGURA_MS) {
+    pico = nivel;
+    tempoPico = agora;
+  }
+  if (nivel >= 1) clipAte = agora + CLIP_SEGURA_MS;
+  return { nivel, pico, tempoPico, clipAte };
+}
+
+export const estourou = (m: EstadoMedidor, agora: number): boolean => agora < m.clipAte;
+
+/** Lê o nível de uma fonte na mensagem "medidores": "1".."24", "digi" (maior entre L e R), "digi_l", "digi_r". */
+export function nivelDaFonte(msg: { [chave: string]: unknown } | null, fonte: string): number {
+  if (!msg) return 0;
+  if (fonte.startsWith("digi")) {
+    const d = Array.isArray(msg.digi) ? msg.digi : [0, 0];
+    if (fonte === "digi_l") return limitar01(d[0]);
+    if (fonte === "digi_r") return limitar01(d[1]);
+    return Math.max(limitar01(d[0]), limitar01(d[1]));
+  }
+  const canais = (msg.canais ?? {}) as Record<string, unknown>;
+  return limitar01(canais[fonte]);
+}

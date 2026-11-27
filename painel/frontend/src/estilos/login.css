@@ -1,0 +1,113 @@
+/* Tela de entrada. Duas colunas em tablet e notebook; só o formulário no celular. */
+
+.login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+/* ---------- coluna da marca (some no celular) ---------- */
+.login-marca {
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2.5rem;
+  background: var(--bg-header);
+  border-right: 1px solid var(--borda-suave);
+}
+.login-marca-topo { display: flex; align-items: center; gap: 0.75rem; }
+.login-marca-nome { font-weight: 700; font-size: 1.05rem; }
+.login-marca-meio { display: grid; gap: 1.25rem; align-content: center; max-width: 30rem; }
+.login-marca-meio h2 { font-size: 1.9rem; line-height: 1.2; font-weight: 700; }
+.login-marca-meio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; color: var(--texto-suave); }
+.login-marca-meio li { padding-left: 1.1rem; position: relative; }
+.login-marca-meio li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; background: var(--cor-destaque); }
+.login-marca-rodape { color: var(--texto-secundario); }
+
+/* ---------- marca e ilustração (desenho de linhas, cores do tema) ---------- */
+.marca-fundo { fill: var(--bg-card); stroke: var(--borda-controle); stroke-width: 1.5; }
+.marca-trilho { stroke: var(--borda-controle); stroke-width: 1.5; stroke-linecap: round; }
+.marca-botao { fill: var(--texto-suave); }
+.marca-botao-destaque { fill: var(--cor-destaque); }
+.ilustracao { width: 100%; max-width: 26rem; height: auto; max-height: 34vh; margin-top: 0.5rem; }
+.il-trilho { stroke: var(--borda-controle); stroke-width: 2; stroke-linecap: round; }
+.il-marca { stroke: var(--borda-suave); stroke-width: 1.5; }
+.il-botao { fill: var(--bg-card); stroke: var(--borda-controle); stroke-width: 1.5; }
+.il-botao-destaque { stroke: var(--cor-destaque); }
+.il-risco { stroke: var(--borda-controle); stroke-width: 1.5; stroke-linecap: round; }
+.il-risco-destaque { stroke: var(--cor-destaque); }
+.il-onda { stroke: var(--cor-destaque); stroke-width: 1.5; stroke-linecap: round; opacity: 0.55; }
+
+/* ---------- coluna do formulário ---------- */
+.login-lado { display: grid; grid-template-rows: auto 1fr; justify-items: center; padding: 0.75rem 1.25rem 1.5rem; }
+.login-tema { justify-self: end; margin-bottom: 0.5rem; }
+.login-caixa { align-self: center; width: min(100%, 24rem); display: grid; gap: 0.9rem; }
+.login-caixa h1 { font-size: 1.75rem; }
+.login-caixa .suave { margin: 0; }
+.login-caixa > .selo { justify-self: start; }
+.login-marca-celular { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; margin-bottom: 0.75rem; }
+.login-campos, .login-pin { display: grid; gap: 0.9rem; margin-top: 0.25rem; }
+.login-entrar { width: 100%; }
+.login-erro {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--cor-perigo-bg);
+  border: 1px solid var(--cor-perigo-borda);
+  border-radius: var(--raio-btn);
+  color: var(--cor-perigo-suave);
+  font-size: 0.92rem;
+}
+.login-marcar { display: flex; align-items: center; gap: 0.6rem; min-height: var(--altura-min-toque); color: var(--texto-suave); font-size: 0.92rem; cursor: pointer; }
+.login-marcar input { width: 20px; height: 20px; accent-color: var(--cor-destaque); flex: none; }
+.login-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.link {
+  min-height: var(--altura-min-toque);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-destaque-fg);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.login-ajuda { margin: 0; padding: 0.7rem 0.8rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); color: var(--texto-suave); font-size: 0.9rem; }
+.login-dica { margin: 0; text-align: center; color: var(--texto-secundario); font-size: 0.85rem; }
+
+/* ---------- PIN ---------- */
+.pin-pontos { display: flex; justify-content: center; gap: 0.75rem; padding: 0.5rem 0 0; }
+.pin-ponto { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--borda-controle); }
+.pin-ponto-cheio { background: var(--cor-destaque); border-color: var(--cor-destaque); }
+.pin-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.pin-tecla {
+  min-height: 56px;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-btn);
+  background: var(--bg-card);
+  color: var(--texto-principal);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pin-tecla:hover { background: var(--bg-card-hover); }
+.pin-tecla:active { background: var(--cor-destaque-bg); border-color: var(--cor-destaque); }
+.pin-tecla-acao { color: var(--texto-suave); font-size: 1.1rem; }
+
+/* ---------- tablet e notebook: duas colunas ---------- */
+@media (min-width: 760px) {
+  .login { grid-template-columns: minmax(20rem, 5fr) 6fr; }
+  .login-marca { display: flex; }
+  .login-marca-celular { display: none; }
+  .login-lado { padding: 1rem 2rem 2rem; }
+}
+@media (max-height: 760px) and (min-width: 760px) {
+  .login-marca { padding: 1.5rem 2rem; gap: 1rem; }
+  .login-marca-meio { gap: 0.9rem; }
+  .login-marca-meio h2 { font-size: 1.55rem; }
+}
+@media (max-height: 560px) and (min-width: 760px) {
+  .login-marca-meio h2 { font-size: 1.4rem; }
+  .ilustracao { display: none; }
+}

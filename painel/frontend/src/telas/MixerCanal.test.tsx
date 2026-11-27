@@ -1,0 +1,240 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
+vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
+
+import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
+import { ID_MASTER, idCanal, idEnvioAux, idEqCanal } from "../dominio/ids";
+import { ajustesCopiados, canalSelecionado, reiniciarCanal } from "../estado/canal";
+import { reiniciarComandos } from "../estado/comandos";
+import { valorDe } from "../estado/mesa";
+import { telaAtual } from "../estado/roteador";
+import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
+import { Canal } from "./Canal";
+import { Mixer } from "./Mixer";
+
+function largura(w: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
+}
+
+function montar(tela: "mixer" | "canal") {
+  return render(
+    <>
+      {tela === "mixer" ? <Mixer /> : <Canal />}
+      <ConfirmacaoRaiz />
+    </>,
+  );
+}
+
+const desabilitado = (el: HTMLElement) => (el as HTMLInputElement).disabled;
+
+beforeEach(() => {
+  limparEstado();
+  reiniciarCanal();
+  enviarFalso.mockClear();
+  mesaLida();
+  largura(1400);
+  for (let c = 1; c <= 24; c++) {
+    for (const t of ["fader", "mute", "solo", "pan", "48v", "ganho", "fase", "atraso", "gate", "gate_threshold", "compressor", "comp_ratio", "comp_ganho"])
+      valorDe(idCanal(c, t)).value = t === "mute" || t === "fase" ? 1 : t === "pan" ? 100 : t === "comp_ratio" ? 200 : 0;
+    for (let k = 1; k <= 8; k++) valorDe(idEnvioAux(c, k)).value = 0;
+  }
+  valorDe(ID_MASTER.fader_l).value = 1200;
+  valorDe(ID_MASTER.fader_r).value = 1200;
+  valorDe(ID_MASTER.mute_l).value = 1;
+  valorDe(ID_MASTER.mute_r).value = 1;
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Mixer: o que cada perfil vê", () => {
+  it("voluntário: 24 faders, sem Master, sem DCA, sem silenciar tudo", () => {
+    logarComo("basico");
+    montar("mixer");
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(24);
+    expect(screen.queryByLabelText("Volume Master L/R")).toBeNull();
+    expect(screen.queryByLabelText(/Volume do DCA/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Silenciar tudo" })).toBeNull();
+    expect(screen.queryByLabelText("Abrir o equalizador da saída")).toBeNull();
+  });
+
+  it("leitura: vê tudo travado (só olha)", () => {
+    logarComo("leitura");
+    montar("mixer");
+    expect(screen.getByText(/Só leitura/)).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/).every(desabilitado)).toBe(true);
+    expect(desabilitado(screen.getByLabelText("Volume Master L/R"))).toBe(true);
+    expect(desabilitado(screen.getByRole("button", { name: "Mutar canal 1" }))).toBe(true);
+  });
+
+  it("perfil com só alguns canais vê só esses", () => {
+    logarComo("basico", { canais: [2, 7] });
+    montar("mixer");
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/).map((e) => e.getAttribute("aria-label"))).toEqual(["Volume do canal 2", "Volume do canal 7"]);
+  });
+
+  it("celular: bancos de 4 canais e aba DCA para quem tem Master", async () => {
+    largura(400);
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24", "DCA"]);
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(4);
+    await userEvent.setup().click(screen.getByRole("tab", { name: "DCA" }));
+    expect(screen.getAllByLabelText(/Volume do DCA/)).toHaveLength(4);
+  });
+
+  it("nível sempre em dB, nunca em %", () => {
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.getByLabelText("Volume Master L/R").getAttribute("aria-valuetext")).toBe("0,0 dB");
+    expect(document.body.textContent).not.toMatch(/\d\s*%/);
+  });
+});
+
+describe("Mixer: comandos", () => {
+  it("mute é invertido: mutar escreve 0", async () => {
+    logarComo("operador");
+    montar("mixer");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar canal 3" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(3, "mute"), valor: 0 });
+  });
+
+  it("Master escreve L e R juntos (fader e mute)", async () => {
+    logarComo("operador");
+    montar("mixer");
+    fireEvent.input(screen.getByLabelText("Volume Master L/R"), { target: { value: "1000" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_l, valor: 1000 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_r, valor: 1000 });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar Master" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.mute_l, valor: 0 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.mute_r, valor: 0 });
+  });
+
+  it("silenciar tudo pede confirmação própria e só então manda; depois oferece desmutar", async () => {
+    const confirmNativo = vi.fn(() => true);
+    vi.stubGlobal("confirm", confirmNativo);
+    logarComo("operador");
+    montar("mixer");
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Silenciar tudo" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Silenciar tudo?" });
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "silenciar_tudo" });
+    await u.click(within(dialogo).getByRole("button", { name: "Silenciar tudo" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "silenciar_tudo" });
+    await u.click(screen.getByRole("button", { name: "Desmutar tudo" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "desmutar_tudo" });
+    expect(confirmNativo).not.toHaveBeenCalled();
+  });
+
+  it("tocar no nome do canal abre a tela do canal; leitura só seleciona", async () => {
+    logarComo("operador");
+    const r = montar("mixer");
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Canal 5:/ }));
+    expect(canalSelecionado.value).toBe(5);
+    expect(telaAtual.value).toBe("canal");
+    r.unmount();
+    telaAtual.value = "mixer";
+    logarComo("leitura");
+    montar("mixer");
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Canal 6:/ }));
+    expect(canalSelecionado.value).toBe(6);
+    expect(telaAtual.value).toBe("mixer");
+  });
+});
+
+describe("Canal: o que cada perfil vê", () => {
+  it("voluntário: só volume, mute e solo (sem pan, atraso, ganho, 48 V, EQ, dinâmica, envios)", () => {
+    logarComo("basico");
+    montar("canal");
+    expect(screen.getByLabelText("Volume do canal 1")).toBeTruthy();
+    for (const t of [/Panorâmico/, /Ganho de entrada/, /Atraso/, /48 V/, /Abrir EQ/, /Gate/, /Compressor/, /Envios/, /Renomear/]) expect(screen.queryByText(t)).toBeNull();
+  });
+
+  it("operador vê entrada, EQ, dinâmica e envios; renomear é só do administrador", () => {
+    logarComo("operador");
+    montar("canal");
+    for (const t of [/Panorâmico/, /Ganho de entrada/, /Gate/, /Envios deste canal/]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Renomear" })).toBeNull();
+  });
+
+  it("envios para AUX só dos retornos liberados", () => {
+    logarComo("basico", { retornos: [2] });
+    montar("canal");
+    expect(screen.getByLabelText("Envio do CH 1 para AUX 2")).toBeTruthy();
+    expect(screen.queryByLabelText("Envio do CH 1 para AUX 1")).toBeNull();
+    expect(screen.queryByLabelText("Envio do CH 1 para MAIN L")).toBeNull(); // MAIN/FX pedem ajustes do canal
+  });
+});
+
+describe("Canal: 48 V seguro", () => {
+  it("ligar pede confirmação de condensador e usa a rota segura do servidor", async () => {
+    const chamadas = simularRest({ "POST /api/canal/48v": () => json({ sucesso: true }) });
+    logarComo("operador");
+    montar("canal");
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "48 V: desligado" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Ligar 48 V no canal 1?" });
+    const ligar = within(dialogo).getByRole("button", { name: /e ligar 48 V/ }) as HTMLButtonElement;
+    expect(ligar.disabled).toBe(true);
+    await u.click(within(dialogo).getByLabelText(/condensador/));
+    await u.click(ligar);
+    await waitFor(() => expect(chamadas[0]).toMatchObject({ metodo: "POST", url: "/api/canal/48v", corpo: { canal: 1, ligar: true, confirmacao: true } }));
+    expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idCanal(1, "48v") })); // nunca direto
+  });
+
+  it("desligar vai direto pela rota segura (sem pergunta)", async () => {
+    valorDe(idCanal(1, "48v")).value = 1;
+    const chamadas = simularRest({ "POST /api/canal/48v": () => json({ sucesso: true }) });
+    logarComo("operador");
+    montar("canal");
+    await userEvent.setup().click(screen.getByRole("button", { name: "48 V: ligado" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(chamadas[0]?.corpo).toEqual({ canal: 1, ligar: false, confirmacao: false }));
+  });
+});
+
+describe("Canal: ajustes", () => {
+  it("limiar do gate em dB vira o valor da mesa (−40 dB = 40)", () => {
+    logarComo("operador");
+    montar("canal");
+    fireEvent.input(screen.getByLabelText(/Limiar \(threshold\)/), { target: { value: "-40" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "gate_threshold"), valor: 40 });
+  });
+
+  it("ratio no fim da escala vira infinito (6000)", () => {
+    logarComo("operador");
+    montar("canal");
+    fireEvent.input(screen.getByLabelText(/Razão/), { target: { value: "2025" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "comp_ratio"), valor: 6000 });
+  });
+
+  it("atraso anda em passos de 0,1 ms e para no máximo de 10 ms", async () => {
+    valorDe(idCanal(1, "atraso")).value = 95;
+    logarComo("operador");
+    montar("canal");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Aumentar 1 ms" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "atraso"), valor: 100 });
+  });
+
+  it("copiar e colar: só o que a mesa informou, nunca o 48 V", async () => {
+    valorDe(idCanal(1, "ganho")).value = 30;
+    valorDe(idCanal(1, "48v")).value = 1;
+    valorDe(idEqCanal(1, "ganho", 2)).value = 560;
+    logarComo("operador");
+    const u = userEvent.setup();
+    montar("canal");
+    await u.click(screen.getByRole("button", { name: "Copiar do CH 1" }));
+    expect(ajustesCopiados.value?.campos.ganho).toBe(30);
+    await u.click(screen.getByRole("tab", { name: "4" }));
+    enviarFalso.mockClear();
+    reiniciarComandos();
+    await u.click(screen.getByRole("button", { name: "Colar do CH 1" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(4, "ganho"), valor: 30 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqCanal(4, "ganho", 2), valor: 560 });
+    expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idCanal(4, "48v") }));
+  });
+});

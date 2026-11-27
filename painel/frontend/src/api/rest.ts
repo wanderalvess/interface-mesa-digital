@@ -1,0 +1,147 @@
+import { apagarToken, tokenAtual } from "./token";
+import type {
+  CorpoUsuario,
+  CredenciaisLogin,
+  RespostaAutostart,
+  RespostaConectados,
+  RespostaLogin,
+  RespostaMe,
+  RespostaPerfis,
+  RespostaStatusAuth,
+  RespostaTesteMesa,
+  DispositivosMedicao,
+  LeituraRta,
+  RespostaCenas,
+  ResultadoSweep,
+  UsuarioLista,
+} from "./tipos";
+import type { Permissoes } from "../dominio/permissoes";
+
+/** Erro de chamada à API, já com texto em português para mostrar ao usuário. */
+export class ErroApi extends Error {
+  readonly status: number;
+  /** Corpo JSON da resposta de erro (alguns erros trazem dados extras, como os canais de 48 V). */
+  readonly corpo: unknown;
+  constructor(status: number, mensagem: string, corpo: unknown = null) {
+    super(mensagem);
+    this.name = "ErroApi";
+    this.status = status;
+    this.corpo = corpo;
+  }
+}
+
+type Metodo = "GET" | "POST" | "PUT" | "DELETE";
+
+let aoNaoAutorizado: (() => void) | null = null;
+/** O estado registra aqui o que fazer quando o servidor responde 401 (sessão expirada). */
+export function registrarNaoAutorizado(cb: (() => void) | null): void {
+  aoNaoAutorizado = cb;
+}
+
+function mensagemDoErro(status: number, corpo: unknown): string {
+  const c = corpo as { detail?: unknown; detalhe?: unknown } | null;
+  const detalhe = c?.detail ?? c?.detalhe;
+  if (typeof detalhe === "string" && detalhe.trim()) return detalhe;
+  if (Array.isArray(detalhe)) return "Algum campo está inválido. Confira e tente de novo.";
+  if (status === 401) return "Sessão expirada. Entre de novo.";
+  if (status === 403) return "Você não tem permissão para fazer isso.";
+  if (status === 404) return "Não encontrado.";
+  if (status === 503) return "A mesa está desconectada.";
+  return `Erro ${status} no painel.`;
+}
+
+export async function chamar<T>(metodo: Metodo, caminho: string, corpo?: unknown): Promise<T> {
+  const cabecalhos: Record<string, string> = {};
+  const token = tokenAtual();
+  if (token) cabecalhos.Authorization = `Bearer ${token}`;
+  if (corpo !== undefined) cabecalhos["Content-Type"] = "application/json";
+
+  let resp: Response;
+  try {
+    resp = await fetch(caminho, {
+      method: metodo,
+      headers: cabecalhos,
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ErroApi(0, "Sem conexão com o painel. Confira a rede e tente de novo.");
+  }
+
+  let dados: unknown = null;
+  const texto = await resp.text();
+  if (texto) {
+    try {
+      dados = JSON.parse(texto);
+    } catch {
+      dados = null;
+    }
+  }
+
+  if (!resp.ok) {
+    // Login com senha errada também volta 401: só trata como "expirada" se havia sessão.
+    if (resp.status === 401 && token) {
+      apagarToken();
+      aoNaoAutorizado?.();
+    }
+    throw new ErroApi(resp.status, mensagemDoErro(resp.status, dados), dados);
+  }
+  return dados as T;
+}
+
+// Chamadas usadas desde já; as outras entram junto com cada tela.
+export const api = {
+  login: (c: CredenciaisLogin) => chamar<RespostaLogin>("POST", "/api/login", c),
+  logout: () => chamar<{ sucesso: boolean }>("POST", "/api/logout"),
+  eu: () => chamar<RespostaMe>("GET", "/api/auth/me"),
+  statusAuth: () => chamar<RespostaStatusAuth>("GET", "/api/auth/status"),
+  estado: () => chamar<Record<string, unknown>>("GET", "/api/estado"),
+  info: () => chamar<Record<string, unknown>>("GET", "/api/info"),
+
+  // Mixer, canal e EQ
+  canal48v: (canal: number, ligar: boolean, confirmacao: boolean) =>
+    chamar<{ sucesso: boolean }>("POST", "/api/canal/48v", { canal, ligar, confirmacao }),
+  zerarEqMaster: () => chamar<{ sucesso: boolean }>("POST", "/api/eq/master/zerar-ganhos"),
+  zerarEqCanal: (canal: number) => chamar<{ sucesso: boolean }>("POST", `/api/canal/${canal}/eq/zerar-ganhos`),
+
+  // Medição (só administrador)
+  medicaoDispositivos: () => chamar<DispositivosMedicao>("GET", "/api/medicao/dispositivos"),
+  rtaIniciar: (dispositivo: number | null, simulado: boolean) => chamar<{ ok: boolean }>("POST", "/api/medicao/rta/iniciar", { dispositivo, simulado }),
+  rtaLer: () => chamar<LeituraRta>("GET", "/api/medicao/rta"),
+  rtaParar: () => chamar<{ ok: boolean }>("POST", "/api/medicao/rta/parar", {}),
+  sweep: (corpo: { entrada: number | null; saida: number | null; nivel_db: number; simulado: boolean; confirmar_volume: boolean }) =>
+    chamar<ResultadoSweep>("POST", "/api/medicao/sweep", corpo),
+
+  // Cenas
+  cenas: () => chamar<RespostaCenas>("GET", "/api/cenas"),
+  salvarCena: (nome: string) => chamar<unknown>("POST", "/api/cenas", { nome }),
+  carregarCena: (nome: string, confirmar48v: boolean) =>
+    chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/carregar`, { confirmar_48v: confirmar48v }),
+  renomearCena: (nome: string, novoNome: string) =>
+    chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/renomear`, { novo_nome: novoNome }),
+  excluirCena: (nome: string) => chamar<unknown>("DELETE", `/api/cenas/${encodeURIComponent(nome)}`),
+
+  // Sistema
+  novidades: () => chamar<{ versao_painel: string; texto: string }>("GET", "/api/novidades"),
+  conectados: () => chamar<RespostaConectados>("GET", "/api/conectados"),
+  autostart: () => chamar<RespostaAutostart>("GET", "/api/sistema/autostart"),
+  definirAutostart: (ativar: boolean) => chamar<RespostaAutostart>("POST", "/api/sistema/autostart", { ativar }),
+  modoDemo: () => chamar<{ modo_demo: boolean }>("GET", "/api/mesa/modo-demo"),
+  definirModoDemo: (ativo: boolean) => chamar<{ sucesso: boolean; modo_demo: boolean }>("POST", "/api/mesa/modo-demo", { ativo }),
+  conectarMesa: (ip: string, apenasTestar: boolean) =>
+    chamar<RespostaTesteMesa>("POST", "/api/mesa/conectar", { ip, porta: 8088, apenas_testar: apenasTestar }),
+  perfis: () => chamar<RespostaPerfis>("GET", "/api/auth/perfis"),
+  salvarPerfil: (papel: string, permissoes: Permissoes) =>
+    chamar<{ sucesso: boolean }>("PUT", `/api/auth/perfis/${encodeURIComponent(papel)}`, permissoes),
+  restaurarPerfil: (papel: string) => chamar<{ sucesso: boolean }>("DELETE", `/api/auth/perfis/${encodeURIComponent(papel)}`),
+  usuarios: () => chamar<{ usuarios: UsuarioLista[] }>("GET", "/api/usuarios"),
+  criarUsuario: (corpo: CorpoUsuario) => chamar<{ sucesso: boolean }>("POST", "/api/usuarios", corpo),
+  atualizarUsuario: (id: string, corpo: Omit<CorpoUsuario, "id">) =>
+    chamar<{ sucesso: boolean }>("PUT", `/api/usuarios/${encodeURIComponent(id)}`, corpo),
+  excluirUsuario: (id: string) => chamar<{ sucesso: boolean }>("DELETE", `/api/usuarios/${encodeURIComponent(id)}`),
+  redefinirSenha: (id: string, novaSenha: string | null, novoPin: string | null) =>
+    chamar<{ sucesso: boolean }>("POST", `/api/usuarios/${encodeURIComponent(id)}/redefinir-senha`, {
+      nova_senha: novaSenha,
+      novo_pin: novoPin,
+    }),
+};

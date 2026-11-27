@@ -1,0 +1,166 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
+vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
+
+import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
+import { IDS_GEQ_MASTER_ON, idEqCanal, idEqMaster, idEqMasterBanda, idGeqMaster } from "../dominio/ids";
+import { reiniciarCanal } from "../estado/canal";
+import { valorDe } from "../estado/mesa";
+import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
+import { EqCanal } from "./EqCanal";
+import { EqSaida } from "./EqSaida";
+import { Medicao } from "./Medicao";
+
+beforeEach(() => {
+  limparEstado();
+  reiniciarCanal();
+  enviarFalso.mockClear();
+  mesaLida();
+  logarComo("operador");
+  for (const lado of ["l", "r"] as const) {
+    valorDe(idEqMaster(lado, "bypass")).value = 1;
+    for (let b = 1; b <= 7; b++) valorDe(idEqMasterBanda(lado, "ganho", b)).value = 500;
+    for (let b = 1; b <= 15; b++) valorDe(idGeqMaster(lado, b)).value = 500;
+  }
+  IDS_GEQ_MASTER_ON.forEach((id) => (valorDe(id).value = 1));
+  for (let b = 1; b <= 5; b++) {
+    valorDe(idEqCanal(1, "freq", b)).value = [100, 400, 1000, 3000, 10000][b - 1]!;
+    valorDe(idEqCanal(1, "ganho", b)).value = 500;
+    valorDe(idEqCanal(1, "q", b)).value = 100;
+  }
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const comConfirmacao = (el: preact.JSX.Element) =>
+  render(
+    <>
+      {el}
+      <ConfirmacaoRaiz />
+    </>,
+  );
+
+describe("EQ da saída", () => {
+  it("bypass escreve L e R (1 = EQ ativo, 0 = desligado)", async () => {
+    comConfirmacao(<EqSaida />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "EQ ativo" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("l", "bypass"), valor: 0 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("r", "bypass"), valor: 0 });
+  });
+
+  it("ganho da banda vai para L e R e aparece em dB", () => {
+    comConfirmacao(<EqSaida />);
+    fireEvent.input(screen.getByLabelText(/Ganho da banda \(L e R\)/), { target: { value: "530" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda("l", "ganho", 3), valor: 530 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda("r", "ganho", 3), valor: 530 });
+    expect(screen.getByText("+3,0 dB")).toBeTruthy();
+  });
+
+  it("zerar ganhos pede confirmação de perigo e usa a rota do servidor", async () => {
+    const chamadas = simularRest({ "POST /api/eq/master/zerar-ganhos": () => json({ sucesso: true }) });
+    comConfirmacao(<EqSaida />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Zerar ganhos" }));
+    const d = await screen.findByRole("dialog", { name: "Zerar ganhos do EQ?" });
+    expect(chamadas).toHaveLength(0);
+    await u.click(within(d).getByRole("button", { name: "Zerar ganhos" }));
+    await waitFor(() => expect(chamadas.map((c) => c.url)).toEqual(["/api/eq/master/zerar-ganhos"]));
+  });
+
+  it("GEQ: 15 bandas que escrevem L e R; liga/desliga os dois lados", async () => {
+    comConfirmacao(<EqSaida />);
+    expect(screen.getAllByLabelText(/^GEQ .* Hz$/)).toHaveLength(15);
+    fireEvent.input(screen.getByLabelText("GEQ 1k Hz"), { target: { value: "520" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("l", 9), valor: 520 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("r", 9), valor: 520 });
+    await userEvent.setup().click(screen.getByRole("button", { name: "GEQ: ligado" }));
+    IDS_GEQ_MASTER_ON.forEach((id) => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id, valor: 0 }));
+  });
+});
+
+describe("EQ do canal", () => {
+  it("mudar a frequência preserva o bit de banda desligada", () => {
+    valorDe(idEqCanal(1, "freq", 3)).value = 0x8000 | 1000;
+    comConfirmacao(<EqCanal />);
+    fireEvent.input(screen.getByLabelText(/^Frequência/), { target: { value: "1000" } });
+    const chamada = enviarFalso.mock.calls.map((c) => c[0] as { id: number; valor: number }).find((m) => m.id === idEqCanal(1, "freq", 3));
+    expect(chamada!.valor & 0x8000).toBe(0x8000);
+    expect(chamada!.valor & 0x7fff).toBe(20000);
+  });
+
+  it("zerar ganhos pergunta antes e manda o comando do canal", async () => {
+    comConfirmacao(<EqCanal />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Zerar ganhos" }));
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "eq_canal_zerar_ganhos", canal: 1 });
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Zerar ganhos" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "eq_canal_zerar_ganhos", canal: 1 });
+  });
+
+  it("quem não tem EQ vê a curva, mas não mexe", () => {
+    logarComo("basico");
+    comConfirmacao(<EqCanal />);
+    expect((screen.getByLabelText("Ganho da banda") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Zerar ganhos" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("Medição", () => {
+  const DISP = { disponivel: true, entradas: [{ id: 3, nome: "Mic USB", api: "MME" }], saidas: [{ id: 5, nome: "Mesa USB", api: "MME" }] };
+
+  it("teste real só toca com a confirmação de volume", async () => {
+    const chamadas = simularRest({ "GET /api/medicao/dispositivos": () => json(DISP), "POST /api/medicao/sweep": () => json({}) });
+    logarComo("admin");
+    render(<Medicao />);
+    const medir = (await screen.findByRole("button", { name: "Medir a sala" })) as HTMLButtonElement;
+    expect(medir.disabled).toBe(true);
+    await userEvent.setup().click(screen.getByLabelText(/Abaixei o volume/));
+    expect(medir.disabled).toBe(false);
+    expect(chamadas.some((c) => c.url === "/api/medicao/sweep")).toBe(false);
+  });
+
+  it("modo simulado mede sem confirmação e mostra o resultado", async () => {
+    const RES = {
+      simulado: true,
+      diagnostico: [{ nivel: "atencao", texto: "Reverberação alta." }],
+      resposta: { freq: [100, 1000], db: [0, -3] },
+      envelope_db: [0, -20, -40],
+      envelope_ms: 100,
+      rt60: { bandas: [{ freq: 500, rt60: 1.84 }], rt60_medio: 1.9, c50_db: -2, c80_db: 1 },
+      snr_db: 40,
+    };
+    const chamadas = simularRest({ "GET /api/medicao/dispositivos": () => json(DISP), "POST /api/medicao/sweep": () => json(RES) });
+    logarComo("admin");
+    render(<Medicao />);
+    const u = userEvent.setup();
+    await u.click(await screen.findByLabelText(/Modo simulado/));
+    await u.click(screen.getByRole("button", { name: "Medir a sala" }));
+    expect(await screen.findByText("Reverberação alta.")).toBeTruthy();
+    expect(screen.getByText("1,84 s")).toBeTruthy();
+    expect(chamadas.find((c) => c.url === "/api/medicao/sweep")?.corpo).toMatchObject({ simulado: true, nivel_db: -30, confirmar_volume: false });
+  });
+
+  it("RTA liga com a entrada escolhida e desliga", async () => {
+    const chamadas = simularRest({
+      "GET /api/medicao/dispositivos": () => json(DISP),
+      "POST /api/medicao/rta/iniciar": () => json({ ok: true }),
+      "GET /api/medicao/rta": () => json({ centros: [100], db: [-40], pico_dbfs: -12 }),
+      "POST /api/medicao/rta/parar": () => json({ ok: true }),
+    });
+    logarComo("admin");
+    render(<Medicao />);
+    const u = userEvent.setup();
+    await screen.findByText("Mic USB (MME)");
+    await u.selectOptions(screen.getByLabelText(/Entrada \(microfone\)/), "3");
+    await u.click(screen.getByRole("button", { name: "Ligar RTA" }));
+    expect(await screen.findByText("Pico: -12 dBFS")).toBeTruthy();
+    expect(chamadas.find((c) => c.url === "/api/medicao/rta/iniciar")?.corpo).toEqual({ dispositivo: 3, simulado: false });
+    await u.click(screen.getByRole("button", { name: "Desligar RTA" }));
+    await waitFor(() => expect(chamadas.some((c) => c.url === "/api/medicao/rta/parar")).toBe(true));
+  });
+});

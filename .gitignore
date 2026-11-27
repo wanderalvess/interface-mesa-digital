@@ -34,3 +34,6 @@ painel/usuarios.json
 dist/
 build/
 *.spec
+
+# Front (Vite)
+painel/frontend/node_modules/

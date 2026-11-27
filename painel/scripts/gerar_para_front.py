@@ -1,0 +1,154 @@
+"""Gera, a partir do servidor, os arquivos que o front novo (painel/frontend) consome.
+
+- openapi.json      : contrato da API (vira schema.d.ts com `npm run tipos`)
+- perfis-padrao.json: permissões padrão de cada perfil (fonte da verdade: servidor/auth.py)
+- ids-protocolo.json: IDs dos parâmetros da mesa usados pelas telas (fonte da verdade: servidor/protocolo.py)
+
+Uso (na raiz do projeto):  painel/.venv/Scripts/python.exe painel/scripts/gerar_para_front.py
+Com --verificar, só confere se os arquivos estão em dia (usado pelo teste).
+"""
+import json
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ))
+
+DESTINO = RAIZ / "painel" / "frontend" / "src" / "api" / "gerado"
+
+
+def _json(dados) -> str:
+    return json.dumps(dados, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def ids_protocolo() -> dict:
+    """IDs que as telas usam, tirados do protocolo (listas indexadas por canal-1, aux-1, dca-1...)."""
+    from painel.servidor import protocolo as P
+
+    por_nome = {info.nome: pid for pid, info in P.PARAMETROS_PERMITIDOS.items()}
+
+    def nome(padrao: str, n: int) -> int:
+        return por_nome[padrao.format(n)]
+
+    canais = range(1, P.TOTAL_CANAIS + 1)
+    tipos_canal = (
+        "fader", "mute", "pan", "ganho", "fase", "48v", "main_l", "main_r", "fx1", "fx2", "atraso", "solo",
+        "gate", "gate_threshold", "compressor", "comp_ratio", "comp_attack", "comp_release", "comp_threshold",
+        "comp_ganho", "hp_freq",
+    )
+    canal = {t: [P.obter_id(c, t) for c in canais] for t in tipos_canal}
+    for k in range(1, P.NUM_AUX + 1):
+        canal[f"aux{k}"] = [P.obter_id(c, f"aux{k}") for c in canais]
+    for b in range(1, P.NUM_BANDAS_EQ_CANAL + 1):
+        for campo in ("tipo", "freq", "ganho", "q"):
+            canal[f"eq_{campo}_{b}"] = [P.obter_id_eq_canal(c, campo, b) for c in canais]
+    geq_aux = []
+    for k in range(1, P.NUM_AUX + 1):
+        geq_aux.append(sorted(pid for pid, info in P.PARAMETROS_PERMITIDOS.items() if info.nome == f"AUX{k}_GEQ_GANHO"))
+    bandas_master = range(1, P.NUM_BANDAS_EQ_MASTER + 1)
+    bandas_geq = range(1, P.NUM_BANDAS_GEQ + 1)
+    aux = range(1, P.NUM_AUX + 1)
+    dcas = range(1, P.NUM_DCAS + 1)
+    grupos = range(1, P.NUM_MUTE_GROUPS + 1)
+    return {
+        "canal": canal,
+        "aux": {
+            "master_fader": [nome("AUX{}_MASTER_FADER", k) for k in aux],
+            "mute": [nome("AUX{}_MUTE", k) for k in aux],
+            "solo": [nome("AUX{}_SOLO_A", k) for k in aux],
+            "comp_on": [nome("AUX{}_COMP_ON", k) for k in aux],
+            "comp_ratio": [nome("AUX{}_COMP_RATIO", k) for k in aux],
+            "comp_attack": [nome("AUX{}_COMP_ATTACK", k) for k in aux],
+            "comp_release": [nome("AUX{}_COMP_RELEASE", k) for k in aux],
+            "comp_threshold": [nome("AUX{}_COMP_THRESHOLD", k) for k in aux],
+            "comp_ganho": [nome("AUX{}_COMP_GAIN", k) for k in aux],
+            "geq_on": [nome("AUX{}_GEQ_ON", k) for k in aux],
+            "geq": geq_aux,
+        },
+        "hiz": {str(c): por_nome[f"CH{c}_HIZ"] for c in P.CANAIS_COM_HIZ},
+        "origem": {str(c): pid for c, pid in P.ID_ORIGEM_CANAL.items()},
+        "eq_master": {
+            lado: {
+                "bypass": P.obter_id_eq_master("bypass", lado=lado),
+                "delay": P.obter_id_eq_master("delay", lado=lado),
+                "hp": P.obter_id_eq_master("hp", lado=lado),
+                "lp": P.obter_id_eq_master("lp", lado=lado),
+                "freq": [P.obter_id_eq_master("freq", b, lado) for b in bandas_master],
+                "ganho": [P.obter_id_eq_master("ganho", b, lado) for b in bandas_master],
+                "q": [P.obter_id_eq_master("q", b, lado) for b in bandas_master],
+            }
+            for lado in ("l", "r")
+        },
+        "geq_master": {
+            "on": [por_nome["GEQ_L_ON"], por_nome["GEQ_R_ON"]],
+            "l": [por_nome[f"GEQ_L_B{b}"] for b in bandas_geq],
+            "r": [por_nome[f"GEQ_R_B{b}"] for b in bandas_geq],
+        },
+        "comp_saida": {
+            campo: [por_nome[f"MAINL_COMP_{campo.upper()}"], por_nome[f"MAINR_COMP_{campo.upper()}"]]
+            for campo in ("on", "ratio", "attack", "release", "threshold", "gain")
+        },
+        "dca": {
+            "liga": [P.obter_id_dca(k, "liga") for k in dcas],
+            "fader": [P.obter_id_dca(k, "fader") for k in dcas],
+            "mask_baixa": [P.obter_id_dca(k, "mask_low") for k in dcas],
+            "mask_alta": [P.obter_id_dca(k, "mask_high") for k in dcas],
+        },
+        "mute_group": {
+            "ativar": [P.obter_id_mute_group(k, "ativar") for k in grupos],
+            "mask_baixa": [P.obter_id_mute_group(k, "mask_low") for k in grupos],
+            "mask_alta": [P.obter_id_mute_group(k, "mask_high") for k in grupos],
+        },
+        "master": {
+            "fader_l": P.ID_MASTER_FADER_L,
+            "fader_r": P.ID_MASTER_FADER_R,
+            "mute_l": P.ID_MASTER_MUTE_L,
+            "mute_r": P.ID_MASTER_MUTE_R,
+        },
+        "digi": {
+            "fader": [por_nome["DIGI_L_FADER"], por_nome["DIGI_R_FADER"]],
+            "mute": [por_nome["DIGI_L_MUTE"], por_nome["DIGI_R_MUTE"]],
+        },
+        "media": {"modo": por_nome["MEDIA_MODO"]},
+        "fx": {
+            "fader": [nome("FX{}_FADER", n) for n in (1, 2)],
+            "mute": [nome("FX{}_MUTE", n) for n in (1, 2)],
+            "aux": [[por_nome[f"FX{n}_AUX{k}"] for k in aux] for n in (1, 2)],
+        },
+    }
+
+
+def conteudos() -> dict:
+    from painel.servidor.api import app
+    from painel.servidor.auth import PERMISSOES_PADRAO
+
+    return {
+        "openapi.json": _json(app.openapi()),
+        "perfis-padrao.json": _json(PERMISSOES_PADRAO),
+        "ids-protocolo.json": _json(ids_protocolo()),
+    }
+
+
+def main() -> int:
+    verificar = "--verificar" in sys.argv
+    desatualizados = []
+    for nome, texto in conteudos().items():
+        caminho = DESTINO / nome
+        atual = caminho.read_text(encoding="utf-8") if caminho.exists() else None
+        if atual != texto:
+            desatualizados.append(nome)
+            if not verificar:
+                DESTINO.mkdir(parents=True, exist_ok=True)
+                caminho.write_text(texto, encoding="utf-8", newline="\n")
+    if verificar:
+        if desatualizados:
+            print("Desatualizados:", ", ".join(desatualizados), "- rode: npm run gerar (em painel/frontend)")
+            return 1
+        print("Em dia.")
+        return 0
+    print("Gerados:", ", ".join(desatualizados) if desatualizados else "nada mudou")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

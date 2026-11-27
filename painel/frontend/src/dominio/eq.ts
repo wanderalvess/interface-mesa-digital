@@ -1,0 +1,100 @@
+// Equalizador: curva de resposta e conversão entre a tela (x, y) e os valores da mesa.
+// Mesma fórmula do app.js antigo (aproximação visual; a mesa é quem processa o som).
+
+export const EQ_GANHO_MIN = 380; // −12,0 dB
+export const EQ_GANHO_MAX = 620; // +12,0 dB
+export const EQ_GANHO_ZERO = 500; // 0,0 dB
+export const EQ_Q_MIN = 10;
+export const EQ_Q_MAX = 1000;
+export const EQ_FREQ_MIN = 20;
+export const EQ_FREQ_MAX = 20000;
+export const BIT_DESLIGADA = 0x8000;
+
+/** Frequências padrão quando a mesa ainda não informou (só para desenhar). */
+export const FREQ_PADRAO_CANAL = [100, 400, 1000, 3000, 10000];
+export const FREQ_PADRAO_MASTER = [63, 150, 400, 1000, 2500, 6300, 16000];
+
+/** Bandas do GEQ (15, de 25 Hz a 12 kHz). */
+export const GEQ_FREQS = ["25", "40", "63", "100", "163", "250", "400", "630", "1k", "1,6k", "2,5k", "4k", "6,3k", "10k", "12k"];
+export const GEQ_BANDAS = 15;
+
+export interface BandaEq {
+  /** Número da banda (1..N). */
+  b: number;
+  f: number;
+  gDb: number;
+  q: number;
+  desligada?: boolean;
+}
+
+/** Ganho (dB) da curva na frequência f, somando as bandas e o corta-graves (HP). */
+export function ganhoEqEm(f: number, bandas: BandaEq[], hp = 20, lp = 20000): number {
+  let g = 0;
+  for (const b of bandas) {
+    if (!b.desligada && b.gDb !== 0 && b.f > 0) {
+      const r = b.q * (f / b.f - b.f / f);
+      g += b.gDb / (1 + r * r);
+    }
+  }
+  if (hp > 20 && f < hp) g -= 24 * Math.log2(hp / f);
+  if (lp < 20000 && f > lp) g -= 24 * Math.log2(f / lp);
+  return g;
+}
+
+export const ganhoParaDb = (v: number): number => (v - EQ_GANHO_ZERO) / 10;
+export const dbParaGanho = (db: number): number => Math.round(Math.max(EQ_GANHO_MIN, Math.min(EQ_GANHO_MAX, EQ_GANHO_ZERO + db * 10)));
+
+/** Posição horizontal (0..largura) de uma frequência, em escala logarítmica de 20 Hz a 20 kHz. */
+export function xDaFreq(f: number, largura: number): number {
+  const p = (Math.log10(Math.max(EQ_FREQ_MIN, f)) - Math.log10(EQ_FREQ_MIN)) / 3;
+  return Math.max(0, Math.min(largura, p * largura));
+}
+
+export function freqDoX(x: number, largura: number): number {
+  const p = Math.max(0, Math.min(1, x / largura));
+  return Math.round(Math.pow(10, Math.log10(EQ_FREQ_MIN) + p * 3));
+}
+
+/** Escala vertical: ±faixaDb ocupa a altura entre topo e base. */
+export function yDoDb(db: number, topo: number, base: number, faixaDb = 15): number {
+  const meio = (topo + base) / 2;
+  return meio - (db / faixaDb) * ((base - topo) / 2);
+}
+
+export function dbDoY(y: number, topo: number, base: number, faixaDb = 15): number {
+  const meio = (topo + base) / 2;
+  return ((meio - y) / ((base - topo) / 2)) * faixaDb;
+}
+
+/** Frequência nova preservando o bit 15 (banda ligada/desligada) que a mesa já tinha. */
+export function freqComBit(hz: number, atual: number | undefined): number {
+  const f = Math.round(Math.max(EQ_FREQ_MIN, Math.min(EQ_FREQ_MAX, hz)));
+  return (f & 0x7fff) | ((atual ?? 0) & BIT_DESLIGADA);
+}
+
+export function bandaDesligada(valorFreq: number | undefined): boolean {
+  return Boolean((valorFreq ?? 0) & BIT_DESLIGADA);
+}
+
+/** Texto do GEQ: "+1,5", "0,0", "−3,0" (sem "dB", cabe embaixo da barrinha). */
+export function geqTextoDb(valor: number): string {
+  const db = (valor - EQ_GANHO_ZERO) / 10;
+  const t = Math.abs(db).toFixed(1).replace(".", ",");
+  return db === 0 ? "0,0" : (db > 0 ? "+" : "−") + t;
+}
+
+export function hzTexto(hz: number): string {
+  return hz >= 1000 ? `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1).replace(".", ",")} kHz` : `${hz} Hz`;
+}
+
+/** Caminho SVG da curva (d), com `passos` pontos. */
+export function caminhoCurva(bandas: BandaEq[], largura: number, topo: number, base: number, hp = 20, lp = 20000, passos = 120): string {
+  let d = "";
+  for (let i = 0; i <= passos; i++) {
+    const x = (i / passos) * largura;
+    const f = freqDoX(x, largura);
+    const y = Math.max(topo - 6, Math.min(base + 6, yDoDb(ganhoEqEm(f, bandas, hp, lp), topo, base)));
+    d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  return d.trim();
+}

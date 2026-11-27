@@ -1,0 +1,203 @@
+import type { ComponentChildren } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import { api } from "../api/rest";
+import type { RespostaAutostart } from "../api/tipos";
+import { SeletorTema } from "../componentes/SeletorTema";
+import { SeloStatus } from "../componentes/SeloStatus";
+import { mensagemDe } from "../componentes/useCarga";
+import { mostrarAviso } from "../estado/avisos";
+import { conexao, iniciarTempoReal, sair } from "../estado/controlador";
+import { ipMesa, modoDemo } from "../estado/mesa";
+import { instalado, instalar, origemSegura, podeInstalar } from "../estado/pwa";
+import { admin, usuario } from "../estado/sessao";
+import { rotuloPapel } from "../dominio/perfis";
+import { ModalPerfis } from "./sistema/Perfis";
+import { ModalConectados, ModalConectarMesa, ModalNovidades } from "./sistema/Pequenos";
+import { ModalUsuarios } from "./sistema/Usuarios";
+
+type Aberto = "mesa" | "conectados" | "perfis" | "usuarios" | "novidades" | null;
+
+function Item({ titulo, sub, aoClicar, href, direita }: { titulo: string; sub?: string; aoClicar?: () => void; href?: string; direita?: ComponentChildren }) {
+  const corpo = (
+    <>
+      <span class="item-texto">
+        <span class="item-titulo">{titulo}</span>
+        {sub && <span class="item-sub">{sub}</span>}
+      </span>
+      {direita ?? (aoClicar || href ? <span aria-hidden="true">›</span> : null)}
+    </>
+  );
+  if (href)
+    return (
+      <a class="item-menu" href={href}>
+        {corpo}
+      </a>
+    );
+  if (aoClicar)
+    return (
+      <button type="button" class="item-menu" onClick={aoClicar}>
+        {corpo}
+      </button>
+    );
+  return <div class="item-menu item-menu-estatico">{corpo}</div>;
+}
+
+/** Inicialização com o Windows e endereço para os celulares (só o administrador muda). */
+function Autostart() {
+  const [d, setD] = useState<RespostaAutostart | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    api.autostart().then(setD, () => setD(null));
+  }, []);
+  if (!d) return null;
+  const alternar = async () => {
+    setOcupado(true);
+    try {
+      const r = await api.definirAutostart(!d.iniciar_com_windows);
+      setD(r);
+      mostrarAviso(r.iniciar_com_windows ? "O painel vai abrir junto com o Windows." : "O painel não abre mais junto com o Windows.", "sucesso");
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível mudar a inicialização."), "erro");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const enderecos = d.ips_locais.map((ip) => `http://${ip}:${d.porta}`);
+  return (
+    <>
+      <Item
+        titulo="Endereço para celulares e tablets"
+        sub={enderecos.length ? enderecos.join("  ·  ") : "Nenhuma rede encontrada neste computador"}
+      />
+      <Item
+        titulo="Abrir o painel junto com o Windows"
+        sub={admin.value ? "Liga sozinho quando o computador da igreja é ligado" : "Só o administrador pode mudar"}
+        direita={
+          <button
+            type="button"
+            role="switch"
+            class="interruptor"
+            aria-checked={d.iniciar_com_windows}
+            aria-label="Abrir o painel junto com o Windows"
+            disabled={!admin.value || ocupado}
+            onClick={() => void alternar()}
+          >
+            <span />
+          </button>
+        }
+      />
+    </>
+  );
+}
+
+/** "Instalar como aplicativo": só aparece quando dá para instalar, ou para explicar por que não dá. */
+function InstalarApp() {
+  if (instalado.value) return null;
+  if (podeInstalar.value)
+    return (
+      <Item
+        titulo="Instalar aplicativo no aparelho"
+        sub="Adiciona à tela inicial para abrir em tela cheia, sem a barra do navegador"
+        aoClicar={() =>
+          void instalar().then((ok) => {
+            if (ok) mostrarAviso("Aplicativo instalado.", "sucesso");
+          })
+        }
+      />
+    );
+  if (!origemSegura())
+    return <Item titulo="Instalar aplicativo no aparelho" sub="Pelo endereço da rede (http://…) o celular não instala como aplicativo. Use “Adicionar à tela inicial” no menu do navegador, que funciona como atalho." />;
+  return null;
+}
+
+export function Sistema() {
+  const [aberto, setAberto] = useState<Aberto>(null);
+  const fechar = () => setAberto(null);
+  const eAdmin = admin.value;
+
+  const alternarDemo = async () => {
+    try {
+      const r = await api.definirModoDemo(!modoDemo.value);
+      modoDemo.value = r.modo_demo;
+      mostrarAviso(r.modo_demo ? "Modo Demonstração ativado." : "Modo Demonstração desativado. Procurando a mesa física…", r.modo_demo ? "sucesso" : "info", 3500);
+      iniciarTempoReal();
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível alterar o Modo Demonstração."), "erro");
+    }
+  };
+
+  return (
+    <section class="tela" aria-labelledby="titulo-sistema">
+      <header class="tela-cabecalho">
+        <h1 id="titulo-sistema">Sistema</h1>
+        <p class="suave">Ajustes da mesa e do painel. Mexa só se souber o que faz.</p>
+      </header>
+
+      <div class="cartao">
+        <SeloStatus estado={conexao.value} />
+        <span class="suave">
+          {modoDemo.value
+            ? "Simulação local ativa · Todos os controles liberados para teste"
+            : `Duonn AXIOS 24S · cabo de rede · endereço ${ipMesa.value}:8088`}
+        </span>
+        <span class="suave">
+          Conectado como: {usuario.value?.nome} ({rotuloPapel(usuario.value?.papel)})
+        </span>
+      </div>
+
+      <div class="cartao menu-lista">
+        <Item titulo="Ajuda e guias" sub="Como usar, rede e Wi-Fi, problemas comuns" href="/ajuda/index.html" />
+        <Item titulo="Guia de referência" sub="O que cada botão e campo faz, com exemplos" href="/ajuda/guia.html" />
+        <Item titulo="Rede e Wi-Fi" sub="Configuração dos roteadores A e B e fiação" href="/ajuda/rede.html" />
+        <Item titulo="Novidades" sub="O que mudou em cada versão do painel" aoClicar={() => setAberto("novidades")} />
+        {eAdmin && <Item titulo="Conectar à mesa" sub="Endereço IP da mesa e teste de conexão" aoClicar={() => setAberto("mesa")} />}
+        {eAdmin && (
+          <Item
+            titulo="Modo Demonstração (mesa virtual)"
+            sub="Ativar simulação para treinar ou demonstrar sem a mesa"
+            aoClicar={() => void alternarDemo()}
+            direita={<span class={`etiqueta${modoDemo.value ? " etiqueta-ativa" : ""}`}>{modoDemo.value ? "Ativo" : "Desativado"}</span>}
+          />
+        )}
+        <Autostart />
+        <InstalarApp />
+        <div class="item-menu item-menu-estatico">
+          <span class="item-texto">
+            <span class="item-titulo">Modo emergência no celular</span>
+            <span class="item-sub">
+              Para quando o PC estiver desligado: só volume, mute, retornos e Master, direto na mesa. Só um aparelho por vez. Baixe a página com o PC ligado e guarde o arquivo no celular.
+            </span>
+            <span class="linha">
+              <a class="botao botao-primario botao-link" href="/emergencia.html" download="modo-emergencia-mesa.html">
+                Baixar página
+              </a>
+              <a class="botao botao-link" href="/emergencia.html" target="_blank" rel="noopener">
+                Abrir para ver
+              </a>
+              <a class="botao botao-link" href="/ajuda/guia.html#modo-emergencia">
+                Como usar
+              </a>
+            </span>
+          </span>
+        </div>
+        <div class="item-menu item-menu-estatico">
+          <span class="item-texto">
+            <span class="item-titulo">Tema visual</span>
+            <span class="item-sub">O tema muda só as cores; os controles ficam no mesmo lugar</span>
+          </span>
+          <SeletorTema />
+        </div>
+        {eAdmin && <Item titulo="Aparelhos conectados" sub="Veja quem está usando o painel agora" aoClicar={() => setAberto("conectados")} />}
+        {eAdmin && <Item titulo="Perfis de acesso" sub="O que cada perfil pode fazer; veja a tela como ele vê" aoClicar={() => setAberto("perfis")} />}
+        {eAdmin && <Item titulo="Usuários e permissões" sub="Quem pode mexer nos canais, retornos e Master; senha e PIN" aoClicar={() => setAberto("usuarios")} />}
+        <Item titulo="Encerrar sessão (sair)" sub="Bloqueia o painel e volta para a tela de entrada" aoClicar={() => void sair()} />
+      </div>
+
+      {aberto === "mesa" && <ModalConectarMesa aoFechar={fechar} />}
+      {aberto === "conectados" && <ModalConectados aoFechar={fechar} />}
+      {aberto === "perfis" && <ModalPerfis aoFechar={fechar} />}
+      {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
+      {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
+    </section>
+  );
+}

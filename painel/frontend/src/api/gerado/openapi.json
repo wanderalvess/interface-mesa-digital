@@ -1,0 +1,2434 @@
+{
+  "components": {
+    "schemas": {
+      "Comando48V": {
+        "properties": {
+          "canal": {
+            "title": "Canal",
+            "type": "integer"
+          },
+          "confirmacao": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "Confirmacao"
+          },
+          "ligar": {
+            "title": "Ligar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canal",
+          "ligar"
+        ],
+        "title": "Comando48V",
+        "type": "object"
+      },
+      "ComandoAlternarCanalGrupo": {
+        "properties": {
+          "canal": {
+            "title": "Canal",
+            "type": "integer"
+          },
+          "incluir": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incluir"
+          }
+        },
+        "required": [
+          "canal"
+        ],
+        "title": "ComandoAlternarCanalGrupo",
+        "type": "object"
+      },
+      "ComandoAtivarMuteGroup": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ativo"
+        ],
+        "title": "ComandoAtivarMuteGroup",
+        "type": "object"
+      },
+      "ComandoAtualizarUsuario": {
+        "properties": {
+          "ativo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ativo"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "papel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Papel"
+          },
+          "permissoes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissoes"
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          }
+        },
+        "title": "ComandoAtualizarUsuario",
+        "type": "object"
+      },
+      "ComandoAutoStart": {
+        "properties": {
+          "ativar": {
+            "title": "Ativar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ativar"
+        ],
+        "title": "ComandoAutoStart",
+        "type": "object"
+      },
+      "ComandoCarregarCena": {
+        "properties": {
+          "confirmar_48v": {
+            "default": false,
+            "title": "Confirmar 48V",
+            "type": "boolean"
+          }
+        },
+        "title": "ComandoCarregarCena",
+        "type": "object"
+      },
+      "ComandoConectarMesa": {
+        "properties": {
+          "apenas_testar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "Apenas Testar"
+          },
+          "ip": {
+            "title": "Ip",
+            "type": "string"
+          },
+          "porta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 8088,
+            "title": "Porta"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "title": "ComandoConectarMesa",
+        "type": "object"
+      },
+      "ComandoCriarUsuario": {
+        "properties": {
+          "ativo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": true,
+            "title": "Ativo"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "permissoes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissoes"
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "papel"
+        ],
+        "title": "ComandoCriarUsuario",
+        "type": "object"
+      },
+      "ComandoDefinir": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "valor"
+        ],
+        "title": "ComandoDefinir",
+        "type": "object"
+      },
+      "ComandoFaderDCA": {
+        "properties": {
+          "valor": {
+            "title": "Valor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valor"
+        ],
+        "title": "ComandoFaderDCA",
+        "type": "object"
+      },
+      "ComandoLigaDCA": {
+        "properties": {
+          "ligado": {
+            "title": "Ligado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ligado"
+        ],
+        "title": "ComandoLigaDCA",
+        "type": "object"
+      },
+      "ComandoLogin": {
+        "properties": {
+          "lembrar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "Lembrar"
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          },
+          "usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          }
+        },
+        "title": "ComandoLogin",
+        "type": "object"
+      },
+      "ComandoMediaRequisicao": {
+        "properties": {
+          "comando": {
+            "title": "Comando",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comando"
+        ],
+        "title": "ComandoMediaRequisicao",
+        "type": "object"
+      },
+      "ComandoModoDemo": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ativo"
+        ],
+        "title": "ComandoModoDemo",
+        "type": "object"
+      },
+      "ComandoRTA": {
+        "properties": {
+          "dispositivo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispositivo"
+          },
+          "simulado": {
+            "default": false,
+            "title": "Simulado",
+            "type": "boolean"
+          }
+        },
+        "title": "ComandoRTA",
+        "type": "object"
+      },
+      "ComandoRedefinirSenha": {
+        "properties": {
+          "nova_senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nova Senha"
+          },
+          "novo_pin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Novo Pin"
+          }
+        },
+        "title": "ComandoRedefinirSenha",
+        "type": "object"
+      },
+      "ComandoRenomearCanal": {
+        "properties": {
+          "canal": {
+            "title": "Canal",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canal",
+          "nome"
+        ],
+        "title": "ComandoRenomearCanal",
+        "type": "object"
+      },
+      "ComandoRenomearCena": {
+        "properties": {
+          "novo_nome": {
+            "title": "Novo Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "novo_nome"
+        ],
+        "title": "ComandoRenomearCena",
+        "type": "object"
+      },
+      "ComandoSalvarCena": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "ComandoSalvarCena",
+        "type": "object"
+      },
+      "ComandoSweep": {
+        "properties": {
+          "confirmar_volume": {
+            "default": false,
+            "title": "Confirmar Volume",
+            "type": "boolean"
+          },
+          "entrada": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entrada"
+          },
+          "nivel_db": {
+            "default": -30.0,
+            "title": "Nivel Db",
+            "type": "number"
+          },
+          "saida": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saida"
+          },
+          "simulado": {
+            "default": false,
+            "title": "Simulado",
+            "type": "boolean"
+          }
+        },
+        "title": "ComandoSweep",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Servidor de controle web para mesa Duonn AXIOS 24S",
+    "title": "Painel de Controle AXIOS 24S",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/auth/me": {
+      "get": {
+        "description": "Retorna os dados completos do usuário autenticado.",
+        "operationId": "obter_usuario_logado_api_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Usuario Logado"
+      }
+    },
+    "/api/auth/perfis": {
+      "get": {
+        "description": "Retorna os perfis com as permissões que valem hoje (padrão + ajustes do administrador).",
+        "operationId": "listar_perfis_disponiveis_api_auth_perfis_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Perfis Disponiveis"
+      }
+    },
+    "/api/auth/perfis/{papel}": {
+      "delete": {
+        "description": "Volta o perfil para o padrão de fábrica.",
+        "operationId": "restaurar_perfil_api_api_auth_perfis__papel__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "papel",
+            "required": true,
+            "schema": {
+              "title": "Papel",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restaurar Perfil Api"
+      },
+      "put": {
+        "description": "Administrador ajusta o que um perfil pode fazer (o perfil admin é fixo).",
+        "operationId": "editar_perfil_api_api_auth_perfis__papel__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "papel",
+            "required": true,
+            "schema": {
+              "title": "Papel",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Dados"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Perfil Api"
+      }
+    },
+    "/api/auth/status": {
+      "get": {
+        "description": "Verifica se a requisição atual possui token de sessão válido e devolve dados do usuário.",
+        "operationId": "status_auth_endpoint_api_auth_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status Auth Endpoint"
+      }
+    },
+    "/api/canais": {
+      "get": {
+        "description": "Retorna o dicionário de nomes de canais.",
+        "operationId": "obter_canais_api_canais_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Canais"
+      }
+    },
+    "/api/canal/48v": {
+      "post": {
+        "description": "Executa a sequência segura de acionamento ou desligamento do 48V no canal.",
+        "operationId": "controlar_48v_api_canal_48v_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Comando48V"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Controlar 48V"
+      }
+    },
+    "/api/canal/nome": {
+      "post": {
+        "description": "Atualiza o nome de um canal e notifica todos os clientes conectados.",
+        "operationId": "renomear_canal_api_canal_nome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoRenomearCanal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renomear Canal"
+      }
+    },
+    "/api/canal/{canal}/compressor": {
+      "get": {
+        "description": "Retorna os dados do compressor do canal especificado (1..24).",
+        "operationId": "obter_compressor_canal_api_api_canal__canal__compressor_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "canal",
+            "required": true,
+            "schema": {
+              "title": "Canal",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obter Compressor Canal Api"
+      }
+    },
+    "/api/canal/{canal}/eq": {
+      "get": {
+        "description": "Retorna os dados atuais do Equalizador do canal especificado (1..24).",
+        "operationId": "obter_eq_canal_api_api_canal__canal__eq_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "canal",
+            "required": true,
+            "schema": {
+              "title": "Canal",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obter Eq Canal Api"
+      }
+    },
+    "/api/canal/{canal}/eq/zerar-ganhos": {
+      "post": {
+        "description": "Restaura o ganho das 5 bandas do EQ do canal para 0.0 dB (500).",
+        "operationId": "zerar_ganhos_eq_canal_api_api_canal__canal__eq_zerar_ganhos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "canal",
+            "required": true,
+            "schema": {
+              "title": "Canal",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Ganhos Eq Canal Api"
+      }
+    },
+    "/api/canal/{canal}/gate": {
+      "get": {
+        "description": "Retorna os dados do gate de ruído do canal especificado (1..24).",
+        "operationId": "obter_gate_canal_api_api_canal__canal__gate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "canal",
+            "required": true,
+            "schema": {
+              "title": "Canal",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obter Gate Canal Api"
+      }
+    },
+    "/api/cenas": {
+      "get": {
+        "description": "Lista todas as cenas existentes com status ativo e metadados.",
+        "operationId": "listar_cenas_api_cenas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Cenas"
+      },
+      "post": {
+        "description": "Salva o estado atual da mesa e nomes de canais como uma nova cena.",
+        "operationId": "salvar_cena_atual_api_cenas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoSalvarCena"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Salvar Cena Atual"
+      }
+    },
+    "/api/cenas/{nome}": {
+      "delete": {
+        "description": "Exclui uma cena salva.",
+        "operationId": "excluir_cena_endpoint_api_cenas__nome__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Excluir Cena Endpoint"
+      },
+      "get": {
+        "description": "Retorna os dados completos de uma cena salva.",
+        "operationId": "obter_detalhes_cena_api_cenas__nome__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obter Detalhes Cena"
+      }
+    },
+    "/api/cenas/{nome}/carregar": {
+      "post": {
+        "description": "Carrega uma cena aplicando rampa suave de faders (~3s).",
+        "operationId": "carregar_cena_endpoint_api_cenas__nome__carregar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ComandoCarregarCena"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Cmd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Carregar Cena Endpoint"
+      }
+    },
+    "/api/cenas/{nome}/renomear": {
+      "post": {
+        "description": "Renomeia uma cena existente.",
+        "operationId": "renomear_cena_endpoint_api_cenas__nome__renomear_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoRenomearCena"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renomear Cena Endpoint"
+      }
+    },
+    "/api/conectados": {
+      "get": {
+        "description": "Aparelhos conectados ao painel agora (somente administrador).",
+        "operationId": "obter_conectados_api_conectados_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Conectados"
+      }
+    },
+    "/api/dca/{k}/alternar-canal": {
+      "post": {
+        "description": "Adiciona ou remove canal do Grupo DCA k via read-modify-write.",
+        "operationId": "alternar_canal_dca_api_api_dca__k__alternar_canal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAlternarCanalGrupo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alternar Canal Dca Api"
+      }
+    },
+    "/api/dca/{k}/fader": {
+      "post": {
+        "description": "Define o fader do Grupo DCA k (0..1300).",
+        "operationId": "definir_fader_dca_api_api_dca__k__fader_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoFaderDCA"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Fader Dca Api"
+      }
+    },
+    "/api/dca/{k}/liga": {
+      "post": {
+        "description": "Liga ou desliga o Grupo DCA k (0=desligado/OFF, 1=ligado/ON).",
+        "operationId": "definir_liga_dca_api_api_dca__k__liga_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoLigaDCA"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Liga Dca Api"
+      }
+    },
+    "/api/dca/{k}/limpar": {
+      "post": {
+        "description": "Desmarca todos os canais associados ao Grupo DCA k.",
+        "operationId": "limpar_canais_dca_api_api_dca__k__limpar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Limpar Canais Dca Api"
+      }
+    },
+    "/api/dcas": {
+      "get": {
+        "description": "Retorna os dados dos 4 Grupos DCA (fader, máscaras e canais associados).",
+        "operationId": "obter_dcas_api_api_dcas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Dcas Api"
+      }
+    },
+    "/api/definir": {
+      "post": {
+        "description": "Define o valor de um parâmetro respeitando lista permitida, taxas e permissões.",
+        "operationId": "definir_parametro_api_definir_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoDefinir"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Parametro"
+      }
+    },
+    "/api/desmutar-tudo": {
+      "post": {
+        "description": "Desativa mute em todos os 24 canais e no Master L/R.",
+        "operationId": "desmutar_tudo_api_desmutar_tudo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Desmutar Tudo"
+      }
+    },
+    "/api/eq/master": {
+      "get": {
+        "description": "Retorna os dados atuais do Equalizador da Saída Master (L & R).",
+        "operationId": "obter_eq_master_api_api_eq_master_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Eq Master Api"
+      }
+    },
+    "/api/eq/master/zerar-ganhos": {
+      "post": {
+        "description": "Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500).",
+        "operationId": "zerar_ganhos_eq_master_api_api_eq_master_zerar_ganhos_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Zerar Ganhos Eq Master Api"
+      }
+    },
+    "/api/estado": {
+      "get": {
+        "description": "Retorna o estado completo em memória da mesa, canais e cena ativa.",
+        "operationId": "obter_estado_api_estado_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Estado"
+      }
+    },
+    "/api/info": {
+      "get": {
+        "description": "Endpoint público para diagnóstico (Ajuda). O IP da mesa só aparece para quem tem sessão.",
+        "operationId": "obter_info_api_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Info"
+      }
+    },
+    "/api/login": {
+      "post": {
+        "description": "Autentica por PIN ou por Usuário/Senha com suporte a 'lembrar de mim'.",
+        "operationId": "login_endpoint_api_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login Endpoint"
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "description": "Encerra a sessão ativa do usuário e remove o cookie.",
+        "operationId": "logout_endpoint_api_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout Endpoint"
+      }
+    },
+    "/api/media/comando": {
+      "post": {
+        "description": "Envia comando de transporte de mídia (tipo 0xF2) para a mesa.",
+        "operationId": "api_enviar_comando_media_api_media_comando_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoMediaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Api Enviar Comando Media"
+      }
+    },
+    "/api/medicao/dispositivos": {
+      "get": {
+        "operationId": "medicao_dispositivos_api_medicao_dispositivos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Medicao Dispositivos"
+      }
+    },
+    "/api/medicao/rta": {
+      "get": {
+        "operationId": "medicao_rta_ler_api_medicao_rta_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Medicao Rta Ler"
+      }
+    },
+    "/api/medicao/rta/iniciar": {
+      "post": {
+        "operationId": "medicao_rta_iniciar_api_medicao_rta_iniciar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoRTA"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Medicao Rta Iniciar"
+      }
+    },
+    "/api/medicao/rta/parar": {
+      "post": {
+        "operationId": "medicao_rta_parar_api_medicao_rta_parar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Medicao Rta Parar"
+      }
+    },
+    "/api/medicao/sweep": {
+      "post": {
+        "description": "Toca o sinal de teste (sweep) e mede a sala. Em modo real exige confirmação de volume.",
+        "operationId": "medicao_sweep_api_medicao_sweep_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoSweep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Medicao Sweep"
+      }
+    },
+    "/api/mesa/conectar": {
+      "post": {
+        "description": "Testa a conectividade com a mesa e/ou atualiza o IP em config.json.",
+        "operationId": "conectar_mesa_endpoint_api_mesa_conectar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoConectarMesa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conectar Mesa Endpoint"
+      }
+    },
+    "/api/mesa/modo-demo": {
+      "get": {
+        "description": "Retorna se o modo demonstração está ativo.",
+        "operationId": "obter_status_modo_demo_api_mesa_modo_demo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Status Modo Demo"
+      },
+      "post": {
+        "description": "Ativa ou desativa o Modo Demonstração com simulador embutido.",
+        "operationId": "definir_modo_demo_api_mesa_modo_demo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoModoDemo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Modo Demo"
+      }
+    },
+    "/api/mute-group/{k}/alternar-canal": {
+      "post": {
+        "description": "Adiciona ou remove canal do Grupo de Mute k via read-modify-write.",
+        "operationId": "alternar_canal_mute_group_api_api_mute_group__k__alternar_canal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAlternarCanalGrupo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alternar Canal Mute Group Api"
+      }
+    },
+    "/api/mute-group/{k}/ativar": {
+      "post": {
+        "description": "Ativa ou desativa o Grupo de Mute k (0=inativo, 1=ativo/mutado).",
+        "operationId": "definir_ativar_mute_group_api_api_mute_group__k__ativar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAtivarMuteGroup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Ativar Mute Group Api"
+      }
+    },
+    "/api/mute-group/{k}/limpar": {
+      "post": {
+        "description": "Desmarca todos os canais associados ao Grupo de Mute k.",
+        "operationId": "limpar_canais_mute_group_api_api_mute_group__k__limpar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "k",
+            "required": true,
+            "schema": {
+              "title": "K",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Limpar Canais Mute Group Api"
+      }
+    },
+    "/api/mute-groups": {
+      "get": {
+        "description": "Retorna os dados dos 4 Grupos de Mute (máscaras e canais associados).",
+        "operationId": "obter_mute_groups_api_api_mute_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Mute Groups Api"
+      }
+    },
+    "/api/novidades": {
+      "get": {
+        "description": "Notas de versão (público, aparece no \"Sobre\" da tela de login).",
+        "operationId": "obter_novidades_api_novidades_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Novidades"
+      }
+    },
+    "/api/silenciar-tudo": {
+      "post": {
+        "description": "Aciona mute em todos os 24 canais e no Master L/R (botão de emergência).",
+        "operationId": "silenciar_tudo_api_silenciar_tudo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Silenciar Tudo"
+      }
+    },
+    "/api/sistema/autostart": {
+      "get": {
+        "description": "Retorna o status de inicialização com o Windows e os IPs locais para acesso de celulares.",
+        "operationId": "obter_status_autostart_api_sistema_autostart_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Status Autostart"
+      },
+      "post": {
+        "description": "Ativa ou desativa a inicialização automática com o Windows.",
+        "operationId": "definir_status_autostart_api_sistema_autostart_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAutoStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Status Autostart"
+      }
+    },
+    "/api/usuarios": {
+      "get": {
+        "description": "Lista todos os usuários cadastrados.",
+        "operationId": "listar_usuarios_api_api_usuarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Usuarios Api"
+      },
+      "post": {
+        "description": "Cria um novo usuário com papel e permissões.",
+        "operationId": "criar_usuario_api_api_usuarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoCriarUsuario"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Criar Usuario Api"
+      }
+    },
+    "/api/usuarios/{usuario_id}": {
+      "delete": {
+        "description": "Exclui um usuário do sistema.",
+        "operationId": "excluir_usuario_api_api_usuarios__usuario_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Excluir Usuario Api"
+      },
+      "get": {
+        "description": "Obtém detalhes seguros de um usuário.",
+        "operationId": "obter_usuario_api_api_usuarios__usuario_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obter Usuario Api"
+      },
+      "put": {
+        "description": "Atualiza dados, papel ou permissões de um usuário.",
+        "operationId": "atualizar_usuario_api_api_usuarios__usuario_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAtualizarUsuario"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Atualizar Usuario Api"
+      }
+    },
+    "/api/usuarios/{usuario_id}/redefinir-senha": {
+      "post": {
+        "description": "Redefine a senha e/ou o PIN de um usuário.",
+        "operationId": "redefinir_senha_api_api_usuarios__usuario_id__redefinir_senha_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoRedefinirSenha"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redefinir Senha Api"
+      }
+    },
+    "/cenas": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_cenas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/grupos": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_grupos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/media": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_media_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/midia": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_midia_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/mixer": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_mixer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/player": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_player_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/retornos": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_retornos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    },
+    "/sistema": {
+      "get": {
+        "description": "Permite acesso direto por URL às abas da SPA.",
+        "operationId": "rota_spa_navegador_sistema_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rota Spa Navegador"
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+import { batch, signal, type Signal } from "@preact/signals";
+import type { Cena, MensagemServidor } from "../api/tipos";
+
+// Estado da mesa. Cada parâmetro (fader, mute, EQ…) tem o seu próprio signal: quando a mesa
+// manda uma mudança, só os componentes que mostram aquele parâmetro são redesenhados.
+
+const sinais = new Map<number, Signal<number | undefined>>();
+
+/** Signal do parâmetro `id` (criado na primeira vez). `undefined` = ainda não lido da mesa. */
+export function valorDe(id: number): Signal<number | undefined> {
+  let s = sinais.get(id);
+  if (!s) {
+    s = signal<number | undefined>(undefined);
+    sinais.set(id, s);
+  }
+  return s;
+}
+
+/** Lê o valor agora, sem assinar mudanças (para usar dentro de handlers). */
+export function lerValor(id: number): number | undefined {
+  return valorDe(id).peek();
+}
+
+export const mesaConectada = signal(false);
+export const estadoLido = signal(false);
+export const modoDemo = signal(false);
+export const ipMesa = signal("192.168.1.1");
+export const nomes = signal<Record<string, string>>({});
+export const cenas = signal<Cena[]>([]);
+export const cenaAtiva = signal("");
+
+/** Nome do canal (o que o operador escreveu), ou o padrão "CH n". */
+export function nomeDoCanal(canal: number): string {
+  return nomes.value[String(canal)] || `CH ${canal}`;
+}
+
+function definirStatus(conectado: boolean, lido: boolean | undefined): void {
+  mesaConectada.value = Boolean(conectado);
+  if (lido !== undefined) estadoLido.value = Boolean(lido);
+  else if (!conectado) estadoLido.value = false;
+}
+
+/** Aplica as mensagens do servidor que mudam o estado da mesa. As demais são ignoradas aqui. */
+export function aplicarMensagemMesa(msg: MensagemServidor): void {
+  switch (msg.tipo) {
+    case "estado_inicial":
+      batch(() => {
+        if (msg.modo_demo !== undefined) modoDemo.value = Boolean(msg.modo_demo);
+        definirStatus(msg.conectado, msg.estado_lido);
+        if (msg.ip_mesa) ipMesa.value = msg.ip_mesa;
+        if (msg.nomes) nomes.value = msg.nomes;
+        if (msg.cenas) cenas.value = msg.cenas;
+        if (msg.cena_ativa) cenaAtiva.value = msg.cena_ativa;
+        if (msg.estado) {
+          for (const [id, valor] of Object.entries(msg.estado)) valorDe(Number(id)).value = valor;
+        }
+      });
+      break;
+    case "mudanca":
+      valorDe(msg.id).value = msg.valor;
+      break;
+    case "status_conexao":
+      definirStatus(msg.conectado, msg.estado_lido);
+      break;
+    case "estado_lido":
+      estadoLido.value = Boolean(msg.estado_lido);
+      break;
+    case "canal_renomeado":
+      nomes.value = { ...nomes.value, [String(msg.canal)]: msg.nome };
+      break;
+    case "cena_carregada":
+      batch(() => {
+        cenaAtiva.value = msg.nome;
+        if (msg.cenas) cenas.value = msg.cenas;
+        if (msg.nomes) nomes.value = msg.nomes;
+      });
+      break;
+    case "cenas_atualizadas":
+      batch(() => {
+        if (msg.cenas) cenas.value = msg.cenas;
+        if (msg.cena_ativa) cenaAtiva.value = msg.cena_ativa;
+      });
+      break;
+    case "modo_demo":
+      modoDemo.value = Boolean(msg.ativo);
+      break;
+    default:
+      break;
+  }
+}
+
+/** Esquece tudo (logout ou troca de usuário). Os signals continuam existindo, só voltam a "vazio". */
+export function resetarMesa(): void {
+  batch(() => {
+    for (const s of sinais.values()) s.value = undefined;
+    mesaConectada.value = false;
+    estadoLido.value = false;
+    modoDemo.value = false;
+    nomes.value = {};
+    cenas.value = [];
+    cenaAtiva.value = "";
+  });
+}

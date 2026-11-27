@@ -1,0 +1,331 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import { api } from "../api/rest";
+import type { DispositivosMedicao, LeituraRta, ResultadoSweep } from "../api/tipos";
+import { Botao } from "../componentes/Botao";
+import { mensagemDe } from "../componentes/useCarga";
+import { mostrarAviso } from "../estado/avisos";
+
+// Medição da sala (só administrador): espectro ao vivo (RTA) e teste com sweep (resposta, RT60).
+// Os gráficos são canvas desenhados à mão, com as cores do tema.
+
+const cor = (nome: string, padrao: string): string => {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+  return v || padrao;
+};
+
+interface Margem {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+}
+const M: Margem = { l: 36, r: 8, t: 8, b: 20 };
+
+function preparar(canvas: HTMLCanvasElement | null) {
+  const ctx = canvas?.getContext?.("2d");
+  if (!canvas || !ctx) return null;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = cor("--bg-card", "#15181E");
+  ctx.fillRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+export const xLog = (f: number, w: number, m: Margem = M): number => m.l + (Math.log(f / 20) / Math.log(20000 / 20)) * (w - m.l - m.r);
+
+function eixoY(ctx: CanvasRenderingContext2D, w: number, h: number, yMin: number, yMax: number, passo: number) {
+  ctx.font = "11px sans-serif";
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = cor("--borda-suave", "#252A33");
+  ctx.fillStyle = cor("--texto-secundario", "#858D98");
+  ctx.textAlign = "right";
+  for (let v = yMin; v <= yMax; v += passo) {
+    const y = M.t + ((yMax - v) / (yMax - yMin)) * (h - M.t - M.b);
+    ctx.beginPath();
+    ctx.moveTo(M.l, y);
+    ctx.lineTo(w - M.r, y);
+    ctx.stroke();
+    ctx.fillText(String(v), M.l - 4, y + 4);
+  }
+}
+
+function eixoFreq(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.textAlign = "center";
+  for (const f of [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]) {
+    const x = xLog(f, w);
+    ctx.beginPath();
+    ctx.moveTo(x, M.t);
+    ctx.lineTo(x, h - M.b);
+    ctx.stroke();
+    ctx.fillText(f >= 1000 ? `${f / 1000}k` : String(f), x, h - M.b + 14);
+  }
+}
+
+function desenharRta(canvas: HTMLCanvasElement | null, d: LeituraRta) {
+  const p = preparar(canvas);
+  if (!p) return;
+  const { ctx, w, h } = p;
+  const yMin = -100;
+  const yMax = 0;
+  eixoY(ctx, w, h, yMin, yMax, 20);
+  eixoFreq(ctx, w, h);
+  const larg = (w - M.l - M.r) / Math.max(1, d.centros.length);
+  ctx.fillStyle = cor("--cor-nivel", "#3CB371");
+  d.centros.forEach((fc, i) => {
+    const v = d.db[i];
+    if (v === null || v === undefined) return;
+    const alt = Math.max(0, Math.min(1, (v - yMin) / (yMax - yMin))) * (h - M.t - M.b);
+    ctx.fillRect(xLog(fc, w) - larg * 0.4, h - M.b - alt, larg * 0.8, alt);
+  });
+}
+
+function desenharLinha(canvas: HTMLCanvasElement | null, xs: number[], ys: number[], yMin: number, yMax: number, passo: number, eixoX: "freq" | "tempo", passoMs = 0) {
+  const p = preparar(canvas);
+  if (!p) return;
+  const { ctx, w, h } = p;
+  eixoY(ctx, w, h, yMin, yMax, passo);
+  const total = ys.length * passoMs;
+  const xDe = (i: number) => (eixoX === "freq" ? xLog(xs[i]!, w) : M.l + ((i * passoMs) / Math.max(1, total)) * (w - M.l - M.r));
+  if (eixoX === "freq") eixoFreq(ctx, w, h);
+  else {
+    ctx.textAlign = "center";
+    for (let ms = 0; ms <= total; ms += 200) ctx.fillText(`${(ms / 1000).toFixed(1).replace(".", ",")} s`, M.l + (ms / total) * (w - M.l - M.r), h - M.b + 14);
+  }
+  ctx.strokeStyle = cor("--cor-destaque", "#E09E3A");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ys.forEach((v, i) => {
+    const vv = Math.max(yMin, Math.min(yMax, v));
+    const y = M.t + ((yMax - vv) / (yMax - yMin)) * (h - M.t - M.b);
+    if (i === 0) ctx.moveTo(xDe(i), y);
+    else ctx.lineTo(xDe(i), y);
+  });
+  ctx.stroke();
+}
+
+export function Medicao() {
+  const [disp, setDisp] = useState<DispositivosMedicao | null>(null);
+  const [erroDisp, setErroDisp] = useState("");
+  const [entrada, setEntrada] = useState("");
+  const [saida, setSaida] = useState("");
+  const [simulado, setSimulado] = useState(false);
+  const [rtaLigado, setRtaLigado] = useState(false);
+  const [rtaInfo, setRtaInfo] = useState("");
+  const [nivel, setNivel] = useState(-30);
+  const [confirmaVolume, setConfirmaVolume] = useState(false);
+  const [medindo, setMedindo] = useState(false);
+  const [status, setStatus] = useState("");
+  const [resultado, setResultado] = useState<ResultadoSweep | null>(null);
+  const canvasRta = useRef<HTMLCanvasElement>(null);
+  const canvasResp = useRef<HTMLCanvasElement>(null);
+  const canvasIr = useRef<HTMLCanvasElement>(null);
+  const rtaVivo = useRef(false);
+
+  useEffect(() => {
+    api.medicaoDispositivos().then(
+      (d) => {
+        setDisp(d);
+        if (!d.disponivel) setSimulado(true);
+      },
+      (e) => setErroDisp(mensagemDe(e, "Não foi possível listar os dispositivos de áudio.")),
+    );
+    // Ao sair da tela, o RTA para (a entrada de áudio do computador fica livre).
+    return () => {
+      if (rtaVivo.current) {
+        rtaVivo.current = false;
+        void api.rtaParar().catch(() => undefined);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!rtaLigado) return;
+    let parado = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const ler = async () => {
+      try {
+        const d = await api.rtaLer();
+        if (parado) return;
+        desenharRta(canvasRta.current, d);
+        setRtaInfo(`${d.simulado ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`);
+      } catch (e) {
+        setRtaInfo(mensagemDe(e, "Falha ao ler o RTA."));
+      }
+      if (!parado) timer = setTimeout(() => void ler(), 250);
+    };
+    void ler();
+    return () => {
+      parado = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [rtaLigado]);
+
+  useEffect(() => {
+    if (!resultado) return;
+    desenharLinha(canvasResp.current, resultado.resposta.freq, resultado.resposta.db, -30, 30, 10, "freq");
+    desenharLinha(canvasIr.current, [], resultado.envelope_db, -80, 0, 20, "tempo", resultado.envelope_ms);
+  }, [resultado]);
+
+  const dispositivo = (v: string): number | null => (v === "" ? null : Number(v));
+
+  const pararRta = async () => {
+    rtaVivo.current = false;
+    setRtaLigado(false);
+    try {
+      await api.rtaParar();
+    } catch {
+      /* já parado */
+    }
+  };
+
+  const alternarRta = async () => {
+    if (rtaLigado) return pararRta();
+    try {
+      await api.rtaIniciar(dispositivo(entrada), simulado);
+      rtaVivo.current = true;
+      setRtaLigado(true);
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível ligar o RTA."), "erro");
+    }
+  };
+
+  const medir = async () => {
+    if (medindo) return;
+    if (!simulado && !confirmaVolume) {
+      mostrarAviso("Marque a confirmação de volume antes de tocar o teste.", "erro");
+      return;
+    }
+    if (rtaLigado) await pararRta();
+    setMedindo(true);
+    setStatus(simulado ? "Simulando… (alguns segundos)" : "Tocando o teste… fique em silêncio (cerca de 10 s)");
+    try {
+      const r = await api.sweep({ entrada: dispositivo(entrada), saida: dispositivo(saida), nivel_db: nivel, simulado, confirmar_volume: confirmaVolume });
+      setResultado(r);
+      setStatus("Pronto.");
+    } catch (e) {
+      setStatus("");
+      mostrarAviso(mensagemDe(e, "A medição falhou."), "erro", 8000);
+    } finally {
+      setMedindo(false);
+    }
+  };
+
+  const opcoes = (lista: DispositivosMedicao["entradas"] | undefined) =>
+    (lista ?? []).map((d) => (
+      <option key={d.id} value={d.id}>
+        {d.nome} ({d.api})
+      </option>
+    ));
+
+  const medio = resultado?.rt60.rt60_medio;
+
+  return (
+    <section class="tela" aria-labelledby="titulo-medicao">
+      <header class="tela-cabecalho">
+        <h1 id="titulo-medicao">Medição da sala</h1>
+        <p class="suave">Mede o som da igreja com um microfone ligado ao computador do painel. Só o administrador vê esta tela.</p>
+      </header>
+
+      <section class="cartao">
+        <h2>1. Entrada e saída de áudio</h2>
+        <label class="campo-rotulo">
+          Entrada (microfone){" "}
+          <select class="seletor" value={entrada} onChange={(e) => setEntrada((e.target as HTMLSelectElement).value)}>
+            <option value="">Entrada padrão do computador</option>
+            {opcoes(disp?.entradas)}
+          </select>
+        </label>
+        <label class="campo-rotulo">
+          Saída (caixas){" "}
+          <select class="seletor" value={saida} onChange={(e) => setSaida((e.target as HTMLSelectElement).value)}>
+            <option value="">Saída padrão do computador</option>
+            {opcoes(disp?.saidas)}
+          </select>
+        </label>
+        <label class="capacidade">
+          <input
+            type="checkbox"
+            checked={simulado}
+            onChange={(e) => {
+              setSimulado((e.target as HTMLInputElement).checked);
+              if (rtaLigado) void pararRta();
+            }}
+          />
+          <span>Modo simulado (sala de mentira, para treinar)</span>
+        </label>
+        <p class="suave">
+          {erroDisp ||
+            (disp && !disp.disponivel
+              ? `${disp.motivo ?? "Áudio indisponível."} Use o modo simulado para testar.`
+              : "Dica: para medir pela mesa, escolha a saída USB da mesa e o microfone de medição na entrada.")}
+        </p>
+      </section>
+
+      <section class="cartao">
+        <header class="cartao-cabecalho">
+          <h2>2. Espectro ao vivo (RTA)</h2>
+          <Botao variante={rtaLigado ? "secundario" : "primario"} onClick={() => void alternarRta()}>
+            {rtaLigado ? "Desligar RTA" : "Ligar RTA"}
+          </Botao>
+        </header>
+        <canvas ref={canvasRta} class="grafico" width={800} height={220} aria-label="Espectro ao vivo" />
+        <span class="suave" role="status">
+          {rtaInfo}
+        </span>
+      </section>
+
+      <section class="cartao">
+        <h2>3. Teste da sala (sweep)</h2>
+        <p class="suave">O teste toca um chiado que sobe de grave a agudo por cerca de 6 segundos, pelas caixas. Fique em silêncio durante o teste.</p>
+        <label class="ajuste">
+          <span class="ajuste-topo">
+            <span>Volume do teste</span>
+            <output class="ajuste-valor">{nivel} dBFS</output>
+          </span>
+          <input type="range" class="fader" min={-60} max={-6} step={1} value={nivel} onInput={(e) => setNivel(Number((e.target as HTMLInputElement).value))} />
+        </label>
+        {!simulado && (
+          <label class="capacidade">
+            <input type="checkbox" checked={confirmaVolume} onChange={(e) => setConfirmaVolume((e.target as HTMLInputElement).checked)} />
+            <span>Abaixei o volume geral e avisei quem está na igreja: o teste vai sair pelas caixas</span>
+          </label>
+        )}
+        <div class="linha">
+          <Botao variante="primario" ocupado={medindo} disabled={!simulado && !confirmaVolume} onClick={() => void medir()}>
+            Medir a sala
+          </Botao>
+          <span role="status">{status}</span>
+        </div>
+      </section>
+
+      {resultado && (
+        <section class="cartao" aria-label="Resultado">
+          <h2>Resultado</h2>
+          {resultado.diagnostico.map((d, i) => (
+            <p key={i} class={`medicao-aviso medicao-${d.nivel}`}>
+              {d.texto}
+            </p>
+          ))}
+          <h3>Resposta de frequência</h3>
+          <canvas ref={canvasResp} class="grafico" width={800} height={220} aria-label="Resposta de frequência" />
+          <h3>Reverberação (RT60) por faixa</h3>
+          <div class="tabela-rt60">
+            {resultado.rt60.bandas.map((b) => (
+              <div key={b.freq} class="leitura">
+                <span>{b.freq >= 1000 ? `${b.freq / 1000} kHz` : `${b.freq} Hz`}</span>
+                <b>{b.rt60 === null ? "—" : `${b.rt60.toFixed(2).replace(".", ",")} s`}</b>
+              </div>
+            ))}
+          </div>
+          <h3>Decaimento do som</h3>
+          <canvas ref={canvasIr} class="grafico" width={800} height={200} aria-label="Decaimento do som" />
+          <p class="suave">
+            {resultado.simulado ? "RESULTADO SIMULADO (sala de mentira). " : ""}RT60 médio (500 Hz–1 kHz): {medio === null || medio === undefined ? "—" : `${medio.toFixed(2).replace(".", ",")} s`}. Clareza C50: {resultado.rt60.c50_db} dB,
+            C80: {resultado.rt60.c80_db} dB. Sinal/ruído: {resultado.snr_db} dB.
+          </p>
+        </section>
+      )}
+    </section>
+  );
+}

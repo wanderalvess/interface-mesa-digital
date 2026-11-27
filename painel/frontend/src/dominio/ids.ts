@@ -1,0 +1,70 @@
+// IDs dos parâmetros da mesa. A fonte da verdade é painel/servidor/protocolo.py:
+// `npm run gerar` copia os IDs para api/gerado/ids-protocolo.json e o teste Python
+// test_front_gerado_atualizado.py falha se a cópia ficar velha. Nada de IDs digitados à mão.
+import ids from "../api/gerado/ids-protocolo.json";
+
+type Canal = Record<string, number[]>;
+const canal = ids.canal as Canal;
+const aux = ids.aux as unknown as Canal;
+const geqAux = ids.aux.geq as number[][];
+const dca = ids.dca as Canal;
+const muteGroup = ids.mute_group as Canal;
+const fx = ids.fx as { fader: number[]; mute: number[]; aux: number[][] };
+
+function pegar(lista: number[] | undefined, n: number, nome: string): number {
+  const v = lista?.[n - 1];
+  if (v === undefined) throw new Error(`ID inexistente: ${nome} ${n}`);
+  return v;
+}
+
+/**
+ * `tipo` do canal: fader, mute, pan, ganho, fase, 48v, main_l, main_r, fx1, fx2, atraso, solo, gate,
+ * gate_threshold, compressor, comp_ratio, comp_attack, comp_release, comp_threshold, comp_ganho,
+ * hp_freq, aux1..aux8 ou eq_{tipo,freq,ganho,q}_{1..5}.
+ */
+export const idCanal = (c: number, tipo: string): number => pegar(canal[tipo], c, `canal.${tipo}`);
+export const idEnvioAux = (c: number, k: number): number => idCanal(c, `aux${k}`);
+
+export type CampoAux = "master_fader" | "mute" | "solo" | "comp_on" | "comp_ratio" | "comp_attack" | "comp_release" | "comp_threshold" | "comp_ganho";
+export const idAux = (k: number, campo: CampoAux): number => pegar(aux[campo], k, `aux.${campo}`);
+
+export type CampoDca = "liga" | "fader" | "mask_baixa" | "mask_alta";
+export const idDca = (k: number, campo: CampoDca): number => pegar(dca[campo], k, `dca.${campo}`);
+
+export type CampoMuteGroup = "ativar" | "mask_baixa" | "mask_alta";
+export const idMuteGroup = (k: number, campo: CampoMuteGroup): number => pegar(muteGroup[campo], k, `mute_group.${campo}`);
+
+/** DIGI estéreo: lado 0 = L, 1 = R. */
+export const idDigiFader = (lado: 0 | 1): number => pegar(ids.digi.fader, lado + 1, "digi.fader");
+export const idDigiMute = (lado: 0 | 1): number => pegar(ids.digi.mute, lado + 1, "digi.mute");
+
+/** Retorno FX n (1 ou 2). */
+export const idFxFader = (n: number): number => pegar(fx.fader, n, "fx.fader");
+export const idFxMute = (n: number): number => pegar(fx.mute, n, "fx.mute");
+export const idFxEnvioAux = (n: number, a: number): number => pegar(fx.aux[n - 1], a, `fx${n}.aux`);
+
+export const idEqCanal = (c: number, campo: "tipo" | "freq" | "ganho" | "q", banda: number): number => idCanal(c, `eq_${campo}_${banda}`);
+
+/** GEQ do retorno (15 bandas). */
+export const idGeqAux = (k: number, banda: number): number => pegar(geqAux[k - 1], banda, `aux${k}.geq`);
+export const idGeqAuxOn = (k: number): number => pegar(aux.geq_on, k, "aux.geq_on");
+
+/** Hi-Z e origem (entrada analógica ou retorno USB) só existem nos canais 1 e 2. */
+export const idHiz = (c: number): number | undefined => (ids.hiz as Record<string, number>)[String(c)];
+export const idOrigem = (c: number): number | undefined => (ids.origem as Record<string, number>)[String(c)];
+
+type LadoEq = { bypass: number; delay: number; hp: number; lp: number; freq: number[]; ganho: number[]; q: number[] };
+const eqMaster = ids.eq_master as Record<"l" | "r", LadoEq>;
+/** EQ da saída principal: lado "l" ou "r". */
+export const idEqMaster = (lado: "l" | "r", campo: "bypass" | "delay" | "hp" | "lp"): number => eqMaster[lado][campo];
+export const idEqMasterBanda = (lado: "l" | "r", campo: "freq" | "ganho" | "q", banda: number): number => pegar(eqMaster[lado][campo], banda, `eq_master.${campo}`);
+
+/** GEQ da saída principal (15 bandas, L e R). */
+export const idGeqMaster = (lado: "l" | "r", banda: number): number => pegar(ids.geq_master[lado], banda, `geq_master.${lado}`);
+export const IDS_GEQ_MASTER_ON: number[] = ids.geq_master.on;
+
+/** Compressor da saída (L e R). `campo`: on, ratio, attack, release, threshold, gain. */
+export const idsCompSaida = (campo: "on" | "ratio" | "attack" | "release" | "threshold" | "gain"): number[] => ids.comp_saida[campo];
+
+export const ID_MEDIA_MODO: number = ids.media.modo;
+export const ID_MASTER = ids.master;

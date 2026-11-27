@@ -1,0 +1,209 @@
+/* Temas do painel. Variáveis copiadas do estilo.css antigo para as telas novas usarem os mesmos nomes. */
+
+:root {
+  /* Tema padrão: Studio Forge (Ambiente de áudio profissional, acabamento titânio escuro e âmbar operacional) */
+  --bg-principal: #0C0E12;
+  --bg-card: #15181E;
+  --bg-card-hover: #1C2028;
+  --bg-header: #0A0C10;
+  --bg-nav: #0A0C10;
+  --bg-modal: #1A1E26;
+  --borda-suave: #252A33;
+  --borda-foco: #E09E3A;
+  --texto-principal: #DFE3E8;
+  --texto-secundario: #858D98;
+  --texto-suave: #B0B8C4;
+  --cor-destaque: #E09E3A;
+  --cor-destaque-bg: #1E1810;
+  --cor-destaque-borda: #C08530;
+  --cor-destaque-texto: #0C0E12;
+  --cor-aviso: #D4940A;
+  --cor-aviso-bg: #1E1808;
+  --cor-aviso-borda: #B07A00;
+  --cor-aviso-texto: #FFE9B0;
+  --cor-nivel: #3CB371;
+  --cor-nivel-bg: #0E1F16;
+  --cor-nivel-borda: #237A4B;
+  --cor-perigo: #C43E3D;
+  --cor-perigo-suave: #FFA8A8;
+  --cor-perigo-borda: #A03030;
+  --cor-perigo-bg: #261214;
+  --trilha-fader: #1A1E24;
+  --thumb-fader: #2A2F38;
+  --cor-eq-curva: #68A0D8;
+  --raio-card: 6px;
+  --raio-btn: 4px;
+  --altura-min-toque: 44px;
+  --cor-destaque-fg: #F0C060;
+  --cor-nivel-fg: #4ADE80;
+  --on-destaque: #0C0E12;
+  --on-perigo: #FFFFFF;
+  --borda-controle: #454D59;
+  --trilha-slider: #252A33;
+  --desab-bg: #12151B;
+  --desab-texto: #68717D;
+  --altura-nav-rodape: 64px;
+  --fonte-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+/* Tema Clássico AXIOS (Azul-marinho original) */
+[data-tema="classico"] {
+  --bg-principal: #0B2236;
+  --bg-card: #11304A;
+  --bg-card-hover: #164161;
+  --bg-header: #08192A;
+  --bg-nav: #08192A;
+  --bg-modal: #0F2B44;
+  --borda-suave: #1B5079;
+  --borda-foco: #4AA3E6;
+  --texto-principal: #E6F1FA;
+  --texto-secundario: #9FB9CE;
+  --texto-suave: #C4D8E8;
+  --cor-destaque: #1A74BC;
+  --cor-destaque-bg: #12395A;
+  --cor-destaque-borda: #1A74BC;
+  --cor-destaque-texto: #FFFFFF;
+  --cor-aviso: #E6A100;
+  --cor-aviso-bg: #3A2C05;
+  --cor-aviso-borda: #B07A00;
+  --cor-aviso-texto: #FFE9B0;
+  --cor-nivel: #1FA55A;
+  --cor-nivel-bg: #0E3A2A;
+  --cor-nivel-borda: #1FA55A;
+  --cor-perigo: #D6403F;
+  --cor-perigo-suave: #FF9A9A;
+  --cor-perigo-borda: #C0302F;
+  --cor-perigo-bg: #3A1D20;
+  --trilha-fader: #061522;
+  --thumb-fader: #D9E2EA;
+  --cor-eq-curva: #5BB8FF;
+  --cor-destaque-fg: #6CC1FF;
+  --cor-nivel-fg: #4ADE80;
+  --on-destaque: #FFFFFF;
+  --borda-controle: #5483AB;
+  --trilha-slider: #5483AB;
+  --desab-bg: #0D2A40;
+  --desab-texto: #8FB0C8;
+}
+
+/* Tema Palco (moderno, escuro, ciano) */
+[data-tema="palco"] {
+  --bg-principal: #0E131A;
+  --bg-card: #161D26;
+  --bg-card-hover: #1D2632;
+  --bg-header: #0A0E14;
+  --bg-nav: #0A0E14;
+  --bg-modal: #141B24;
+  --borda-suave: #232D3B;
+  --borda-foco: #38BDF8;
+  --texto-principal: #F1F5F9;
+  --texto-secundario: #94A3B8;
+  --texto-suave: #CBD5E1;
+  --cor-destaque: #38BDF8;
+  --cor-destaque-bg: #0C2538;
+  --cor-destaque-borda: #0284C7;
+  --cor-destaque-texto: #E0F2FE;
+  --cor-aviso: #F59E0B;
+  --cor-aviso-bg: #2B1E05;
+  --cor-aviso-borda: #D97706;
+  --cor-aviso-texto: #FEF3C7;
+  --cor-nivel: #10B981;
+  --cor-nivel-bg: #0B251B;
+  --cor-nivel-borda: #1E6548;
+  --cor-perigo: #EF4444;
+  --cor-perigo-suave: #FCA5A5;
+  --cor-perigo-borda: #B91C1C;
+  --cor-perigo-bg: #351518;
+  --trilha-fader: #1C2531;
+  --thumb-fader: #E2E8F0;
+  --cor-eq-curva: #38BDF8;
+  --cor-destaque-fg: #38BDF8;
+  --cor-nivel-fg: #10B981;
+  --on-destaque: #04202F;
+  --borda-controle: #5E7088;
+  --trilha-slider: #5E7088;
+  --desab-bg: #121922;
+  --desab-texto: #94A3B8;
+}
+
+
+/* Tema Claro (sala iluminada) */
+[data-tema="claro"] {
+  --bg-principal: #F2F5F8;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F7F9FB;
+  --bg-header: #E9EEF3;
+  --bg-nav: #E9EEF3;
+  --bg-modal: #FFFFFF;
+  --borda-suave: #CBD5DF;
+  --borda-foco: #0B6BCB;
+  --texto-principal: #121A23;
+  --texto-secundario: #566474;
+  --texto-suave: #2F3B48;
+  --cor-destaque: #0B6BCB;
+  --cor-destaque-bg: #DCEBFA;
+  --cor-destaque-borda: #0B6BCB;
+  --cor-destaque-texto: #084E96;
+  --cor-aviso: #B45309;
+  --cor-aviso-bg: #FEF3C7;
+  --cor-aviso-borda: #B45309;
+  --cor-aviso-texto: #78350F;
+  --cor-nivel: #15803D;
+  --cor-nivel-bg: #DCFCE7;
+  --cor-nivel-borda: #15803D;
+  --cor-perigo: #C62828;
+  --cor-perigo-suave: #991B1B;
+  --cor-perigo-borda: #C62828;
+  --cor-perigo-bg: #FEE2E2;
+  --trilha-fader: #D5DDE6;
+  --thumb-fader: #2B3744;
+  --cor-eq-curva: #0B6BCB;
+  --cor-destaque-fg: #0A5CAB;
+  --cor-nivel-fg: #15803D;
+  --on-destaque: #FFFFFF;
+  --borda-controle: #7A8CA0;
+  --trilha-slider: #7A8CA0;
+  --desab-bg: #E3E9EF;
+  --desab-texto: #4A5868;
+}
+
+/* Tema Alto contraste */
+[data-tema="contraste"] {
+  --bg-principal: #000000;
+  --bg-card: #0A0A0A;
+  --bg-card-hover: #1A1A1A;
+  --bg-header: #000000;
+  --bg-nav: #000000;
+  --bg-modal: #0A0A0A;
+  --borda-suave: #8A8A8A;
+  --borda-foco: #FFFFFF;
+  --texto-principal: #FFFFFF;
+  --texto-secundario: #E0E0E0;
+  --texto-suave: #F0F0F0;
+  --cor-destaque: #FFD400;
+  --cor-destaque-bg: #2A2400;
+  --cor-destaque-borda: #FFD400;
+  --cor-destaque-texto: #FFD400;
+  --cor-aviso: #FFB300;
+  --cor-aviso-bg: #2A1E00;
+  --cor-aviso-borda: #FFB300;
+  --cor-aviso-texto: #FFE08A;
+  --cor-nivel: #00E676;
+  --cor-nivel-bg: #003D1F;
+  --cor-nivel-borda: #00E676;
+  --cor-perigo: #FF4040;
+  --cor-perigo-suave: #FF9A9A;
+  --cor-perigo-borda: #FF4040;
+  --cor-perigo-bg: #3D0000;
+  --trilha-fader: #3A3A3A;
+  --thumb-fader: #FFFFFF;
+  --cor-eq-curva: #5BB8FF;
+  --cor-destaque-fg: #FFD400;
+  --cor-nivel-fg: #00E676;
+  --on-destaque: #000000;
+  --on-perigo: #000000;
+  --borda-controle: #9A9A9A;
+  --trilha-slider: #9A9A9A;
+  --desab-bg: #1A1A1A;
+  --desab-texto: #D0D0D0;
+}

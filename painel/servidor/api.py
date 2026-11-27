@@ -26,7 +26,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -2014,6 +2014,71 @@ async def medicao_sweep(cmd: ComandoSweep, _token: str = Depends(exigir_admin)):
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
+# Cache do navegador
+# ---------------------------------------------------------------------------
+# Sem isto o navegador "adivinha" a validade das páginas e pode mostrar uma versão velha
+# do painel por minutos depois de uma atualização. As páginas e os arquivos sem hash no nome
+# revalidam sempre (com ETag a resposta é um 304 rápido); os arquivos do build novo têm hash
+# no nome (/novo/assets/index-abc123.js), então podem ficar guardados para sempre.
+
+CACHE_REVALIDAR = "no-cache"
+CACHE_PARA_SEMPRE = "public, max-age=31536000, immutable"
+
+
+@app.middleware("http")
+async def cabecalhos_de_cache(request: Request, call_next):
+    resposta = await call_next(request)
+    caminho = request.url.path
+    if caminho.startswith("/api/") or "cache-control" in resposta.headers:
+        return resposta
+    if caminho.startswith("/novo/assets/") and resposta.status_code == 200:
+        resposta.headers["Cache-Control"] = CACHE_PARA_SEMPRE
+    else:
+        resposta.headers["Cache-Control"] = CACHE_REVALIDAR
+    return resposta
+
+
+# ---------------------------------------------------------------------------
+# Qual front abre no endereço principal (migração para o front novo, em /novo/)
+# ---------------------------------------------------------------------------
+# config.json: "front": "antigo" (padrão) ou "novo". Com "novo", o endereço principal e os
+# atalhos das abas levam para /novo/. Voltar atrás é só trocar para "antigo" e recarregar a
+# página: o redirecionamento é temporário (307), o navegador não o guarda.
+
+TELA_DO_ATALHO = {
+    "player": "media",
+    "media": "media",
+    "midia": "media",
+    "mixer": "mixer",
+    "sistema": "sistema",
+    "cenas": "cenas",
+    "retornos": "retornos",
+    "grupos": "grupos",
+}
+
+
+def front_novo_ativo() -> bool:
+    """True quando o config.json manda abrir o front novo no endereço principal."""
+    return str(carregar_config().get("front", "antigo")).strip().lower() == "novo"
+
+
+def _index_antigo():
+    arquivo_index = DIR_WEB / "index.html"
+    if arquivo_index.exists():
+        return FileResponse(str(arquivo_index))
+    return JSONResponse(status_code=404, content={"erro": "index.html não encontrado"})
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+async def rota_raiz():
+    """Endereço principal: front antigo, ou o novo se o config.json pedir."""
+    if front_novo_ativo():
+        return RedirectResponse("/novo/", status_code=307)
+    return _index_antigo()
+
+
+# ---------------------------------------------------------------------------
 # Rotas diretas para abas da interface Web SPA
 # ---------------------------------------------------------------------------
 
@@ -2025,12 +2090,13 @@ async def medicao_sweep(cmd: ComandoSweep, _token: str = Depends(exigir_admin)):
 @app.get("/cenas")
 @app.get("/retornos")
 @app.get("/grupos")
-async def rota_spa_navegador():
+async def rota_spa_navegador(request: Request):
     """Permite acesso direto por URL às abas da SPA."""
-    arquivo_index = DIR_WEB / "index.html"
-    if arquivo_index.exists():
-        return FileResponse(str(arquivo_index))
-    return JSONResponse(status_code=404, content={"erro": "index.html não encontrado"})
+    # No front novo (config "front": "novo"), leva para a tela equivalente em /novo/.
+    if front_novo_ativo():
+        tela = TELA_DO_ATALHO.get(request.url.path.strip("/"), "mixer")
+        return RedirectResponse(f"/novo/#/{tela}", status_code=307)
+    return _index_antigo()
 
 
 # Ajuda é pública e montada explicitamente

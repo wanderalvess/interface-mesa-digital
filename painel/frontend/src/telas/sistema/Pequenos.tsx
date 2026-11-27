@@ -1,0 +1,127 @@
+import { useState } from "preact/hooks";
+import { api } from "../../api/rest";
+import type { RespostaTesteMesa } from "../../api/tipos";
+import { Botao } from "../../componentes/Botao";
+import { CampoTexto } from "../../componentes/CampoTexto";
+import { Modal } from "../../componentes/Modal";
+import { mensagemDe, useCarga } from "../../componentes/useCarga";
+import { rotuloPapel } from "../../dominio/perfis";
+import { mostrarAviso } from "../../estado/avisos";
+import { ipMesa } from "../../estado/mesa";
+
+/** Aparelhos que estão usando o painel agora (atualiza a cada 5 s enquanto aberto). */
+export function ModalConectados({ aoFechar }: { aoFechar: () => void }) {
+  const carga = useCarga(() => api.conectados(), 5000);
+  const d = carga.dados;
+  return (
+    <Modal aberto titulo="Aparelhos conectados" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+      {d && <p class="suave">{`${d.total} de ${d.limite} aparelhos em uso agora`}</p>}
+      {carga.erro && <p class="msg-erro">Não foi possível carregar: {carga.erro}</p>}
+      {d && d.aparelhos.length === 0 && <p>Nenhum aparelho conectado.</p>}
+      <ul class="lista-usuarios">
+        {d?.aparelhos.map((a, i) => (
+          <li key={`${a.ip}-${i}`} class="usuario">
+            <span class="ponto-ok" aria-hidden="true" />
+            <div class="usuario-info">
+              <strong>{a.usuario || "Sem nome"}</strong>
+              <small>{`${a.ip || "IP desconhecido"} · tela: ${a.tela || "—"} · desde ${(a.desde || "").replace("T", " ")}`}</small>
+            </div>
+            <span class="chip-papel">{rotuloPapel(a.papel)}</span>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
+/** Notas de versão (o CHANGELOG do projeto) e a versão do painel. */
+export function ModalNovidades({ aoFechar }: { aoFechar: () => void }) {
+  const carga = useCarga(() => api.novidades());
+  return (
+    <Modal aberto titulo="Novidades" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+      {carga.dados && <p class="suave">Versão do painel: {carga.dados.versao_painel || "—"}</p>}
+      {carga.erro && <p class="msg-erro">Não foi possível carregar as novidades.</p>}
+      {carga.dados && (carga.dados.texto ? <pre class="notas">{carga.dados.texto}</pre> : <p>Sem notas de versão.</p>)}
+    </Modal>
+  );
+}
+
+/** Endereços conhecidos da mesa da igreja: cabo de rede (LAN fixa) e o Wi-Fi que a própria mesa cria. */
+export const ENDERECOS_CONHECIDOS: ReadonlyArray<{ ip: string; rotulo: string }> = [
+  { ip: "192.168.1.1", rotulo: "Cabo de rede" },
+  { ip: "172.14.45.1", rotulo: "Wi-Fi da própria mesa" },
+];
+
+/** Endereço da mesa: testar e usar. Só o administrador chega aqui. */
+export function ModalConectarMesa({ aoFechar }: { aoFechar: () => void }) {
+  const [ip, setIp] = useState(ipMesa.value);
+  const [teste, setTeste] = useState<RespostaTesteMesa | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  const executar = async (apenasTestar: boolean) => {
+    const alvo = ip.trim();
+    if (!alvo) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      const r = await api.conectarMesa(alvo, apenasTestar);
+      if (apenasTestar) setTeste(r);
+      else {
+        ipMesa.value = alvo;
+        mostrarAviso(`Endereço da mesa atualizado para ${alvo}.`, "sucesso");
+        aoFechar();
+      }
+    } catch (e) {
+      setTeste(null);
+      setErro(mensagemDe(e, "Não foi possível falar com o painel."));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <Modal
+      aberto
+      titulo="Conectar à mesa"
+      aoFechar={aoFechar}
+      acoes={
+        <>
+          <Botao variante="fantasma" onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao ocupado={ocupado} onClick={() => void executar(true)}>
+            Testar conexão
+          </Botao>
+          <Botao variante="primario" ocupado={ocupado} onClick={() => void executar(false)}>
+            Usar esta mesa
+          </Botao>
+        </>
+      }
+    >
+      <div class="formulario">
+        <CampoTexto rotulo="Endereço IP da mesa" value={ip} inputMode="decimal" onInput={(e) => setIp((e.target as HTMLInputElement).value)} />
+        <p class="suave">A mesa responde na porta 8088. PC e mesa precisam estar no mesmo roteador.</p>
+        <div class="linha">
+          {ENDERECOS_CONHECIDOS.map((e) => (
+            <Botao key={e.ip} variante="fantasma" onClick={() => setIp(e.ip)}>
+              {e.rotulo}: {e.ip}
+            </Botao>
+          ))}
+        </div>
+        {teste && (
+          <p role="status" class={teste.mesa_encontrada ? "msg-ok" : "msg-erro"}>
+            {teste.mesa_encontrada
+              ? `Mesa encontrada: ${teste.modelo} · firmware ${teste.firmware} · resposta em ${teste.tempo_resposta_ms} ms`
+              : `Mesa não respondeu. Confira se está ligada e no mesmo roteador. (${teste.mensagem})`}
+          </p>
+        )}
+        {erro && (
+          <p class="msg-erro" role="alert">
+            {erro}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}

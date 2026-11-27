@@ -1,0 +1,93 @@
+import { useEffect } from "preact/hooks";
+import { Avisos } from "./componentes/Avisos";
+import { Botao } from "./componentes/Botao";
+import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
+import { FaixaConexao } from "./componentes/FaixaConexao";
+import { FaixaLendoMesa } from "./componentes/FaixaLendoMesa";
+import { SeletorTema } from "./componentes/SeletorTema";
+import { SeloStatus } from "./componentes/SeloStatus";
+import { conexao, iniciarSessao, sair } from "./estado/controlador";
+import { cenaAtiva } from "./estado/mesa";
+import { irPara, ligarHash, podeAbrir, telaAtual, telaInicial, telasVisiveis, TELAS_MENU } from "./estado/roteador";
+import { nomeDaPrevia, restaurarSessao, sairDaPrevia, sessaoVerificada, usuario } from "./estado/sessao";
+import { Login } from "./telas/Login";
+import { TelaAtual } from "./telas/registro";
+
+export function App() {
+  useEffect(() => {
+    restaurarSessao().then((u) => {
+      if (u) iniciarSessao(false);
+    });
+    return ligarHash();
+  }, []);
+
+  const logado = usuario.value !== null;
+  const rotuloTela = TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? telaAtual.value;
+
+  if (!logado) {
+    return (
+      <>
+        {sessaoVerificada.value ? (
+          <Login />
+        ) : (
+          <main class="conteudo">
+            <p class="suave">Verificando sessão…</p>
+          </main>
+        )}
+        <Avisos />
+        <ConfirmacaoRaiz />
+      </>
+    );
+  }
+
+  return (
+    <div class="app">
+      <header class="topo">
+        <span class="topo-marca">Painel Mesa AXIOS 24S</span>
+        <SeloStatus estado={conexao.value} />
+        <button
+          type="button"
+          class="botao botao-fantasma topo-cena"
+          title="Ver ou trocar a cena"
+          disabled={!podeAbrir("cenas")}
+          onClick={() => irPara("cenas")}
+        >
+          Cena: {cenaAtiva.value || "nenhuma"}
+        </button>
+        <SeletorTema />
+        <Botao variante="fantasma" onClick={() => sair()}>
+          Sair
+        </Botao>
+      </header>
+
+      <nav class="menu" aria-label="Telas">
+        {telasVisiveis.value.map((t) => (
+          <button key={t.id} type="button" class="menu-item" aria-current={telaAtual.value === t.id ? "page" : undefined} onClick={() => irPara(t.id)}>
+            {t.rotulo}
+          </button>
+        ))}
+      </nav>
+      <FaixaConexao />
+      <FaixaLendoMesa />
+      {nomeDaPrevia.value && (
+        <div class="faixa-previa" role="status">
+          <span>Você está vendo a tela como: {nomeDaPrevia.value}. Só a tela muda; seus comandos continuam como administrador.</span>
+          <Botao
+            onClick={() => {
+              sairDaPrevia();
+              irPara(telaInicial());
+            }}
+          >
+            Voltar ao meu perfil
+          </Botao>
+        </div>
+      )}
+      <main class="conteudo">
+        <TelaAtual tela={telaAtual.value} rotulo={rotuloTela} />
+      </main>
+
+      <Avisos />
+      <ConfirmacaoRaiz />
+    </div>
+  );
+}

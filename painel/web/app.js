@@ -2667,7 +2667,7 @@ function atualizarEnvioRetornoVisual(canal, valor, aux) {
     const valMR = document.getElementById(`meu-retorno-db-${canal}`);
     const preenchMR = document.getElementById(`meu-retorno-preench-${canal}`);
     const thumbMR = document.getElementById(`meu-retorno-thumb-${canal}`);
-    if (valMR) valMR.textContent = valorParaDbTexto(valor);
+    if (valMR) valMR.textContent = envioParaDbTexto(valor);
     if (sliderMR && estado.arrastando !== idAux) sliderMR.value = valor;
     if (preenchMR) preenchMR.style.height = `${pctAltura}%`;
     if (thumbMR) thumbMR.style.bottom = `calc(${pctAltura}% - 14px)`;
@@ -5192,7 +5192,6 @@ function vincularEventosTelaCanal() {
       }
 
       atualizarTelaCanal(ch);
-      atualizarCanalVisual(ch);
       mostrarToast(`Ajustes colados com sucesso no CH ${ch}!`, "sucesso", 2500);
     });
   }
@@ -5346,7 +5345,7 @@ function vincularEventosTelaCanal() {
     btnZerarEq.addEventListener("click", async () => {
       const ch = estado.canalSelecionado;
       try {
-        const resp = await fetch(`/api/canais/${ch}/eq/zerar`, { method: "POST" });
+        const resp = await fetch(`/api/canal/${ch}/eq/zerar-ganhos`, { method: "POST" });
         if (resp.ok) {
           for (let b = 1; b <= 5; b++) {
             estado.valores[obterIdEqCanal(ch, "ganho", b)] = 500;
@@ -7715,7 +7714,7 @@ function desenharAuxMaster() {
         const masterRangeMR = document.getElementById("meu-retorno-master-range");
         const masterValMR = document.getElementById("meu-retorno-master-valor");
         if (masterRangeMR && estado.arrastando !== id) masterRangeMR.value = String(valor);
-        if (masterValMR) masterValMR.textContent = valorParaDbTexto(valor);
+        if (masterValMR) masterValMR.textContent = faderParaDbTexto(valor);
       }
     }
   };
@@ -8251,7 +8250,7 @@ function atualizarTelaMeuRetorno() {
   const idMasterAux = idAuxMaster(auxAtivoMeuRetorno);
   const valMaster = (estado.valores && estado.valores[idMasterAux]) ?? 0;
   if (masterRangeEl) masterRangeEl.value = String(valMaster);
-  if (masterValEl) masterValEl.textContent = valorParaDbTexto(valMaster);
+  if (masterValEl) masterValEl.textContent = faderParaDbTexto(valMaster);
 
   if (!container) return;
   container.innerHTML = "";
@@ -8277,7 +8276,7 @@ function atualizarTelaMeuRetorno() {
         </div>
         <input type="range" class="fader-input" id="meu-retorno-slider-${ch}" min="0" max="1200" value="${valEnvio}" orient="vertical" aria-label="Envio CH ${ch} para AUX ${auxAtivoMeuRetorno}">
       </div>
-      <span class="meu-retorno-db-leitura" id="meu-retorno-db-${ch}">${valorParaDbTexto(valEnvio)}</span>
+      <span class="meu-retorno-db-leitura" id="meu-retorno-db-${ch}">${envioParaDbTexto(valEnvio)}</span>
     `;
 
     const input = card.querySelector(".fader-input");
@@ -8290,7 +8289,7 @@ function atualizarTelaMeuRetorno() {
       const novoPct = ((novoVal / 1200) * 100).toFixed(1);
       if (thumb) thumb.style.bottom = `calc(${novoPct}% - 14px)`;
       if (preenchimento) preenchimento.style.height = `${novoPct}%`;
-      if (leitura) leitura.textContent = valorParaDbTexto(novoVal);
+      if (leitura) leitura.textContent = envioParaDbTexto(novoVal);
       enviarComando("definir", { id: idEnvio, valor: novoVal });
     });
 
@@ -8319,7 +8318,7 @@ document.addEventListener("DOMContentLoaded", () => {
     masterRangeEl.addEventListener("input", (e) => {
       const novoVal = parseInt(e.target.value, 10);
       const masterValEl = document.getElementById("meu-retorno-master-valor");
-      if (masterValEl) masterValEl.textContent = valorParaDbTexto(novoVal);
+      if (masterValEl) masterValEl.textContent = faderParaDbTexto(novoVal);
       const idMasterAux = idAuxMaster(auxAtivoMeuRetorno);
       enviarComando("definir", { id: idMasterAux, valor: novoVal });
     });

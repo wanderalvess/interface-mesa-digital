@@ -1,0 +1,444 @@
+import { useState } from "preact/hooks";
+import { api } from "../api/rest";
+import { Ajuste, Interruptor } from "../componentes/Ajuste";
+import { Botao } from "../componentes/Botao";
+import { CampoTexto } from "../componentes/CampoTexto";
+import { Fader } from "../componentes/Fader";
+import { Medidor } from "../componentes/Medidor";
+import { Modal } from "../componentes/Modal";
+import { mensagemDe } from "../componentes/useCarga";
+import {
+  ATRASO_CANAL_MAX,
+  atrasoParaMsTexto,
+  compGanhoParaDb,
+  compRatioParaTexto,
+  compThresholdParaDb,
+  dbParaCompThreshold,
+  envioParaDbTexto,
+  faderParaDbTexto,
+  gateThresholdParaDb,
+} from "../dominio/db";
+import { alternarNaMascara, canaisDoGrupo } from "../dominio/grupos";
+import { idCanal, idDca, idEnvioAux, idEqCanal, idHiz, idMuteGroup, idOrigem } from "../dominio/ids";
+import { CAMPOS_COPIAR, canaisVisiveis, faseTexto, ganhoEntradaTexto, panTexto, permissaoDoCampo, podeNoCanalTela, soloLigado, SOLO_LIGADO, type PodeNoCanal } from "../dominio/mixer";
+import { mostrarAviso } from "../estado/avisos";
+import { ajustesCopiados, canalSelecionado } from "../estado/canal";
+import { definir, valorDeMute } from "../estado/comandos";
+import { enviar } from "../estado/controlador";
+import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
+import { irPara, podeAbrir } from "../estado/roteador";
+import { admin, permissoes } from "../estado/sessao";
+
+const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
+
+/** Ligar o 48 V exige confirmar que o microfone é condensador; o servidor faz a sequência segura (muta, espera, liga). */
+function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }) {
+  const [ok, setOk] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const ligar = async () => {
+    setOcupado(true);
+    try {
+      mostrarAviso(`Ligando 48 V no CH ${c} com segurança… o canal fica mutado por um instante.`, "info", 4000);
+      await api.canal48v(c, true, true);
+      mostrarAviso(`48 V ligado no CH ${c}.`, "sucesso");
+      aoFechar();
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível ligar o 48 V."), "erro");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <Modal
+      aberto
+      titulo={`Ligar 48 V no canal ${c}?`}
+      aoFechar={aoFechar}
+      fecharAoClicarFora={false}
+      acoes={
+        <>
+          <Botao variante="fantasma" onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao variante="perigo" disabled={!ok} ocupado={ocupado} onClick={() => void ligar()}>
+            Mutar canal {c} e ligar 48 V
+          </Botao>
+        </>
+      }
+    >
+      <p>
+        <strong>
+          CANAL {c} · {nomeDoCanal(c).toUpperCase()}
+        </strong>
+      </p>
+      <p>Só ligue se o microfone deste canal for condensador. Microfone dinâmico ou de fita pode ser danificado. O painel muta o canal, liga o 48 V e espera antes de abrir de novo.</p>
+      <label class="capacidade">
+        <input type="checkbox" checked={ok} onChange={(e) => setOk((e.target as HTMLInputElement).checked)} />
+        <span>Confirmo que é microfone condensador</span>
+      </label>
+    </Modal>
+  );
+}
+
+function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
+  const [nome, setNome] = useState(nomes.value[String(c)] ?? "");
+  const salvar = (e: Event) => {
+    e.preventDefault();
+    const limpo = nome.trim();
+    if (!limpo) return;
+    if (enviar({ tipo: "renomear_canal", canal: c, nome: limpo })) aoFechar();
+  };
+  return (
+    <Modal
+      aberto
+      titulo={`Renomear canal ${c}`}
+      aoFechar={aoFechar}
+      acoes={
+        <>
+          <Botao variante="fantasma" onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao variante="primario" disabled={!nome.trim()} onClick={salvar}>
+            Salvar nome
+          </Botao>
+        </>
+      }
+    >
+      <form onSubmit={salvar}>
+        <CampoTexto rotulo="Nome do canal (até 30 letras)" value={nome} maxLength={30} placeholder="Ex.: Voz pastor" onInput={(e) => setNome((e.target as HTMLInputElement).value)} />
+      </form>
+    </Modal>
+  );
+}
+
+function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
+  const lido = estadoLido.value;
+  const [modal48, setModal48] = useState(false);
+  const v48 = valorDe(idCanal(c, "48v")).value;
+  const fase = valorDe(idCanal(c, "fase")).value;
+  const atraso = valorDe(idCanal(c, "atraso")).value;
+  const hiz = idHiz(c);
+  const origem = idOrigem(c);
+  const vHiz = hiz === undefined ? undefined : valorDe(hiz).value;
+  const vOrigem = origem === undefined ? undefined : valorDe(origem).value;
+
+  const passoAtraso = (delta: number) => {
+    if (atraso === undefined) return;
+    definir(idCanal(c, "atraso"), Math.max(0, Math.min(ATRASO_CANAL_MAX, atraso + delta)));
+  };
+
+  const desligar48 = async () => {
+    try {
+      mostrarAviso(`Desligando 48 V no CH ${c}… o canal fica mutado por um instante para evitar estalo.`, "info", 4000);
+      await api.canal48v(c, false, false);
+      mostrarAviso(`48 V desligado no CH ${c}.`, "sucesso");
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível desligar o 48 V."), "erro");
+    }
+  };
+
+  if (!pode.preamp && !pode.ajustes) return null;
+  return (
+    <section class="cartao">
+      <h2>Entrada</h2>
+      {pode.preamp && <Ajuste id={idCanal(c, "ganho")} rotulo="Ganho de entrada" min={0} max={63} texto={(v) => ganhoEntradaTexto(v)} desabilitado={!lido} />}
+      {pode.ajustes && <Ajuste id={idCanal(c, "pan")} rotulo="Panorâmico (pan)" min={0} max={200} texto={panTexto} desabilitado={!lido} />}
+      {pode.ajustes && (
+        <div class="linha-passos">
+          <span>Atraso</span>
+          <Botao aria-label="Diminuir 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-10)}>
+            −1
+          </Botao>
+          <Botao aria-label="Diminuir 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-1)}>
+            −0,1
+          </Botao>
+          <output class="ajuste-valor">{atraso === undefined ? "—" : atrasoParaMsTexto(atraso)}</output>
+          <Botao aria-label="Aumentar 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(1)}>
+            +0,1
+          </Botao>
+          <Botao aria-label="Aumentar 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(10)}>
+            +1
+          </Botao>
+        </div>
+      )}
+      {pode.preamp && (
+        <div class="linha">
+          <button type="button" class="botao botao-alternar" aria-pressed={fase === 0} disabled={!lido || fase === undefined} onClick={() => fase !== undefined && definir(idCanal(c, "fase"), fase === 1 ? 0 : 1)}>
+            {faseTexto(fase)}
+          </button>
+          <button
+            type="button"
+            class="botao botao-alternar botao-alternar-perigo"
+            aria-pressed={v48 === 1}
+            disabled={!lido || v48 === undefined}
+            onClick={() => (v48 === 1 ? void desligar48() : setModal48(true))}
+          >
+            48 V: {v48 === undefined ? "—" : v48 === 1 ? "ligado" : "desligado"}
+          </button>
+          {hiz !== undefined && (
+            <button type="button" class="botao botao-alternar" aria-pressed={vHiz === 1} disabled={!lido || vHiz === undefined} onClick={() => vHiz !== undefined && definir(hiz, vHiz === 1 ? 0 : 1)}>
+              Hi-Z (violão/baixo): {vHiz === undefined ? "—" : vHiz === 1 ? "ligado" : "desligado"}
+            </button>
+          )}
+        </div>
+      )}
+      {pode.preamp && origem !== undefined && (
+        <div class="abas" role="group" aria-label="Origem do canal">
+          <button type="button" class="aba" aria-pressed={vOrigem === 1} disabled={!lido || vOrigem === undefined} onClick={() => definir(origem, 1)}>
+            Entrada analógica
+          </button>
+          <button type="button" class="aba" aria-pressed={vOrigem === 0} disabled={!lido || vOrigem === undefined} onClick={() => definir(origem, 0)}>
+            Retorno USB (REC PLAY)
+          </button>
+        </div>
+      )}
+      {modal48 && <Confirma48v c={c} aoFechar={() => setModal48(false)} />}
+    </section>
+  );
+}
+
+function Dinamica({ c }: { c: number }) {
+  const lido = estadoLido.value;
+  return (
+    <>
+      <section class="cartao">
+        <header class="cartao-cabecalho">
+          <h2>Gate (porta de ruído)</h2>
+          <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={!lido} />
+        </header>
+        <Ajuste
+          id={idCanal(c, "gate_threshold")}
+          rotulo="Limiar (threshold)"
+          min={-80}
+          max={0}
+          daMesa={(v) => gateThresholdParaDb(v)}
+          paraMesa={(db) => Math.round(-db)}
+          texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
+          desabilitado={!lido}
+        />
+      </section>
+      <section class="cartao">
+        <header class="cartao-cabecalho">
+          <h2>Compressor</h2>
+          <Interruptor ids={[idCanal(c, "compressor")]} rotulo="Ligar o compressor" desabilitado={!lido} />
+        </header>
+        <Ajuste id={idCanal(c, "comp_threshold")} rotulo="Limiar" min={-60} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={dbParaCompThreshold} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
+        <Ajuste
+          id={idCanal(c, "comp_ratio")}
+          rotulo="Razão (ratio)"
+          min={100}
+          max={2025}
+          daMesa={(v) => (v > 2024 ? 2025 : v)}
+          paraMesa={(p) => (p >= 2025 ? 6000 : Math.round(p))}
+          texto={compRatioParaTexto}
+          desabilitado={!lido}
+        />
+        <Ajuste id={idCanal(c, "comp_attack")} rotulo="Ataque" min={10} max={1000} step={5} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={!lido} />
+        <Ajuste id={idCanal(c, "comp_release")} rotulo="Liberação" min={100} max={20000} step={100} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={!lido} />
+        <Ajuste id={idCanal(c, "comp_ganho")} rotulo="Ganho de saída" min={1080} max={1320} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
+      </section>
+    </>
+  );
+}
+
+/** Tempo em décimos de ms (ataque e liberação do compressor, sem o limite do atraso do canal). */
+function atrasoParaMsTextoLivre(v: number): string {
+  return `${(v / 10).toFixed(1).replace(".", ",")} ms`;
+}
+
+function Envios({ c, pode }: { c: number; pode: PodeNoCanal }) {
+  const lido = estadoLido.value;
+  const linhas: Array<{ id: number; nome: string; max: number }> = [];
+  for (let k = 1; k <= 8; k++) if (pode.aux(k)) linhas.push({ id: idEnvioAux(c, k), nome: `AUX ${k}`, max: 1200 });
+  if (pode.ajustes) {
+    linhas.push({ id: idCanal(c, "main_l"), nome: "MAIN L", max: 1200 });
+    linhas.push({ id: idCanal(c, "main_r"), nome: "MAIN R", max: 1200 });
+    linhas.push({ id: idCanal(c, "fx1"), nome: "FX 1", max: 1200 });
+    linhas.push({ id: idCanal(c, "fx2"), nome: "FX 2", max: 1200 });
+  }
+  if (linhas.length === 0) return null;
+  return (
+    <section class="cartao">
+      <h2>Envios deste canal</h2>
+      {linhas.map((l) => (
+        <div key={l.nome} class="linha-fader">
+          <span>{l.nome}</span>
+          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Grupos({ c, pode }: { c: number; pode: PodeNoCanal }) {
+  const lido = estadoLido.value;
+  if (!pode.master && !pode.muteGroups) return null;
+  const chip = (tipo: "dca" | "mg", k: number) => {
+    const idB = tipo === "dca" ? idDca(k, "mask_baixa") : idMuteGroup(k, "mask_baixa");
+    const idA = tipo === "dca" ? idDca(k, "mask_alta") : idMuteGroup(k, "mask_alta");
+    const baixa = valorDe(idB).value;
+    const alta = valorDe(idA).value;
+    const dentro = canaisDoGrupo(baixa, alta).includes(c);
+    return (
+      <button
+        key={`${tipo}${k}`}
+        type="button"
+        class="aba"
+        aria-pressed={dentro}
+        disabled={!lido}
+        onClick={() => {
+          const foi = tipo === "dca" ? enviar({ tipo: "dca_alternar_canal", dca: k, canal: c }) : enviar({ tipo: "mute_group_alternar_canal", grupo: k, canal: c });
+          if (!foi) return; // sem conexão: o aviso já apareceu e a tela não finge que mudou
+          const nova = alternarNaMascara(c, baixa, alta);
+          valorDe(idB).value = nova.baixa;
+          valorDe(idA).value = nova.alta;
+        }}
+      >
+        {tipo === "dca" ? `DCA ${k}` : `Mute ${k}`}
+      </button>
+    );
+  };
+  return (
+    <section class="cartao">
+      <h2>Grupos</h2>
+      {pode.master && (
+        <div class="abas" role="group" aria-label="DCA deste canal">
+          {[1, 2, 3, 4].map((k) => chip("dca", k))}
+        </div>
+      )}
+      {pode.muteGroups && (
+        <div class="abas" role="group" aria-label="Grupos de mute deste canal">
+          {[1, 2, 3, 4].map((k) => chip("mg", k))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Copia só o que a mesa já informou; cola só o que o perfil pode mexer. O 48 V e o corta-graves nunca são colados. */
+function copiar(c: number): void {
+  const campos: Partial<Record<(typeof CAMPOS_COPIAR)[number], number>> = {};
+  for (const campo of CAMPOS_COPIAR) {
+    const v = lerValor(idCanal(c, campo));
+    if (v !== undefined) campos[campo] = v;
+  }
+  const eq = [1, 2, 3, 4, 5].map((banda) => ({
+    banda,
+    freq: lerValor(idEqCanal(c, "freq", banda)),
+    ganho: lerValor(idEqCanal(c, "ganho", banda)),
+    q: lerValor(idEqCanal(c, "q", banda)),
+  }));
+  ajustesCopiados.value = { de: c, campos, eq };
+  mostrarAviso(`Ajustes do CH ${c} copiados.`, "sucesso", 2000);
+}
+
+function colar(c: number, pode: PodeNoCanal): void {
+  const a = ajustesCopiados.value;
+  if (!a) return;
+  const permitido = { preamp: pode.preamp, ajustes: pode.ajustes, dinamica: pode.dinamica, eq: pode.eq };
+  let n = 0;
+  for (const campo of CAMPOS_COPIAR) {
+    const v = a.campos[campo];
+    if (v === undefined || !permitido[permissaoDoCampo(campo)]) continue;
+    definir(idCanal(c, campo), v);
+    n++;
+  }
+  if (permitido.eq) {
+    for (const b of a.eq) {
+      if (b.freq !== undefined) definir(idEqCanal(c, "freq", b.banda), b.freq);
+      if (b.ganho !== undefined) definir(idEqCanal(c, "ganho", b.banda), b.ganho);
+      if (b.q !== undefined) definir(idEqCanal(c, "q", b.banda), b.q);
+      n++;
+    }
+  }
+  mostrarAviso(n ? `Ajustes do CH ${a.de} colados no CH ${c}.` : "Seu perfil não pode colar estes ajustes.", n ? "sucesso" : "aviso", 2500);
+}
+
+export function Canal() {
+  const perms = permissoes.value;
+  const eAdmin = admin.value;
+  const visiveis = canaisVisiveis(perms, eAdmin);
+  const c = visiveis.includes(canalSelecionado.value) ? canalSelecionado.value : (visiveis[0] ?? 1);
+  const pode = podeNoCanalTela(perms, eAdmin, c);
+  const lido = estadoLido.value;
+  const [renomear, setRenomear] = useState(false);
+  const mute = valorDe(idCanal(c, "mute")).value;
+  const solo = valorDe(idCanal(c, "solo")).value;
+
+  return (
+    <section class="tela tela-larga" aria-labelledby="titulo-canal">
+      <header class="tela-cabecalho linha">
+        <div>
+          <Botao variante="fantasma" onClick={() => irPara("mixer")}>
+            ‹ Mixer
+          </Botao>
+          <span class="suave"> CANAL {c}</span>
+          <h1 id="titulo-canal">{nomeDoCanal(c)}</h1>
+        </div>
+        {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
+      </header>
+
+      <div class="abas abas-canais" role="tablist" aria-label="Escolher canal">
+        {visiveis.map((n) => (
+          <button key={n} type="button" role="tab" class="aba" aria-selected={n === c} onClick={() => (canalSelecionado.value = n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+
+      <div class="canal-colunas">
+        <div class="canal-coluna">
+          <section class="cartao canal-volume">
+            <h2>Volume</h2>
+            <div class="faixa-fader">
+              <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} />
+              <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
+            </div>
+            <div class="linha">
+              <button type="button" class="botao botao-alternar botao-alternar-perigo" aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
+                {mute === 0 ? "Mutado" : "Mutar"}
+              </button>
+              <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), soloLigado(solo) ? 0 : SOLO_LIGADO)}>
+                Solo
+              </button>
+            </div>
+          </section>
+          <Entrada c={c} pode={pode} />
+        </div>
+
+        <div class="canal-coluna">
+          {pode.eq && podeAbrir("eq_canal") && (
+            <section class="cartao">
+              <header class="cartao-cabecalho">
+                <h2>Equalizador do canal</h2>
+                <Botao variante="primario" onClick={() => irPara("eq_canal")}>
+                  Abrir EQ
+                </Botao>
+              </header>
+              <p class="suave">5 bandas e corta-graves, com curva que se ajusta arrastando os pontos.</p>
+            </section>
+          )}
+          {pode.dinamica && <Dinamica c={c} />}
+        </div>
+
+        <div class="canal-coluna">
+          <Envios c={c} pode={pode} />
+          <Grupos c={c} pode={pode} />
+          {(pode.preamp || pode.ajustes || pode.eq || pode.dinamica) && (
+            <section class="cartao">
+              <h2>Copiar ajustes</h2>
+              <p class="suave">Leva ganho, pan, fase, atraso, gate, compressor e EQ para outro canal. O 48 V não é copiado.</p>
+              <div class="linha">
+                <Botao onClick={() => copiar(c)}>Copiar do CH {c}</Botao>
+                <Botao disabled={!ajustesCopiados.value || ajustesCopiados.value.de === c || !lido} onClick={() => colar(c, pode)}>
+                  {ajustesCopiados.value ? `Colar do CH ${ajustesCopiados.value.de}` : "Colar"}
+                </Botao>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+      {renomear && <Renomear c={c} aoFechar={() => setRenomear(false)} />}
+    </section>
+  );
+}
+

@@ -1,0 +1,113 @@
+/* Fase 5: mixer, canal, medidores, EQ, GEQ e medição. Só variáveis de tokens.css. Sem brilho nem gradiente decorativo. */
+
+.tela-larga { max-width: none; }
+
+/* ---------- mixer ---------- */
+.mixer-topo { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.mixer-topo-acoes { margin-left: auto; display: flex; gap: 0.5rem; }
+.mixer-area { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; }
+.faixas { display: flex; gap: 0.4rem; flex: 1; min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
+.faixas-todas { display: grid; grid-template-columns: repeat(12, minmax(64px, 1fr)); overflow: visible; }
+.faixas-dca { flex: none; }
+.faixa {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.35rem;
+  min-width: 72px;
+  flex: 1 1 0;
+  padding: 0.4rem 0.3rem;
+  background: var(--bg-card);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio-card);
+}
+.faixa-selecionada { border-color: var(--cor-destaque-borda); }
+.faixa-master { flex: 0 0 96px; }
+.faixa-digi { background: var(--bg-card-hover); }
+.faixa-cabecalho { display: grid; gap: 0.1rem; justify-items: center; padding: 0.2rem; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: center; min-height: var(--altura-min-toque); }
+.faixa-cabecalho-fixo { cursor: default; }
+.faixa-num { font-size: 0.7rem; color: var(--texto-secundario); font-weight: 600; }
+.faixa-nome { font-size: 0.8rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faixa-info { display: flex; gap: 0.25rem; font-size: 0.7rem; color: var(--texto-secundario); align-items: center; }
+.selo-48v { padding: 0 0.25rem; border: 1px solid var(--cor-perigo-borda); color: var(--cor-perigo-suave); border-radius: 3px; font-weight: 700; }
+.faixa-fader { display: flex; justify-content: center; align-items: flex-end; gap: 0.3rem; min-height: 0; }
+.faixa-fader .fader-vertical .fader { height: clamp(150px, 34vh, 300px); }
+.faixa-botoes { display: flex; gap: 0.25rem; justify-content: center; }
+.botao-ms { min-width: 32px; min-height: 36px; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-principal); color: var(--texto-suave); font: inherit; font-weight: 700; cursor: pointer; }
+.botao-mute[aria-pressed="true"] { background: var(--cor-perigo); border-color: var(--cor-perigo); color: var(--on-perigo); }
+.botao-solo[aria-pressed="true"], .botao-ms[aria-pressed="true"]:not(.botao-mute) { background: var(--cor-aviso); border-color: var(--cor-aviso); color: var(--cor-destaque-texto); }
+.botao-ms:disabled { color: var(--desab-texto); background: var(--desab-bg); cursor: not-allowed; }
+.resumo-canal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+@media (max-width: 699px) {
+  .faixas { gap: 0.25rem; overflow-x: visible; }
+  .mixer-area { gap: 0.25rem; }
+  .faixa { min-width: 0; padding: 0.3rem 0.1rem; }
+  .faixa-master { flex: 0 0 64px; }
+  .faixa-fader { gap: 0.15rem; }
+  .faixa-fader .fader-vertical .fader { width: 28px; }
+  .faixa .fader-valor { font-size: 0.68rem; }
+  .botao-ms { min-width: 28px; padding: 0; }
+  .faixa-botoes { gap: 0.15rem; }
+}
+
+/* ---------- medidor (desenhado fora do Preact; só transform) ---------- */
+.medidor { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.medidor-trilha { position: relative; display: block; width: 6px; height: clamp(150px, 34vh, 300px); background: var(--trilha-fader); border-radius: 2px; overflow: hidden; }
+.canal-volume .medidor-trilha { height: 260px; }
+.medidor-barra { position: absolute; inset: 0; background: var(--cor-nivel); transform-origin: bottom; transform: scaleY(0); will-change: transform; }
+.medidor-pico { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--texto-principal); opacity: 0; }
+.medidor-clip { display: block; width: 8px; height: 6px; border-radius: 1px; background: var(--trilha-fader); }
+.medidor-estourou { background: var(--cor-perigo); }
+.medidor-texto { font-family: var(--fonte-mono); font-size: 0.75rem; color: var(--texto-secundario); white-space: nowrap; }
+.medidor-deitado { flex-direction: row; width: 100%; }
+.medidor-deitado .medidor-trilha { width: auto; flex: 1; height: 8px; }
+.medidor-deitado .medidor-barra { transform-origin: left; transform: scaleX(0); }
+.medidor-deitado .medidor-pico { top: 0; bottom: 0; left: 0; width: 2px; height: auto; right: auto; }
+.medidor-deitado .medidor-texto { min-width: 5em; text-align: right; }
+.medidores-par { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: center; }
+
+/* ---------- canal ---------- */
+.abas-canais { flex-wrap: nowrap; overflow-x: auto; }
+.abas-canais .aba { min-width: 44px; padding: 0 0.5rem; }
+.canal-colunas { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .canal-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.canal-coluna { display: grid; gap: 1rem; align-content: start; }
+.canal-volume .faixa-fader .fader-vertical .fader { height: 260px; }
+.ajuste { display: grid; gap: 0.15rem; }
+.ajuste-topo { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; }
+.ajuste-valor { font-family: var(--fonte-mono); }
+.linha-passos { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.linha-passos .botao { min-width: 48px; padding: 0 0.5rem; }
+
+/* ---------- curva de EQ ---------- */
+.curva-eq { display: block; width: 100%; height: 200px; touch-action: none; user-select: none; background: var(--bg-principal); border-radius: var(--raio-card); }
+.eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
+.eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1; }
+.eq-rotulo { fill: var(--texto-secundario); font-size: 10px; }
+.eq-curva { fill: none; stroke: var(--cor-eq-curva); stroke-width: 2.5; }
+.curva-eq-bypass .eq-curva { stroke: var(--texto-secundario); stroke-dasharray: 6 4; }
+.eq-ponto { cursor: grab; }
+.eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-eq-curva); stroke-width: 2; }
+.eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; }
+.eq-ponto.ativa circle { fill: var(--cor-destaque); stroke: var(--cor-destaque); }
+.eq-ponto.ativa text { fill: var(--on-destaque); }
+.eq-ponto.desligada circle { stroke-dasharray: 3 3; stroke: var(--texto-secundario); }
+.eq-ponto-filtro circle { stroke: var(--borda-controle); }
+.leituras-linha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+
+/* ---------- GEQ ---------- */
+.geq-grade { display: grid; grid-template-columns: repeat(15, minmax(34px, 1fr)); gap: 0.2rem; overflow-x: auto; }
+.geq-banda { display: grid; justify-items: center; gap: 0.2rem; }
+.geq-valor { font-family: var(--fonte-mono); font-size: 0.7rem; }
+.geq-freq { font-size: 0.7rem; color: var(--texto-secundario); }
+.geq-slider { writing-mode: vertical-lr; direction: rtl; width: 32px; height: 150px; }
+.geq-slider::-webkit-slider-runnable-track { width: 6px; height: 100%; background: var(--trilha-fader); }
+.geq-slider::-webkit-slider-thumb { margin-top: 0; margin-left: -11px; }
+.modal .geq-grade { grid-template-columns: repeat(15, 30px); }
+
+/* ---------- medição ---------- */
+.grafico { display: block; width: 100%; height: auto; border-radius: var(--raio-card); }
+.tabela-rt60 { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.4rem; }
+.medicao-aviso { padding: 0.5rem 0.75rem; border-left: 4px solid var(--borda-controle); background: var(--bg-principal); border-radius: var(--raio-btn); }
+.medicao-alerta, .medicao-ruim { border-left-color: var(--cor-perigo); }
+.medicao-atencao, .medicao-aviso.medicao-medio { border-left-color: var(--cor-aviso); }
+.medicao-ok, .medicao-bom { border-left-color: var(--cor-nivel); }

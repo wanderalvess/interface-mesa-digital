@@ -1,0 +1,166 @@
+import { computed, effect, signal } from "@preact/signals";
+import { registrarNaoAutorizado, api } from "../api/rest";
+import type { MensagemCliente, MensagemServidor } from "../api/tipos";
+import { tokenAtual } from "../api/token";
+import { ClienteWs, type EstadoWs } from "../api/ws";
+import { estadoDeConexao } from "../dominio/conexao";
+import { mostrarAviso } from "./avisos";
+import { publicarMedidores, zerarMedidores } from "./medidores";
+import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
+import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
+import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
+import { aplicarUsuario, limparSessao } from "./sessao";
+
+// Liga o WebSocket ao estado: mensagens do servidor viram signals; comandos saem por `enviar`.
+
+export const estadoWs = signal<EstadoWs>("parado");
+export const tentativaWs = signal(0);
+/** Quando será a próxima tentativa (ms desde 1970), para a contagem regressiva da tela. */
+export const proximaTentativaEm = signal<number | null>(null);
+
+export const conexao = computed(() =>
+  estadoDeConexao({ ws: estadoWs.value, mesaConectada: mesaConectada.value, modoDemo: modoDemo.value }),
+);
+
+let cliente: ClienteWs | null = null;
+const TELAS_COM_MEDIDOR: string[] = ["mixer", "canal", "media"];
+let pararEfeito: (() => void) | null = null;
+
+function urlWs(): string {
+  const protocolo = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const token = tokenAtual();
+  const consulta = token ? `?token=${encodeURIComponent(token)}` : "";
+  return `${protocolo}//${window.location.host}/ws${consulta}`;
+}
+
+function aoMensagem(msg: MensagemServidor): void {
+  switch (msg.tipo) {
+    case "estado_inicial":
+      if (msg.usuario) aplicarUsuario(msg.usuario);
+      aplicarMensagemMesa(msg);
+      break;
+    case "medidores":
+      publicarMedidores(msg);
+      break;
+    case "comando_media_executado":
+      comandoDeMidiaExecutado(msg.comando);
+      break;
+    case "erro":
+      mostrarAviso(msg.mensagem || "Erro na comunicação com a mesa.", "erro");
+      break;
+    case "erro_permissao":
+      mostrarAviso(msg.mensagem || "Você não tem permissão para alterar este controle.", "aviso");
+      break;
+    case "cena_carregada":
+      aplicarMensagemMesa(msg);
+      mostrarAviso(`Cena "${msg.nome}" carregada.`, "sucesso");
+      break;
+    case "status_conexao":
+      aplicarMensagemMesa(msg);
+      if (!msg.conectado) zerarMedidores(); // mesa fora: barras vazias, nada de nível congelado
+      break;
+    default:
+      aplicarMensagemMesa(msg);
+  }
+}
+
+/** Sessão acabou (expirou, foi derrubada ou o usuário saiu): limpa tudo. */
+export function encerrarSessaoLocal(): void {
+  pararTempoReal();
+  limparSessao();
+  resetarMesa();
+  reiniciarMidia();
+  zerarMedidores();
+}
+
+/**
+ * Sessão pronta (login novo ou sessão que já existia): abre a tela certa e liga o tempo real.
+ * `nova`: acabou de entrar, então vai para a tela inicial do perfil; senão mantém a tela do endereço.
+ */
+export function iniciarSessao(nova: boolean): void {
+  irPara(nova ? telaInicial() : (telaPedidaPeloEndereco() ?? telaAtual.value));
+  iniciarTempoReal();
+}
+
+export function iniciarTempoReal(): void {
+  pararTempoReal();
+  const c = new ClienteWs({
+    url: urlWs,
+    aoMensagem,
+    aoEstado: (estado, tentativa) => {
+      // Sem conexão, o que está na tela pode estar velho: marca como "não lido", o que
+      // desabilita os controles de todas as telas até o estado_inicial da reconexão.
+      if (estado !== "aberto") estadoLido.value = false;
+      estadoWs.value = estado;
+      tentativaWs.value = tentativa;
+      proximaTentativaEm.value = c.proximaTentativaEm;
+    },
+    aoNaoAutorizado: () => {
+      encerrarSessaoLocal();
+      mostrarAviso("Sessão expirada. Entre de novo.", "aviso", 5000);
+    },
+    // O servidor recusa o handshake de token inválido e o navegador só vê "1006": por isso,
+    // quando a conexão cai, perguntamos ao servidor se a sessão ainda vale.
+    verificarSessao: async () => {
+      try {
+        return (await api.statusAuth()).autenticado;
+      } catch {
+        return true; // servidor fora do ar: continua tentando
+      }
+    },
+  });
+  cliente = c;
+  // O servidor só manda medidores a quem está no mixer; avisa sempre que a tela muda
+  // (e na primeira vez que a conexão abre, pois enviar() antes disso não faz nada).
+  pararEfeito = effect(() => {
+    const tela = telaAtual.value;
+    const aberto = estadoWs.value === "aberto";
+    if (!aberto) return;
+    c.enviar({ tipo: "tela_ativa", tela });
+    // Medidores aparecem no mixer, na tela do canal e na de mídia (gravador e coaxial).
+    c.enviar({ tipo: "mixer_ativo", ativo: TELAS_COM_MEDIDOR.includes(tela) });
+  });
+  c.iniciar();
+}
+
+export function pararTempoReal(): void {
+  pararEfeito?.();
+  pararEfeito = null;
+  cliente?.parar();
+  cliente = null;
+  proximaTentativaEm.value = null;
+}
+
+export function tentarAgora(): void {
+  cliente?.tentarAgora();
+}
+
+export const AVISO_SEM_CONEXAO = "Sem conexão com o painel: o comando não foi enviado.";
+
+/** Manda um comando à mesa. Devolve false (e avisa na tela) se a conexão não está aberta. */
+export function enviar(msg: MensagemCliente): boolean {
+  const ok = cliente?.enviar(msg) ?? false;
+  if (!ok) mostrarAviso(AVISO_SEM_CONEXAO, "erro", 4000);
+  return ok;
+}
+
+/** A conexão está aberta agora? (Para não mostrar na tela um valor que não vai chegar à mesa.) */
+export function conexaoAberta(): boolean {
+  return estadoWs.peek() === "aberto";
+}
+
+/** Saída completa: avisa o servidor (apaga cookie e sessão) e limpa o estado local. */
+export async function sair(): Promise<void> {
+  try {
+    await api.logout();
+  } catch {
+    /* sem rede ou sessão já expirada: sai do mesmo jeito */
+  }
+  encerrarSessaoLocal();
+}
+
+// Resposta 401 em qualquer chamada REST com sessão ativa = sessão expirada.
+registrarNaoAutorizado(() => {
+  encerrarSessaoLocal();
+  mostrarAviso("Sessão expirada. Entre de novo.", "aviso", 5000);
+});

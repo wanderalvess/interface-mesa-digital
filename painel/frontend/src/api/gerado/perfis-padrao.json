@@ -1,0 +1,69 @@
+{
+  "admin": {
+    "admin": true,
+    "ajustes_canal": true,
+    "canais": "*",
+    "cenas_carregar": true,
+    "cenas_salvar": true,
+    "dinamica": true,
+    "equalizador": true,
+    "master": true,
+    "mute_groups": true,
+    "preamp": true,
+    "retornos": "*"
+  },
+  "basico": {
+    "admin": false,
+    "ajustes_canal": false,
+    "canais": "*",
+    "cenas_carregar": false,
+    "cenas_salvar": false,
+    "dinamica": false,
+    "equalizador": false,
+    "master": false,
+    "mute_groups": false,
+    "preamp": false,
+    "retornos": []
+  },
+  "leitura": {
+    "admin": false,
+    "ajustes_canal": false,
+    "canais": [],
+    "cenas_carregar": false,
+    "cenas_salvar": false,
+    "dinamica": false,
+    "equalizador": false,
+    "master": false,
+    "mute_groups": false,
+    "preamp": false,
+    "retornos": []
+  },
+  "musico": {
+    "admin": false,
+    "ajustes_canal": false,
+    "canais": [],
+    "cenas_carregar": false,
+    "cenas_salvar": false,
+    "dinamica": false,
+    "equalizador": false,
+    "master": false,
+    "mute_groups": false,
+    "preamp": false,
+    "retornos": [
+      1
+    ]
+  },
+  "operador": {
+    "admin": false,
+    "ajustes_canal": true,
+    "canais": "*",
+    "cenas_carregar": true,
+    "cenas_salvar": true,
+    "dinamica": true,
+    "equalizador": true,
+    "master": true,
+    "mute_groups": true,
+    "preamp": true,
+    "retornos": "*"
+  }
+}

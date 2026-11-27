@@ -2,6 +2,18 @@
 rem Compila a Mesa Digital em um executável Windows nativo (.exe)
 cd /d "%~dp0"
 
+rem --- Front novo (Vite): gera painel\web\novo antes de empacotar ---
+if exist "painel\frontend\package.json" (
+  echo Gerando o front novo...
+  pushd painel\frontend
+  call npm ci
+  if errorlevel 1 ( popd & echo ERRO: npm ci falhou. & pause & exit /b 1 )
+  call npm run build
+  if errorlevel 1 ( popd & echo ERRO: build do front falhou. & pause & exit /b 1 )
+  popd
+  echo.
+)
+
 echo ================================================================
 echo   Compilando Mesa Digital AXIOS 24S em executavel Windows (.exe)
 echo ================================================================
