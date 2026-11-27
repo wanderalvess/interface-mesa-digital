@@ -46,6 +46,13 @@ export async function entrar(credenciais: CredenciaisLogin): Promise<Usuario> {
   return r.usuario;
 }
 
+/** Músico do monitor pessoal: o operador aprovou e o servidor entregou o acesso de convidado. */
+export function entrarComoConvidado(token: string, u: Usuario): void {
+  guardarToken(token, true); // sobrevive a recarregar a página durante o culto
+  usuario.value = u;
+  sessaoVerificada.value = true;
+}
+
 /** Ao abrir o painel: já existe sessão (token salvo ou cookie)? */
 export async function restaurarSessao(): Promise<Usuario | null> {
   try {

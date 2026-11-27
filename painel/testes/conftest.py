@@ -43,6 +43,9 @@ def isolar_painel(tmp_path, monkeypatch):
     api_mod.gerenciador_cenas.cena_ativa = None
     # Presets do usuário em arquivo temporário.
     monkeypatch.setattr(api_mod.gerenciador_presets, "arquivo", tmp_path / "presets.json")
+    # Monitor pessoal começa vazio em cada teste (código, pedidos e músicos ficam em memória).
+    from painel.servidor.monitor import GerenciadorMonitor
+    monkeypatch.setattr(api_mod, "gerenciador_monitor", GerenciadorMonitor(api_mod.gerenciador_auth))
     # Só nos testes o cliente sem conexão pode atualizar o estado local (em produção recusa).
     monkeypatch.setattr(ClienteMesa, "permitir_estado_local", True)
     yield

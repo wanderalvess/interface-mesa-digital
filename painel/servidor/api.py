@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional, Set
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from painel.servidor.auth import (
     DURACAO_SESSAO_LEMBRADA,
@@ -42,6 +42,7 @@ from painel.servidor.auth import (
 )
 from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
+from painel.servidor.monitor import ErroMonitor, GerenciadorMonitor
 from painel.servidor.presets import (
     AjustesCanal,
     GerenciadorPresets,
@@ -148,11 +149,15 @@ class GerenciadorWebSockets:
         self.conexoes: Set[WebSocket] = set()
         self.ouvintes_mixer: Set[WebSocket] = set()
         self.info_conexoes: Dict[WebSocket, dict] = {}
+        # Token da sessão de cada conexão (fica fora de info_conexoes, que é mostrado na tela).
+        self.token_de: Dict[WebSocket, str] = {}
         self._lock = asyncio.Lock()
 
-    async def conectar(self, websocket: WebSocket, no_mixer: bool = True, info: Optional[dict] = None) -> None:
+    async def conectar(self, websocket: WebSocket, no_mixer: bool = True, info: Optional[dict] = None, token: Optional[str] = None) -> None:
         await websocket.accept()
         async with self._lock:
+            if token:
+                self.token_de[websocket] = token
             self.conexoes.add(websocket)
             if no_mixer:
                 self.ouvintes_mixer.add(websocket)
@@ -165,6 +170,19 @@ class GerenciadorWebSockets:
             self.conexoes.discard(websocket)
             self.ouvintes_mixer.discard(websocket)
             self.info_conexoes.pop(websocket, None)
+            self.token_de.pop(websocket, None)
+
+    async def fechar_sessao(self, token: str, motivo: str = "Acesso encerrado") -> int:
+        """Fecha as conexões abertas com este token (ex.: o operador encerrou o acesso de um músico)."""
+        async with self._lock:
+            alvos = [ws for ws, t in self.token_de.items() if t == token]
+        for ws in alvos:
+            try:
+                await ws.close(code=1008, reason=motivo)
+            except Exception:
+                pass
+            await self.desconectar(ws)
+        return len(alvos)
 
     def listar_conectados(self) -> list:
         """Aparelhos conectados agora (sem dados sensíveis: só nome, perfil, IP e tela)."""
@@ -438,6 +456,7 @@ mesa_cliente: Optional[ClienteMesa] = None
 gerenciador_cenas = GerenciadorCenas()
 gerenciador_presets = GerenciadorPresets(DIR_PAINEL / "presets.json")
 gerenciador_auth = GerenciadorAutenticacao(arq_config=ARQ_CONFIG)
+gerenciador_monitor = GerenciadorMonitor(gerenciador_auth)
 gerenciador_modo_demo = GerenciadorModoDemo()
 nomes_canais: Dict[str, str] = {}
 
@@ -963,6 +982,98 @@ async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticac
         raise HTTPException(status_code=400, detail=str(e))
 
     return {"sucesso": True, "canal": cmd.canal, "ligar": cmd.ligar}
+
+
+# ---------------------------------------------------------------------------
+# Monitor pessoal: músico pede acesso com o código; operador aprova e escolhe o AUX
+# ---------------------------------------------------------------------------
+
+class ComandoPedirMonitor(BaseModel):
+    nome: str = Field(min_length=1, max_length=60)
+    codigo: str = Field(min_length=1, max_length=10)
+
+
+class ComandoAprovarMonitor(BaseModel):
+    aux: int
+
+
+def _erro_monitor(e: ErroMonitor) -> HTTPException:
+    return HTTPException(status_code=e.status, detail=str(e))
+
+
+def _exigir_operador_monitor(token: str) -> None:
+    """Quem aprova músicos é quem cuida do Master (operador e administrador)."""
+    if not gerenciador_auth.verificar_permissao(token, "master"):
+        raise _negar_sem_permissao()
+
+
+async def _avisar_monitor() -> None:
+    await manager.broadcast({"tipo": "monitor_atualizado", "pendentes": gerenciador_monitor.pendentes()})
+
+
+@app.post("/api/monitor/pedir")
+async def pedir_monitor(cmd: ComandoPedirMonitor, request: Request):
+    """Público: o músico pede acesso ao próprio retorno com o código mostrado ao operador."""
+    try:
+        pedido = gerenciador_monitor.pedir(cmd.nome, cmd.codigo, obter_ip_cliente(request))
+    except ErroMonitor as e:
+        raise _erro_monitor(e)
+    await _avisar_monitor()
+    return {"id": pedido.id, "segredo": pedido.segredo}
+
+
+@app.get("/api/monitor/pedido/{pedido_id}")
+async def consultar_pedido_monitor(pedido_id: str, segredo: str):
+    """Público: quem pediu consulta se já foi aprovado (precisa do segredo do pedido)."""
+    return gerenciador_monitor.consultar(pedido_id, segredo)
+
+
+@app.get("/api/monitor")
+async def painel_monitor(_token: str = Depends(exigir_autenticacao)):
+    """Operador: código atual, pedidos esperando e músicos conectados."""
+    _exigir_operador_monitor(_token)
+    return gerenciador_monitor.listar()
+
+
+@app.post("/api/monitor/codigo/trocar")
+async def trocar_codigo_monitor(_token: str = Depends(exigir_autenticacao)):
+    _exigir_operador_monitor(_token)
+    return {"codigo": gerenciador_monitor.trocar_codigo()}
+
+
+@app.post("/api/monitor/pedidos/{pedido_id}/aprovar")
+async def aprovar_pedido_monitor(pedido_id: str, cmd: ComandoAprovarMonitor, _token: str = Depends(exigir_autenticacao)):
+    _exigir_operador_monitor(_token)
+    try:
+        musico = gerenciador_monitor.aprovar(pedido_id, cmd.aux)
+    except ErroMonitor as e:
+        raise _erro_monitor(e)
+    await _avisar_monitor()
+    return {"sucesso": True, "musico": musico.publico()}
+
+
+@app.post("/api/monitor/pedidos/{pedido_id}/recusar")
+async def recusar_pedido_monitor(pedido_id: str, _token: str = Depends(exigir_autenticacao)):
+    _exigir_operador_monitor(_token)
+    try:
+        gerenciador_monitor.recusar(pedido_id)
+    except ErroMonitor as e:
+        raise _erro_monitor(e)
+    await _avisar_monitor()
+    return {"sucesso": True}
+
+
+@app.post("/api/monitor/musicos/{musico_id}/encerrar")
+async def encerrar_musico_monitor(musico_id: str, _token: str = Depends(exigir_autenticacao)):
+    """Operador: encerra o acesso do músico e fecha a conexão dele na hora."""
+    _exigir_operador_monitor(_token)
+    try:
+        token_musico = gerenciador_monitor.encerrar(musico_id)
+    except ErroMonitor as e:
+        raise _erro_monitor(e)
+    await manager.fechar_sessao(token_musico, "O operador encerrou o seu acesso")
+    await _avisar_monitor()
+    return {"sucesso": True}
 
 
 # ---------------------------------------------------------------------------
@@ -1685,7 +1796,7 @@ async def websocket_endpoint(websocket: WebSocket):
         "usuario": sessao_usuario.nome if sessao_usuario else "Administrador",
         "papel": sessao_usuario.papel if sessao_usuario else "admin",
         "ip": websocket.client.host if websocket.client else "",
-    })
+    }, token=token)
 
     # 1. Ao conectar, envia imediatamente o estado inicial completo
     usuario_info = {
@@ -1708,6 +1819,7 @@ async def websocket_endpoint(websocket: WebSocket):
             "ip_mesa": mesa_cliente.ip,
             "modo_demo": gerenciador_modo_demo.ativo,
             "usuario": usuario_info,
+            "monitor_pendentes": gerenciador_monitor.pendentes(),
         }, ensure_ascii=False))
 
     try:

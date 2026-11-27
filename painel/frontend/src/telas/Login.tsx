@@ -23,6 +23,12 @@ import {
   senhaDigitada,
   trocarModo,
   usuarioDigitado,
+  cancelarPedido,
+  codigoMusico,
+  nomeMusico,
+  pedidoMusico,
+  pedirAcessoMusico,
+  podePedirAcesso,
 } from "../estado/login";
 import { conexaoPublica, iniciarConsultaPublica, versaoPainel } from "../estado/statusPublico";
 import { IlustracaoMesa, Marca } from "./Ilustracao";
@@ -91,6 +97,9 @@ function FormSenha() {
           Entrar com PIN
         </button>
       </div>
+      <button type="button" class="link login-link-musico" onClick={() => trocarModo("musico")}>
+        Sou músico: pedir acesso ao meu retorno
+      </button>
       {ajudaSenhaAberta.value && (
         <p class="login-ajuda" role="note">
           Peça a um administrador do painel para redefinir a sua senha (tela Sistema, em Usuários). Por aqui não dá para trocar, para que ninguém de fora consiga entrar.
@@ -164,13 +173,60 @@ function FormPin() {
   );
 }
 
+function FormMusico() {
+  const p = pedidoMusico.value;
+  if (p) {
+    return (
+      <div class="login-campos" role="status">
+        <p class="login-esperando">
+          <strong>Pedido enviado.</strong> Peça para o operador aprovar no painel dele (tela Retornos). Esta tela entra sozinha assim que ele aprovar.
+        </p>
+        <Botao onClick={cancelarPedido}>Cancelar o pedido</Botao>
+      </div>
+    );
+  }
+  return (
+    <form
+      class="login-campos"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void pedirAcessoMusico();
+      }}
+    >
+      <CampoTexto rotulo="Seu nome" icone="usuario" name="nome" autocomplete="name" maxLength={30} placeholder="ex.: Ana (baixo)" value={nomeMusico.value} onInput={(e) => (nomeMusico.value = valorDe(e))} required />
+      <CampoTexto
+        rotulo="Código do monitor (4 números)"
+        icone="cadeado"
+        name="codigo"
+        inputMode="numeric"
+        autocomplete="off"
+        maxLength={4}
+        value={codigoMusico.value}
+        onInput={(e) => (codigoMusico.value = valorDe(e).replace(/\D+/g, "").slice(0, 4))}
+        required
+      />
+      <p class="login-dica">O código aparece na tela do operador, em Retornos.</p>
+      <Erro />
+      <Botao variante="primario" type="submit" class="login-entrar" ocupado={entrando.value} disabled={!podePedirAcesso() && !entrando.value}>
+        Pedir acesso
+      </Botao>
+      <div class="login-links">
+        <button type="button" class="link" onClick={() => trocarModo("senha")}>
+          Entrar com usuário e senha
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function Login() {
   useEffect(() => {
     reiniciarLogin();
     return iniciarConsultaPublica();
   }, []);
 
-  const pin = modoLogin.value === "pin";
+  const modo = modoLogin.value;
+  const pin = modo === "pin";
   return (
     <div class="login">
       <aside class="login-marca">
@@ -199,8 +255,10 @@ export function Login() {
           </div>
           <SeloStatus estado={conexaoPublica.value} />
           <h1>Entrar</h1>
-          <p class="suave">{pin ? "Digite o seu PIN." : "Use o seu usuário e senha, ou o PIN rápido."}</p>
-          {pin ? <FormPin /> : <FormSenha />}
+          <p class="suave">
+            {modo === "musico" ? "Peça acesso ao seu retorno: você só mexe na sua mix." : pin ? "Digite o seu PIN." : "Use o seu usuário e senha, ou o PIN rápido."}
+          </p>
+          {modo === "musico" ? <FormMusico /> : pin ? <FormPin /> : <FormSenha />}
         </div>
       </main>
     </div>

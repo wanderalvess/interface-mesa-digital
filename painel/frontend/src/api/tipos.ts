@@ -145,6 +145,8 @@ export interface MsgEstadoInicial {
   cenas?: Cena[];
   cena_ativa?: string;
   estado?: ValoresMesa;
+  /** Pedidos de músicos esperando aprovação (monitor pessoal). */
+  monitor_pendentes?: number;
 }
 export interface MsgMudanca {
   tipo: "mudanca";
@@ -188,6 +190,10 @@ export interface MsgMedidores {
   tipo: "medidores";
   [chave: string]: unknown;
 }
+export interface MsgMonitorAtualizado {
+  tipo: "monitor_atualizado";
+  pendentes: number;
+}
 export interface MsgModoDemo {
   tipo: "modo_demo";
   ativo: boolean;
@@ -204,7 +210,8 @@ export type MensagemServidor =
   | MsgCenasAtualizadas
   | MsgComandoMedia
   | MsgMedidores
-  | MsgModoDemo;
+  | MsgModoDemo
+  | MsgMonitorAtualizado;
 
 // --- WebSocket: front → servidor -------------------------------------------------------------
 export type MensagemCliente =
@@ -237,3 +244,26 @@ export interface RespostaPresets {
   fabrica: Preset[];
   meus: Preset[];
 }
+
+// --- Monitor pessoal (painel/servidor/monitor.py) ----------------------------------------------
+export interface PedidoMonitor {
+  id: string;
+  nome: string;
+  ip: string;
+  criado_em: number;
+}
+export interface MusicoMonitor {
+  id: string;
+  nome: string;
+  aux: number;
+  ip: string;
+  desde: number;
+}
+export interface PainelMonitor {
+  codigo: string;
+  pedidos: PedidoMonitor[];
+  musicos: MusicoMonitor[];
+}
+export type ConsultaPedidoMonitor =
+  | { status: "pendente" | "recusado" | "expirado" }
+  | { status: "aprovado"; token: string; aux: number; usuario: Usuario };

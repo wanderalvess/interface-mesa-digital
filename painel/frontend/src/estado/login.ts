@@ -1,15 +1,16 @@
 import { signal } from "@preact/signals";
-import { ErroApi } from "../api/rest";
+import { ErroApi, api } from "../api/rest";
 import type { CredenciaisLogin } from "../api/tipos";
 import { acrescentarDigito, apagarUltimo, pinCompleto, somenteDigitos } from "../dominio/pin";
 import { mostrarAviso } from "./avisos";
 import { iniciarSessao } from "./controlador";
-import { entrar } from "./sessao";
+import { irPara } from "./roteador";
+import { entrar, entrarComoConvidado } from "./sessao";
 
 // Estado da tela de entrada. Os campos ficam aqui (e não no componente) para sobreviverem
 // à troca entre "usuário e senha" e "PIN" e para dar para testar sem desenhar nada.
 
-export type ModoLogin = "senha" | "pin";
+export type ModoLogin = "senha" | "pin" | "musico";
 
 export const modoLogin = signal<ModoLogin>("senha");
 export const usuarioDigitado = signal("");
@@ -22,6 +23,10 @@ export const entrando = signal(false);
 export const ajudaSenhaAberta = signal(false);
 
 export function reiniciarLogin(): void {
+  pararEspera();
+  pedidoMusico.value = null;
+  nomeMusico.value = "";
+  codigoMusico.value = "";
   modoLogin.value = "senha";
   usuarioDigitado.value = "";
   senhaDigitada.value = "";
@@ -33,6 +38,7 @@ export function reiniciarLogin(): void {
 }
 
 export function trocarModo(modo: ModoLogin): void {
+  if (modo !== "musico") cancelarPedido();
   modoLogin.value = modo;
   erroLogin.value = "";
   pinDigitado.value = "";
@@ -96,4 +102,79 @@ export async function entrarComPin(): Promise<boolean> {
   const ok = await tentar({ pin: pinDigitado.value }, "PIN incorreto. Tente novamente.");
   if (!ok) limparPin(); // PIN errado: começa de novo
   return ok;
+}
+
+// --- Músico: pedir acesso ao próprio retorno (monitor pessoal) ----------------------------------
+
+export const nomeMusico = signal("");
+export const codigoMusico = signal("");
+/** Pedido enviado e esperando o operador. */
+export const pedidoMusico = signal<{ id: string; segredo: string } | null>(null);
+export const INTERVALO_CONSULTA_MS = 2000;
+let timerPedido: ReturnType<typeof setTimeout> | null = null;
+
+function pararEspera(): void {
+  if (timerPedido !== null) clearTimeout(timerPedido);
+  timerPedido = null;
+}
+
+function agendarConsulta(): void {
+  pararEspera();
+  timerPedido = setTimeout(() => void consultarPedido(), INTERVALO_CONSULTA_MS);
+}
+
+export function podePedirAcesso(): boolean {
+  return nomeMusico.value.trim() !== "" && /^\d{4}$/.test(codigoMusico.value) && !entrando.value && !pedidoMusico.value;
+}
+
+export async function pedirAcessoMusico(): Promise<boolean> {
+  if (!podePedirAcesso()) return false;
+  entrando.value = true;
+  erroLogin.value = "";
+  try {
+    pedidoMusico.value = await api.monitorPedir(nomeMusico.value.trim(), codigoMusico.value);
+    agendarConsulta();
+    return true;
+  } catch (e) {
+    erroLogin.value = e instanceof ErroApi ? e.message : "Não foi possível pedir acesso. Tente de novo.";
+    return false;
+  } finally {
+    entrando.value = false;
+  }
+}
+
+/** Pergunta ao servidor se o operador já respondeu. Chamado a cada 2 s enquanto espera. */
+export async function consultarPedido(): Promise<void> {
+  const p = pedidoMusico.peek();
+  if (!p) return;
+  let r;
+  try {
+    r = await api.monitorConsultar(p.id, p.segredo);
+  } catch {
+    if (pedidoMusico.peek() === p) agendarConsulta(); // rede oscilou: tenta de novo
+    return;
+  }
+  if (pedidoMusico.peek() !== p) return; // cancelado enquanto esperava a resposta
+  if (r.status === "pendente") {
+    agendarConsulta();
+    return;
+  }
+  pararEspera();
+  pedidoMusico.value = null;
+  if (r.status === "aprovado") {
+    entrarComoConvidado(r.token, r.usuario);
+    mostrarAviso(`Pronto, ${r.usuario.nome}! Você controla o retorno do AUX ${r.aux}.`, "sucesso", 5000);
+    iniciarSessao(true);
+    irPara("meu_retorno");
+    codigoMusico.value = "";
+  } else if (r.status === "recusado") {
+    erroLogin.value = "O operador recusou o pedido. Fale com ele e peça de novo.";
+  } else {
+    erroLogin.value = "O pedido expirou (5 minutos sem resposta) ou o código mudou. Peça de novo.";
+  }
+}
+
+export function cancelarPedido(): void {
+  pararEspera();
+  pedidoMusico.value = null;
 }

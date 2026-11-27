@@ -3,6 +3,7 @@ import { apagarToken, guardarToken } from "../api/token";
 import { avisos } from "./avisos";
 import { AVISO_SEM_CONEXAO, conexao, enviar, estadoWs, iniciarTempoReal, pararTempoReal, proximaTentativaEm, tentativaWs } from "./controlador";
 import { estadoLido, lerValor, mesaConectada, resetarMesa } from "./mesa";
+import { pedidosPendentes } from "./monitor";
 import { telaAtual } from "./roteador";
 import { usuario } from "./sessao";
 
@@ -159,5 +160,30 @@ describe("controlador", () => {
     expect(enviar({ tipo: "silenciar_tudo" })).toBe(false);
     WsFalso.ultimo.abrir();
     expect(enviar({ tipo: "silenciar_tudo" })).toBe(true);
+  });
+});
+
+describe("monitor pessoal pelo WebSocket", () => {
+  it("o estado inicial e os avisos atualizam quantos músicos esperam", () => {
+    pedidosPendentes.value = 0;
+    iniciarTempoReal();
+    WsFalso.ultimo.abrir();
+    WsFalso.ultimo.receber({ tipo: "estado_inicial", conectado: true, monitor_pendentes: 1 });
+    expect(pedidosPendentes.value).toBe(1);
+    WsFalso.ultimo.receber({ tipo: "monitor_atualizado", pendentes: 3 });
+    expect(pedidosPendentes.value).toBe(3);
+    WsFalso.ultimo.receber({ tipo: "monitor_atualizado", pendentes: 0 });
+    expect(pedidosPendentes.value).toBe(0);
+  });
+});
+
+describe("músico convidado tirado pelo operador", () => {
+  it("a mensagem diz que o acesso foi encerrado (e não que a sessão expirou)", () => {
+    usuario.value = { id: "monitor-abc", nome: "Ana", papel: "musico", permissoes: { retornos: [2] } };
+    iniciarTempoReal();
+    WsFalso.ultimo.abrir();
+    WsFalso.ultimo.cair(1008);
+    expect(usuario.value).toBeNull();
+    expect(avisos.value[0]?.texto).toMatch(/acesso ao retorno foi encerrado/);
   });
 });

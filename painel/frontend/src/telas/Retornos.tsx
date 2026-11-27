@@ -23,6 +23,7 @@ import {
 import { definir } from "../estado/comandos";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { admin, permissoes, usuario } from "../estado/sessao";
+import { MonitorPessoal } from "./MonitorPessoal";
 
 const auxAtivo = signal(1);
 const banco = signal<Banco>("1");
@@ -109,6 +110,8 @@ export function Retornos() {
         <h1 id="titulo-retornos">Retornos (auxiliares)</h1>
         <p class="suave">Quanto de cada canal vai para cada caixa de retorno do palco.</p>
       </header>
+
+      {(admin.value || permissoes.value.master === true) && <MonitorPessoal />}
 
       <div class="barra-controles">
         <div class="abas" role="tablist" aria-label="Escolher retorno">

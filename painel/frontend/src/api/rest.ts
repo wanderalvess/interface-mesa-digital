@@ -1,6 +1,8 @@
 import { apagarToken, tokenAtual } from "./token";
 import type {
   AjustesCanal,
+  ConsultaPedidoMonitor,
+  PainelMonitor,
   Preset,
   PresetNovo,
   RespostaPresets,
@@ -107,6 +109,16 @@ export const api = {
     chamar<{ sucesso: boolean }>("POST", "/api/canal/48v", { canal, ligar, confirmacao }),
   zerarEqMaster: () => chamar<{ sucesso: boolean }>("POST", "/api/eq/master/zerar-ganhos"),
   zerarEqCanal: (canal: number) => chamar<{ sucesso: boolean }>("POST", `/api/canal/${canal}/eq/zerar-ganhos`),
+
+  // Monitor pessoal (músico pede acesso; operador aprova)
+  monitorPedir: (nome: string, codigo: string) => chamar<{ id: string; segredo: string }>("POST", "/api/monitor/pedir", { nome, codigo }),
+  monitorConsultar: (id: string, segredo: string) =>
+    chamar<ConsultaPedidoMonitor>("GET", `/api/monitor/pedido/${encodeURIComponent(id)}?segredo=${encodeURIComponent(segredo)}`),
+  monitorPainel: () => chamar<PainelMonitor>("GET", "/api/monitor"),
+  monitorTrocarCodigo: () => chamar<{ codigo: string }>("POST", "/api/monitor/codigo/trocar"),
+  monitorAprovar: (id: string, aux: number) => chamar<{ sucesso: boolean }>("POST", `/api/monitor/pedidos/${encodeURIComponent(id)}/aprovar`, { aux }),
+  monitorRecusar: (id: string) => chamar<{ sucesso: boolean }>("POST", `/api/monitor/pedidos/${encodeURIComponent(id)}/recusar`),
+  monitorEncerrar: (id: string) => chamar<{ sucesso: boolean }>("POST", `/api/monitor/musicos/${encodeURIComponent(id)}/encerrar`),
 
   // Presets de canal
   presets: () => chamar<RespostaPresets>("GET", "/api/presets"),

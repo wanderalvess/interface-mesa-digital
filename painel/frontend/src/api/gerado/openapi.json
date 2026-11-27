@@ -136,6 +136,19 @@
         "title": "ComandoAlternarCanalGrupo",
         "type": "object"
       },
+      "ComandoAprovarMonitor": {
+        "properties": {
+          "aux": {
+            "title": "Aux",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aux"
+        ],
+        "title": "ComandoAprovarMonitor",
+        "type": "object"
+      },
       "ComandoAtivarMuteGroup": {
         "properties": {
           "ativo": {
@@ -471,6 +484,28 @@
           "ativo"
         ],
         "title": "ComandoModoDemo",
+        "type": "object"
+      },
+      "ComandoPedirMonitor": {
+        "properties": {
+          "codigo": {
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Codigo",
+            "type": "string"
+          },
+          "nome": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "codigo"
+        ],
+        "title": "ComandoPedirMonitor",
         "type": "object"
       },
       "ComandoRTA": {
@@ -2106,6 +2141,245 @@
           }
         },
         "summary": "Definir Modo Demo"
+      }
+    },
+    "/api/monitor": {
+      "get": {
+        "description": "Operador: código atual, pedidos esperando e músicos conectados.",
+        "operationId": "painel_monitor_api_monitor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Painel Monitor"
+      }
+    },
+    "/api/monitor/codigo/trocar": {
+      "post": {
+        "operationId": "trocar_codigo_monitor_api_monitor_codigo_trocar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Trocar Codigo Monitor"
+      }
+    },
+    "/api/monitor/musicos/{musico_id}/encerrar": {
+      "post": {
+        "description": "Operador: encerra o acesso do músico e fecha a conexão dele na hora.",
+        "operationId": "encerrar_musico_monitor_api_monitor_musicos__musico_id__encerrar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "musico_id",
+            "required": true,
+            "schema": {
+              "title": "Musico Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Encerrar Musico Monitor"
+      }
+    },
+    "/api/monitor/pedido/{pedido_id}": {
+      "get": {
+        "description": "Público: quem pediu consulta se já foi aprovado (precisa do segredo do pedido).",
+        "operationId": "consultar_pedido_monitor_api_monitor_pedido__pedido_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pedido_id",
+            "required": true,
+            "schema": {
+              "title": "Pedido Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "segredo",
+            "required": true,
+            "schema": {
+              "title": "Segredo",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Consultar Pedido Monitor"
+      }
+    },
+    "/api/monitor/pedidos/{pedido_id}/aprovar": {
+      "post": {
+        "operationId": "aprovar_pedido_monitor_api_monitor_pedidos__pedido_id__aprovar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pedido_id",
+            "required": true,
+            "schema": {
+              "title": "Pedido Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAprovarMonitor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aprovar Pedido Monitor"
+      }
+    },
+    "/api/monitor/pedidos/{pedido_id}/recusar": {
+      "post": {
+        "operationId": "recusar_pedido_monitor_api_monitor_pedidos__pedido_id__recusar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pedido_id",
+            "required": true,
+            "schema": {
+              "title": "Pedido Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recusar Pedido Monitor"
+      }
+    },
+    "/api/monitor/pedir": {
+      "post": {
+        "description": "Público: o músico pede acesso ao próprio retorno com o código mostrado ao operador.",
+        "operationId": "pedir_monitor_api_monitor_pedir_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoPedirMonitor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pedir Monitor"
       }
     },
     "/api/mute-group/{k}/alternar-canal": {

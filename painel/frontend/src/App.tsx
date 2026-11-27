@@ -4,6 +4,7 @@ import { Botao } from "./componentes/Botao";
 import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
 import { FaixaConexao } from "./componentes/FaixaConexao";
 import { FaixaLendoMesa } from "./componentes/FaixaLendoMesa";
+import { FaixaPedidosMonitor } from "./componentes/FaixaPedidosMonitor";
 import { SeletorTema } from "./componentes/SeletorTema";
 import { SeloStatus } from "./componentes/SeloStatus";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
@@ -69,6 +70,7 @@ export function App() {
       </nav>
       <FaixaConexao />
       <FaixaLendoMesa />
+      <FaixaPedidosMonitor />
       {nomeDaPrevia.value && (
         <div class="faixa-previa" role="status">
           <span>Você está vendo a tela como: {nomeDaPrevia.value}. Só a tela muda; seus comandos continuam como administrador.</span>

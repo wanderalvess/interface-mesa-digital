@@ -614,6 +614,24 @@ class GerenciadorAutenticacao:
         self.sessoes[token] = info
         return token
 
+    def criar_sessao_convidado(self, usuario_id: str, nome: str, permissoes: Dict[str, Any], duracao: float) -> str:
+        """Sessão de quem não tem conta (músico do monitor pessoal) com permissões EXATAS.
+
+        Não passa por permissoes_do_usuario: o perfil "músico" personalizado pelo administrador
+        não pode dar a um convidado mais retornos do que o operador aprovou.
+        """
+        token = secrets.token_urlsafe(32)
+        self.sessoes[token] = InfoSessao(
+            token=token,
+            usuario_id=usuario_id,
+            nome=nome,
+            papel="musico",
+            permissoes=copy.deepcopy(permissoes),
+            expira_em=time.time() + duracao,
+            lembrada=False,
+        )
+        return token
+
     def obter_sessao(self, token: Optional[str]) -> Optional[InfoSessao]:
         """Retorna as informações da sessão se o token for válido e ativo."""
         if not token:

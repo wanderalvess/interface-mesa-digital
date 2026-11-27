@@ -8,8 +8,9 @@ import { mostrarAviso } from "./avisos";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
+import { pedidosPendentes } from "./monitor";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
-import { aplicarUsuario, limparSessao } from "./sessao";
+import { aplicarUsuario, limparSessao, usuario } from "./sessao";
 
 // Liga o WebSocket ao estado: mensagens do servidor viram signals; comandos saem por `enviar`.
 
@@ -37,7 +38,11 @@ function aoMensagem(msg: MensagemServidor): void {
   switch (msg.tipo) {
     case "estado_inicial":
       if (msg.usuario) aplicarUsuario(msg.usuario);
+      if (msg.monitor_pendentes !== undefined) pedidosPendentes.value = msg.monitor_pendentes;
       aplicarMensagemMesa(msg);
+      break;
+    case "monitor_atualizado":
+      pedidosPendentes.value = msg.pendentes;
       break;
     case "medidores":
       publicarMedidores(msg);
@@ -96,8 +101,14 @@ export function iniciarTempoReal(): void {
       proximaTentativaEm.value = c.proximaTentativaEm;
     },
     aoNaoAutorizado: () => {
+      // Músico do monitor pessoal (convidado): quem tira é o operador, não o tempo.
+      const convidado = String(usuario.peek()?.id ?? "").startsWith("monitor-");
       encerrarSessaoLocal();
-      mostrarAviso("Sessão expirada. Entre de novo.", "aviso", 5000);
+      mostrarAviso(
+        convidado ? "O seu acesso ao retorno foi encerrado. Para voltar, peça de novo ao operador." : "Sessão expirada. Entre de novo.",
+        "aviso",
+        6000,
+      );
     },
     // O servidor recusa o handshake de token inválido e o navegador só vê "1006": por isso,
     // quando a conexão cai, perguntamos ao servidor se a sessão ainda vale.
