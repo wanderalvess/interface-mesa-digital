@@ -18,6 +18,7 @@ export interface Permissoes {
 }
 
 export type Tela =
+  | "inicio"
   | "mixer"
   | "canal"
   | "retornos"

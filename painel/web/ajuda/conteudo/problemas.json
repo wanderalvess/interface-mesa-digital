@@ -78,6 +78,46 @@
         "O painel esconde o que o seu perfil não pode usar. Voluntário, Músico e Leitura veem menos que o Operador.",
         "Peça ao Administrador para conferir o seu perfil em Sistema > Perfis de acesso."
       ]
+    },
+    {
+      "id": "sem-conexao-painel",
+      "titulo": "Apareceu \"Sem conexão com o painel\"",
+      "aberto_padrao": false,
+      "passos": [
+        "O celular ou tablet perdeu o painel: confira se ele continua no Wi-Fi da igreja e se o computador do painel está ligado.",
+        "Os controles ficam travados de propósito até voltar. O painel tenta de novo sozinho; ou toque em Tentar agora.",
+        "Se o painel foi reiniciado, você pode precisar entrar de novo. Músicos do monitor pessoal precisam pedir acesso de novo."
+      ]
+    },
+    {
+      "id": "musico-nao-entra",
+      "titulo": "O músico não consegue entrar no retorno dele",
+      "aberto_padrao": false,
+      "passos": [
+        "Confira o código: ele aparece na tela Retornos do operador (4 números) e pode ter sido trocado. Depois de 5 erros seguidos, o aparelho espera 1 minuto.",
+        "Depois de pedir, o operador precisa aprovar e escolher o AUX. O pedido vale 5 minutos; passou disso, é só pedir de novo.",
+        "Se o músico foi tirado sem querer, o operador aprova de novo pelo mesmo caminho."
+      ]
+    },
+    {
+      "id": "preset-nao-aparece",
+      "titulo": "Não aparece o cartão de Presets ou não dá para aplicar",
+      "aberto_padrao": false,
+      "passos": [
+        "Só quem pode mexer em EQ e em dinâmica no canal vê os presets. Voluntário, Músico e Leitura não veem.",
+        "Se o botão Aplicar está apagado, a mesa ainda está sendo lida: espere a faixa \"Lendo a mesa…\" sumir.",
+        "Aplicou e não gostou? Toque em Desfazer logo em seguida. Depois de sair da tela, o Desfazer some."
+      ]
+    },
+    {
+      "id": "nao-acha-a-mesa",
+      "titulo": "\"Procurar a mesa na rede\" não achou a mesa",
+      "aberto_padrao": false,
+      "passos": [
+        "Confira se a mesa está ligada e se o cabo de rede está firme nas duas pontas (ou se este computador está no Wi-Fi AXIOS24S).",
+        "Feche o app original da mesa em todos os aparelhos e tente de novo: a mesa aceita só um controle por vez.",
+        "Se ainda não achar, digite o endereço à mão: cabo de rede 192.168.1.1 ou Wi-Fi da própria mesa 172.14.45.1."
+      ]
     }
   ],
   "suporte": {

@@ -4,6 +4,7 @@ import { admin, permissoes, usuario } from "./sessao";
 
 /** Telas do menu, na ordem em que aparecem. (Canal e EQ do canal abrem a partir do mixer.) */
 export const TELAS_MENU: ReadonlyArray<{ id: Tela; rotulo: string }> = [
+  { id: "inicio", rotulo: "Início" },
   { id: "mixer", rotulo: "Mixer" },
   { id: "retornos", rotulo: "Retornos" },
   { id: "meu_retorno", rotulo: "Meu retorno" },
@@ -22,7 +23,7 @@ export const telaAtual = signal<Tela>("mixer");
 
 /** O perfil atual pode abrir esta tela? (Sistema é de todos.) */
 export function podeAbrir(tela: Tela): boolean {
-  return tela === "sistema" || perfilPodeVer(tela, permissoes.value, admin.value);
+  return tela === "sistema" || tela === "inicio" || perfilPodeVer(tela, permissoes.value, admin.value);
 }
 
 /** Telas que aparecem no menu para o perfil atual. */

@@ -6,6 +6,7 @@ import { DigiFx } from "./DigiFx";
 import { EqCanal } from "./EqCanal";
 import { EqSaida } from "./EqSaida";
 import { Grupos } from "./Grupos";
+import { Inicio } from "./Inicio";
 import { MeuRetorno } from "./MeuRetorno";
 import { Medicao } from "./Medicao";
 import { Midia } from "./Midia";
@@ -15,6 +16,7 @@ import { Sistema } from "./Sistema";
 
 /** Todas as telas do painel, já no front novo (Fases 4 e 5). */
 const MIGRADAS: Partial<Record<Tela, () => JSX.Element>> = {
+  inicio: Inicio,
   sistema: Sistema,
   cenas: Cenas,
   grupos: Grupos,

@@ -1,8 +1,8 @@
 # Teste guiado na mesa: o que ainda falta descobrir do protocolo
 
-Preparado em 2026-11-27. Tempo total: **cerca de 40 minutos**. Pode parar a qualquer hora (Ctrl+C) e continuar outro dia: o que foi feito fica gravado.
+Preparado em 2026-11-27. Tempo total: **cerca de 35 minutos**. Pode parar a qualquer hora (Ctrl+C) e continuar outro dia: o que foi feito fica gravado.
 
-**Por que fazer:** o painel novo ainda adivinha algumas coisas. A mais importante é o **atraso da saída**, que serve para alinhar as caixas de apoio do fundo da igreja. Também falta saber qual valor do botão ON/OFF do DCA significa "ligado": o painel novo hoje supõe que é 1.
+**Por que fazer:** o painel novo ainda adivinha algumas coisas. A mais importante é o **atraso da saída**, que serve para alinhar as caixas de apoio do fundo da igreja. (O ON/OFF do DCA, o LINK L&R e o Hi-Z dos canais 1 e 2 já foram confirmados e ficaram de fora.)
 
 Nada aqui altera a mesa sozinho: **você** mexe no app original e o script só **lê** o que mudou. Depois de cada passo ele pede para você desfazer.
 
@@ -37,14 +37,9 @@ painel\.venv\Scripts\python.exe ferramentas\confirmar_guiado.py 192.168.1.1 --gr
 painel\.venv\Scripts\python.exe ferramentas\confirmar_guiado.py 192.168.1.1 --grupo geq
 ```
 
-**1d. Polaridades: DCA ON/OFF e Hi-Z do canal 2 (2 passos)**
-```powershell
-painel\.venv\Scripts\python.exe ferramentas\confirmar_guiado.py 192.168.1.1 --grupo polaridade
-```
-
 Se aparecer **"Nada mudou"**, a mudança não chegou à mesa: confira se mexeu no controle certo e repita (ou `p` para pular). Se aparecer **"Mudaram N IDs de uma vez"**, provavelmente mexeu em mais de uma coisa: desfaça e repita só a pedida.
 
-No fim, confira no app que ficou tudo como antes: atraso da saída em 0, compressor da saída como estava, GEQ reto e DCA 1 como estava.
+No fim, confira no app que ficou tudo como antes: atraso da saída em 0, compressor da saída como estava e GEQ reto.
 
 ## Parte 2: medidores (cerca de 15 min)
 Objetivo: ligar o número que a mesa manda ao **dB que o medidor do app mostra**, inclusive nos níveis altos (hoje só está confirmado até cerca de −11 dB), e descobrir qual lado do DIGI é o esquerdo.
@@ -77,5 +72,7 @@ Ao terminar, é só me avisar "terminei o teste da mesa". Eu leio estes dois arq
 | saida | unidade e máximo do atraso da saída (ID já conhecido `0x09F9`); confirma os IDs de threshold, attack, release e ganho do compressor da saída (o ON `0x09FA` e o ratio `0x09FB` já foram capturados; os outros são deduzidos e ficam só leitura no painel) | alinhar as caixas de apoio; compressor da saída no painel |
 | gate | faixa real do threshold (`0x0043`, hoje suposto 0..80) e IDs de attack/hold/release | tela do canal (F5.3) |
 | geq | valor da mesa para +12 dB, −12 dB e −6 dB (o centro é 500 = 0 dB; a faixa 380..620 é suposta) | GEQ da saída (F5.4) |
-| polaridade | qual valor do DCA é ON; Hi-Z existe no canal 2? (o LINK L&R já foi confirmado) | tela de Grupos (hoje supõe 1 = ligado), canal |
 | medidores | byte → dB até o clip; ordem L/R do DIGI | medidores do mixer (F5.1) |
+
+
+**Depois deste roteiro:** `docs/TESTE_EFEITOS_ROTEAMENTO_RTA.md` cobre os efeitos (FX), o TAP TEMPO, as cenas da própria mesa, o RTA e o roteamento.

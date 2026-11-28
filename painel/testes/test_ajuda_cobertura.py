@@ -29,6 +29,8 @@ ITENS_MINIMOS = [
     "gravador", "bluetooth", "medidor", "copy / paste", "network", "reset", "lock",
     "phones", "language", "version", "system: input", "system: output", "silenciar tudo",
     "administrador", "operador", "voluntario", "musico", "leitura", "scene", "signal",
+    # recursos de 2026-11-27
+    "presets do canal", "monitor pessoal", "procurar a mesa", "faixas de aviso",
 ]
 
 CAMPOS = ["o_que_e", "serve", "faixa", "cuidado", "painel"]
@@ -71,11 +73,12 @@ def test_glossario_termos_minimos():
         assert termo in nomes, f"Glossario sem: {termo}"
 
 
-def test_passo_a_passo_cinco_tarefas():
+def test_passo_a_passo_tarefas_basicas_e_dos_recursos_novos():
     tarefas = _carregar("passos")["tarefas"]
-    assert len(tarefas) == 5
+    assert len(tarefas) >= 5
     ids = {t["id"] for t in tarefas}
     assert {"subir-pastor", "mutar-canal", "retorno-musico", "carregar-cena", "microfonia"} <= ids
+    assert {"pedir-retorno-musico", "aprovar-musico", "aplicar-preset"} <= ids
     for t in tarefas:
         assert len(t["passos"]) >= 3
 
@@ -84,6 +87,25 @@ def test_fallback_espelha_json():
     js = (DIR_CONTEUDO / "dados-fallback.js").read_text(encoding="utf-8")
     for nome in ["guia", "glossario", "passos"]:
         assert f"window.DADOS_AJUDA.{nome} =" in js
+
+
+@pytest.mark.parametrize("nome", ["inicio", "mesa", "rede", "problemas", "guia", "glossario", "passos"])
+def test_fallback_tem_exatamente_o_conteudo_do_json(nome):
+    """Ajuda aberta direto do arquivo (sem servidor) mostra o mesmo que a servida. Para corrigir:
+    painel/.venv/Scripts/python.exe painel/scripts/atualizar_ajuda.py"""
+    js = (DIR_CONTEUDO / "dados-fallback.js").read_text(encoding="utf-8")
+    m = re.search(r"window\.DADOS_AJUDA\." + nome + r" = (\{.*?\});\n(?=\nwindow|\s*\Z)", js, re.S)
+    assert m, f"fallback sem a secao {nome}"
+    assert json.loads(m.group(1)) == _carregar(nome), f"dados-fallback.js desatualizado em {nome}"
+
+
+def test_problemas_novos_tem_passos_e_ids_unicos():
+    perguntas = _carregar("problemas")["perguntas"]
+    ids = [q["id"] for q in perguntas]
+    assert len(ids) == len(set(ids))
+    for novo in ["sem-conexao-painel", "musico-nao-entra", "preset-nao-aparece", "nao-acha-a-mesa"]:
+        q = next(q for q in perguntas if q["id"] == novo)
+        assert len(q["passos"]) >= 3 and all(p.strip() for p in q["passos"])
 
 
 def test_paginas_novas_sem_innerhtml_e_com_links():

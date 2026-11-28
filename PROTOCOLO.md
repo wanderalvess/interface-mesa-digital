@@ -297,3 +297,10 @@ Cada AUX k tem o mesmo layout do MAIN a partir do fader **F = 0x068C + 0x6D·(k�
 - O painel (tela de canal em modo DIGI) usa so o confirmado: volume, mute, pan, atraso e fase. Envios do DIGI e EQ/gate/compressor ficaram escondidos ate serem mapeados (envio tem bit PRE/POS e botoes L/R por AUX).
 - Observacao de teste: a frequencia da banda LOW do DIGI ficou em 80,2 Hz (era 80,0): a roda anda em passos nao exatos.
 
+
+## Tabelas de roteamento: CANDIDATAS (2026-11-27, achadas na varredura `ferramentas/varreduras/base.json`, sem mexer na mesa)
+Quatro corridas de IDs consecutivos, todas em "identidade" (1, 2, 3…), com o tamanho exato das telas de roteamento do app. **Hipótese, não confirmada** (confirmar com `confirmar_guiado.py --grupo roteamento`, que pede a palavra SIM):
+- `0x0B2F`..`0x0B48`: 26 entradas (CH1..CH24 + DIGI L/R), provável **SYSTEM > INPUT**.
+- `0x0B49`..`0x0B52`: 10 entradas (AUX1..AUX8 + MAIN L/R), provável **SYSTEM > OUTPUT**. O ID seguinte, `0x0B53`, é o fader do FX1 (consistente com a ordem dos blocos).
+- `0x0ADF`..`0x0AEE` e `0x0AEF`..`0x0AFE`: 16 + 16 entradas, prováveis **placa de som USB (entrada e saída)**.
+Nada disso está em `protocolo.py`: o painel não lê nem escreve esses IDs.

@@ -44,7 +44,9 @@ export function App() {
   return (
     <div class="app">
       <header class="topo">
-        <span class="topo-marca">Painel Mesa AXIOS 24S</span>
+        <button type="button" class="topo-marca" aria-label="Painel Mesa AXIOS 24S: ir para o Início" onClick={() => irPara("inicio")}>
+          Painel Mesa AXIOS 24S
+        </button>
         <SeloStatus estado={conexao.value} />
         <button
           type="button"

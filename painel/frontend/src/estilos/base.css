@@ -183,7 +183,7 @@ a { color: var(--cor-destaque-fg); }
   background: var(--bg-header);
   border-bottom: 1px solid var(--borda-suave);
 }
-.topo-marca { font-weight: 700; margin-right: auto; }
+.topo-marca { font-weight: 700; margin-right: auto; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; min-height: var(--altura-min-toque); }
 .menu {
   display: flex;
   gap: 0.25rem;

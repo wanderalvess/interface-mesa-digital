@@ -1,7 +1,8 @@
 """Confirmacao guiada de controles (fase, gate, compressor, atraso, EQ do canal, DCA, grupos de mute).
 
 Uso:  python confirmar_guiado.py [ip] [--so fase_on,gate_on] [--grupo saida] [--refazer] [--porta 8088]
-      Grupos: saida, gate, geq, polaridade, pendentes (os quatro juntos).
+      Grupos: saida, gate, geq, efeitos, tap, roteamento, pendentes (saida+gate+geq; o roteamento
+      nunca entra no 'pendentes' e pede a palavra SIM).
 
 Como funciona (so LEITURA, nao altera nada na mesa):
   1. O script tira uma foto de todos os IDs da mesa ("base").
@@ -78,9 +79,19 @@ PASSOS = [
     ("geq_b1_max", "GEQ MAIN L: banda 25 Hz no TOPO", "MAIN LEFT > GEQ: leve a banda de 25 Hz ate o TOPO. ANOTE o que a tela mostra (ex.: +12 dB)."),
     ("geq_b1_min", "GEQ MAIN L: banda 25 Hz no FUNDO", "Mesma banda: leve ate o FUNDO. ANOTE o que a tela mostra."),
     ("geq_b1_m6", "GEQ MAIN L: banda 25 Hz em -6 dB", "Mesma banda: ponha em -6 dB (ou o mais perto). ANOTE o valor exato da tela."),
-    # Polaridades que o painel ainda supoe. (LINK L&R ja confirmado: 0x0BF0 = 16 ligado.)
-    ("dca1_onoff", "DCA 1: qual valor e ON e qual e OFF", "Aba DCA1-4 > PARAM: toque UMA vez no botao ON/OFF do DCA1. ANOTE o que ele mostra AGORA (ON ou OFF)."),
-    ("hiz_ch2", "Canal 2: botao HI-Z", "Pagina do CH2: toque no HI-Z (se o CH2 nao tiver HI-Z, digite p). ANOTE se ficou ligado ou desligado."),
+    # ---- Rodada de 2026-11-27 (parte 2): efeitos, TAP TEMPO e roteamento ----
+    # Se a tela do app for diferente do descrito, digite p e escreva o que viu no roteiro.
+    ("fx1_tipo", "FX 1: trocar o TIPO do efeito", "Aba DIGI-FX, tela do retorno FX 1: troque o TIPO do efeito para outro da lista (ex.: de reverb para delay). ANOTE o nome do tipo que ficou."),
+    ("fx1_param_a", "FX 1: primeiro parametro do efeito", "Mesma tela: mexa no PRIMEIRO parametro do efeito (tempo, decay, mix...). Ponha num valor facil de ler. ANOTE o nome do parametro e o valor que a tela mostra."),
+    ("fx1_param_a_max", "FX 1: primeiro parametro no maximo", "Mesmo parametro: leve ate o MAXIMO. ANOTE o que a tela mostra."),
+    ("fx1_param_b", "FX 1: segundo parametro do efeito", "Mesma tela: mexa no SEGUNDO parametro (se nao houver, digite p). ANOTE o nome e o valor da tela."),
+    ("fx2_param_a", "FX 2: primeiro parametro do efeito", "Tela do retorno FX 2: mexa no PRIMEIRO parametro do efeito. ANOTE o nome e o valor da tela."),
+    ("tap_valor", "Delay: tempo em 500 ms", "Em um efeito do tipo DELAY (FX 1 ou FX 2): ponha o tempo em 500 ms. ANOTE o que a tela mostra (ms) e em qual FX fez."),
+    ("tap_botao", "TAP TEMPO: duas batidas com 1 segundo", "No mesmo delay: toque em TAP TEMPO DUAS vezes, com cerca de 1 segundo entre elas. ANOTE o tempo que a tela mostrou (ms)."),
+    # ---- Roteamento (RISCO: so com a trava SIM; ver docs/TESTE_EFEITOS_ROTEAMENTO_RTA.md) ----
+    ("rot_entrada", "SYSTEM > INPUT: mudar UM item da lista", "Mesa SEM NADA ligado e amplificadores desligados. SYSTEM > INPUT: mude so a linha do CH24 para outro numero (ex.: 23). ANOTE qual era e qual ficou. Depois voce desfaz."),
+    ("rot_saida", "SYSTEM > OUTPUT: mudar UM item da lista", "SYSTEM > OUTPUT: mude so a linha do AUX8 para outro numero (ex.: 7). ANOTE qual era e qual ficou. Depois voce desfaz."),
+    # (Ja confirmados e fora daqui: LINK L&R 0x0BF0 = 16 ligado; DCA 1 = ON, 0 = OFF nos quatro; Hi-Z do CH1 e do CH2.)
 ]
 
 # Blocos para rodar so uma parte:  --grupo saida   (varios: --grupo gate,geq)
@@ -89,9 +100,13 @@ GRUPOS = {
               "out_comp_attack", "out_comp_release", "out_comp_gain"],
     "gate": ["gate_thr_min", "gate_thr_max", "gate_attack", "gate_hold", "gate_release"],
     "geq": ["geq_b1_max", "geq_b1_min", "geq_b1_m6"],
-    "polaridade": ["dca1_onoff", "hiz_ch2"],
 }
-GRUPOS["pendentes"] = GRUPOS["saida"] + GRUPOS["gate"] + GRUPOS["geq"] + GRUPOS["polaridade"]
+GRUPOS["efeitos"] = ["fx1_tipo", "fx1_param_a", "fx1_param_a_max", "fx1_param_b", "fx2_param_a"]
+GRUPOS["tap"] = ["tap_valor", "tap_botao"]
+GRUPOS["roteamento"] = ["rot_entrada", "rot_saida"]
+GRUPOS["pendentes"] = GRUPOS["saida"] + GRUPOS["gate"] + GRUPOS["geq"]  # roteamento NUNCA entra aqui
+# Passos que mudam o caminho do sinal na mesa: pedem a palavra SIM antes de comecar.
+PASSOS_COM_RISCO = frozenset(GRUPOS["roteamento"])
 
 # Passos em que o que a TELA mostra importa (polaridade, maximo, escala): o script pede a anotacao.
 PEDE_NOTA = {chave for chave, _, acao in PASSOS if "ANOTE" in acao}
@@ -194,6 +209,14 @@ async def main():
     if not fila_passos:
         print("Nada a fazer: todos os passos ja foram gravados (use --refazer ou --so).")
         return
+    if any(p[0] in PASSOS_COM_RISCO for p in fila_passos):
+        print("ATENCAO: estes passos mudam o ROTEAMENTO da mesa (de onde cada canal tira o sinal).")
+        print("  - Faca so com a mesa SEM NADA ligado nas entradas e os amplificadores DESLIGADOS.")
+        print("  - Mude UM item por vez e desfaca logo em seguida, escolhendo de volta o numero que estava.")
+        print("  - Se algo ficar fora do lugar e voce nao souber voltar, PARE e me avise: o RESET apaga ajustes.")
+        if input("Para continuar digite SIM: ").strip() != "SIM":
+            print("Nao confirmado. Nada foi feito.")
+            return
     loop = asyncio.get_running_loop()
     print(f"{len(fila_passos)} passos. SEGURANCA: canal 24 sem nada ligado, amplificadores desligados ou volume baixo.\n")
     async with websockets.connect(f"ws://{ip}:{porta}/", max_size=None, ping_interval=None) as ws:
