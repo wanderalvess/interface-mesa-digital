@@ -21,12 +21,14 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 
 ## B. Dá para fazer sem a mesa
 - **Corte do front** (F6.2 a F6.4 do `painel/docs/PLANO_FRONT_B.md`): depois de 2 ou 3 cultos sem problema, mover `/novo/` para `/`, adaptar os testes que leem o `app.js`, trocar o `sw.js` antigo por um que se desinstala e apagar o front antigo. Passo a passo em `painel/docs/ROTEIRO_CORTE.md`.
-- **Lançar uma versão**: nada saiu desde a 1.3.0 (15/11). Há muita coisa nova. `python ferramentas/lancar_versao.py minor` roda os testes, atualiza versão e CHANGELOG, cria a tag e o GitHub compila o `.exe`. Só depois do teste do item A1.
-- **Testes do front na release**: o workflow (`.github/workflows/release.yml`) roda o Python mas não roda `npm test`, nem o lint nem a checagem de tipos do front. Acrescentar um passo (com `npm ci` em `painel/frontend`).
+- **Lançar uma versão**: nada saiu desde a 1.3.0 (15/11) e há muita coisa nova. O caminho está pronto e testado em simulação: [COMO_LANCAR_E_ATUALIZAR.md](COMO_LANCAR_E_ATUALIZAR.md). Só depois do teste do item A1.
+- ~~Testes do front na release~~: feito em 2026-11-28 (o workflow e o `lancar_versao.py` rodam tipos, lint, testes e build do front).
 - **Monitor pessoal que sobrevive ao reinício**: hoje os pedidos e os músicos ficam na memória; reiniciar o painel derruba todos.
 - **Corta-graves (HPF) do canal**: o painel só mostra. Dá para tornar editável se a mesa aceitar escrita (descobrir no teste).
 - **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
 - **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, alinhamento de atraso entre caixas e relatório em linguagem simples. Hoje há RTA e sweep.
+
+- **Atualizador dentro do programa** (avisar "há versão nova" e baixar sozinho): o repositório é privado e o download da Release pede login, então hoje a atualização é manual com o `ATUALIZAR.bat`. Depende de decidir tornar o repositório público ou hospedar o `.zip` em outro lugar.
 
 ## C. Depende do resultado do mapeamento (item A3)
 Só viram telas depois de mapeados na mesa: **efeitos e TAP TEMPO**, **cenas da própria mesa** (12), **RTA da própria mesa**, **roteamento** (INPUT, OUTPUT, USB, insert do GEQ), **PHONES** e **grupos de 48 V**. Quatro tabelas de roteamento candidatas já foram achadas sem mexer na mesa (`PROTOCOLO.md`).

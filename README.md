@@ -23,6 +23,7 @@ Interface web moderna, leve e responsiva para controle da mesa de som digital **
 ### 📚 Documentação Técnica
 
 - **[`docs/O_QUE_FALTA.md`](docs/O_QUE_FALTA.md)**: **a lista única do que realmente falta** (comece por aqui).
+- **[`docs/COMO_LANCAR_E_ATUALIZAR.md`](docs/COMO_LANCAR_E_ATUALIZAR.md)**: como lançar uma versão e como atualizar o PC da igreja sem perder os dados.
 - **[`docs/README.md`](docs/README.md)**: índice de toda a documentação, roteiros de teste e planos.
 - **[`docs/COBERTURA_FUNCOES.md`](docs/COBERTURA_FUNCOES.md)**: o que o painel controla, só mostra ou ainda não faz, função por função.
 - **[`PROTOCOLO.md`](PROTOCOLO.md)**: Especificação detalhada do protocolo binário WebSocket da mesa (quadros, CRC-16, IDs de parâmetros e calibrações).

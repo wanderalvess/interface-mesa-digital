@@ -22,6 +22,17 @@ jobs:
           cache: pip
           cache-dependency-path: painel/requirements.txt
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: painel/frontend/package-lock.json
+
+      - name: Front novo (tipos, lint, testes e build)
+        working-directory: painel/frontend
+        shell: cmd
+        run: npm ci && npm run typecheck && npm run lint && npm test && npm run build
+
       - name: Instalar dependencias
         run: python -m pip install -r painel/requirements.txt
 
@@ -49,6 +60,8 @@ jobs:
           Copy-Item painel\config.exemplo.json dist\MesaDigital\config.json
           Copy-Item painel\canais.json dist\MesaDigital\canais.json -ErrorAction SilentlyContinue
           Copy-Item docs\ROTEIRO_ANTES_DO_CULTO.md dist\MesaDigital\LEIA-ME_ROTEIRO.md
+          # para atualizar sem mexer nos dados: troca so o programa (o config.json e o canais.json acima valem so numa instalacao nova)
+          Copy-Item ATUALIZAR.bat dist\MesaDigital\ATUALIZAR.bat
           $nome = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "teste" }
           Compress-Archive -Path dist\MesaDigital -DestinationPath "MesaDigital-$nome-windows.zip"
           "ZIP=MesaDigital-$nome-windows.zip" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
@@ -63,7 +76,7 @@ jobs:
           $nota = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Veja o historico completo no CHANGELOG.md." }
           $cab = (Get-Content .github/release-cabecalho.md -Raw) -replace "`r`n","`n"
           $nota = $cab + "## Novidades da versao $v`n`n" + $nota
-          $nota += "`n`n---`n`nHistorico completo: [CHANGELOG.md](https://github.com/wanderalvess/interface-mesa-digital/blob/main/CHANGELOG.md)`n`n**Instalacao:** baixe o .zip, extraia no PC da igreja (ex.: C:\MesaDigital) e abra MesaDigital.exe. Feche o app original antes. Ao atualizar, nao apague canais.json, usuarios.json nem a pasta cenas."
+          $nota += "`n`n---`n`nHistorico completo: [CHANGELOG.md](https://github.com/wanderalvess/interface-mesa-digital/blob/main/CHANGELOG.md)`n`n**Instalacao:** baixe o .zip, extraia no PC da igreja (ex.: C:\MesaDigital) e abra MesaDigital.exe. Feche o app original antes. **Para atualizar** uma instalacao que ja existe: extraia o .zip em OUTRA pasta (ex.: Downloads), abra o ATUALIZAR.bat de la e informe a pasta onde o programa esta instalado. Ele troca so o programa e guarda uma copia dos seus dados em backup-dados (usuarios, cenas, nomes e config nao mudam). Nao copie a pasta nova por cima da antiga: isso apagaria seus dados."
           Set-Content -Path notas.md -Value $nota -Encoding utf8
 
       - name: Publicar Release

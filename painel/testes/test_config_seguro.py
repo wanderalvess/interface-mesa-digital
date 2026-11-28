@@ -46,3 +46,38 @@ def test_scripts_de_empacotar_nao_copiam_o_config_do_desenvolvedor(arquivo):
     texto = (RAIZ / arquivo).read_text(encoding="utf-8")
     assert not re.search(r"(copy|Copy-Item)\s+painel\\config\.json", texto, re.IGNORECASE), f"{arquivo} copia painel\\config.json (tem o PIN)"
     assert "config.exemplo.json" in texto
+
+
+def test_primeiro_acesso_grava_pin_e_senha_num_arquivo_para_o_exe_sem_console(tmp_path):
+    """O .exe não tem console: o PIN e a senha iniciais precisam estar num arquivo que a janela mostra."""
+    from painel.servidor.auth import ARQUIVO_ACESSO_INICIAL, GerenciadorAutenticacao
+
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"mesa": {"ip": "192.168.1.1", "porta": 8088}}), encoding="utf-8")
+    GerenciadorAutenticacao(arq_config=cfg)
+
+    texto = (tmp_path / ARQUIVO_ACESSO_INICIAL).read_text(encoding="utf-8")
+    pin = json.loads(cfg.read_text(encoding="utf-8"))["pin"]
+    assert f"PIN de acesso (administrador): {pin}" in texto
+    assert "Senha do usuário admin: " in texto
+
+
+def test_depois_do_primeiro_acesso_nao_cria_o_arquivo_de_novo(tmp_path):
+    from painel.servidor.auth import ARQUIVO_ACESSO_INICIAL, GerenciadorAutenticacao
+
+    cfg = tmp_path / "config.json"
+    GerenciadorAutenticacao(arq_config=cfg)
+    (tmp_path / ARQUIVO_ACESSO_INICIAL).unlink()  # o usuário anotou e apagou
+    GerenciadorAutenticacao(arq_config=cfg)  # reinício normal
+    assert not (tmp_path / ARQUIVO_ACESSO_INICIAL).exists()
+
+
+def test_atualizar_so_troca_o_programa_e_vai_no_zip():
+    """ATUALIZAR.bat nunca pode apagar nem sobrescrever os dados da igreja."""
+    bat = (RAIZ / "ATUALIZAR.bat").read_text(encoding="utf-8")
+    espelhos = [l for l in bat.splitlines() if "/MIR" in l.upper()]
+    assert len(espelhos) == 1 and "_internal" in espelhos[0], f"/MIR só pode agir na pasta _internal: {espelhos}"
+    for dado in ("config.json", "canais.json", "usuarios.json", "presets.json", "ACESSO_INICIAL.txt"):
+        destinos = [l for l in bat.splitlines() if re.match(r"\s*(copy|robocopy|move|del|xcopy)\b", l, re.IGNORECASE) and dado in l]
+        assert not destinos, f"ATUALIZAR.bat mexe em {dado}: {destinos}"
+    assert "ATUALIZAR.bat" in (RAIZ / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")

@@ -53,6 +53,7 @@ if exist "dist\MesaDigital\MesaDigital.exe" (
     rem Config SEM PIN (cada instalacao gera o proprio). Nao sobrescreve o config de uma instalacao existente.
     if not exist dist\MesaDigital\config.json copy painel\config.exemplo.json dist\MesaDigital\config.json
     if exist painel\canais.json if not exist dist\MesaDigital\canais.json copy painel\canais.json dist\MesaDigital\canais.json
+    copy /y ATUALIZAR.bat dist\MesaDigital\ATUALIZAR.bat >nul
     echo.
     echo Atualizando atalho na Area de Trabalho para apontar para o .exe compilado...
     painel\.venv\Scripts\python.exe ferramentas\criar_atalho.py

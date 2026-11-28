@@ -213,6 +213,11 @@ def gerar_senha_aleatoria() -> str:
     return "".join(secrets.choice(alfabeto) for _ in range(10))
 
 
+ARQUIVO_ACESSO_INICIAL = "ACESSO_INICIAL.txt"
+ROTULO_PIN = "PIN de acesso (administrador)"
+ROTULO_SENHA_ADMIN = "Senha do usuário admin"
+
+
 def gerar_pin_aleatorio() -> str:
     """Gera um PIN numérico aleatório de 6 dígitos formatado com zeros à esquerda."""
     return f"{secrets.randbelow(1_000_000):06d}"
@@ -289,12 +294,26 @@ class GerenciadorAutenticacao:
         }
         self.salvar_usuarios()
 
-    @staticmethod
-    def _avisar_nova_senha_admin(senha: str) -> None:
+    def _registrar_acesso_inicial(self, rotulo: str, valor: str) -> None:
+        """No .exe não há console para mostrar o PIN e a senha iniciais: guarda num arquivo ao lado do
+        config.json. A janela do programa mostra o conteúdo e o arquivo deve ser apagado depois de anotar."""
+        if not self.arq_config:
+            return
+        try:
+            arq = Path(self.arq_config).parent / ARQUIVO_ACESSO_INICIAL
+            antigas = arq.read_text(encoding="utf-8").splitlines() if arq.exists() else []
+            linhas = [x for x in antigas if x.strip() and not x.startswith(rotulo)]
+            linhas.append(f"{rotulo}: {valor}")
+            arq.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+        except Exception as e:
+            logger.error(f"Não foi possível gravar {ARQUIVO_ACESSO_INICIAL}: {e}")
+
+    def _avisar_nova_senha_admin(self, senha: str) -> None:
         print("\n" + "=" * 54)
         print(f"  SENHA INICIAL DO USUÁRIO 'admin': {senha}")
         print("  Anote e troque pela tela de Usuários.")
         print("=" * 54 + "\n")
+        self._registrar_acesso_inicial(ROTULO_SENHA_ADMIN, senha)
 
     def _trocar_senha_padrao_insegura(self) -> None:
         """REVISÃO (Claude): a senha 'admin123' é conhecida; troca por uma aleatória."""
@@ -462,6 +481,7 @@ class GerenciadorAutenticacao:
                 except Exception as e:
                     logger.error(f"Erro ao gravar novo PIN em config.json: {e}")
 
+            self._registrar_acesso_inicial(ROTULO_PIN, pin)
             print("\n" + "=" * 54)
             print(f"  NOVO PIN DE ACESSO GERADO: {pin}")
             print("  Use este PIN de 6 dígitos para acessar o painel.")

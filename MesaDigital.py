@@ -137,6 +137,29 @@ def mostrar_falha_servidor(port: int) -> None:
         )
 
 
+def avisar_acesso_inicial(port: int) -> None:
+    """Primeira execução: o PIN e a senha do admin são gerados e gravados em ACESSO_INICIAL.txt (o .exe não tem
+    console para mostrá-los). Mostra o conteúdo numa janela; ela volta a aparecer até o arquivo ser apagado."""
+    if sys.platform != "win32":
+        return
+    try:
+        arq = next((d / "ACESSO_INICIAL.txt" for d in (DIR_PAINEL, DIR_RAIZ) if (d / "ACESSO_INICIAL.txt").exists()), None)
+        if arq is None or not aguardar_servidor(port):
+            return
+        import ctypes
+
+        texto = arq.read_text(encoding="utf-8").strip()
+        ctypes.windll.user32.MessageBoxW(
+            0,
+            f"Primeiro acesso ao painel. Anote estes dados:\n\n{texto}\n\n"
+            f"Depois de anotar, apague o arquivo:\n{arq}\n(esta janela aparece de novo enquanto ele existir).",
+            "Mesa Digital AXIOS 24S - acesso inicial",
+            0x40,
+        )
+    except Exception:
+        pass
+
+
 ABERTURA_MIN_SEG = 3.2
 
 _ABERTURA_HTML = """<!doctype html>
@@ -320,6 +343,7 @@ def main():
     # 1. Inicia o servidor FastAPI em segundo plano
     t_servidor = threading.Thread(target=rodar_servidor_uvicorn, kwargs={"port": args.port}, daemon=True)
     t_servidor.start()
+    threading.Thread(target=avisar_acesso_inicial, args=(args.port,), daemon=True).start()
 
     url_local = f"http://localhost:{args.port}"
     modo_janela = not args.browser

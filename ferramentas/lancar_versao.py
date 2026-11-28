@@ -53,8 +53,23 @@ def notas(desde_tag):
     return "\n".join(f"- {x}" for x in linhas) or "- Ajustes e correções."
 
 
+def conferir_front():
+    """Tipos, lint, testes e build do front novo. O build (painel/web/novo) vai dentro do .exe: se ele
+    mudar ao refazer, o que está no git estava desatualizado e a versão não pode sair assim."""
+    front = RAIZ / "painel" / "frontend"
+    if not (front / "package.json").exists():
+        return
+    print("Conferindo o front novo (tipos, lint, testes e build)...")
+    for comando in ("npm run typecheck", "npm run lint", "npm test", "npm run build"):
+        if subprocess.run(comando, cwd=front, shell=True).returncode != 0:
+            sys.exit(f"'{comando}' falhou no front: versão NÃO lançada.")
+    mudou = sh("git", "status", "--porcelain", "painel/web/novo")
+    if mudou:
+        sys.exit("O build do front mudou ao refazer (estava desatualizado no git). Faça o commit de painel/web/novo e rode de novo:\n" + mudou)
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    args =[a for a in sys.argv[1:] if not a.startswith("--")]
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
     if len(args) != 1:
         print(__doc__)
@@ -81,6 +96,7 @@ def main():
                             "-p", "no:cacheprovider"], cwd=RAIZ)
         if r.returncode != 0:
             sys.exit("Testes falharam: versão NÃO lançada.")
+        conferir_front()
     ARQ_VERSAO.write_text(ARQ_VERSAO.read_text(encoding="utf-8").replace(f'"{atual}"', f'"{nova}"'), encoding="utf-8")
     cab = f"## {nova} - {date.today().isoformat()}\n\n{texto}\n\n"
     antigo = ARQ_CHANGELOG.read_text(encoding="utf-8") if ARQ_CHANGELOG.exists() else CABECALHO

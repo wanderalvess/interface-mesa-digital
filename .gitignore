@@ -46,3 +46,4 @@ software-parecido/
 .agents/
 .claude/*
 !.claude/launch.json
+ACESSO_INICIAL.txt

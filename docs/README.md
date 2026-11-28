@@ -6,6 +6,7 @@
 | [`ROTEIRO_ANTES_DO_CULTO.md`](ROTEIRO_ANTES_DO_CULTO.md) | Teste de 15 minutos antes do culto. |
 | [`TESTE_PAINEL_NA_MESA.md`](TESTE_PAINEL_NA_MESA.md) | Primeiro teste completo do painel na mesa. |
 | [`O_QUE_FALTA.md`](O_QUE_FALTA.md) | **Lista única do que realmente falta** (o que depende da mesa, o que não, decisões suas). Comece por aqui. |
+| [`COMO_LANCAR_E_ATUALIZAR.md`](COMO_LANCAR_E_ATUALIZAR.md) | Como lançar uma versão e como atualizar o PC da igreja trocando só o programa (`ATUALIZAR.bat`). |
 | [`TESTE_PENDENCIAS_PROTOCOLO.md`](TESTE_PENDENCIAS_PROTOCOLO.md) | Teste guiado (~35 min): atraso da saída, compressor da saída, gate, GEQ, medidores. |
 | [`TESTE_EFEITOS_ROTEAMENTO_RTA.md`](TESTE_EFEITOS_ROTEAMENTO_RTA.md) | Teste guiado, parte 2: efeitos, TAP TEMPO, cenas da mesa, RTA e roteamento. |
 | [`../painel/docs/ROTEIRO_CORTE.md`](../painel/docs/ROTEIRO_CORTE.md) | Como trocar o front antigo pelo novo na igreja, com a lista de paridade. |
