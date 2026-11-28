@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.6.0 - 2026-11-28
+
+- feat: atualizacao pelo proprio painel e modo tela cheia
+
 ## 1.5.0 - 2026-11-28
 
 - feat(front): telas no padrao da mesa e do AX Control, sem rolagem e na largura toda
