@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.6.1 - 2026-11-28
+
+- feat: painel novo passa a ser o padrao nas instalacoes novas
+
 ## 1.6.0 - 2026-11-28
 
 - feat: atualizacao pelo proprio painel e modo tela cheia
