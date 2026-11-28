@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.5.0 - 2026-11-28
+
+- feat(front): telas no padrao da mesa e do AX Control, sem rolagem e na largura toda
+
 ## 1.4.0 - 2026-11-28
 
 - chore: tira o material do fabricante (software-original) do git e ajusta as pendencias
