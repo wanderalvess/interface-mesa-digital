@@ -245,3 +245,14 @@ select.seletor {
 .tema-opcao-texto small { color: var(--texto-secundario); }
 .tema-ok { color: var(--cor-destaque); }
 @media (max-width: 520px) { .tema-nome { display: none; } .tema-botao { padding: 0 0.6rem; } }
+
+/* tela cheia (modo palco): sem cabeçalho; uma barra fina com as telas, a conexão e a cena; o conteúdo usa o máximo */
+.botao-tela-cheia { display: inline-flex; align-items: center; gap: 0.4rem; }
+.barra-cheia { display: flex; align-items: center; gap: 0.5rem; background: var(--bg-nav); border-bottom: 1px solid var(--borda-suave); padding-right: 0.5rem; }
+.barra-cheia .menu { flex: 1; min-width: 0; border-bottom: 0; padding: 0.15rem 0.5rem; background: transparent; }
+.barra-cheia-acoes { flex: none; display: flex; align-items: center; gap: 0.5rem; }
+.app-cheia > .conteudo { padding: 0.3rem 0.4rem; }
+.app-cheia .tela-mixer > .mixer-topo .resumo-canal { display: none; }
+.app-cheia .botao, .app-cheia .aba { min-height: 38px; }
+@media (max-width: 899px) { .botao-tela-cheia-texto { display: none; } }
+@media (max-width: 899px) { .barra-cheia-acoes .etiqueta { display: none; } .barra-cheia { gap: 0.25rem; } .barra-cheia-acoes { gap: 0.25rem; } }

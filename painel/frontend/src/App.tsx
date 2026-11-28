@@ -2,6 +2,8 @@ import { useEffect } from "preact/hooks";
 import { Avisos } from "./componentes/Avisos";
 import { Botao } from "./componentes/Botao";
 import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
+import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
+import { FaixaAtualizacao } from "./componentes/FaixaAtualizacao";
 import { FaixaConexao } from "./componentes/FaixaConexao";
 import { FaixaLendoMesa } from "./componentes/FaixaLendoMesa";
 import { FaixaPedidosMonitor } from "./componentes/FaixaPedidosMonitor";
@@ -11,6 +13,7 @@ import { SeloStatus } from "./componentes/SeloStatus";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
 import { cenaAtiva } from "./estado/mesa";
 import { irPara, ligarHash, podeAbrir, telaAtual, telaInicial, telasVisiveis, TELAS_MENU } from "./estado/roteador";
+import { ligarTelaCheia, telaCheia } from "./estado/telaCheia";
 import { nomeDaPrevia, restaurarSessao, sairDaPrevia, sessaoVerificada, usuario } from "./estado/sessao";
 import { Login } from "./telas/Login";
 import { TelaAtual } from "./telas/registro";
@@ -36,10 +39,16 @@ export function App() {
     restaurarSessao().then((u) => {
       if (u) iniciarSessao(false);
     });
-    return ligarHash();
+    const desligarHash = ligarHash();
+    const desligarCheia = ligarTelaCheia();
+    return () => {
+      desligarHash();
+      desligarCheia();
+    };
   }, []);
 
   const logado = usuario.value !== null;
+  const cheia = telaCheia.value;
   const rotuloTela = TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? telaAtual.value;
 
   if (!logado) {
@@ -59,7 +68,8 @@ export function App() {
   }
 
   return (
-    <div class={`app${TELAS_FIXAS.has(telaAtual.value) ? " app-fixo" : ""}`}>
+    <div class={`app${TELAS_FIXAS.has(telaAtual.value) ? " app-fixo" : ""}${cheia ? " app-cheia" : ""}`}>
+      {!cheia && (
       <header class="topo">
         <button type="button" class="topo-marca" aria-label="Painel Mesa AXIOS 24S: ir para o Início" onClick={() => irPara("inicio")}>
           Painel Mesa AXIOS 24S
@@ -75,12 +85,26 @@ export function App() {
           Cena: {cenaAtiva.value || "nenhuma"}
         </button>
         <SeletorTema />
+        <BotaoTelaCheia />
         <Botao variante="fantasma" onClick={() => sair()}>
           Sair
         </Botao>
       </header>
+      )}
 
-      <MenuTelas />
+      {cheia ? (
+        <div class="barra-cheia">
+          <MenuTelas />
+          <span class="barra-cheia-acoes">
+            <SeloStatus estado={conexao.value} />
+            <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
+            <BotaoTelaCheia comTexto={false} />
+          </span>
+        </div>
+      ) : (
+        <MenuTelas />
+      )}
+      {!cheia && <FaixaAtualizacao />}
       <FaixaConexao />
       <FaixaLendoMesa />
       <FaixaPedidosMonitor />

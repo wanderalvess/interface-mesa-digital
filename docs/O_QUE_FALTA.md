@@ -28,7 +28,7 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 - **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
 - **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, alinhamento de atraso entre caixas e relatório em linguagem simples. Hoje há RTA e sweep.
 
-- **Atualizador dentro do programa** (avisar "há versão nova" e baixar sozinho): hoje a atualização é manual com o `ATUALIZAR.bat`. Com o repositório público o download da Release não pede mais login, então dá para fazer: o programa consulta a última Release e avisa "há versão nova" (e baixa o `.zip`).
+- ~~Atualizador dentro do programa~~: feito em 2026-11-28 (faixa de aviso para o administrador, "Atualizar agora" com conferência do SHA-256 e botão em Sistema). Falta só testar a troca de verdade no PC da igreja: o primeiro teste real acontece quando sair uma versão depois da que traz o atualizador.
 
 ## C. Depende do resultado do mapeamento (item A3)
 Só viram telas depois de mapeados na mesa: **efeitos e TAP TEMPO**, **cenas da própria mesa** (12), **RTA da própria mesa**, **roteamento** (INPUT, OUTPUT, USB, insert do GEQ), **PHONES** e **grupos de 48 V**. Quatro tabelas de roteamento candidatas já foram achadas sem mexer na mesa (`PROTOCOLO.md`).
@@ -43,7 +43,7 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 
 **Já feito nesta análise:** curva do fader calibrada pelo AX (0 dB em ~81% do curso, `painel/frontend/src/dominio/fader.ts`); barra de rolagem do menu, abas de canal e faixas do mixer trocada por roda do mouse e arraste.
 
-**Layout no estilo da mesa e do AX Control (2026-11-28):** todas as telas usam a largura inteira e, em 1366×768 e 1920×1080, nenhuma rola a página. Mixer com visão Detalhada (8 canais com ganho, 48 V, pan e todos os envios) e Geral (24 canais); Retornos com um AUX e os faders de todos os canais lado a lado; Grupos e DIGI e FX como faixas; Canal com faixa fixa e seções em abas. Ainda rolam, só no celular: Início, EQ do canal e Mídia. Dinâmica do canal, GEQ do EQ Saída e Sistema rolam só dentro da própria área.
+**Layout no estilo da mesa e do AX Control (2026-11-28):** todas as telas usam a largura inteira e, em 1366×768 e 1920×1080, nenhuma rola a página. Mixer com visão Detalhada (8 canais com ganho, 48 V, pan e todos os envios) e Geral (24 canais); Retornos com um AUX e os faders de todos os canais lado a lado; Grupos e DIGI e FX como faixas; Canal com faixa fixa e seções em abas. **Tela cheia (modo palco):** botão no cabeçalho esconde o cabeçalho, deixa só a barra de telas com a conexão e a cena, e pede a tela cheia ao navegador; o mixer ganha altura (faders de 201 para 269 px em 1158×805). Esc sai. Ainda rolam, só no celular: Início, EQ do canal e Mídia. Dinâmica do canal, GEQ do EQ Saída e Sistema rolam só dentro da própria área.
 
 **Sem depender da mesa (front)**
 - [x] **E1. Marca de 0 dB no fader.** Traço de unidade atravessando a alça em 0 dB (e marcações finas ao lado com +10, 0, −10, −20, −40). Fica em `Fader.tsx` e `telas.css`. Critério: a marca coincide com a posição em que o texto mostra "0,0 dB".

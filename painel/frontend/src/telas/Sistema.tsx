@@ -5,6 +5,7 @@ import type { RespostaAutostart } from "../api/tipos";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { SeloStatus } from "../componentes/SeloStatus";
 import { mensagemDe } from "../componentes/useCarga";
+import { atualizacao, conferirAtualizacao } from "../estado/atualizacao";
 import { mostrarAviso } from "../estado/avisos";
 import { conexao, iniciarTempoReal, sair } from "../estado/controlador";
 import { ipMesa, modoDemo } from "../estado/mesa";
@@ -126,6 +127,12 @@ export function Sistema() {
     }
   };
 
+  const procurarAtualizacao = async () => {
+    const info = await conferirAtualizacao(true);
+    if (!info || info.erro) mostrarAviso(info?.erro ?? "Não foi possível consultar as atualizações agora.", "erro");
+    else if (!info.nova) mostrarAviso(`Você já está na versão mais recente (${info.atual}).`, "sucesso");
+  };
+
   return (
     <section class="tela tela-fixa tela-sistema" aria-labelledby="titulo-sistema">
       <header class="tela-cabecalho">
@@ -142,6 +149,14 @@ export function Sistema() {
         </span>
         <span class="suave">
           Conectado como: {usuario.value?.nome} ({rotuloPapel(usuario.value?.papel)})
+        </span>
+        <span class="suave linha">
+          Versão do painel: {atualizacao.value?.atual ?? "…"}
+          {admin.value && (
+            <button type="button" class="botao" onClick={() => void procurarAtualizacao()}>
+              Procurar atualização
+            </button>
+          )}
         </span>
       </div>
 

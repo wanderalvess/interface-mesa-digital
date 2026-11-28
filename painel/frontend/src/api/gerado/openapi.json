@@ -831,6 +831,62 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/atualizacao": {
+      "get": {
+        "description": "Há versão nova? Consulta a última Release pública (com cache de 6 h; sem internet devolve `erro`).",
+        "operationId": "verificar_atualizacao_api_atualizacao_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "forcar",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Forcar",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verificar Atualizacao"
+      }
+    },
+    "/api/atualizacao/instalar": {
+      "post": {
+        "description": "Só o administrador. Baixa a versão nova, confere o hash e roda o ATUALIZAR.bat (o programa fecha e reabre sozinho).",
+        "operationId": "instalar_atualizacao_api_atualizacao_instalar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Instalar Atualizacao"
+      }
+    },
     "/api/auth/me": {
       "get": {
         "description": "Retorna os dados completos do usuário autenticado.",

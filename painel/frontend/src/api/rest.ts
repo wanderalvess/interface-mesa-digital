@@ -97,6 +97,17 @@ export async function chamar<T>(metodo: Metodo, caminho: string, corpo?: unknown
 }
 
 // Chamadas usadas desde já; as outras entram junto com cada tela.
+/** Resposta de GET /api/atualizacao (painel/servidor/atualizador.py). */
+export interface InfoAtualizacaoApi {
+  atual: string;
+  ultima: string;
+  nova: boolean;
+  notas: string;
+  url: string;
+  pode_instalar: boolean;
+  erro: string | null;
+}
+
 export const api = {
   login: (c: CredenciaisLogin) => chamar<RespostaLogin>("POST", "/api/login", c),
   logout: () => chamar<{ sucesso: boolean }>("POST", "/api/logout"),
@@ -104,6 +115,8 @@ export const api = {
   statusAuth: () => chamar<RespostaStatusAuth>("GET", "/api/auth/status"),
   estado: () => chamar<Record<string, unknown>>("GET", "/api/estado"),
   info: () => chamar<Record<string, unknown>>("GET", "/api/info"),
+  atualizacao: (forcar = false) => chamar<InfoAtualizacaoApi>("GET", `/api/atualizacao${forcar ? "?forcar=true" : ""}`),
+  instalarAtualizacao: () => chamar<{ iniciado: boolean; versao_nova: string }>("POST", "/api/atualizacao/instalar"),
 
   // Mixer, canal e EQ
   canal48v: (canal: number, ligar: boolean, confirmacao: boolean) =>

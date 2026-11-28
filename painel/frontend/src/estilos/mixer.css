@@ -297,3 +297,12 @@
   .tela-medicao > :nth-child(3) { grid-column: 2; grid-row: 2 / span 2; }
   .tela-medicao > :nth-child(4) { grid-column: 1; grid-row: 3; }
 }
+
+/* tela cheia: abas de grupos de canais e barra de ações na mesma linha (como o topo do app original), só em tela larga */
+@media (min-width: 900px) {
+  .app-cheia .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; }
+  .app-cheia .tela-mixer > .abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
+  .app-cheia .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  .app-cheia .tela-mixer > .mixer-area { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
+  .app-cheia .tela-mixer > .faixa-medidores { grid-column: 1 / -1; grid-row: 3; }
+}

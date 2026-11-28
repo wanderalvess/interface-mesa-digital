@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/atualizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verificar Atualizacao
+         * @description Há versão nova? Consulta a última Release pública (com cache de 6 h; sem internet devolve `erro`).
+         */
+        get: operations["verificar_atualizacao_api_atualizacao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atualizacao/instalar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Instalar Atualizacao
+         * @description Só o administrador. Baixa a versão nova, confere o hash e roda o ATUALIZAR.bat (o programa fecha e reabre sozinho).
+         */
+        post: operations["instalar_atualizacao_api_atualizacao_instalar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -1675,6 +1715,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    verificar_atualizacao_api_atualizacao_get: {
+        parameters: {
+            query?: {
+                forcar?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instalar_atualizacao_api_atualizacao_instalar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     obter_usuario_logado_api_auth_me_get: {
         parameters: {
             query?: never;

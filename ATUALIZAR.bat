@@ -4,6 +4,7 @@ rem Nao mexe nos dados da igreja: config.json, canais.json, usuarios.json, prese
 rem e ACESSO_INICIAL.txt ficam como estao. Antes de trocar, faz uma copia dos dados em backup-dados\.
 rem
 rem Opcao /s (2o argumento): nao faz perguntas nem pausa (para automatizar: ATUALIZAR.bat C:\MesaDigital /s).
+rem Opcao /r (3o argumento, com /s): abre a Mesa Digital de novo no fim (usado quando o proprio painel atualiza).
 rem Como usar: extraia o .zip novo em QUALQUER pasta (ex.: Downloads), abra este arquivo e, se pedir,
 rem digite a pasta onde o programa esta instalado (padrao: C:\MesaDigital).
 setlocal EnableExtensions
@@ -44,6 +45,8 @@ if /i not "%SILENCIOSO%"=="/s" (
 
 echo.
 echo [1/4] Fechando a Mesa Digital, se estiver aberta...
+rem /r = chamado pelo proprio painel: espera um instante para a resposta chegar ao navegador antes de fechar
+if /i "%~3"=="/r" ping -n 4 127.0.0.1 >nul
 taskkill /im MesaDigital.exe /f >nul 2>&1
 ping -n 3 127.0.0.1 >nul
 
@@ -65,7 +68,10 @@ if exist "%NOVA%LEIA-ME_ROTEIRO.md" copy /y "%NOVA%LEIA-ME_ROTEIRO.md" "%DESTINO
 echo [4/4] Pronto.
 echo.
 echo Atualizado. Copia dos dados em: %BACKUP%
-if /i "%SILENCIOSO%"=="/s" goto fim
+if /i "%SILENCIOSO%"=="/s" (
+  if /i "%~3"=="/r" start "" "%DESTINO%\MesaDigital.exe"
+  goto fim
+)
 choice /c SN /m "Abrir a Mesa Digital agora"
 if errorlevel 2 goto fim
 start "" "%DESTINO%\MesaDigital.exe"

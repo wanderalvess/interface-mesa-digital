@@ -54,6 +54,7 @@ from painel.servidor.presets import (
     validar_parametros,
 )
 from painel.servidor import medicao
+from painel.servidor import atualizador
 from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
@@ -842,6 +843,26 @@ async def redefinir_senha_api(
     """Redefine a senha e/ou o PIN de um usuário."""
     gerenciador_auth.redefinir_senha(usuario_id, cmd.nova_senha, cmd.novo_pin)
     return {"sucesso": True, "mensagem": "Credenciais atualizadas com sucesso."}
+
+
+@app.get("/api/atualizacao")
+async def verificar_atualizacao(forcar: bool = False, _token: str = Depends(exigir_autenticacao)):
+    """Há versão nova? Consulta a última Release pública (com cache de 6 h; sem internet devolve `erro`)."""
+    return await asyncio.to_thread(atualizador.consultar, forcar)
+
+
+@app.post("/api/atualizacao/instalar")
+async def instalar_atualizacao(_token: str = Depends(exigir_autenticacao)):
+    """Só o administrador. Baixa a versão nova, confere o hash e roda o ATUALIZAR.bat (o programa fecha e reabre sozinho)."""
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
+        raise _negar_sem_permissao()
+    try:
+        return await asyncio.to_thread(atualizador.preparar_e_iniciar)
+    except atualizador.ErroAtualizacao as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:  # rede caiu no meio do download, disco cheio…
+        logger.exception("Falha ao atualizar")
+        raise HTTPException(status_code=502, detail=f"Não foi possível baixar a atualização agora ({e.__class__.__name__}). Nada foi alterado.")
 
 
 @app.get("/api/info")
