@@ -4,8 +4,31 @@ import type { CampoCopiar } from "../dominio/mixer";
 /** Canal escolhido no mixer (abre na tela do canal e no EQ do canal). */
 export const canalSelecionado = signal(1);
 
-/** Como a tela do canal se organiza: seções empilhadas ou visão Strip (tudo de uma vez, com a curva do EQ). */
-export const visaoCanal = signal<"padrao" | "strip">("padrao");
+/** Seção aberta na tela do canal (Entrada, EQ, Dinâmica, Envios ou Grupos). Fica guardada ao trocar de canal. */
+export type SecaoCanal = "entrada" | "eq" | "dinamica" | "envios" | "grupos";
+export const secaoCanal = signal<SecaoCanal>("entrada");
+
+/** Visão do mixer: "detalhada" (como a mesa: 8 canais com ganho, 48 V, pan e todos os envios) ou "geral" (24 canais só com fader, M e S). */
+export type VisaoMixer = "detalhada" | "geral";
+const CHAVE_VISAO = "mixer_visao";
+function lerVisao(): VisaoMixer {
+  try {
+    const salvo = localStorage.getItem(CHAVE_VISAO);
+    if (salvo === "detalhada" || salvo === "geral") return salvo;
+  } catch {
+    /* sem armazenamento */
+  }
+  return typeof window !== "undefined" && window.innerWidth >= 1000 ? "detalhada" : "geral";
+}
+export const visaoMixer = signal<VisaoMixer>(lerVisao());
+export function escolherVisaoMixer(v: VisaoMixer): void {
+  visaoMixer.value = v;
+  try {
+    localStorage.setItem(CHAVE_VISAO, v);
+  } catch {
+    /* sem armazenamento */
+  }
+}
 
 /** Ajustes copiados de um canal para colar em outro. Só o que a mesa já tinha informado. */
 export interface AjustesCopiados {
@@ -22,5 +45,5 @@ export function reiniciarCanal(): void {
   canalSelecionado.value = 1;
   ajustesCopiados.value = null;
   silenciouTudo.value = false;
-  visaoCanal.value = "padrao";
+  secaoCanal.value = "entrada";
 }

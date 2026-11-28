@@ -228,3 +228,20 @@ select.seletor {
   border-radius: var(--raio-btn);
   font: inherit;
 }
+
+/* seletor de tema: botão com amostra de cor e menu (nada de lista nativa do navegador) */
+.tema { position: relative; display: inline-block; }
+.tema-botao { display: inline-flex; align-items: center; gap: 0.55rem; min-height: var(--altura-min-toque); padding: 0 0.75rem 0 0.6rem; background: transparent; color: var(--texto-principal); border: 1px solid var(--borda-controle); border-radius: 999px; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.tema-botao:hover, .tema-botao[aria-expanded="true"] { background: var(--bg-card); border-color: var(--borda-foco); }
+.tema-seta { color: var(--texto-secundario); transition: transform 0.15s; }
+.tema-botao[aria-expanded="true"] .tema-seta { transform: rotate(180deg); }
+.tema-amostra { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, 0.55); background: linear-gradient(135deg, var(--amostra-fundo) 0 50%, var(--amostra-destaque) 50% 100%); }
+.tema-menu { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 50; min-width: 250px; display: grid; gap: 2px; padding: 0.35rem; background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+.tema-opcao { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: var(--altura-min-toque); padding: 0.35rem 0.6rem; background: transparent; color: var(--texto-principal); border: 0; border-radius: 8px; font: inherit; text-align: left; cursor: pointer; }
+.tema-opcao:hover, .tema-opcao:focus-visible { background: var(--bg-card-hover); }
+.tema-opcao[aria-checked="true"] { background: var(--bg-card); }
+.tema-opcao .tema-amostra { width: 26px; height: 26px; }
+.tema-opcao-texto { display: grid; flex: 1; line-height: 1.2; }
+.tema-opcao-texto small { color: var(--texto-secundario); }
+.tema-ok { color: var(--cor-destaque); }
+@media (max-width: 520px) { .tema-nome { display: none; } .tema-botao { padding: 0 0.6rem; } }

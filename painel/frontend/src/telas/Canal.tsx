@@ -23,7 +23,7 @@ import { alternarNaMascara, canaisDoGrupo } from "../dominio/grupos";
 import { idCanal, idDca, idEnvioAux, idEqCanal, idHiz, idMuteGroup, idOrigem } from "../dominio/ids";
 import { CAMPOS_COPIAR, canaisVisiveis, faseTexto, ganhoEntradaTexto, panTexto, permissaoDoCampo, podeNoCanalTela, soloLigado, SOLO_LIGADO, type PodeNoCanal } from "../dominio/mixer";
 import { mostrarAviso } from "../estado/avisos";
-import { ajustesCopiados, canalSelecionado, visaoCanal } from "../estado/canal";
+import { ajustesCopiados, canalSelecionado, secaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
@@ -35,7 +35,7 @@ import { PresetsCanal } from "./PresetsCanal";
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
 
 /** Ligar o 48 V exige confirmar que o microfone é condensador; o servidor faz a sequência segura (muta, espera, liga). */
-function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }) {
+export function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }) {
   const [ok, setOk] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const ligar = async () => {
@@ -113,6 +113,17 @@ function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
   );
 }
 
+/** Desliga o 48 V pela rota segura do servidor (o canal fica mutado por um instante para evitar estalo). */
+export async function desligar48v(c: number): Promise<void> {
+  try {
+    mostrarAviso(`Desligando 48 V no CH ${c}… o canal fica mutado por um instante para evitar estalo.`, "info", 4000);
+    await api.canal48v(c, false, false);
+    mostrarAviso(`48 V desligado no CH ${c}.`, "sucesso");
+  } catch (e) {
+    mostrarAviso(mensagemDe(e, "Não foi possível desligar o 48 V."), "erro");
+  }
+}
+
 function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
   const lido = estadoLido.value;
   const [modal48, setModal48] = useState(false);
@@ -127,16 +138,6 @@ function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
   const passoAtraso = (delta: number) => {
     if (atraso === undefined) return;
     definir(idCanal(c, "atraso"), Math.max(0, Math.min(ATRASO_CANAL_MAX, atraso + delta)));
-  };
-
-  const desligar48 = async () => {
-    try {
-      mostrarAviso(`Desligando 48 V no CH ${c}… o canal fica mutado por um instante para evitar estalo.`, "info", 4000);
-      await api.canal48v(c, false, false);
-      mostrarAviso(`48 V desligado no CH ${c}.`, "sucesso");
-    } catch (e) {
-      mostrarAviso(mensagemDe(e, "Não foi possível desligar o 48 V."), "erro");
-    }
   };
 
   if (!pode.preamp && !pode.ajustes) return null;
@@ -173,7 +174,7 @@ function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
             class="botao botao-alternar botao-alternar-perigo"
             aria-pressed={v48 === 1}
             disabled={!lido || v48 === undefined}
-            onClick={() => (v48 === 1 ? void desligar48() : setModal48(true))}
+            onClick={() => (v48 === 1 ? void desligar48v(c) : setModal48(true))}
           >
             48 V: {v48 === undefined ? "—" : v48 === 1 ? "ligado" : "desligado"}
           </button>
@@ -185,7 +186,7 @@ function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
         </div>
       )}
       {pode.preamp && origem !== undefined && (
-        <div class="abas" role="group" aria-label="Origem do canal">
+        <div class="abas abas-segmento" role="group" aria-label="Origem do canal">
           <button type="button" class="aba" aria-pressed={vOrigem === 1} disabled={!lido || vOrigem === undefined} onClick={() => definir(origem, 1)}>
             Entrada analógica
           </button>
@@ -356,6 +357,9 @@ function colar(c: number, pode: PodeNoCanal): void {
   mostrarAviso(n ? `Ajustes do CH ${a.de} colados no CH ${c}.` : "Seu perfil não pode colar estes ajustes.", n ? "sucesso" : "aviso", 2500);
 }
 
+type Secao = "entrada" | "eq" | "dinamica" | "envios" | "grupos";
+const ROTULO_SECAO: Record<Secao, string> = { entrada: "Entrada", eq: "EQ", dinamica: "Dinâmica", envios: "Envios", grupos: "Grupos e cópia" };
+
 export function Canal() {
   const perms = permissoes.value;
   const eAdmin = admin.value;
@@ -367,102 +371,109 @@ export function Canal() {
   const mute = valorDe(idCanal(c, "mute")).value;
   const solo = valorDe(idCanal(c, "solo")).value;
 
+  // Seções em abas ao lado da faixa fixa do canal (padrão do AX Control): cada perfil só vê as que pode usar.
+  const temEnvios = pode.ajustes || Array.from({ length: 8 }, (_, i) => i + 1).some((k) => pode.aux(k));
+  const disponiveis: Secao[] = [];
+  if (pode.preamp || pode.ajustes) disponiveis.push("entrada");
+  if (pode.eq) disponiveis.push("eq");
+  if (pode.dinamica) disponiveis.push("dinamica");
+  if (temEnvios) disponiveis.push("envios");
+  disponiveis.push("grupos");
+  const ativa: Secao = disponiveis.includes(secaoCanal.value) ? secaoCanal.value : (disponiveis[0] as Secao);
+  const secao = (id: Secao) => `canal-secao secao-${id}${ativa === id ? " ativa" : ""}`;
+
   return (
-    <section class="tela tela-larga" aria-labelledby="titulo-canal">
-      <header class="tela-cabecalho linha">
-        <div>
-          <Botao variante="fantasma" onClick={() => irPara("mixer")}>
-            ‹ Mixer
-          </Botao>
-          <span class="suave"> CANAL {c}</span>
-          <h1 id="titulo-canal">{nomeDoCanal(c)}</h1>
-        </div>
-        <div class="linha">
-          <div class="abas canal-visao" role="group" aria-label="Visão da tela do canal">
-            <button type="button" class="aba" aria-pressed={visaoCanal.value === "padrao"} onClick={() => (visaoCanal.value = "padrao")}>
-              Padrão
-            </button>
-            <button type="button" class="aba" aria-pressed={visaoCanal.value === "strip"} onClick={() => (visaoCanal.value = "strip")}>
-              Strip
-            </button>
-          </div>
-          {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
+    <section class="tela tela-fixa tela-canal" aria-labelledby="titulo-canal">
+      <header class="barra-fixa barra-canal">
+        <Botao variante="fantasma" onClick={() => irPara("mixer")}>
+          ‹ Mixer
+        </Botao>
+        <h1 id="titulo-canal">
+          <span class="suave">CH {c} · </span>
+          {nomeDoCanal(c)}
+        </h1>
+        {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
+        <div class="barra-canal-abas">
+          <AbasCanais visiveis={visiveis} c={c} />
         </div>
       </header>
 
-      <AbasCanais visiveis={visiveis} c={c} />
-
-      <div class={`canal-colunas${visaoCanal.value === "strip" ? " canal-strip" : ""}`}>
-        <div class="canal-coluna">
-          <section class="cartao canal-volume">
-            <h2>Volume</h2>
-            <div class="faixa-fader">
-              <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} />
-              <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
-            </div>
-            <div class="linha">
-              <button type="button" class="botao botao-alternar botao-alternar-perigo" aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
-                {mute === 0 ? "Mutado" : "Mutar"}
-              </button>
-              <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), soloLigado(solo) ? 0 : SOLO_LIGADO)}>
-                Solo
-              </button>
-            </div>
-          </section>
-          <Entrada c={c} pode={pode} />
-        </div>
-
-        {visaoCanal.value === "strip" && pode.eq && (
-          <div class="canal-coluna canal-coluna-eq">
-            <section class="cartao">
-              <header class="cartao-cabecalho">
-                <h2>Equalizador do canal</h2>
-                {podeAbrir("eq_canal") && (
-                  <Botao variante="primario" onClick={() => irPara("eq_canal")}>
-                    Abrir EQ
-                  </Botao>
-                )}
-              </header>
-              <CurvaEqDoCanal c={c} />
-            </section>
+      <div class="canal-fixo">
+        <section class="cartao canal-volume" aria-label="Faixa do canal">
+          <div class="faixa-fader">
+            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} />
+            <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
           </div>
-        )}
+          <div class="linha">
+            <button type="button" class="botao botao-alternar botao-alternar-perigo" aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
+              {mute === 0 ? "Mutado" : "Mutar"}
+            </button>
+            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), soloLigado(solo) ? 0 : SOLO_LIGADO)}>
+              Solo
+            </button>
+          </div>
+        </section>
 
-        <div class="canal-coluna">
-          {pode.eq && podeAbrir("eq_canal") && visaoCanal.value !== "strip" && (
-            <section class="cartao">
-              <header class="cartao-cabecalho">
-                <h2>Equalizador do canal</h2>
-                <Botao variante="primario" onClick={() => irPara("eq_canal")}>
-                  Abrir EQ
-                </Botao>
-              </header>
-              <p class="suave">5 bandas e corta-graves, com curva que se ajusta arrastando os pontos.</p>
-            </section>
+        <div class="canal-secoes">
+          {disponiveis.length > 1 && (
+            <div class="abas" role="tablist" aria-label="Seções do canal">
+              {disponiveis.map((id) => (
+                <button key={id} type="button" role="tab" class="aba" aria-selected={ativa === id} onClick={() => (secaoCanal.value = id)}>
+                  {ROTULO_SECAO[id]}
+                </button>
+              ))}
+            </div>
           )}
-          {pode.dinamica && <Dinamica c={c} />}
-          {pode.eq && pode.dinamica && <PresetsCanal key={c} c={c} />}
-        </div>
+          <div class="canal-secao-conteudo">
+            <div class={secao("entrada")}>
+              <Entrada c={c} pode={pode} />
+            </div>
 
-        <div class="canal-coluna">
-          <Envios c={c} pode={pode} />
-          <Grupos c={c} pode={pode} />
-          {(pode.preamp || pode.ajustes || pode.eq || pode.dinamica) && (
-            <section class="cartao">
-              <h2>Copiar ajustes</h2>
-              <p class="suave">Leva ganho, pan, fase, atraso, gate, compressor e EQ para outro canal. O 48 V não é copiado.</p>
-              <div class="linha">
-                <Botao onClick={() => copiar(c)}>Copiar do CH {c}</Botao>
-                <Botao disabled={!ajustesCopiados.value || ajustesCopiados.value.de === c || !lido} onClick={() => colar(c, pode)}>
-                  {ajustesCopiados.value ? `Colar do CH ${ajustesCopiados.value.de}` : "Colar"}
-                </Botao>
-              </div>
-            </section>
-          )}
+            <div class={secao("eq")}>
+              {pode.eq && (
+                <section class="cartao">
+                  <header class="cartao-cabecalho">
+                    <h2>Equalizador do canal</h2>
+                    {podeAbrir("eq_canal") && (
+                      <Botao variante="primario" onClick={() => irPara("eq_canal")}>
+                        Abrir EQ completo
+                      </Botao>
+                    )}
+                  </header>
+                  <CurvaEqDoCanal c={c} />
+                  <p class="suave">5 bandas e corta-graves. Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho.</p>
+                </section>
+              )}
+            </div>
+
+            <div class={secao("dinamica")}>
+              {pode.dinamica && <Dinamica c={c} />}
+              {pode.eq && pode.dinamica && <PresetsCanal key={c} c={c} />}
+            </div>
+
+            <div class={secao("envios")}>
+              <Envios c={c} pode={pode} />
+            </div>
+
+            <div class={secao("grupos")}>
+              <Grupos c={c} pode={pode} />
+              {(pode.preamp || pode.ajustes || pode.eq || pode.dinamica) && (
+                <section class="cartao">
+                  <h2>Copiar ajustes</h2>
+                  <p class="suave">Leva ganho, pan, fase, atraso, gate, compressor e EQ para outro canal. O 48 V não é copiado.</p>
+                  <div class="linha">
+                    <Botao onClick={() => copiar(c)}>Copiar do CH {c}</Botao>
+                    <Botao disabled={!ajustesCopiados.value || ajustesCopiados.value.de === c || !lido} onClick={() => colar(c, pode)}>
+                      {ajustesCopiados.value ? `Colar do CH ${ajustesCopiados.value.de}` : "Colar"}
+                    </Botao>
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
         </div>
       </div>
       {renomear && <Renomear c={c} aoFechar={() => setRenomear(false)} />}
     </section>
   );
 }
-

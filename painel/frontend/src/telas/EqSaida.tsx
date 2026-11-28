@@ -109,7 +109,7 @@ export function EqSaida() {
   };
 
   return (
-    <section class="tela tela-larga" aria-labelledby="titulo-eq-saida">
+    <section class="tela tela-fixa tela-eq-saida" aria-labelledby="titulo-eq-saida">
       <header class="tela-cabecalho linha">
         <div>
           <Botao variante="fantasma" onClick={() => irPara("mixer")}>

@@ -1,7 +1,7 @@
 /* Telas simples da Fase 4 (Sistema, Cenas, Grupos, Retornos, Meu retorno, DIGI/FX, Mídia).
    Só variáveis de tokens.css. Sem brilho, sem gradiente. */
 
-.tela { display: grid; gap: 1rem; align-content: start; max-width: 1100px; width: 100%; margin: 0 auto; }
+.tela { display: grid; gap: 1rem; align-content: start; width: 100%; margin: 0; }
 .tela-cabecalho { display: grid; gap: 0.2rem; }
 .tela-cabecalho.linha { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .tela-cabecalho p { margin: 0; }
@@ -27,8 +27,8 @@
 
 /* ---------- abas ---------- */
 .abas { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.aba { min-height: var(--altura-min-toque); padding: 0 0.9rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-suave); font: inherit; cursor: pointer; }
-.aba[aria-selected="true"], .aba[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); font-weight: 600; }
+.aba { min-height: var(--altura-min-toque); padding: 0 1rem; font-weight: 600; line-height: 1.2; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-suave); font: inherit; cursor: pointer; }
+.aba[aria-selected="true"], .aba[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
 .aba:disabled { color: var(--desab-texto); background: var(--desab-bg); cursor: not-allowed; }
 .barra-controles { display: flex; gap: 0.75rem 1.5rem; flex-wrap: wrap; align-items: center; }
 
@@ -116,7 +116,6 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .envios-deitados .fader-valor { min-width: 4.8em; }
 .retorno-master { justify-items: center; text-align: center; }
 .retorno-master .fader-bloco { width: 100%; justify-content: center; }
-.meu-retorno-geral { position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem; }
 .leituras { display: grid; gap: 0.4rem; margin: 0.75rem 0; }
 .leitura { display: flex; justify-content: space-between; gap: 1rem; }
 .leitura dt { color: var(--texto-secundario); }
@@ -164,3 +163,30 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .fader-vertical .fader-trilho { flex: none; }
 .fader-vertical .fader-marcas i { left: 50%; top: auto; bottom: calc(var(--thumb) / 2 + var(--p) * (100% - var(--thumb))); width: 12px; height: 1px; transform: translate(-50%, 50%); }
 .fader-vertical .fader-marcas i.unidade { width: 24px; height: 2px; }
+
+/* Escala única dos controles: botões, abas e segmentos têm a mesma altura (44 px), o mesmo raio e o mesmo peso de fonte.
+   O controle segmentado ("A | B") é para escolher UMA opção entre poucas; as abas, para trocar de seção. */
+.botao { font-size: 1rem; line-height: 1.2; white-space: nowrap; }
+.abas-segmento { display: inline-flex; flex-wrap: nowrap; gap: 0; padding: 0; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); overflow: hidden; }
+.abas-segmento .aba { min-width: 88px; padding: 0 1rem; border: 0; border-radius: 0; background: transparent; white-space: nowrap; }
+.abas-segmento .aba + .aba { border-left: 1px solid var(--borda-controle); }
+.abas-segmento .aba[aria-pressed="true"], .abas-segmento .aba[aria-selected="true"] { background: var(--cor-destaque); color: var(--on-destaque); }
+.abas-segmento .aba:not([aria-pressed="true"]):not([aria-selected="true"]):hover { background: var(--bg-card-hover); }
+
+/* itens da grade da tela podem encolher abaixo do conteúdo (senão a fileira de 24 abas de canal estoura a largura) */
+.tela > * { min-width: 0; }
+.abas-canais-linha { min-width: 0; }
+
+/* telas largas: Sistema em várias colunas e Medição em duas, para caber sem rolar (como as demais telas) */
+@media (min-width: 1100px) {
+  .menu-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tela-medicao { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: start; }
+  .tela-medicao > :nth-child(1) { grid-column: 1 / -1; }
+  .tela-medicao > :nth-child(2) { grid-column: 1; grid-row: 2; }
+  .tela-medicao > :nth-child(3) { grid-column: 2; grid-row: 2 / span 2; }
+  .tela-medicao > :nth-child(4) { grid-column: 1; grid-row: 3; }
+}
+@media (min-width: 1100px) {
+  .menu-lista { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .tela-medicao { gap: 0.6rem 1rem; }
+}

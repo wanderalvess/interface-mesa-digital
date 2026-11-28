@@ -221,7 +221,7 @@ export function Medicao() {
   const medio = resultado?.rt60.rt60_medio;
 
   return (
-    <section class="tela" aria-labelledby="titulo-medicao">
+    <section class="tela tela-fixa tela-medicao" aria-labelledby="titulo-medicao">
       <header class="tela-cabecalho">
         <h1 id="titulo-medicao">Medição da sala</h1>
         <p class="suave">Mede o som da igreja com um microfone ligado ao computador do painel. Só o administrador vê esta tela.</p>

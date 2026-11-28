@@ -15,6 +15,9 @@ import { nomeDaPrevia, restaurarSessao, sairDaPrevia, sessaoVerificada, usuario 
 import { Login } from "./telas/Login";
 import { TelaAtual } from "./telas/registro";
 
+/** Telas que ocupam a janela inteira, sem rolagem da página (como a mesa e o AX Control). */
+const TELAS_FIXAS = new Set<string>(["mixer", "retornos", "grupos", "digifx", "canal", "eq_saida", "sistema", "meu_retorno", "medicao"]);
+
 function MenuTelas() {
   const ref = useRolagemHorizontal<HTMLElement>();
   return (
@@ -56,7 +59,7 @@ export function App() {
   }
 
   return (
-    <div class="app">
+    <div class={`app${TELAS_FIXAS.has(telaAtual.value) ? " app-fixo" : ""}`}>
       <header class="topo">
         <button type="button" class="topo-marca" aria-label="Painel Mesa AXIOS 24S: ir para o Início" onClick={() => irPara("inicio")}>
           Painel Mesa AXIOS 24S

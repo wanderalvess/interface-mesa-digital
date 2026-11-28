@@ -1,24 +1,33 @@
 import { signal } from "@preact/signals";
+import { useState } from "preact/hooks";
 import { Fader } from "../componentes/Fader";
+import { useLargura } from "../componentes/useLargura";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { idAux, idEnvioAux } from "../dominio/ids";
-import { CANAIS, auxPermitidos } from "../dominio/retornos";
+import { BANCOS, auxPermitidos, canaisDoBanco, type Banco } from "../dominio/retornos";
 import { estadoLido, nomeDoCanal } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
 
 const meuAux = signal(1);
 
-/** O músico mexe só no próprio retorno: uma lista com um fader por instrumento e o volume geral no rodapé. */
+/**
+ * O músico mexe só no próprio retorno: o volume geral à esquerda e um fader em pé por instrumento, lado a lado
+ * (mesmo desenho da tela Retornos). Em tela estreita, de 8 em 8 canais.
+ */
 export function MeuRetorno() {
+  const [banco, setBanco] = useState<Banco>("1");
+  const largura = useLargura();
   const liberados = auxPermitidos(permissoes.value, admin.value);
   const k = liberados.includes(meuAux.value) ? meuAux.value : (liberados[0] ?? 1);
   const lido = estadoLido.value;
   const pode = liberados.includes(k);
+  const todos = largura >= 1151;
+  const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco);
 
   return (
-    <section class="tela meu-retorno" aria-labelledby="titulo-meu-retorno">
-      <header class="tela-cabecalho linha">
+    <section class="tela tela-fixa meu-retorno" aria-labelledby="titulo-meu-retorno">
+      <header class="barra-fixa barra-meu-retorno">
         <div>
           <span class="suave">Meu retorno</span>
           <h1 id="titulo-meu-retorno">AUX {k}</h1>
@@ -35,6 +44,15 @@ export function MeuRetorno() {
             </select>
           </label>
         )}
+        {!todos && (
+          <div class="abas" role="tablist" aria-label="Grupos de instrumentos">
+            {BANCOS.filter((b) => b.id !== "todos").map((b) => (
+              <button key={b.id} type="button" role="tab" class="aba" aria-selected={banco === b.id} onClick={() => setBanco(b.id)}>
+                {b.rotulo}
+              </button>
+            ))}
+          </div>
+        )}
         {podeAbrir("retornos") && (
           <button type="button" class="botao" onClick={() => irPara("retornos")}>
             Retornos
@@ -43,21 +61,31 @@ export function MeuRetorno() {
       </header>
 
       {!pode && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
-      <ul class="envios envios-deitados" aria-label="Volumes dos instrumentos no retorno">
-        {Array.from({ length: CANAIS }, (_, i) => i + 1).map((c) => (
-          <li key={`${k}-${c}`} class="envio">
-            <span class="envio-nome">
-              <small class="suave">CH {c}</small> {nomeDoCanal(c)}
-            </span>
-            <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} desabilitado={!pode || !lido} />
-          </li>
-        ))}
-      </ul>
+      <div class="retornos-fixo">
+        <aside class="faixa faixa-aux faixa-aux-geral" aria-label="Volume geral do meu retorno">
+          <div class="faixa-cabecalho faixa-cabecalho-fixo">
+            <span class="faixa-num">TUDO</span>
+            <span class="faixa-nome">Volume geral</span>
+          </div>
+          <div class="faixa-fader">
+            <Fader id={idAux(k, "master_fader")} rotulo="Volume geral do retorno" max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode || !lido} />
+          </div>
+        </aside>
 
-      <footer class="meu-retorno-geral cartao">
-        <span>Volume geral</span>
-        <Fader id={idAux(k, "master_fader")} rotulo="Volume geral do retorno" max={1300} texto={faderParaDbTexto} desabilitado={!pode || !lido} />
-      </footer>
+        <ul class="faixas faixas-envios" style={{ "--n": canais.length }} aria-label="Volumes dos instrumentos no retorno">
+          {canais.map((c) => (
+            <li key={`${k}-${c}`} class="faixa faixa-envio">
+              <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>
+                <span class="faixa-num">CH {c}</span>
+                <span class="faixa-nome">{nomeDoCanal(c)}</span>
+              </div>
+              <div class="faixa-fader">
+                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

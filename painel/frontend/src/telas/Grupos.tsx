@@ -66,90 +66,113 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
   );
 }
 
-function PainelDca() {
-  const [k, setK] = useState(1);
-  const liga = valorDe(idDca(k, "liga")).value;
+const GRUPOS = Array.from({ length: TOTAL_GRUPOS }, (_, i) => i + 1);
+
+/** Um DCA como faixa (padrão da mesa): nome, Editar (escolhe os canais dele), fader em pé e ON/OFF. */
+function FaixaGrupoDca({ n, editando, aoEditar }: { n: number; editando: boolean; aoEditar: () => void }) {
+  const liga = valorDe(idDca(n, "liga")).value;
   const ligado = liga === undefined ? true : liga === 1; // sem leitura: considera ligado, como a mesa ao ligar
+  const lido = estadoLido.value;
   const alternarLiga = () => {
     const novo = ligado ? 0 : 1;
-    definir(idDca(k, "liga"), novo);
-    mostrarAviso(`DCA ${k}: ${novo === 1 ? "ligado" : "desligado"}`, "sucesso", 2000);
+    definir(idDca(n, "liga"), novo);
+    mostrarAviso(`DCA ${n}: ${novo === 1 ? "ligado" : "desligado"}`, "sucesso", 2000);
   };
   return (
-    <>
-      <Seletor rotulo="Escolher DCA" prefixo="DCA" atual={k} aoEscolher={setK} />
-      <section class="cartao">
-        <header class="cartao-cabecalho">
-          <div>
-            <h2>DCA {k}</h2>
-            <span class="suave">Grupo de volume</span>
-          </div>
-          <button type="button" class="botao botao-alternar" aria-pressed={ligado} disabled={!estadoLido.value} onClick={alternarLiga}>
-            {ligado ? "DCA: ligado" : "DCA: desligado"}
-          </button>
-        </header>
-        <Fader id={idDca(k, "fader")} rotulo={`Volume do DCA ${k}`} max={1300} texto={faderParaDbTexto} desabilitado={!estadoLido.value} />
-        <p class="suave">
-          Atenua ou reforça proporcionalmente todos os canais do grupo. 0 dB é o volume natural dos canais; a faixa vai de −∞ (silêncio) até +10 dB.
-        </p>
-      </section>
-      <GradeCanais key={`dca-${k}`} tipo="dca" k={k} />
-    </>
+    <li class={`faixa faixa-grupo${editando ? " faixa-selecionada" : ""}`}>
+      <div class="faixa-cabecalho faixa-cabecalho-fixo">
+        <h2 class="faixa-titulo">DCA {n}</h2>
+        <span class="faixa-num">Grupo de volume</span>
+      </div>
+      <div class="faixa-fader">
+        <Fader id={idDca(n, "fader")} rotulo={`Volume do DCA ${n}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!lido} />
+      </div>
+      <div class="faixa-grupo-acoes">
+        <button type="button" class="botao" aria-pressed={editando} aria-label={`Editar os canais do DCA ${n}`} onClick={aoEditar}>
+          Editar
+        </button>
+        <button type="button" class="botao botao-alternar" aria-pressed={ligado} aria-label={`DCA ${n}: ${ligado ? "ligado" : "desligado"}`} disabled={!lido} onClick={alternarLiga}>
+          {ligado ? "ON" : "OFF"}
+        </button>
+      </div>
+    </li>
   );
 }
 
-function PainelMute() {
+function PainelDca() {
   const [k, setK] = useState(1);
-  const idAtivar = idMuteGroup(k, "ativar");
+  return (
+    <div class="grupos-fixo">
+      <ul class="faixas faixas-grupos" aria-label="Grupos de volume (DCA)">
+        {GRUPOS.map((n) => (
+          <FaixaGrupoDca key={n} n={n} editando={k === n} aoEditar={() => setK(n)} />
+        ))}
+      </ul>
+      <GradeCanais key={`dca-${k}`} tipo="dca" k={k} />
+    </div>
+  );
+}
+
+/** Um grupo de mute como faixa: nome, Editar e o botão que ativa (muta de verdade, então pede confirmação). */
+function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolean; aoEditar: () => void }) {
+  const idAtivar = idMuteGroup(n, "ativar");
   const ativo = valorDe(idAtivar).value === 1; // 1 = grupo ativo (canais mutados)
-  const canais = canaisDoGrupo(valorDe(idMuteGroup(k, "mask_baixa")).value, valorDe(idMuteGroup(k, "mask_alta")).value);
+  const canais = canaisDoGrupo(valorDe(idMuteGroup(n, "mask_baixa")).value, valorDe(idMuteGroup(n, "mask_alta")).value);
 
   const alternar = async () => {
     if (ativo) {
       definir(idAtivar, 0); // desativar libera os canais, sem confirmação
-      mostrarAviso(`Grupo de mute ${k}: desativado`, "sucesso", 2000);
+      mostrarAviso(`Grupo de mute ${n}: desativado`, "sucesso", 2000);
       return;
     }
     // Ativar muta canais de verdade: pede confirmação com a lista do que vai calar.
     const ok = await confirmar({
-      titulo: `Ativar grupo de mute ${k}?`,
-      texto: textoAtivarMuteGroup(k, canais, nomeDoCanal),
+      titulo: `Ativar grupo de mute ${n}?`,
+      texto: textoAtivarMuteGroup(n, canais, nomeDoCanal),
       confirmar: "Ativar e mutar",
       perigo: true,
     });
     if (!ok) return;
     definir(idAtivar, 1);
-    mostrarAviso(`Grupo de mute ${k}: ativado (canais mutados)`, "sucesso", 2000);
+    mostrarAviso(`Grupo de mute ${n}: ativado (canais mutados)`, "sucesso", 2000);
   };
 
   return (
-    <>
-      <Seletor rotulo="Escolher grupo de mute" prefixo="Grupo" atual={k} aoEscolher={setK} />
-      <section class="cartao">
-        <header class="cartao-cabecalho">
-          <div>
-            <h2>Grupo de mute {k}</h2>
-            <span class="suave">Silencia os canais atribuídos juntos</span>
-          </div>
-          <button type="button" class="botao botao-alternar botao-alternar-perigo" aria-pressed={ativo} disabled={!estadoLido.value} onClick={() => void alternar()}>
-            {ativo ? "Grupo: ativo (mutado)" : "Grupo: inativo"}
-          </button>
-        </header>
-        <p class="suave">Ativar o grupo muta todos os canais associados. Desativar libera os canais.</p>
-      </section>
-      <GradeCanais key={`mg-${k}`} tipo="mg" k={k} />
-    </>
+    <li class={`faixa faixa-grupo${editando ? " faixa-selecionada" : ""}`}>
+      <div class="faixa-cabecalho faixa-cabecalho-fixo">
+        <h2 class="faixa-titulo">Grupo de mute {n}</h2>
+        <span class="faixa-num">{canais.length === 0 ? "nenhum canal" : `${canais.length} ${canais.length === 1 ? "canal" : "canais"}`}</span>
+      </div>
+      <p class="suave faixa-grupo-texto">Silencia juntos os canais do grupo.</p>
+      <div class="faixa-grupo-acoes">
+        <button type="button" class="botao" aria-pressed={editando} aria-label={`Editar os canais do grupo de mute ${n}`} onClick={aoEditar}>
+          Editar
+        </button>
+        <button
+          type="button"
+          class="botao botao-alternar botao-alternar-perigo"
+          aria-pressed={ativo}
+          aria-label={`Grupo ${n}: ${ativo ? "ativo (mutado)" : "inativo"}`}
+          disabled={!estadoLido.value}
+          onClick={() => void alternar()}
+        >
+          {ativo ? "ATIVO" : "Ativar"}
+        </button>
+      </div>
+    </li>
   );
 }
 
-function Seletor({ rotulo, prefixo, atual, aoEscolher }: { rotulo: string; prefixo: string; atual: number; aoEscolher: (k: number) => void }) {
+function PainelMute() {
+  const [k, setK] = useState(1);
   return (
-    <div class="abas" role="tablist" aria-label={rotulo}>
-      {Array.from({ length: TOTAL_GRUPOS }, (_, i) => i + 1).map((n) => (
-        <button key={n} type="button" role="tab" class="aba" aria-selected={atual === n} onClick={() => aoEscolher(n)}>
-          {prefixo} {n}
-        </button>
-      ))}
+    <div class="grupos-fixo">
+      <ul class="faixas faixas-grupos" aria-label="Grupos de mute">
+        {GRUPOS.map((n) => (
+          <FaixaGrupoMute key={n} n={n} editando={k === n} aoEditar={() => setK(n)} />
+        ))}
+      </ul>
+      <GradeCanais key={`mg-${k}`} tipo="mg" k={k} />
     </div>
   );
 }
@@ -162,12 +185,12 @@ export function Grupos() {
   const atual: Tipo = aba === "dca" && !dca ? "mg" : aba === "mg" && !mute ? "dca" : aba;
 
   return (
-    <section class="tela" aria-labelledby="titulo-grupos">
-      <header class="tela-cabecalho">
-        <h1 id="titulo-grupos">Grupos</h1>
-        <p class="suave">Grupos de volume (DCA) e grupos de mute.</p>
-      </header>
-      {dca && mute && (
+    <section class="tela tela-fixa tela-grupos" aria-labelledby="titulo-grupos">
+      <header class="barra-fixa">
+        <h1 id="titulo-grupos" class="so-leitor">
+          Grupos
+        </h1>
+        {dca && mute && (
         <div class="abas" role="tablist" aria-label="Tipo de grupo">
           <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => setAba("dca")}>
             Grupos de volume (DCA)
@@ -176,7 +199,8 @@ export function Grupos() {
             Grupos de mute
           </button>
         </div>
-      )}
+        )}
+      </header>
       {atual === "dca" ? <PainelDca /> : <PainelMute />}
     </section>
   );

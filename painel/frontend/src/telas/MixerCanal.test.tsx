@@ -8,13 +8,13 @@ vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarF
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { ID_MASTER, idCanal, idEnvioAux, idEqCanal } from "../dominio/ids";
-import { ajustesCopiados, canalSelecionado, reiniciarCanal, visaoCanal } from "../estado/canal";
+import { ajustesCopiados, canalSelecionado, reiniciarCanal, secaoCanal, visaoMixer } from "../estado/canal";
 import { reiniciarComandos } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 import { telaAtual } from "../estado/roteador";
 import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
 import { Canal } from "./Canal";
-import { Mixer } from "./Mixer";
+import { Mixer, reiniciarMixer } from "./Mixer";
 
 function largura(w: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
@@ -34,6 +34,8 @@ const desabilitado = (el: HTMLElement) => (el as HTMLInputElement).disabled;
 beforeEach(() => {
   limparEstado();
   reiniciarCanal();
+  reiniciarMixer();
+  visaoMixer.value = "geral"; // os testes abaixo olham a visão compacta (24 canais); a detalhada tem testes próprios
   enviarFalso.mockClear();
   mesaLida();
   largura(1400);
@@ -93,6 +95,68 @@ describe("Mixer: o que cada perfil vê", () => {
     montar("mixer");
     expect(screen.getByLabelText("Volume Master L/R").getAttribute("aria-valuetext")).toBe("0,0 dB");
     expect(document.body.textContent).not.toMatch(/\d\s*%/);
+  });
+});
+
+describe("Mixer: visão detalhada (como a mesa)", () => {
+  beforeEach(() => {
+    visaoMixer.value = "detalhada";
+    for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) valorDe(idEnvioAux(1, k)).value = 0;
+    valorDe(idCanal(1, "ganho")).value = 10;
+    valorDe(idCanal(1, "pan")).value = 100;
+    valorDe(idCanal(1, "fx1")).value = 0;
+    valorDe(idCanal(1, "main_l")).value = 1200;
+  });
+
+  it("8 canais por tela, cada um com ganho, 48 V, M, S, pan e os envios (AUX 1–8, FX, MAIN) na mesma tela", () => {
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(8);
+    expect(screen.getAllByLabelText("GAIN", { selector: "input" })).toHaveLength(8);
+    expect(screen.getAllByLabelText("PAN", { selector: "input" })).toHaveLength(8);
+    for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) expect(screen.getByLabelText(`Envio do CH 1 para o AUX ${k}`)).toBeTruthy();
+    for (const d of ["FX 1", "FX 2", "MAIN L", "MAIN R"]) expect(screen.getByLabelText(`Envio do CH 1 para ${d}`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^48 V do canal 1/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mutar canal 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Solo do canal 1" })).toBeTruthy();
+    // a faixa de medidores de todos os canais fica sempre visível
+    expect(screen.getByRole("group", { name: "Medidores de todos os canais" })).toBeTruthy();
+  });
+
+  it("o envio de um AUX escreve o ID certo, sem abrir a tela do canal", () => {
+    logarComo("operador");
+    montar("mixer");
+    fireEvent.input(screen.getByLabelText("Envio do CH 1 para o AUX 3"), { target: { value: String(valorParaPosicao(1000, 1200)) } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEnvioAux(1, 3), valor: 1000 });
+    expect(telaAtual.value).not.toBe("canal");
+  });
+
+  it("voluntário vê só fader, M e S (sem ganho, pan, 48 V nem envios); troca para a geral e volta", async () => {
+    logarComo("basico");
+    montar("mixer");
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/).length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("GAIN", { selector: "input" })).toBeNull();
+    expect(screen.queryByLabelText("PAN", { selector: "input" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^48 V do canal/ })).toBeNull();
+    expect(screen.queryByLabelText(/^Envio do CH 1/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Geral" }));
+    expect(visaoMixer.value).toBe("geral");
+  });
+
+  it("ligar o 48 V pede confirmação de condensador (nunca liga direto)", async () => {
+    logarComo("operador");
+    montar("mixer");
+    await userEvent.click(screen.getByRole("button", { name: /^48 V do canal 1/ }));
+    expect(screen.getByText(/Só ligue se o microfone deste canal for condensador/)).toBeTruthy();
+    expect(enviarFalso).not.toHaveBeenCalled();
+  });
+
+  it("em tela estreita volta para a visão compacta (a detalhada não cabe)", () => {
+    largura(600);
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.queryByRole("group", { name: "Medidores de todos os canais" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Visão do mixer" })).toBeNull();
   });
 });
 
@@ -178,22 +242,24 @@ describe("Canal: o que cada perfil vê", () => {
     expect(canalSelecionado.value).toBe(7);
   });
 
-  it("visão Strip mostra a curva do EQ na própria tela; a padrão só oferece abrir o EQ", async () => {
+  it("seções em abas ao lado da faixa fixa: o operador vê Entrada, EQ, Dinâmica, Envios e Grupos; troca sem sair da tela", async () => {
     logarComo("operador");
     montar("canal");
-    expect(screen.queryByLabelText("Curva do EQ do canal 1")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Strip" }));
-    expect(visaoCanal.value).toBe("strip");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Entrada", "EQ", "Dinâmica", "Envios", "Grupos e cópia"]));
+    expect(screen.getByRole("tab", { name: "Entrada" }).getAttribute("aria-selected")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: "EQ" }));
+    expect(secaoCanal.value).toBe("eq");
     expect(screen.getByLabelText("Curva do EQ do canal 1")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Padrão" }));
-    expect(screen.queryByLabelText("Curva do EQ do canal 1")).toBeNull();
+    expect(screen.getByRole("tab", { name: "EQ" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("voluntário não tem EQ, então a visão Strip não mostra curva", async () => {
+  it("voluntário não tem EQ, dinâmica nem envios: só a faixa do canal e a seção Grupos", () => {
     logarComo("basico");
     montar("canal");
-    await userEvent.click(screen.getByRole("button", { name: "Strip" }));
-    expect(screen.queryByLabelText("Curva do EQ do canal 1")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "EQ" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Dinâmica" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Envios" })).toBeNull();
+    expect(screen.getByLabelText("Volume do canal 1")).toBeTruthy();
   });
 
   it("envios para AUX só dos retornos liberados", () => {

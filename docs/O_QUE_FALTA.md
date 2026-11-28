@@ -43,6 +43,8 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 
 **Já feito nesta análise:** curva do fader calibrada pelo AX (0 dB em ~81% do curso, `painel/frontend/src/dominio/fader.ts`); barra de rolagem do menu, abas de canal e faixas do mixer trocada por roda do mouse e arraste.
 
+**Layout no estilo da mesa e do AX Control (2026-11-28):** todas as telas usam a largura inteira e, em 1366×768 e 1920×1080, nenhuma rola a página. Mixer com visão Detalhada (8 canais com ganho, 48 V, pan e todos os envios) e Geral (24 canais); Retornos com um AUX e os faders de todos os canais lado a lado; Grupos e DIGI e FX como faixas; Canal com faixa fixa e seções em abas. Ainda rolam, só no celular: Início, EQ do canal e Mídia. Dinâmica do canal, GEQ do EQ Saída e Sistema rolam só dentro da própria área.
+
 **Sem depender da mesa (front)**
 - [x] **E1. Marca de 0 dB no fader.** Traço de unidade atravessando a alça em 0 dB (e marcações finas ao lado com +10, 0, −10, −20, −40). Fica em `Fader.tsx` e `telas.css`. Critério: a marca coincide com a posição em que o texto mostra "0,0 dB".
 - [x] **E2. Setas de canal anterior e seguinte** no topo da tela do canal e do EQ do canal (hoje só há as abas numeradas). Respeitar os canais liberados ao perfil.

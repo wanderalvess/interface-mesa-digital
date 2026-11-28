@@ -1,19 +1,72 @@
+import { useEffect, useRef, useState } from "preact/hooks";
 import { TEMAS, aplicarTema, tema } from "../estado/tema";
 
-/** Escolha do tema visual. Vale para o aparelho todo e fica salva nele. */
+function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
+  return <span class="tema-amostra" style={{ "--amostra-fundo": fundo, "--amostra-destaque": destaque }} aria-hidden="true" />;
+}
+
+/** Escolha do tema visual: botão com a cor atual que abre um menu de amostras. Vale para o aparelho todo e fica salvo nele. */
 export function SeletorTema({ class: classe }: { class?: string }) {
+  const [aberto, setAberto] = useState(false);
+  const raiz = useRef<HTMLSpanElement>(null);
+  const atual = TEMAS.find((t) => t.id === tema.value) ?? TEMAS[0];
+
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAberto(false);
+        raiz.current?.querySelector<HTMLElement>(".tema-botao")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [aberto]);
+
   return (
-    <span class={classe}>
-      <label class="so-leitor" for="seletor-tema">
-        Tema
-      </label>
-      <select id="seletor-tema" class="seletor" value={tema.value} onChange={(e) => aplicarTema((e.target as HTMLSelectElement).value)}>
-        {TEMAS.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.rotulo}
-          </option>
-        ))}
-      </select>
+    <span class={`tema ${classe ?? ""}`} ref={raiz}>
+      <button type="button" class="tema-botao" aria-haspopup="menu" aria-expanded={aberto} aria-label={`Tema: ${atual.rotulo}. Trocar`} onClick={() => setAberto(!aberto)}>
+        <Amostra fundo={atual.fundo} destaque={atual.destaque} />
+        <span class="tema-nome">{atual.rotulo}</span>
+        <svg class="tema-seta" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+          <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      {aberto && (
+        <div class="tema-menu" role="menu" aria-label="Escolher tema">
+          {TEMAS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={t.id === tema.value}
+              class="tema-opcao"
+              onClick={() => {
+                aplicarTema(t.id);
+                setAberto(false);
+              }}
+            >
+              <Amostra fundo={t.fundo} destaque={t.destaque} />
+              <span class="tema-opcao-texto">
+                <strong>{t.rotulo}</strong>
+                <small>{t.detalhe}</small>
+              </span>
+              {t.id === tema.value && (
+                <svg class="tema-ok" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </span>
   );
 }

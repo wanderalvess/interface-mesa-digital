@@ -5,14 +5,20 @@
 /* ---------- mixer ---------- */
 .mixer-topo { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .mixer-topo-acoes { margin-left: auto; display: flex; gap: 0.5rem; }
-.mixer-area { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; }
+.mixer-area { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; min-height: 0; }
 .faixas { display: flex; gap: 0.4rem; flex: 1; min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
-.faixas-todas { display: grid; grid-template-columns: repeat(12, minmax(64px, 1fr)); overflow: visible; }
+.faixas-todas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)) repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); overflow: visible; }
+.faixas-todas .faixa-digi { grid-column: 13; grid-row: 1 / span 2; }
+.faixas-todas .faixa-dca-1 { grid-column: 14; grid-row: 1; }
+.faixas-todas .faixa-dca-2 { grid-column: 15; grid-row: 1; }
+.faixas-todas .faixa-dca-3 { grid-column: 14; grid-row: 2; }
+.faixas-todas .faixa-dca-4 { grid-column: 15; grid-row: 2; }
 .faixas-dca { flex: none; }
 .faixa {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.35rem;
+  min-height: 0;
   min-width: 72px;
   flex: 1 1 0;
   padding: 0.4rem 0.3rem;
@@ -29,14 +35,19 @@
 .faixa-nome { font-size: 0.8rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .faixa-info { display: flex; gap: 0.25rem; font-size: 0.7rem; color: var(--texto-secundario); align-items: center; }
 .selo-48v { padding: 0 0.25rem; border: 1px solid var(--cor-perigo-borda); color: var(--cor-perigo-suave); border-radius: 3px; font-weight: 700; }
-.faixa-fader { display: flex; justify-content: center; align-items: flex-end; gap: 0.3rem; min-height: 0; }
-.faixa-fader .fader-vertical .fader { height: clamp(150px, 34vh, 300px); }
+.faixa-fader { display: flex; justify-content: center; align-items: stretch; gap: 0.3rem; min-height: 0; }
+.faixa-fader .fader-bloco { height: 100%; min-height: 0; }
+.faixa-fader .fader-vertical .fader-trilho { flex: 1; min-height: 60px; }
+.faixa-fader .medidor { height: 100%; }
+.faixa-fader .medidor-trilha { flex: 1; }
+.faixa-fader .fader-vertical .fader { height: 100%; }
 .faixa-botoes { display: flex; gap: 0.25rem; justify-content: center; }
 .botao-ms { min-width: 32px; min-height: 36px; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-principal); color: var(--texto-suave); font: inherit; font-weight: 700; cursor: pointer; }
 .botao-mute[aria-pressed="true"] { background: var(--cor-perigo); border-color: var(--cor-perigo); color: var(--on-perigo); }
 .botao-solo[aria-pressed="true"], .botao-ms[aria-pressed="true"]:not(.botao-mute) { background: var(--cor-aviso); border-color: var(--cor-aviso); color: var(--cor-destaque-texto); }
 .botao-ms:disabled { color: var(--desab-texto); background: var(--desab-bg); cursor: not-allowed; }
-.resumo-canal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.resumo-canal { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem 1rem; min-width: 0; margin-left: 0.5rem; }
+.resumo-canal strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 699px) {
   .faixas { gap: 0.25rem; overflow-x: visible; }
   .mixer-area { gap: 0.25rem; }
@@ -51,7 +62,7 @@
 
 /* ---------- medidor (desenhado fora do Preact; só transform) ---------- */
 .medidor { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-.medidor-trilha { position: relative; display: block; width: 6px; height: clamp(150px, 34vh, 300px); background: var(--trilha-fader); border-radius: 2px; overflow: hidden; }
+.medidor-trilha { position: relative; display: block; width: 6px; height: 100%; min-height: 60px; background: var(--trilha-fader); border-radius: 2px; overflow: hidden; }
 .canal-volume .medidor-trilha { height: 260px; }
 .medidor-barra { position: absolute; inset: 0; background: var(--cor-nivel); transform-origin: bottom; transform: scaleY(0); will-change: transform; }
 .medidor-pico { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--texto-principal); opacity: 0; }
@@ -120,8 +131,6 @@
 .medicao-ok, .medicao-bom { border-left-color: var(--cor-nivel); }
 
 /* visão Strip do canal: volume e entrada | EQ (curva grande) | dinâmica | envios, tudo à vista em tela larga */
-.canal-visao { gap: 0.25rem; }
-.canal-visao .aba { min-height: 36px; }
 @media (min-width: 1300px) {
   .canal-strip { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
   .canal-strip > .canal-coluna:nth-child(1) { order: 1; }
@@ -139,4 +148,152 @@
   .eq-tela > .eq-curva-cartao { grid-area: curva; }
   .eq-tela > .eq-bandas { grid-area: abas; flex-wrap: wrap; }
   .eq-tela > .cartao:last-child { grid-area: banda; }
+}
+
+/* ---------- mixer sem rolagem: tela de altura fixa (a página não rola, os faders esticam) ---------- */
+.app-fixo { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.app-fixo > .conteudo { flex: 1; min-height: 0; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; overflow: auto; }
+.tela-mixer, .tela-fixa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; max-width: none; margin: 0; }
+.tela-mixer > .mixer-topo { flex: none; flex-wrap: nowrap; }
+.barra-fixa { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.tela-fixa > .monitor-detalhe { flex: none; }
+.tela-mixer > .abas { flex: none; }
+.tela-mixer > .mixer-area { flex: 1; min-height: 320px; }
+.tela-mixer .faixas { padding-bottom: 0; }
+.tela-mixer .faixa-master { align-self: stretch; }
+.tela-mixer .faixa-cabecalho { min-height: 40px; }
+@media (max-width: 899px) {
+  .app-fixo .topo { padding: 0.35rem 0.75rem; gap: 0.5rem; }
+  .app-fixo .topo-cena { display: none; }
+  .app-fixo .menu { padding: 0.2rem 0.5rem; }
+  .tela-mixer .resumo-detalhe { display: none; }
+  .tela-mixer > .mixer-topo { gap: 0.35rem; }
+}
+
+/* ---------- mixer detalhado (como a mesa): 8 canais, cada um com ganho, 48 V, M, S, pan e todos os envios ---------- */
+.faixas-det { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 0.4rem; overflow: visible; }
+.faixa-det { display: grid; grid-template-columns: 52px minmax(86px, 1fr) minmax(118px, 1.35fr); gap: 0.4rem; min-height: 0; min-width: 0; padding: 0.4rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
+.det-fader { display: flex; align-items: stretch; justify-content: center; gap: 0.25rem; min-height: 0; }
+.det-fader .fader-bloco { height: 100%; min-height: 0; }
+.det-fader .fader-vertical .fader { height: 100%; }
+.det-fader .fader-vertical .fader-trilho { flex: 1; min-height: 50px; }
+.det-fader .fader-valor { font-size: 0.68rem; min-width: 0; }
+.det-fader .medidor { height: 100%; }
+.det-fader .medidor-trilha { flex: 1; width: 5px; height: 100%; min-height: 50px; }
+.det-meio { display: grid; grid-template-rows: auto auto auto auto; align-content: start; gap: 0.35rem; min-width: 0; min-height: 0; }
+.det-nome { display: grid; justify-items: center; gap: 0; width: 100%; min-height: 40px; padding: 0.15rem 0.3rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-principal); color: inherit; font: inherit; cursor: pointer; }
+.det-nome small { font-size: 0.66rem; color: var(--texto-secundario); }
+.det-nome strong { font-size: 0.82rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.det-botoes { display: flex; gap: 0.25rem; }
+.det-botoes .botao-ms { flex: 1; min-width: 0; padding: 0; }
+.botao-48v[aria-pressed="true"] { background: var(--cor-perigo-bg); border-color: var(--cor-perigo-borda); color: var(--cor-perigo-suave); }
+.ajuste-mini .ajuste { gap: 0; }
+.ajuste-mini .ajuste-topo { font-size: 0.68rem; color: var(--texto-secundario); }
+.ajuste-mini .fader { height: 18px; }
+.ajuste-mini .fader::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -4px; }
+.ajuste-mini .fader::-webkit-slider-runnable-track { height: 5px; }
+.det-envios { display: grid; grid-auto-rows: minmax(13px, 1fr); gap: 1px; min-height: 0; min-width: 0; align-content: stretch; }
+.det-envio { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); align-items: center; gap: 0.2rem; min-height: 0; }
+.det-envio-grupo { margin-top: 0.25rem; }
+.det-envio-nome { font-size: 0.66rem; color: var(--texto-secundario); text-align: right; }
+.det-envio .fader-bloco { gap: 0; }
+.det-envio .fader-valor, .det-envio .fader-marcas { display: none; }
+.det-envio .fader-trilho { --thumb: 12px; }
+.det-envio .fader { height: 14px; }
+.det-envio .fader::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -3px; }
+.det-envio .fader::-webkit-slider-runnable-track { height: 4px; }
+.faixa-medidores { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: clamp(48px, 9vh, 96px); padding: 0.25rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
+.med-celula { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.med-num { font-size: 0.62rem; color: var(--texto-secundario); line-height: 1; }
+.med-selecionada .med-num { color: var(--cor-destaque); font-weight: 700; }
+.med-celula .medidor { height: 100%; }
+.med-celula .medidor-trilha { width: 8px; height: 100%; min-height: 10px; flex: 1; }
+.med-celula .medidor-clip { display: none; }
+/* trilha mais clara nos controles pequenos da visão detalhada (a vazia some no fundo escuro) */
+.det-envio, .ajuste-mini { --trilha-fader: var(--borda-controle); }
+.det-envio-nome { font-variant-numeric: tabular-nums; }
+
+/* ---------- retornos: AUX escolhido + faders de envio de todos os canais numa fileira (padrão da mesa e do AX Control) ---------- */
+.retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: 0.5rem; min-width: 0; }
+.faixa-aux { flex: 0 0 132px; background: var(--bg-card-hover); }
+.faixa-aux-acoes { display: grid; gap: 0.3rem; justify-items: stretch; }
+.faixa-aux-acoes .botao { min-height: 40px; padding: 0 0.4rem; font-size: 0.85rem; }
+.faixas-envios { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0.3rem; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: visible; }
+.faixa-envio { grid-template-rows: auto minmax(0, 1fr); min-width: 0; padding: 0.3rem 0.15rem; }
+.faixa-envio .faixa-cabecalho { min-height: 36px; padding: 0.1rem; }
+.faixa-envio .faixa-nome { font-size: 0.7rem; }
+.faixa-envio .fader-valor { font-size: 0.62rem; min-width: 0; }
+.monitor-detalhe > summary { cursor: pointer; padding: 0.35rem 0.5rem; color: var(--texto-secundario); }
+@media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
+/* faixas estreitas: só o número do canal (o nome fica no balão); com folga, número e nome */
+.faixas-envios { container-type: inline-size; }
+@container (max-width: 1300px) { .faixa-envio .faixa-nome { display: none; } .faixa-envio .faixa-cabecalho { min-height: 24px; } }
+
+/* ---------- grupos: 4 faixas (DCA ou mute) lado a lado + grade de canais do grupo escolhido ---------- */
+.grupos-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: minmax(320px, 46%) minmax(0, 1fr); gap: 0.75rem; align-items: stretch; }
+.faixas-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-height: 0; }
+.faixa-grupo { grid-template-rows: auto minmax(0, 1fr) auto; }
+.faixa-titulo { margin: 0; font-size: 0.95rem; text-align: center; }
+.faixa-grupo-acoes { display: grid; gap: 0.3rem; }
+.faixa-grupo-acoes .botao { min-height: 40px; padding: 0 0.3rem; }
+.faixa-grupo-texto { margin: 0; font-size: 0.8rem; text-align: center; align-self: center; }
+.grupos-fixo > .cartao { align-content: start; overflow: auto; min-height: 0; }
+.grupos-fixo .grade-canais { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+@media (max-width: 899px) { .grupos-fixo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto; } }
+
+/* ---------- DIGI e FX: 3 faixas no padrão da mesa ---------- */
+.digifx-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.faixa-digifx { grid-template-columns: 52px minmax(96px, 1fr) minmax(118px, 1.35fr); }
+.det-nome-fixo { cursor: default; text-align: center; }
+.det-sem-envios { margin: 0; font-size: 0.8rem; align-self: center; }
+@media (max-width: 899px) { .digifx-fixo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(260px, 1fr); } }
+
+/* ---------- canal: faixa fixa à esquerda e seções em abas (padrão do AX Control), sem rolagem da página ---------- */
+.barra-canal { gap: 0.5rem 0.75rem; }
+.barra-canal h1 { margin: 0; font-size: 1.15rem; }
+.barra-canal-abas { flex: 1 1 320px; min-width: 0; }
+.canal-fixo { flex: 1; min-height: 360px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0.75rem; }
+.canal-fixo > .canal-volume { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; min-height: 0; }
+.canal-volume .faixa-fader { align-items: stretch; min-height: 0; }
+.canal-volume .faixa-fader .fader-vertical .fader { height: 100%; }
+.canal-volume .medidor-trilha { height: 100%; }
+.canal-secoes { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; }
+.canal-secoes > .abas { flex: none; }
+.canal-secao-conteudo { flex: 1; min-height: 0; overflow: auto; }
+.canal-secao { display: none; gap: 0.75rem; align-content: start; }
+.canal-secao.ativa { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 1.5rem; }
+.secao-envios .cartao > h2 { grid-column: 1 / -1; }
+.secao-eq.ativa { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 899px) {
+  .canal-fixo { grid-template-columns: minmax(0, 1fr); grid-template-rows: 190px minmax(0, 1fr); }
+  .canal-fixo > .canal-volume { grid-template-columns: 1fr auto; grid-template-rows: none; }
+  .canal-secao.ativa { grid-template-columns: minmax(0, 1fr); }
+}
+.secao-dinamica.ativa { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1199px) { .secao-dinamica.ativa { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+
+/* ---------- EQ da saída: curva à esquerda, bandas à direita; o que passar disso rola dentro da área (a página não rola) ---------- */
+@media (min-width: 1000px) {
+  .tela-eq-saida { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); grid-auto-rows: auto; align-content: start; overflow: auto; }
+  .tela-eq-saida > :nth-child(1) { grid-column: 1 / -1; }
+  .tela-eq-saida > :nth-child(2) { grid-column: 1; grid-row: 2 / span 3; }
+  .tela-eq-saida > :nth-child(3) { grid-column: 2; grid-row: 2; }
+  .tela-eq-saida > :nth-child(4) { grid-column: 2; grid-row: 3; }
+  .tela-eq-saida > :nth-child(n + 5) { grid-column: 1 / -1; }
+}
+/* Sistema: a página não rola; se a lista passar da altura, rola dentro da área */
+.tela-sistema { display: grid; align-content: start; overflow: auto; }
+.barra-meu-retorno { justify-content: space-between; }
+.faixa-aux-geral .faixa-fader { min-height: 0; }
+
+/* correções de altura: a linha da grade do canal não pode crescer com o conteúdo; a Medição rola só dentro da área */
+.canal-fixo { grid-template-rows: minmax(0, 1fr); }
+.tela-medicao { overflow: auto; }
+@media (min-width: 900px) {
+  .tela-medicao { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-content: start; align-items: start; gap: 0.6rem 1rem; }
+  .tela-medicao > :nth-child(1) { grid-column: 1 / -1; }
+  .tela-medicao > :nth-child(2) { grid-column: 1; grid-row: 2; }
+  .tela-medicao > :nth-child(3) { grid-column: 2; grid-row: 2 / span 2; }
+  .tela-medicao > :nth-child(4) { grid-column: 1; grid-row: 3; }
 }

@@ -2,6 +2,7 @@ import { signal } from "@preact/signals";
 import { useState } from "preact/hooks";
 import { api } from "../api/rest";
 import { Botao } from "../componentes/Botao";
+import { useLargura } from "../componentes/useLargura";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
@@ -14,7 +15,6 @@ import {
   BANCOS,
   auxPermitidos,
   canaisDoBanco,
-  retornoDeitadoPadrao,
   textoGanhoComp,
   textoLigado,
   textoMs,
@@ -26,27 +26,15 @@ import {
 } from "../dominio/retornos";
 import { definir } from "../estado/comandos";
 import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
-import { admin, permissoes, usuario } from "../estado/sessao";
+import { admin, permissoes } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
 
 const auxAtivo = signal(1);
 const banco = signal<Banco>("1");
-const CHAVE_DEITADO = "retorno_deitado"; // mesma chave do front antigo
-
 /** Só para os testes: volta à escolha inicial (AUX 1, banco 1–8). */
 export function reiniciarTelaRetornos(): void {
   auxAtivo.value = 1;
   banco.value = "1";
-}
-
-function lerDeitado(): boolean {
-  try {
-    const salvo = localStorage.getItem(CHAVE_DEITADO);
-    if (salvo !== null) return salvo === "1";
-  } catch {
-    /* sem armazenamento */
-  }
-  return retornoDeitadoPadrao(usuario.value?.papel, window.innerWidth);
 }
 
 function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
@@ -128,9 +116,9 @@ function RenomearAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
 }
 
 export function Retornos() {
-  const [deitado, setDeitado] = useState(lerDeitado);
   const [ajustes, setAjustes] = useState(false);
   const [renomeando, setRenomeando] = useState(false);
+  const largura = useLargura();
   const liberados = auxPermitidos(permissoes.value, admin.value);
   // Se o AUX escolhido não é permitido para este perfil, vai para o primeiro liberado.
   const k = liberados.includes(auxAtivo.value) ? auxAtivo.value : (liberados[0] ?? 1);
@@ -138,26 +126,16 @@ export function Retornos() {
   const lido = estadoLido.value;
   const mute = valorDe(idAux(k, "mute")).value;
   const solo = valorDe(idAux(k, "solo")).value;
-
-  const escolherDeitado = (v: boolean) => {
-    setDeitado(v);
-    try {
-      localStorage.setItem(CHAVE_DEITADO, v ? "1" : "0");
-    } catch {
-      /* sem armazenamento */
-    }
-  };
+  // tela larga: faders de todos os canais numa fileira (como a mesa e o AX Control); estreita: bancos de 8
+  const todos = largura >= 1151;
+  const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco.value);
 
   return (
-    <section class="tela" aria-labelledby="titulo-retornos">
-      <header class="tela-cabecalho">
-        <h1 id="titulo-retornos">Retornos (auxiliares)</h1>
-        <p class="suave">Quanto de cada canal vai para cada caixa de retorno do palco.</p>
-      </header>
-
-      {(admin.value || permissoes.value.master === true) && <MonitorPessoal />}
-
-      <div class="barra-controles">
+    <section class="tela tela-fixa tela-retornos" aria-labelledby="titulo-retornos">
+      <header class="barra-fixa">
+        <h1 id="titulo-retornos" class="so-leitor">
+          Retornos (auxiliares)
+        </h1>
         <div class="abas" role="tablist" aria-label="Escolher retorno">
           {liberados.map((n) => (
             <button key={n} type="button" role="tab" class="aba" aria-selected={n === k} onClick={() => (auxAtivo.value = n)}>
@@ -165,60 +143,62 @@ export function Retornos() {
             </button>
           ))}
         </div>
-        <div class="abas" role="tablist" aria-label="Bancos de canais para envio">
-          {BANCOS.map((b) => (
-            <button key={b.id} type="button" role="tab" class="aba" aria-selected={banco.value === b.id} onClick={() => (banco.value = b.id)}>
-              {b.rotulo}
-            </button>
-          ))}
-        </div>
-        <div class="abas" role="group" aria-label="Tipo de fader">
-          <button type="button" class="aba" aria-pressed={deitado} onClick={() => escolherDeitado(true)}>
-            Deitados
-          </button>
-          <button type="button" class="aba" aria-pressed={!deitado} onClick={() => escolherDeitado(false)}>
-            Em pé
-          </button>
-        </div>
-      </div>
+        {!todos && (
+          <div class="abas" role="tablist" aria-label="Bancos de canais para envio">
+            {BANCOS.filter((b) => b.id !== "todos").map((b) => (
+              <button key={b.id} type="button" role="tab" class="aba" aria-selected={banco.value === b.id} onClick={() => (banco.value = b.id)}>
+                {b.rotulo}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
 
-      <div class="retornos-layout">
-        <ul class={`envios${deitado ? " envios-deitados" : ""}`} aria-label={`Envios dos canais para o AUX ${k}`}>
-          {canaisDoBanco(banco.value).map((c) => (
-            <li key={`${k}-${c}`} class="envio">
-              <span class="envio-nome" title={nomeDoCanal(c)}>
-                <small class="suave">CH {c}</small> {nomeDoCanal(c)}
-              </span>
-              <Fader
-                id={idEnvioAux(c, k)}
-                rotulo={`Envio do CH ${c} para o AUX ${k}`}
-                max={1200}
-                mascaraPre
-                texto={envioParaDbTexto}
-                vertical={!deitado}
-                desabilitado={!pode || !lido}
-              />
+      {(admin.value || permissoes.value.master === true) && (
+        <details class="monitor-detalhe">
+          <summary>Monitor pessoal (músicos pedem o próprio retorno)</summary>
+          <MonitorPessoal />
+        </details>
+      )}
+
+      <div class="retornos-fixo">
+        <aside class="faixa faixa-aux" aria-label={`Volume geral do AUX ${k}`}>
+          <div class="faixa-cabecalho faixa-cabecalho-fixo">
+            <span class="faixa-num">RETORNO</span>
+            <span class="faixa-nome">{nomeDoAux(k)}</span>
+          </div>
+          <div class="faixa-fader">
+            <Fader id={idAux(k, "master_fader")} rotulo={`Volume geral do AUX ${k}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode || !lido} />
+          </div>
+          <div class="faixa-aux-acoes">
+            <button
+              type="button"
+              class="botao botao-alternar botao-alternar-perigo"
+              aria-pressed={mute === 0}
+              disabled={mute === undefined || !lido || !pode}
+              onClick={() => mute !== undefined && definir(idAux(k, "mute"), mute === 0 ? 1 : 0)}
+            >
+              {textoMuteAux(mute)}
+            </button>
+            <span class={`etiqueta${solo === 1200 ? " etiqueta-ativa" : ""}`}>{textoSolo(solo)}</span>
+            {pode && <Botao onClick={() => setAjustes(true)}>Compressor</Botao>}
+            {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
+          </div>
+        </aside>
+
+        <ul class="faixas faixas-envios" style={{ "--n": canais.length }} aria-label={`Envios dos canais para o AUX ${k}`}>
+          {canais.map((c) => (
+            <li key={`${k}-${c}`} class="faixa faixa-envio">
+              <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>
+                <span class="faixa-num">CH {c}</span>
+                <span class="faixa-nome">{nomeDoCanal(c)}</span>
+              </div>
+              <div class="faixa-fader">
+                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+              </div>
             </li>
           ))}
         </ul>
-
-        <aside class="cartao retorno-master" aria-label={`Volume geral do AUX ${k}`}>
-          <h2>{nomeDoAux(k)}</h2>
-          <span class="suave">Volume geral</span>
-          <Fader id={idAux(k, "master_fader")} rotulo={`Volume geral do AUX ${k}`} max={1300} texto={faderParaDbTexto} vertical={!deitado} desabilitado={!pode || !lido} />
-          <button
-            type="button"
-            class="botao botao-alternar botao-alternar-perigo"
-            aria-pressed={mute === 0}
-            disabled={mute === undefined || !lido || !pode}
-            onClick={() => mute !== undefined && definir(idAux(k, "mute"), mute === 0 ? 1 : 0)}
-          >
-            {textoMuteAux(mute)}
-          </button>
-          <span class={`etiqueta${solo === 1200 ? " etiqueta-ativa" : ""}`}>{textoSolo(solo)}</span>
-          {pode && <Botao onClick={() => setAjustes(true)}>Compressor do retorno</Botao>}
-          {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
-        </aside>
       </div>
       {liberados.length === 0 && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
       {ajustes && <AjustesAux k={k} aoFechar={() => setAjustes(false)} />}

@@ -127,7 +127,7 @@ export function Sistema() {
   };
 
   return (
-    <section class="tela" aria-labelledby="titulo-sistema">
+    <section class="tela tela-fixa tela-sistema" aria-labelledby="titulo-sistema">
       <header class="tela-cabecalho">
         <h1 id="titulo-sistema">Sistema</h1>
         <p class="suave">Ajustes da mesa e do painel. Mexa só se souber o que faz.</p>

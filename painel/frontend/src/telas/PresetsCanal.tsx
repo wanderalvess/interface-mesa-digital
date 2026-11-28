@@ -202,7 +202,7 @@ export function PresetsCanal({ c }: { c: number }) {
               <li key={linha}>{linha}</li>
             ))}
           </ul>
-          <div class="abas" role="group" aria-label="O que aplicar do preset">
+          <div class="abas abas-segmento" role="group" aria-label="O que aplicar do preset">
             {PARTES_DO_PRESET.map((o) => (
               <button key={o.id} type="button" class="aba" aria-pressed={parte === o.id} onClick={() => setParte(o.id)}>
                 {o.rotulo}

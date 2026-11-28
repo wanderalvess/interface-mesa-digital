@@ -1,11 +1,12 @@
 import { signal } from "@preact/signals";
 
+/** `fundo` e `destaque` só alimentam as amostras de cor do seletor; as cores reais ficam em estilos/tokens.css. */
 export const TEMAS = [
-  { id: "forge", rotulo: "Forge (escuro âmbar)" },
-  { id: "classico", rotulo: "Clássico (azul-marinho)" },
-  { id: "palco", rotulo: "Palco (preto e branco)" },
-  { id: "claro", rotulo: "Claro (sol e eventos externos)" },
-  { id: "contraste", rotulo: "Alto contraste" },
+  { id: "forge", rotulo: "Forge", detalhe: "escuro e âmbar", fundo: "#0C0E12", destaque: "#E09E3A" },
+  { id: "classico", rotulo: "Clássico", detalhe: "azul-marinho", fundo: "#0B2236", destaque: "#1A74BC" },
+  { id: "palco", rotulo: "Palco", detalhe: "preto e azul-claro", fundo: "#0E131A", destaque: "#38BDF8" },
+  { id: "claro", rotulo: "Claro", detalhe: "sol e eventos externos", fundo: "#F2F5F8", destaque: "#0B6BCB" },
+  { id: "contraste", rotulo: "Alto contraste", detalhe: "preto e amarelo", fundo: "#000000", destaque: "#FFD400" },
 ] as const;
 
 export type IdTema = (typeof TEMAS)[number]["id"];

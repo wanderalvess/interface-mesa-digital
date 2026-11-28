@@ -64,7 +64,7 @@ describe("Grupos de mute", () => {
     valorDe(idMuteGroup(1, "mask_baixa")).value = 0b11;
     await abrirMute();
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "Grupo: inativo" }));
+    await u.click(screen.getByRole("button", { name: "Grupo 1: inativo" }));
     const dialogo = await screen.findByRole("dialog", { name: "Ativar grupo de mute 1?" });
     expect(within(dialogo).getByText(/CH 1 \(CH 1\), CH 2 \(CH 2\)/)).toBeTruthy();
     expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ tipo: "definir" }));
@@ -73,7 +73,7 @@ describe("Grupos de mute", () => {
     expect(lerValor(idMuteGroup(1, "ativar"))).toBe(0);
     expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ tipo: "definir" }));
 
-    await u.click(screen.getByRole("button", { name: "Grupo: inativo" }));
+    await u.click(screen.getByRole("button", { name: "Grupo 1: inativo" }));
     await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Ativar e mutar" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idMuteGroup(1, "ativar"), valor: 1 });
   });
@@ -81,7 +81,7 @@ describe("Grupos de mute", () => {
   it("desativar libera os canais sem perguntar", async () => {
     valorDe(idMuteGroup(1, "ativar")).value = 1;
     await abrirMute();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Grupo: ativo (mutado)" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Grupo 1: ativo (mutado)" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idMuteGroup(1, "ativar"), valor: 0 });
   });
@@ -108,7 +108,7 @@ describe("Grupos de mute", () => {
     estadoLido.value = false;
     await abrirMute();
     expect((screen.getByRole("button", { name: "CH 1" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Grupo: inativo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Grupo 1: inativo" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -118,8 +118,7 @@ describe("DCA", () => {
     logarComo("operador");
     montar();
     const u = userEvent.setup();
-    await u.click(screen.getByRole("tab", { name: "DCA 2" }));
-    await u.click(screen.getByRole("button", { name: "DCA: ligado" }));
+    await u.click(screen.getByRole("button", { name: "DCA 2: ligado" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDca(2, "liga"), valor: 0 });
   });
 

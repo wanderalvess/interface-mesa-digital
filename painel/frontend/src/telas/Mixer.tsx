@@ -1,61 +1,29 @@
+import { useLargura } from "../componentes/useLargura";
 import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
-import { useEffect, useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
+import { BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
 import { faderParaDbTexto } from "../dominio/db";
 import { ID_MASTER, idCanal, idDca, idDigiFader, idDigiMute } from "../dominio/ids";
-import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, panTexto, podeAbrirCanal, rotuloBanco, soloLigado, SOLO_LIGADO, tamanhoBanco } from "../dominio/mixer";
+import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, panTexto, podeAbrirCanal, rotuloBanco, tamanhoBanco } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
-import { canalSelecionado, silenciouTudo } from "../estado/canal";
-import { definir, definirVarios, valorDeMute } from "../estado/comandos";
+import { canalSelecionado, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
+import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { cenaAtiva, estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
+import { FaixaDetalhada, FaixaMedidores } from "./MixerDetalhado";
 
 /** Banco escolhido: "b0", "b1"… ou "dca". Fica guardado ao trocar de tela. */
 const banco = signal("b0");
 
-function useLargura(): number {
-  const [w, setW] = useState(typeof window === "undefined" ? 1280 : window.innerWidth);
-  useEffect(() => {
-    const ao = () => setW(window.innerWidth);
-    window.addEventListener("resize", ao);
-    return () => window.removeEventListener("resize", ao);
-  }, []);
-  return w;
-}
-
-/** Botão M (mute). A mesa usa 0 = mutado, 1 = aberto. */
-function BotaoMute({ ids, rotulo, desabilitado }: { ids: number[]; rotulo: string; desabilitado: boolean }) {
-  const v = valorDe(ids[0]!).value;
-  const mutado = v === 0;
-  return (
-    <button
-      type="button"
-      class="botao-ms botao-mute"
-      aria-pressed={mutado}
-      aria-label={rotulo}
-      title={rotulo}
-      disabled={desabilitado || v === undefined}
-      onClick={() => definirVarios(ids, valorDeMute(!mutado))}
-    >
-      M
-    </button>
-  );
-}
-
-function BotaoSolo({ id, rotulo, desabilitado }: { id: number; rotulo: string; desabilitado: boolean }) {
-  const v = valorDe(id).value;
-  const ligado = soloLigado(v);
-  return (
-    <button type="button" class="botao-ms botao-solo" aria-pressed={ligado} aria-label={rotulo} title={rotulo} disabled={desabilitado || v === undefined} onClick={() => definir(id, ligado ? 0 : SOLO_LIGADO)}>
-      S
-    </button>
-  );
+/** Só para os testes: volta ao primeiro grupo de canais. */
+export function reiniciarMixer(): void {
+  banco.value = "b0";
 }
 
 function FaixaCanal({ c }: { c: number }) {
@@ -133,11 +101,11 @@ function FaixaMaster() {
   );
 }
 
-function FaixaDca({ k }: { k: number }) {
+function FaixaDca({ k, noGrid = false }: { k: number; noGrid?: boolean }) {
   const liga = valorDe(idDca(k, "liga")).value;
   const travado = !estadoLido.value;
   return (
-    <div class="faixa">
+    <div class={`faixa${noGrid ? ` faixa-dca faixa-dca-${k}` : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
         <span class="faixa-num">DCA {k}</span>
         <span class="faixa-nome">Grupo</span>
@@ -154,20 +122,21 @@ function FaixaDca({ k }: { k: number }) {
   );
 }
 
+/** Resumo do canal escolhido, numa linha só na barra do topo (o mixer não rola, então não cabe um cartão à parte). */
 function ResumoCanal() {
   const c = canalSelecionado.value;
   const v48 = valorDe(idCanal(c, "48v")).value;
   return (
-    <div class="resumo-canal cartao">
+    <div class="resumo-canal">
       <strong>
         CH {c} · {nomeDoCanal(c)}
       </strong>
-      <span class="suave">Ganho: {ganhoEntradaTexto(valorDe(idCanal(c, "ganho")).value)}</span>
-      <span class="suave">Pan: {panTexto(valorDe(idCanal(c, "pan")).value)}</span>
-      <span class="suave">48 V: {v48 === undefined ? "—" : v48 === 1 ? "ligado" : "desligado"}</span>
+      <span class="suave resumo-detalhe">Ganho: {ganhoEntradaTexto(valorDe(idCanal(c, "ganho")).value)}</span>
+      <span class="suave resumo-detalhe">Pan: {panTexto(valorDe(idCanal(c, "pan")).value)}</span>
+      <span class="suave resumo-detalhe">48 V: {v48 === undefined ? "—" : v48 === 1 ? "ligado" : "desligado"}</span>
       {podeAbrirCanal(permissoes.value, admin.value) && (
         <Botao variante="primario" onClick={() => irPara("canal")}>
-          Abrir canal completo
+          Abrir canal
         </Botao>
       )}
     </div>
@@ -181,10 +150,12 @@ export function Mixer() {
   const eAdmin = admin.value;
   const podeMaster = eAdmin || perms.master === true;
   const podeSilenciar = eAdmin || perms.mute_groups === true;
-  const tam = tamanhoBanco(largura);
+  // visão detalhada (como a mesa): 8 canais por tela, cada um com ganho, 48 V, pan e envios; só em tela larga
+  const detalhada = visaoMixer.value === "detalhada" && largura >= 900;
+  const tam = detalhada ? 8 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
-  const todos = tam >= 24;
+  const todos = !detalhada && tam >= 24;
   let atual = banco.value;
   if (atual === "dca" && !podeMaster) atual = "b0";
   const indice = /^b(\d+)$/.exec(atual) ? Number(atual.slice(1)) : -1;
@@ -204,13 +175,24 @@ export function Mixer() {
   };
 
   return (
-    <section class="tela tela-larga" aria-labelledby="titulo-mixer">
+    <section class="tela tela-larga tela-mixer" aria-labelledby="titulo-mixer">
       <header class="mixer-topo">
         <h1 id="titulo-mixer" class="so-leitor">
           Mixer
         </h1>
         <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
         {somenteLeitura.value && <span class="etiqueta">Só leitura: seu perfil não mexe na mesa</span>}
+        {visiveis.length > 0 && <ResumoCanal />}
+        {largura >= 900 && (
+          <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
+            <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
+              Detalhada
+            </button>
+            <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
+              Geral
+            </button>
+          </div>
+        )}
         <span class="mixer-topo-acoes">
           {podeSilenciar && silenciouTudo.value && (
             <Botao
@@ -238,31 +220,24 @@ export function Mixer() {
           ))}
           {podeMaster && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => (banco.value = "dca")}>
-              DCA
+              {detalhada ? "DIGI e DCA" : "DCA"}
             </button>
           )}
         </div>
       )}
 
       <div class="mixer-area">
-        <div class={`faixas${todos ? " faixas-todas" : ""}`} ref={refFaixas}>
-          {mostrados.map((c) => (
-            <FaixaCanal key={c} c={c} />
-          ))}
-          {podeMaster && (todos || (atual !== "dca" && ultimoBanco)) && <FaixaDigi />}
+        <div class={`faixas${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" ? " faixas-det" : ""}`} ref={refFaixas}>
+          {mostrados.map((c) => (detalhada ? <FaixaDetalhada key={c} c={c} /> : <FaixaCanal key={c} c={c} />))}
+          {!detalhada && podeMaster && (todos || (atual !== "dca" && ultimoBanco)) && <FaixaDigi />}
+          {detalhada && atual === "dca" && podeMaster && <FaixaDigi />}
+          {todos && podeMaster && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} noGrid />)}
           {atual === "dca" && !todos && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} />)}
           {visiveis.length === 0 && <p class="vazio">Seu perfil não tem canais liberados.</p>}
         </div>
         {(podeMaster || somenteLeitura.value) && <FaixaMaster />}
       </div>
-      {todos && podeMaster && (
-        <div class="faixas faixas-dca" aria-label="Grupos DCA">
-          {[1, 2, 3, 4].map((k) => (
-            <FaixaDca key={k} k={k} />
-          ))}
-        </div>
-      )}
-      {visiveis.length > 0 && <ResumoCanal />}
+      {detalhada && visiveis.length > 0 && <FaixaMedidores canais={visiveis} comDigi={podeMaster} />}
     </section>
   );
 }

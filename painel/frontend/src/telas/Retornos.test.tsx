@@ -106,13 +106,18 @@ describe("Retornos", () => {
     expect((screen.getByLabelText("Envio do CH 1 para o AUX 1") as HTMLInputElement).disabled).toBe(true);
   });
 
-  it("trocar entre deitados e em pé fica salvo no aparelho", async () => {
+  it("tela larga mostra os faders de envio de todos os canais lado a lado; tela estreita, só um banco de 8", () => {
     logarComo("operador");
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1400 });
+    const larga = render(<Retornos />);
+    expect(screen.getAllByLabelText(/^Envio do CH \d+ para o AUX 1$/)).toHaveLength(24);
+    expect(screen.queryByRole("tablist", { name: "Bancos de canais para envio" })).toBeNull();
+    larga.unmount();
+
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1000 });
     render(<Retornos />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Deitados" }));
-    expect(localStorage.getItem("retorno_deitado")).toBe("1");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Em pé" }));
-    expect(localStorage.getItem("retorno_deitado")).toBe("0");
+    expect(screen.getAllByLabelText(/^Envio do CH \d+ para o AUX 1$/)).toHaveLength(8);
+    expect(screen.getByRole("tablist", { name: "Bancos de canais para envio" })).toBeTruthy();
   });
 
   it("o compressor do retorno liga e desliga, e mostra valores só de leitura", async () => {
@@ -121,7 +126,7 @@ describe("Retornos", () => {
     valorDe(idAux(1, "comp_ganho")).value = 1230;
     render(<Retornos />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "Compressor do retorno" }));
+    await u.click(screen.getByRole("button", { name: "Compressor" }));
     expect(screen.getByText("+3,0 dB")).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Compressor: desligado" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(1, "comp_on"), valor: 1 });
