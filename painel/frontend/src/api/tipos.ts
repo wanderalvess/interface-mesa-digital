@@ -267,3 +267,23 @@ export interface PainelMonitor {
 export type ConsultaPedidoMonitor =
   | { status: "pendente" | "recusado" | "expirado" }
   | { status: "aprovado"; token: string; aux: number; usuario: Usuario };
+
+// --- Descoberta da mesa na rede (painel/servidor/descoberta.py) --------------------------------
+export interface AchadoMesa {
+  ip: string;
+  porta: number;
+  /** A página do aparelho é a da mesa (título AXIOS24S). */
+  confirmada: boolean;
+  /** É a mesa que o painel está usando agora. */
+  conectada: boolean;
+  /** É o endereço salvo no config.json. */
+  configurada: boolean;
+  tempo_ms: number | null;
+  rotulo: string;
+}
+export interface RespostaProcuraMesa {
+  achados: AchadoMesa[];
+  redes: string[];
+  porta: number;
+  tempo_s: number;
+}

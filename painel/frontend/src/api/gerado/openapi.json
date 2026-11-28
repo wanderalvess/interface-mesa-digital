@@ -2143,6 +2143,23 @@
         "summary": "Definir Modo Demo"
       }
     },
+    "/api/mesa/procurar": {
+      "post": {
+        "description": "Procura a mesa na rede local (só administrador). Não troca nada: quem escolhe é a pessoa.\n\nSó abre conexão TCP simples na porta da mesa e pede a página dela por HTTP; nunca abre\nWebSocket (a mesa aceita um controle por vez). A mesa que o painel já usa não é tocada.",
+        "operationId": "procurar_mesa_endpoint_api_mesa_procurar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Procurar Mesa Endpoint"
+      }
+    },
     "/api/monitor": {
       "get": {
         "description": "Operador: código atual, pedidos esperando e músicos conectados.",

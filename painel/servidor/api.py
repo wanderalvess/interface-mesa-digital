@@ -42,6 +42,7 @@ from painel.servidor.auth import (
 )
 from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
+from painel.servidor import descoberta
 from painel.servidor.monitor import ErroMonitor, GerenciadorMonitor
 from painel.servidor.presets import (
     AjustesCanal,
@@ -1680,6 +1681,39 @@ async def excluir_cena_endpoint(nome: str, _token: str = Depends(exigir_autentic
 # ---------------------------------------------------------------------------
 # Endpoint de Conexão com a Mesa (Conectar.dc.html)
 # ---------------------------------------------------------------------------
+
+_trava_busca_mesa = asyncio.Lock()
+
+
+@app.post("/api/mesa/procurar")
+async def procurar_mesa_endpoint(_token: str = Depends(exigir_admin)):
+    """Procura a mesa na rede local (só administrador). Não troca nada: quem escolhe é a pessoa.
+
+    Só abre conexão TCP simples na porta da mesa e pede a página dela por HTTP; nunca abre
+    WebSocket (a mesa aceita um controle por vez). A mesa que o painel já usa não é tocada.
+    """
+    if _trava_busca_mesa.locked():
+        raise HTTPException(status_code=409, detail="Já estou procurando. Espere terminar.")
+    async with _trava_busca_mesa:
+        cfg_mesa = carregar_config().get("mesa", {})
+        porta = int(mesa_cliente.porta if mesa_cliente is not None else cfg_mesa.get("porta", descoberta.PORTA_MESA))
+        ip_conectado = mesa_cliente.ip if (mesa_cliente is not None and mesa_cliente.conectado) else None
+        placas = await asyncio.to_thread(descoberta.ips_locais)
+        t0 = time.time()
+        achados = await descoberta.procurar(
+            placas,
+            porta=porta,
+            ip_conectado=ip_conectado,
+            ip_configurado=cfg_mesa.get("ip"),
+            conhecidos=descoberta.ENDERECOS_CONHECIDOS,
+        )
+        return {
+            "achados": [a.para_dict() for a in achados],
+            "redes": descoberta.redes_varridas(placas),
+            "porta": porta,
+            "tempo_s": round(time.time() - t0, 1),
+        }
+
 
 @app.post("/api/mesa/conectar")
 async def conectar_mesa_endpoint(cmd: ComandoConectarMesa, _token: str = Depends(exigir_admin)):

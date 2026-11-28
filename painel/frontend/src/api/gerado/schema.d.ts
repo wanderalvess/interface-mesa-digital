@@ -772,6 +772,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mesa/procurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Procurar Mesa Endpoint
+         * @description Procura a mesa na rede local (só administrador). Não troca nada: quem escolhe é a pessoa.
+         *
+         *     Só abre conexão TCP simples na porta da mesa e pede a página dela por HTTP; nunca abre
+         *     WebSocket (a mesa aceita um controle por vez). A mesa que o painel já usa não é tocada.
+         */
+        post: operations["procurar_mesa_endpoint_api_mesa_procurar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/monitor": {
         parameters: {
             query?: never;
@@ -2815,6 +2838,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    procurar_mesa_endpoint_api_mesa_procurar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

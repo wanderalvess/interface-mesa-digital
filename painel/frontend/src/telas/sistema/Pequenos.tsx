@@ -1,10 +1,11 @@
 import { useState } from "preact/hooks";
 import { api } from "../../api/rest";
-import type { RespostaTesteMesa } from "../../api/tipos";
+import type { RespostaProcuraMesa, RespostaTesteMesa } from "../../api/tipos";
 import { Botao } from "../../componentes/Botao";
 import { CampoTexto } from "../../componentes/CampoTexto";
 import { Modal } from "../../componentes/Modal";
 import { mensagemDe, useCarga } from "../../componentes/useCarga";
+import { descricaoDoAchado, etiquetaDoAchado, mensagemNadaAchado, podeUsarComUmToque, resumoDaBusca } from "../../dominio/descoberta";
 import { rotuloPapel } from "../../dominio/perfis";
 import { mostrarAviso } from "../../estado/avisos";
 import { ipMesa } from "../../estado/mesa";
@@ -58,9 +59,25 @@ export function ModalConectarMesa({ aoFechar }: { aoFechar: () => void }) {
   const [teste, setTeste] = useState<RespostaTesteMesa | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [procurando, setProcurando] = useState(false);
+  const [busca, setBusca] = useState<RespostaProcuraMesa | null>(null);
 
-  const executar = async (apenasTestar: boolean) => {
-    const alvo = ip.trim();
+  const procurar = async () => {
+    setProcurando(true);
+    setErro("");
+    setTeste(null);
+    try {
+      setBusca(await api.procurarMesa());
+    } catch (e) {
+      setBusca(null);
+      setErro(mensagemDe(e, "Não foi possível procurar a mesa."));
+    } finally {
+      setProcurando(false);
+    }
+  };
+
+  const executar = async (apenasTestar: boolean, endereco?: string) => {
+    const alvo = (endereco ?? ip).trim();
     if (!alvo) return;
     setOcupado(true);
     setErro("");
@@ -100,6 +117,44 @@ export function ModalConectarMesa({ aoFechar }: { aoFechar: () => void }) {
       }
     >
       <div class="formulario">
+        <div class="procura-mesa">
+          <Botao variante="primario" ocupado={procurando} onClick={() => void procurar()}>
+            {procurando ? "Procurando… (até 20 s)" : "Procurar a mesa na rede"}
+          </Botao>
+          <p class="suave">Acha a mesa sozinho, sem digitar o endereço. Só olha a rede local e não atrapalha quem já está usando a mesa.</p>
+          {busca && (
+            <div role="status" aria-live="polite">
+              {busca.achados.length === 0 ? (
+                <p class="msg-erro">{mensagemNadaAchado(busca.redes)}</p>
+              ) : (
+                <>
+                  <p class="suave">{resumoDaBusca(busca.achados, busca.tempo_s)}</p>
+                  <ul class="lista-achados">
+                    {busca.achados.map((a) => (
+                      <li key={a.ip} class={`achado${a.confirmada ? " achado-confirmado" : ""}`}>
+                        <div>
+                          <strong>{a.ip}</strong>
+                          <small class="suave"> · {descricaoDoAchado(a)}</small>
+                          <div class={a.confirmada ? "msg-ok" : "suave"}>{etiquetaDoAchado(a)}</div>
+                        </div>
+                        {!a.conectada &&
+                          (podeUsarComUmToque(a) ? (
+                            <Botao variante="primario" ocupado={ocupado} aria-label={`Usar a mesa ${a.ip}`} onClick={() => void executar(false, a.ip)}>
+                              Usar esta mesa
+                            </Botao>
+                          ) : (
+                            <Botao aria-label={`Escolher ${a.ip}`} onClick={() => setIp(a.ip)}>
+                              Escolher
+                            </Botao>
+                          ))}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+        </div>
         <CampoTexto rotulo="Endereço IP da mesa" value={ip} inputMode="decimal" onInput={(e) => setIp((e.target as HTMLInputElement).value)} />
         <p class="suave">A mesa responde na porta 8088. PC e mesa precisam estar no mesmo roteador.</p>
         <div class="linha">
