@@ -6,6 +6,7 @@ import { FaixaConexao } from "./componentes/FaixaConexao";
 import { FaixaLendoMesa } from "./componentes/FaixaLendoMesa";
 import { FaixaPedidosMonitor } from "./componentes/FaixaPedidosMonitor";
 import { SeletorTema } from "./componentes/SeletorTema";
+import { useRolagemHorizontal } from "./componentes/useRolagemHorizontal";
 import { SeloStatus } from "./componentes/SeloStatus";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
 import { cenaAtiva } from "./estado/mesa";
@@ -13,6 +14,19 @@ import { irPara, ligarHash, podeAbrir, telaAtual, telaInicial, telasVisiveis, TE
 import { nomeDaPrevia, restaurarSessao, sairDaPrevia, sessaoVerificada, usuario } from "./estado/sessao";
 import { Login } from "./telas/Login";
 import { TelaAtual } from "./telas/registro";
+
+function MenuTelas() {
+  const ref = useRolagemHorizontal<HTMLElement>();
+  return (
+    <nav class="menu" aria-label="Telas" ref={ref}>
+      {telasVisiveis.value.map((t) => (
+        <button key={t.id} type="button" class="menu-item" aria-current={telaAtual.value === t.id ? "page" : undefined} onClick={() => irPara(t.id)}>
+          {t.rotulo}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 export function App() {
   useEffect(() => {
@@ -63,13 +77,7 @@ export function App() {
         </Botao>
       </header>
 
-      <nav class="menu" aria-label="Telas">
-        {telasVisiveis.value.map((t) => (
-          <button key={t.id} type="button" class="menu-item" aria-current={telaAtual.value === t.id ? "page" : undefined} onClick={() => irPara(t.id)}>
-            {t.rotulo}
-          </button>
-        ))}
-      </nav>
+      <MenuTelas />
       <FaixaConexao />
       <FaixaLendoMesa />
       <FaixaPedidosMonitor />

@@ -1,3 +1,4 @@
+import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
@@ -174,6 +175,7 @@ function ResumoCanal() {
 }
 
 export function Mixer() {
+  const refFaixas = useRolagemHorizontal<HTMLDivElement>();
   const largura = useLargura();
   const perms = permissoes.value;
   const eAdmin = admin.value;
@@ -243,7 +245,7 @@ export function Mixer() {
       )}
 
       <div class="mixer-area">
-        <div class={`faixas${todos ? " faixas-todas" : ""}`}>
+        <div class={`faixas${todos ? " faixas-todas" : ""}`} ref={refFaixas}>
           {mostrados.map((c) => (
             <FaixaCanal key={c} c={c} />
           ))}

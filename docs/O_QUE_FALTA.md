@@ -36,5 +36,39 @@ Só viram telas depois de mapeados na mesa: **efeitos e TAP TEMPO**, **cenas da 
 - **Peso do repositório** (privado): ~73 MB, a maior parte é o que vem do fabricante em `software-original/` (instaladores e firmware, ~35 MB) e mídia de divulgação em `painel/docs/` (~19 MB). Funciona assim; se incomodar, dá para tirar do git (ficam no histórico).
 - **Pasta `dist/`** (74 MB): é o executável compilado em 14/11, desatualizado. Pode apagar quando gerar outro com `COMPILAR_EXECUTAVEL.bat`.
 
+## E. Tarefas vindas da análise do AX Control (2026-11-28)
+Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar textos, presets nem arte deles. Ordem sugerida: do menor para o maior, e o que depende da mesa por último. Marque `[x]` quando fizer.
+
+**Já feito nesta análise:** curva do fader calibrada pelo AX (0 dB em ~81% do curso, `painel/frontend/src/dominio/fader.ts`); barra de rolagem do menu, abas de canal e faixas do mixer trocada por roda do mouse e arraste.
+
+**Sem depender da mesa (front)**
+- [x] **E1. Marca de 0 dB no fader.** Traço de unidade atravessando a alça em 0 dB (e marcações finas ao lado com +10, 0, −10, −20, −40). Fica em `Fader.tsx` e `telas.css`. Critério: a marca coincide com a posição em que o texto mostra "0,0 dB".
+- [x] **E2. Setas de canal anterior e seguinte** no topo da tela do canal e do EQ do canal (hoje só há as abas numeradas). Respeitar os canais liberados ao perfil.
+- [x] **E3. Faixa do canal fixa na tela do canal.** Fader, ganho, pan e M/S ficam à esquerda enquanto o resto muda. Em celular vira barra compacta no topo.
+- [x] **E4. Visão "Strip" do canal numa tela só** (feita: alternância Padrão / Strip, 4 colunas a partir de 1300 px, com a curva do EQ arrastável; falta o mesmo no celular e o gate/filtros no estilo cartão único) (entrada, gate, filtro, EQ, compressor, saída), com alternância Padrão / Strip. Só em tela larga; no celular continua em seções.
+- [x] **E5. EQ do canal em tela cheia** (feita: a partir de 1000 px a curva fica à esquerda e a banda escolhida à direita; abas coloridas por banda. Não tem os botões de HPF/LPF nem bell/shelf, que são só leitura: F2 e F3)
+- [ ] **E6. Medidor de redução de ganho (GR) do compressor.** Não existe leitura de GR no protocolo mapeado, então virou a tarefa F10 (mapear na mesa). Nada a fazer no front antes disso.
+- [x] **E7. Menu de presets mais completo** (feita: busca por nome, categoria ou descrição sem acento; aplicar Tudo, só o EQ ou só gate e compressor, mantendo o resto do canal; salvar, importar, exportar e categorias por instrumento já existiam)
+- [x] **E8. Tela "Envios por AUX"** (já existia: a tela Retornos mostra um AUX com todos os canais, bancos 1–8, 9–16, 17–24 e Todos, em faders deitados ou em pé. Ficam F4 e F5 para PRE/POST e atraso)
+- [x] **E9. Nome do AUX editável** (feita: só o administrador, botão "Renomear AUX n" em Retornos; vale para todos os aparelhos e fica em canais.json como `aux1`…`aux8`; vazio volta ao padrão. É só do painel, a mesa não recebe o nome)
+
+**Depende de testar na mesa (mapear antes, ver seção C e `docs/TESTE_EFEITOS_ROTEAMENTO_RTA.md`)**
+- [ ] **F1. Gate completo**: range, attack, hold e decay (hoje só liga e threshold).
+- [ ] **F2. HPF e LPF do canal editáveis**: frequência, inclinação (12/24 dB) e tipo (Butterworth etc.). Hoje só leitura; descobrir se a mesa aceita escrita.
+- [ ] **F3. Tipo da banda do EQ (bell/shelf) editável.**
+- [ ] **F4. PRE/POST do envio editável** (hoje o painel preserva o bit, mas não troca).
+- [ ] **F5. Atraso por AUX** (o AX tem "DELAY" na tela do AUX; a mesa tem o atraso da saída em `0x09F9`, ainda só leitura).
+- [ ] **F6. Roteamento**: abas USB In, USB Out, Analog In, Analog Out e GEQ Insert, com lista de destino por canal e "restaurar padrão". Trava `SIM` obrigatória (muda o caminho do sinal).
+- [ ] **F7. Cenas da própria mesa (12)**, ao lado das cenas do painel.
+- [ ] **F8. TAP TEMPO e efeitos (FX 1–2)**: tipo e parâmetros.
+- [ ] **F10. Leitura de redução de ganho (GR) do compressor** para o medidor em ponteiro (E6): achar na varredura o ID que muda com o sinal acima do threshold.
+- [ ] **F9. Grupos de 48 V (PHANTOM 1–4)**: só depois de entender o efeito, porque liga 48 V.
+
+**Decisões de produto (suas)**
+- [ ] **G1. Comunidade de presets e cenas** (baixar, curtir, publicar). Exige um servidor na nuvem, contas e moderação. Alternativa barata: exportar e importar presets e cenas em arquivo `.json` para trocar por WhatsApp ou pen drive.
+- [ ] **G2. Sincronizar cenas e presets na nuvem entre aparelhos.** Mesma exigência de servidor; dentro da igreja, o painel já guarda tudo no PC.
+
+---
+
 ## O que NÃO falta mais (para ninguém refazer)
 Protocolo decifrado e calibrado (fader, ganho, mute, envios, EQ, DCA, grupos de mute, Hi-Z, LINK L&R, ON/OFF do DCA); primeiro teste real aprovado em 13/11; usuários e perfis; cenas; DCA e grupos; retornos; EQ do canal e da saída; GEQ; mídia; medição por microfone; modo emergência; modo demonstração; MCP para IA (`painel/servidor/mcp_servidor.py`, com travas); descoberta da mesa; presets; monitor pessoal; tela Início; ajuda offline; front novo completo.

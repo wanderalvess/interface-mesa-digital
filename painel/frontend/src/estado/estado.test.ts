@@ -11,6 +11,7 @@ import {
   lerValor,
   mesaConectada,
   modoDemo,
+  nomeDoAux,
   nomeDoCanal,
   nomes,
   resetarMesa,
@@ -80,6 +81,15 @@ describe("mesa", () => {
     aplicarMensagemMesa({ tipo: "status_conexao", conectado: false });
     expect(mesaConectada.value).toBe(false);
     expect(estadoLido.value).toBe(false);
+  });
+
+  it("nome do AUX: guarda, mostra e vazio volta ao padrão", () => {
+    expect(nomeDoAux(2)).toBe("AUX 2");
+    aplicarMensagemMesa({ tipo: "aux_renomeado", aux: 2, nome: "Bateria" });
+    expect(nomeDoAux(2)).toBe("Bateria");
+    expect(nomes.value["2"]).toBeUndefined(); // não confunde com o canal 2
+    aplicarMensagemMesa({ tipo: "aux_renomeado", aux: 2, nome: "" });
+    expect(nomeDoAux(2)).toBe("AUX 2");
   });
 
   it("renomear canal, cena carregada, modo demo", () => {

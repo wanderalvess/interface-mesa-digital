@@ -142,6 +142,7 @@ export const api = {
   salvarCena: (nome: string) => chamar<unknown>("POST", "/api/cenas", { nome }),
   carregarCena: (nome: string, confirmar48v: boolean) =>
     chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/carregar`, { confirmar_48v: confirmar48v }),
+  renomearAux: (aux: number, nome: string) => chamar<{ sucesso: boolean; aux: number; nome: string }>("POST", "/api/aux/nome", { aux, nome }),
   renomearCena: (nome: string, novoNome: string) =>
     chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/renomear`, { novo_nome: novoNome }),
   excluirCena: (nome: string) => chamar<unknown>("DELETE", `/api/cenas/${encodeURIComponent(nome)}`),

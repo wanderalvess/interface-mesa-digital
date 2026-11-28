@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AjustesCanal, Preset } from "../api/tipos";
-import { agruparPorCategoria, lerArquivo, nomeDoArquivo, paraArquivo, resumoPreset, textoFrequencia } from "./presets";
+import { agruparPorCategoria, combinaComBusca, lerArquivo, mesclarAjustes, nomeDoArquivo, paraArquivo, resumoPreset, textoFrequencia } from "./presets";
 
 const NEUTRO: AjustesCanal = {
   eq: [100, 400, 1000, 3000, 10000].map((f) => ({ freq_hz: f, ganho_db: 0, q: 1 })),
@@ -81,5 +81,37 @@ describe("arquivo de exportação", () => {
   it("categoria vazia vira Meus", () => {
     const texto = JSON.stringify({ tipo: "preset-canal-axios24s", nome: "A", categoria: " ", ajustes: NEUTRO });
     expect(lerArquivo(texto).categoria).toBe("Meus");
+  });
+});
+
+describe("mesclarAjustes", () => {
+  const ATUAL: AjustesCanal = { ...NEUTRO, gate: { ligado: true, threshold_db: -30 } };
+  const NOVO: AjustesCanal = { ...NEUTRO, eq: NEUTRO.eq.map((b) => ({ ...b, ganho_db: 2 })), compressor: { ...NEUTRO.compressor, ligado: true } };
+
+  it("tudo devolve o preset", () => {
+    expect(mesclarAjustes(ATUAL, NOVO, "tudo")).toEqual(NOVO);
+  });
+  it("só EQ mantém gate e compressor do canal", () => {
+    const r = mesclarAjustes(ATUAL, NOVO, "eq");
+    expect(r.eq).toEqual(NOVO.eq);
+    expect(r.gate).toEqual(ATUAL.gate);
+    expect(r.compressor).toEqual(ATUAL.compressor);
+  });
+  it("só dinâmica mantém o EQ do canal", () => {
+    const r = mesclarAjustes(ATUAL, NOVO, "dinamica");
+    expect(r.eq).toEqual(ATUAL.eq);
+    expect(r.compressor).toEqual(NOVO.compressor);
+    expect(r.gate).toEqual(NOVO.gate);
+  });
+});
+
+describe("combinaComBusca", () => {
+  const p = { nome: "Violão aço", categoria: "Cordas", descricao: "Brilho suave" };
+  it("ignora acento, maiúsculas e olha nome, categoria e descrição", () => {
+    expect(combinaComBusca(p, "violao")).toBe(true);
+    expect(combinaComBusca(p, "CORDAS")).toBe(true);
+    expect(combinaComBusca(p, "brilho")).toBe(true);
+    expect(combinaComBusca(p, "bumbo")).toBe(false);
+    expect(combinaComBusca(p, "  ")).toBe(true);
   });
 });

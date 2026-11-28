@@ -6,7 +6,7 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { confirmar } from "../componentes/Confirmacao";
 import { Modal } from "../componentes/Modal";
 import { mensagemDe, useCarga } from "../componentes/useCarga";
-import { agruparPorCategoria, lerArquivo, nomeDoArquivo, paraArquivo, resumoPreset } from "../dominio/presets";
+import { agruparPorCategoria, combinaComBusca, lerArquivo, mesclarAjustes, nomeDoArquivo, paraArquivo, PARTES_DO_PRESET, resumoPreset, type ParteDoPreset } from "../dominio/presets";
 import { mostrarAviso } from "../estado/avisos";
 import { estadoLido } from "../estado/mesa";
 
@@ -82,24 +82,32 @@ export function PresetsCanal({ c }: { c: number }) {
   const [aplicando, setAplicando] = useState(false);
   const [desfazer, setDesfazer] = useState<Desfazer | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [parte, setParte] = useState<ParteDoPreset>("tudo");
   const arquivo = useRef<HTMLInputElement>(null);
   const lido = estadoLido.value;
 
-  const fabrica = carga.dados?.fabrica ?? [];
-  const meus = carga.dados?.meus ?? [];
+  const fabricaTodos = carga.dados?.fabrica ?? [];
+  const meusTodos = carga.dados?.meus ?? [];
+  const fabrica = fabricaTodos.filter((p) => combinaComBusca(p, busca));
+  const meus = meusTodos.filter((p) => combinaComBusca(p, busca));
   const todos = [...fabrica, ...meus];
-  const preset = todos.find((p) => p.id === escolhido) ?? todos[0];
+  // o preset escolhido continua valendo mesmo se a busca o esconder da lista
+  const preset = [...fabricaTodos, ...meusTodos].find((p) => p.id === escolhido) ?? todos[0];
 
   const aplicar = async (alvo: Preset) => {
+    const oque = parte === "eq" ? "o EQ" : parte === "dinamica" ? "o gate e o compressor" : "o EQ, o gate e o compressor";
     const ok = await confirmar({
       titulo: `Aplicar "${alvo.nome}" no CH ${c}?`,
-      texto: "Troca agora o EQ, o gate e o compressor deste canal. Volume, ganho e 48 V não mudam. Dá para desfazer logo em seguida.",
+      texto: `Troca agora ${oque} deste canal. Volume, ganho e 48 V não mudam. Dá para desfazer logo em seguida.`,
       confirmar: "Aplicar",
     });
     if (!ok) return;
     setAplicando(true);
     try {
-      const r = await api.aplicarAjustes(c, alvo.ajustes);
+      // aplicar só uma parte: o resto fica como o canal está agora
+      const ajustes = parte === "tudo" ? alvo.ajustes : mesclarAjustes((await api.ajustesDoCanal(c)).ajustes, alvo.ajustes, parte);
+      const r = await api.aplicarAjustes(c, ajustes);
       setDesfazer({ nome: alvo.nome, anterior: r.anterior });
       mostrarAviso(`Preset "${alvo.nome}" aplicado no CH ${c}.`, "sucesso");
     } catch (e) {
@@ -163,6 +171,8 @@ export function PresetsCanal({ c }: { c: number }) {
 
       {preset && (
         <>
+          <CampoTexto rotulo="Buscar preset" value={busca} placeholder="nome, instrumento ou categoria" onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
+          {busca && todos.length === 0 && <p class="suave">Nenhum preset com “{busca}”.</p>}
           <label class="campo-rotulo" for={`preset-${c}`}>
             Escolher preset
           </label>
@@ -192,6 +202,13 @@ export function PresetsCanal({ c }: { c: number }) {
               <li key={linha}>{linha}</li>
             ))}
           </ul>
+          <div class="abas" role="group" aria-label="O que aplicar do preset">
+            {PARTES_DO_PRESET.map((o) => (
+              <button key={o.id} type="button" class="aba" aria-pressed={parte === o.id} onClick={() => setParte(o.id)}>
+                {o.rotulo}
+              </button>
+            ))}
+          </div>
           <div class="linha">
             <Botao variante="primario" ocupado={aplicando} disabled={!lido} onClick={() => void aplicar(preset)}>
               Aplicar no CH {c}

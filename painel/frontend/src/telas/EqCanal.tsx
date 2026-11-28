@@ -1,3 +1,4 @@
+import { AbasCanais } from "../componentes/AbasCanais";
 import { signal } from "@preact/signals";
 import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
@@ -31,6 +32,21 @@ function bandasDoCanal(c: number): BandaEq[] {
       desligada: bandaDesligada(rawF),
     };
   });
+}
+
+/** Curva do EQ do canal com pontos arrastáveis, para usar dentro de outras telas (visão Strip do canal). */
+export function CurvaEqDoCanal({ c }: { c: number }) {
+  const pode = podeNoCanalTela(permissoes.value, admin.value, c).eq;
+  const travado = !pode || !estadoLido.value;
+  const hpRaw = valorDe(idCanal(c, "hp_freq")).value;
+  const hp = hpRaw === undefined ? 20 : hpRaw & 0x7fff;
+  const arrastar = (banda: number, hz: number, db: number) => {
+    if (travado) return;
+    const idF = idEqCanal(c, "freq", banda);
+    definir(idF, freqComBit(hz, lerValor(idF)));
+    definir(idEqCanal(c, "ganho", banda), dbParaGanho(db));
+  };
+  return <CurvaEq bandas={bandasDoCanal(c)} hp={hp} ativa={bandaAtiva.value} aoEscolher={(x) => (bandaAtiva.value = x)} aoArrastar={travado ? undefined : arrastar} rotulo={`Curva do EQ do canal ${c}`} />;
 }
 
 export function EqCanal() {
@@ -79,27 +95,22 @@ export function EqCanal() {
         </Botao>
       </header>
 
-      <div class="abas abas-canais" role="tablist" aria-label="Escolher canal">
-        {visiveis.map((n) => (
-          <button key={n} type="button" role="tab" class="aba" aria-selected={n === c} onClick={() => (canalSelecionado.value = n)}>
-            {n}
-          </button>
-        ))}
-      </div>
+      <AbasCanais visiveis={visiveis} c={c} />
 
-      <section class="cartao">
+<div class="eq-tela">
+      <section class="cartao eq-curva-cartao">
         <CurvaEq bandas={bandas} hp={hp} ativa={ativa} aoEscolher={(x) => (bandaAtiva.value = x)} aoArrastar={travado ? undefined : arrastar} rotulo={`Curva do EQ do canal ${c}`} />
         <p class="suave">Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho.</p>
       </section>
 
-      <div class="abas" role="tablist" aria-label="Banda do EQ">
+      <div class="abas eq-bandas" role="tablist" aria-label="Banda do EQ">
         {hp > 20 && (
-          <button type="button" role="tab" class="aba" aria-selected={ativa === "H"} onClick={() => (bandaAtiva.value = "H")}>
+          <button type="button" role="tab" class="aba" style={{ "--cor-banda": "var(--texto-secundario)" }} aria-selected={ativa === "H"} onClick={() => (bandaAtiva.value = "H")}>
             HP
           </button>
         )}
         {BANDAS.map((n) => (
-          <button key={n} type="button" role="tab" class="aba" aria-selected={ativa === String(n)} onClick={() => (bandaAtiva.value = String(n))}>
+          <button key={n} type="button" role="tab" class="aba" style={{ "--cor-banda": `var(--eq-banda-${n})` }} aria-selected={ativa === String(n)} onClick={() => (bandaAtiva.value = String(n))}>
             Banda {n}
           </button>
         ))}
@@ -134,6 +145,7 @@ export function EqCanal() {
           </>
         )}
       </section>
+      </div>
     </section>
   );
 }

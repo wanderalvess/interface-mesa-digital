@@ -1,3 +1,4 @@
+import { valorParaPosicao } from "../dominio/fader";
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,10 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
 vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
+vi.mock("./MonitorPessoal", () => ({ MonitorPessoal: () => null }));
+
 import { idAux, idEnvioAux } from "../dominio/ids";
 import { reiniciarComandos } from "../estado/comandos";
 import { estadoLido, nomes, valorDe } from "../estado/mesa";
-import { limparEstado, logarComo, mesaLida } from "../testes/util";
+import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
+import { waitFor } from "@testing-library/preact";
 import { MeuRetorno } from "./MeuRetorno";
 import { Retornos, reiniciarTelaRetornos } from "./Retornos";
 
@@ -21,7 +25,10 @@ beforeEach(() => {
   for (let c = 1; c <= 24; c++) for (let k = 1; k <= 8; k++) valorDe(idEnvioAux(c, k)).value = 0;
   for (let k = 1; k <= 8; k++) valorDe(idAux(k, "master_fader")).value = 1200;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("Retornos", () => {
   it("o operador vê os 8 AUX; o músico só o dele", () => {
@@ -33,6 +40,23 @@ describe("Retornos", () => {
     logarComo("musico");
     render(<Retornos />);
     expect(screen.getAllByRole("tab", { name: /^AUX \d$/ }).map((t) => t.textContent)).toEqual(["AUX 1"]);
+  });
+
+  it("só o administrador renomeia o AUX; o nome novo aparece na aba", async () => {
+    logarComo("operador");
+    const r = render(<Retornos />);
+    expect(screen.queryByRole("button", { name: /Renomear AUX/ })).toBeNull();
+    r.unmount();
+
+    logarComo("admin");
+    const chamadas = simularRest({ "POST /api/aux/nome": (c) => json({ sucesso: true, ...(c as object) }) });
+    const u = userEvent.setup();
+    render(<Retornos />);
+    await u.click(screen.getByRole("button", { name: "Renomear AUX 1" }));
+    await u.type(screen.getByLabelText(/Nome do retorno/), "Retorno do baterista");
+    await u.click(screen.getByRole("button", { name: "Salvar nome" }));
+    await waitFor(() => expect(chamadas.some((c) => c.url === "/api/aux/nome")).toBe(true));
+    expect(chamadas.find((c) => c.url === "/api/aux/nome")?.corpo).toEqual({ aux: 1, nome: "Retorno do baterista" });
   });
 
   it("perfil sem retornos não tem fader para mexer", () => {
@@ -58,7 +82,7 @@ describe("Retornos", () => {
     render(<Retornos />);
     const u = userEvent.setup();
     await u.click(screen.getByRole("tab", { name: "AUX 3" }));
-    fireEvent.input(screen.getByLabelText("Envio do CH 4 para o AUX 3"), { target: { value: "1200" } });
+    fireEvent.input(screen.getByLabelText("Envio do CH 4 para o AUX 3"), { target: { value: String(valorParaPosicao(1200, 1200)) } });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEnvioAux(4, 3), valor: 1200 });
   });
 

@@ -60,6 +60,7 @@ from painel.servidor.protocolo import (
     COMANDOS_MEDIA,
     ID_MASTER_FADER_L,
     ID_MASTER_FADER_R,
+    NUM_AUX,
     NUM_DCAS,
     NUM_MUTE_GROUPS,
     TOTAL_CANAIS,
@@ -273,6 +274,11 @@ class ComandoDefinir(BaseModel):
 
 class ComandoRenomearCanal(BaseModel):
     canal: int
+    nome: str
+
+
+class ComandoRenomearAux(BaseModel):
+    aux: int
     nome: str
 
 
@@ -956,6 +962,26 @@ async def renomear_canal(cmd: ComandoRenomearCanal, _token: str = Depends(exigir
         "nome": nome_limpo,
     })
     return {"sucesso": True, "canal": cmd.canal, "nome": nome_limpo}
+
+
+@app.post("/api/aux/nome")
+async def renomear_aux(cmd: ComandoRenomearAux, _token: str = Depends(exigir_autenticacao)):
+    """Nome de um retorno (AUX 1..8), guardado no painel junto dos nomes de canal. Vazio volta ao padrão."""
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
+        raise _negar_sem_permissao()
+    if not (1 <= cmd.aux <= NUM_AUX):
+        raise HTTPException(status_code=400, detail=f"Número de AUX inválido (1..{NUM_AUX}).")
+
+    nome_limpo = cmd.nome.strip()[:30]
+    chave = f"aux{cmd.aux}"
+    if nome_limpo:
+        nomes_canais[chave] = nome_limpo
+    else:
+        nomes_canais.pop(chave, None)
+    salvar_nomes_canais(nomes_canais)
+
+    await manager.broadcast({"tipo": "aux_renomeado", "aux": cmd.aux, "nome": nome_limpo})
+    return {"sucesso": True, "aux": cmd.aux, "nome": nome_limpo}
 
 
 @app.post("/api/canal/48v")

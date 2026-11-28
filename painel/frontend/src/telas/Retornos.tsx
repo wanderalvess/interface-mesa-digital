@@ -1,6 +1,10 @@
 import { signal } from "@preact/signals";
 import { useState } from "preact/hooks";
+import { api } from "../api/rest";
 import { Botao } from "../componentes/Botao";
+import { CampoTexto } from "../componentes/CampoTexto";
+import { mensagemDe } from "../componentes/useCarga";
+import { mostrarAviso } from "../estado/avisos";
 import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
@@ -21,7 +25,7 @@ import {
   type Banco,
 } from "../dominio/retornos";
 import { definir } from "../estado/comandos";
-import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { admin, permissoes, usuario } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
 
@@ -84,9 +88,49 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
   );
 }
 
+function RenomearAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
+  const [nome, setNome] = useState(nomes.value[`aux${k}`] ?? "");
+  const [ocupado, setOcupado] = useState(false);
+  const salvar = async (e?: Event) => {
+    e?.preventDefault();
+    setOcupado(true);
+    try {
+      await api.renomearAux(k, nome.trim());
+      mostrarAviso(nome.trim() ? `AUX ${k} agora se chama "${nome.trim()}".` : `AUX ${k} voltou ao nome padrão.`, "sucesso");
+      aoFechar();
+    } catch (err) {
+      mostrarAviso(mensagemDe(err, "Não foi possível renomear o retorno."), "erro", 6000);
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <Modal
+      aberto
+      titulo={`Nome do AUX ${k}`}
+      aoFechar={aoFechar}
+      acoes={
+        <>
+          <Botao variante="fantasma" onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao variante="primario" ocupado={ocupado} onClick={() => void salvar()}>
+            Salvar nome
+          </Botao>
+        </>
+      }
+    >
+      <form onSubmit={(e) => void salvar(e)}>
+        <CampoTexto rotulo="Nome do retorno (até 30 letras; vazio volta ao padrão)" value={nome} maxLength={30} placeholder="Ex.: Retorno do baterista" onInput={(e) => setNome((e.target as HTMLInputElement).value)} />
+      </form>
+    </Modal>
+  );
+}
+
 export function Retornos() {
   const [deitado, setDeitado] = useState(lerDeitado);
   const [ajustes, setAjustes] = useState(false);
+  const [renomeando, setRenomeando] = useState(false);
   const liberados = auxPermitidos(permissoes.value, admin.value);
   // Se o AUX escolhido não é permitido para este perfil, vai para o primeiro liberado.
   const k = liberados.includes(auxAtivo.value) ? auxAtivo.value : (liberados[0] ?? 1);
@@ -117,7 +161,7 @@ export function Retornos() {
         <div class="abas" role="tablist" aria-label="Escolher retorno">
           {liberados.map((n) => (
             <button key={n} type="button" role="tab" class="aba" aria-selected={n === k} onClick={() => (auxAtivo.value = n)}>
-              AUX {n}
+              {nomeDoAux(n)}
             </button>
           ))}
         </div>
@@ -159,7 +203,7 @@ export function Retornos() {
         </ul>
 
         <aside class="cartao retorno-master" aria-label={`Volume geral do AUX ${k}`}>
-          <h2>AUX {k}</h2>
+          <h2>{nomeDoAux(k)}</h2>
           <span class="suave">Volume geral</span>
           <Fader id={idAux(k, "master_fader")} rotulo={`Volume geral do AUX ${k}`} max={1300} texto={faderParaDbTexto} vertical={!deitado} desabilitado={!pode || !lido} />
           <button
@@ -173,10 +217,12 @@ export function Retornos() {
           </button>
           <span class={`etiqueta${solo === 1200 ? " etiqueta-ativa" : ""}`}>{textoSolo(solo)}</span>
           {pode && <Botao onClick={() => setAjustes(true)}>Compressor do retorno</Botao>}
+          {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
         </aside>
       </div>
       {liberados.length === 0 && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
       {ajustes && <AjustesAux k={k} aoFechar={() => setAjustes(false)} />}
+      {renomeando && <RenomearAux k={k} aoFechar={() => setRenomeando(false)} />}
     </section>
   );
 }

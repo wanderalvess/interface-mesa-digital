@@ -191,7 +191,15 @@ a { color: var(--cor-destaque-fg); }
   padding: 0.4rem 1rem;
   background: var(--bg-nav);
   border-bottom: 1px solid var(--borda-suave);
+  /* rola com o dedo ou a roda, sem a barra nativa; a borda esmaecida avisa que tem mais itens */
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 0.75rem, #000 calc(100% - 1.5rem), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 0.75rem, #000 calc(100% - 1.5rem), transparent 100%);
 }
+.menu::-webkit-scrollbar { display: none; }
+/* barras de rolagem restantes (faixas, abas de canal, GEQ): finas e na cor do tema */
+.faixas, .abas-canais, .geq-grade { scrollbar-width: thin; scrollbar-color: var(--borda-controle) transparent; }
 .menu-item {
   flex: none;
   min-height: var(--altura-min-toque);

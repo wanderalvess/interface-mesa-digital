@@ -558,6 +558,24 @@
         "title": "ComandoRedefinirSenha",
         "type": "object"
       },
+      "ComandoRenomearAux": {
+        "properties": {
+          "aux": {
+            "title": "Aux",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aux",
+          "nome"
+        ],
+        "title": "ComandoRenomearAux",
+        "type": "object"
+      },
       "ComandoRenomearCanal": {
         "properties": {
           "canal": {
@@ -946,6 +964,43 @@
           }
         },
         "summary": "Status Auth Endpoint"
+      }
+    },
+    "/api/aux/nome": {
+      "post": {
+        "description": "Nome de um retorno (AUX 1..8), guardado no painel junto dos nomes de canal. Vazio volta ao padrão.",
+        "operationId": "renomear_aux_api_aux_nome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoRenomearAux"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renomear Aux"
       }
     },
     "/api/canais": {

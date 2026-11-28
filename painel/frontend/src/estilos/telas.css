@@ -154,3 +154,13 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .inicio-cartoes { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .inicio-cartao { display: grid; gap: 0.2rem; width: 100%; min-height: 4.5rem; padding: 0.75rem 0.9rem; text-align: left; background: var(--bg-card); color: var(--texto-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); font: inherit; text-decoration: none; cursor: pointer; align-content: center; }
 .inicio-cartao:hover { background: var(--bg-card-hover); border-color: var(--borda-controle); }
+
+/* marcas de nível ao lado do fader (0 dB = unidade, −10, −20, −40) */
+.fader-trilho { --thumb: 28px; position: relative; display: flex; flex: 1; min-width: 0; }
+.fader-trilho .fader { flex: 1; min-width: 0; }
+.fader-marcas { position: absolute; inset: 0; pointer-events: none; }
+.fader-marcas i { position: absolute; background: var(--texto-secundario); opacity: 0.55; left: calc(var(--thumb) / 2 + var(--p) * (100% - var(--thumb))); top: 50%; width: 1px; height: 12px; transform: translate(-50%, -50%); }
+.fader-marcas i.unidade { background: var(--cor-destaque); opacity: 1; height: 22px; width: 2px; }
+.fader-vertical .fader-trilho { flex: none; }
+.fader-vertical .fader-marcas i { left: 50%; top: auto; bottom: calc(var(--thumb) / 2 + var(--p) * (100% - var(--thumb))); width: 12px; height: 1px; transform: translate(-50%, 50%); }
+.fader-vertical .fader-marcas i.unidade { width: 24px; height: 2px; }

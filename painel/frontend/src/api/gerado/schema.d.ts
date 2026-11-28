@@ -88,6 +88,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/aux/nome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renomear Aux
+         * @description Nome de um retorno (AUX 1..8), guardado no painel junto dos nomes de canal. Vazio volta ao padrão.
+         */
+        post: operations["renomear_aux_api_aux_nome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/canais": {
         parameters: {
             query?: never;
@@ -1536,6 +1556,13 @@ export interface components {
             /** Novo Pin */
             novo_pin?: string | null;
         };
+        /** ComandoRenomearAux */
+        ComandoRenomearAux: {
+            /** Aux */
+            aux: number;
+            /** Nome */
+            nome: string;
+        };
         /** ComandoRenomearCanal */
         ComandoRenomearCanal: {
             /** Canal */
@@ -1770,6 +1797,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    renomear_aux_api_aux_nome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoRenomearAux"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

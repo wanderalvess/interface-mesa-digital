@@ -99,6 +99,41 @@ describe("PresetsCanal", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull());
   });
 
+  it("aplicar só o EQ mantém gate e compressor como o canal está agora", async () => {
+    const chamadas = simular();
+    const u = userEvent.setup();
+    montar();
+    await u.click(await screen.findByRole("button", { name: "Só o EQ" }));
+    await u.click(screen.getByRole("button", { name: "Aplicar no CH 3" }));
+    await u.click(screen.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(chamadas.some((c) => c.metodo === "POST" && c.url === "/api/canal/3/ajustes")).toBe(true));
+    expect(chamadas.find((c) => c.metodo === "POST")?.corpo).toEqual({ ajustes: { ...NEUTRO, eq: VOZ.ajustes.eq } });
+  });
+
+  it("aplicar só gate e compressor troca só essas partes", async () => {
+    const chamadas = simular();
+    const u = userEvent.setup();
+    montar();
+    await u.selectOptions(await screen.findByLabelText("Escolher preset"), "fabrica-bumbo");
+    await u.click(screen.getByRole("button", { name: "Só gate e compressor" }));
+    await u.click(screen.getByRole("button", { name: "Aplicar no CH 3" }));
+    await u.click(screen.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(chamadas.some((c) => c.metodo === "POST" && c.url === "/api/canal/3/ajustes")).toBe(true));
+    expect(chamadas.find((c) => c.metodo === "POST")?.corpo).toEqual({ ajustes: { ...NEUTRO, gate: BUMBO.ajustes.gate, compressor: BUMBO.ajustes.compressor } });
+  });
+
+  it("a busca filtra a lista sem acento e avisa quando nada combina", async () => {
+    simular();
+    const u = userEvent.setup();
+    montar();
+    const lista = (await screen.findByLabelText("Escolher preset")) as HTMLSelectElement;
+    await u.type(screen.getByLabelText("Buscar preset"), "BATERIA");
+    expect([...lista.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Bumbo"]);
+    await u.clear(screen.getByLabelText("Buscar preset"));
+    await u.type(screen.getByLabelText("Buscar preset"), "xyz");
+    expect(screen.getByText(/Nenhum preset com/)).toBeTruthy();
+  });
+
   it("cancelar a confirmação não aplica nada", async () => {
     const chamadas = simular();
     const u = userEvent.setup();

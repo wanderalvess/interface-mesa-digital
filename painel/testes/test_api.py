@@ -56,6 +56,20 @@ class TestEndpointsRest:
         resp_novo = client.get("/api/canais")
         assert resp_novo.json()["1"] == "Voz Pastor"
 
+    def test_renomear_aux_guarda_e_vazio_volta_ao_padrao(self, client):
+        r = client.post("/api/aux/nome", json={"aux": 2, "nome": "  Bateria  "})
+        assert r.status_code == 200
+        assert r.json() == {"sucesso": True, "aux": 2, "nome": "Bateria"}
+        assert client.get("/api/canais").json()["aux2"] == "Bateria"
+        # vazio apaga o nome e o canal 2 não é afetado
+        assert client.post("/api/aux/nome", json={"aux": 2, "nome": "   "}).status_code == 200
+        nomes = client.get("/api/canais").json()
+        assert "aux2" not in nomes and "2" in nomes
+
+    def test_renomear_aux_invalido(self, client):
+        assert client.post("/api/aux/nome", json={"aux": 0, "nome": "x"}).status_code == 400
+        assert client.post("/api/aux/nome", json={"aux": 9, "nome": "x"}).status_code == 400
+
     def test_renomear_canal_invalido(self, client):
         resp = client.post("/api/canal/nome", json={"canal": 99, "nome": "Invalido"})
         assert resp.status_code == 400

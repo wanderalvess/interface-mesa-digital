@@ -1,3 +1,4 @@
+import { AbasCanais } from "../componentes/AbasCanais";
 import { useState } from "preact/hooks";
 import { api } from "../api/rest";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
@@ -22,12 +23,13 @@ import { alternarNaMascara, canaisDoGrupo } from "../dominio/grupos";
 import { idCanal, idDca, idEnvioAux, idEqCanal, idHiz, idMuteGroup, idOrigem } from "../dominio/ids";
 import { CAMPOS_COPIAR, canaisVisiveis, faseTexto, ganhoEntradaTexto, panTexto, permissaoDoCampo, podeNoCanalTela, soloLigado, SOLO_LIGADO, type PodeNoCanal } from "../dominio/mixer";
 import { mostrarAviso } from "../estado/avisos";
-import { ajustesCopiados, canalSelecionado } from "../estado/canal";
+import { ajustesCopiados, canalSelecionado, visaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
+import { CurvaEqDoCanal } from "./EqCanal";
 import { PresetsCanal } from "./PresetsCanal";
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
@@ -375,18 +377,22 @@ export function Canal() {
           <span class="suave"> CANAL {c}</span>
           <h1 id="titulo-canal">{nomeDoCanal(c)}</h1>
         </div>
-        {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
+        <div class="linha">
+          <div class="abas canal-visao" role="group" aria-label="Visão da tela do canal">
+            <button type="button" class="aba" aria-pressed={visaoCanal.value === "padrao"} onClick={() => (visaoCanal.value = "padrao")}>
+              Padrão
+            </button>
+            <button type="button" class="aba" aria-pressed={visaoCanal.value === "strip"} onClick={() => (visaoCanal.value = "strip")}>
+              Strip
+            </button>
+          </div>
+          {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
+        </div>
       </header>
 
-      <div class="abas abas-canais" role="tablist" aria-label="Escolher canal">
-        {visiveis.map((n) => (
-          <button key={n} type="button" role="tab" class="aba" aria-selected={n === c} onClick={() => (canalSelecionado.value = n)}>
-            {n}
-          </button>
-        ))}
-      </div>
+      <AbasCanais visiveis={visiveis} c={c} />
 
-      <div class="canal-colunas">
+      <div class={`canal-colunas${visaoCanal.value === "strip" ? " canal-strip" : ""}`}>
         <div class="canal-coluna">
           <section class="cartao canal-volume">
             <h2>Volume</h2>
@@ -406,8 +412,24 @@ export function Canal() {
           <Entrada c={c} pode={pode} />
         </div>
 
+        {visaoCanal.value === "strip" && pode.eq && (
+          <div class="canal-coluna canal-coluna-eq">
+            <section class="cartao">
+              <header class="cartao-cabecalho">
+                <h2>Equalizador do canal</h2>
+                {podeAbrir("eq_canal") && (
+                  <Botao variante="primario" onClick={() => irPara("eq_canal")}>
+                    Abrir EQ
+                  </Botao>
+                )}
+              </header>
+              <CurvaEqDoCanal c={c} />
+            </section>
+          </div>
+        )}
+
         <div class="canal-coluna">
-          {pode.eq && podeAbrir("eq_canal") && (
+          {pode.eq && podeAbrir("eq_canal") && visaoCanal.value !== "strip" && (
             <section class="cartao">
               <header class="cartao-cabecalho">
                 <h2>Equalizador do canal</h2>

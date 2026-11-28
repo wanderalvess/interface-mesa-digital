@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
 vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
+import { valorParaPosicao } from "../dominio/fader";
 import { ID_MEDIA_MODO, idDigiFader, idDigiMute, idFxEnvioAux, idFxMute } from "../dominio/ids";
 import { reiniciarComandos } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
@@ -36,7 +37,7 @@ describe("DIGI e FX", () => {
     valorDe(idDigiFader(0)).value = 1000;
     valorDe(idDigiFader(1)).value = 1000;
     render(<DigiFx />);
-    fireEvent.input(screen.getByLabelText("Fader do DIGI"), { target: { value: "1300" } });
+    fireEvent.input(screen.getByLabelText("Fader do DIGI"), { target: { value: String(valorParaPosicao(1300, 1300)) } });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDigiFader(0), valor: 1300 });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDigiFader(1), valor: 1300 });
   });

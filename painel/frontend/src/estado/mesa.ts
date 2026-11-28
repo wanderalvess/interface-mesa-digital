@@ -34,6 +34,11 @@ export function nomeDoCanal(canal: number): string {
   return nomes.value[String(canal)] || `CH ${canal}`;
 }
 
+/** Nome do retorno (o que o administrador escreveu), ou o padrão "AUX n". */
+export function nomeDoAux(aux: number): string {
+  return nomes.value[`aux${aux}`] || `AUX ${aux}`;
+}
+
 function definirStatus(conectado: boolean, lido: boolean | undefined): void {
   mesaConectada.value = Boolean(conectado);
   if (lido !== undefined) estadoLido.value = Boolean(lido);
@@ -68,6 +73,13 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
     case "canal_renomeado":
       nomes.value = { ...nomes.value, [String(msg.canal)]: msg.nome };
       break;
+    case "aux_renomeado": {
+      const novos = { ...nomes.value };
+      if (msg.nome) novos[`aux${msg.aux}`] = msg.nome;
+      else delete novos[`aux${msg.aux}`];
+      nomes.value = novos;
+      break;
+    }
     case "cena_carregada":
       batch(() => {
         cenaAtiva.value = msg.nome;

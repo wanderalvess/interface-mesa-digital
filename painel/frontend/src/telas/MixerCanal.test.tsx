@@ -1,3 +1,4 @@
+import { valorParaPosicao } from "../dominio/fader";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +8,7 @@ vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarF
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { ID_MASTER, idCanal, idEnvioAux, idEqCanal } from "../dominio/ids";
-import { ajustesCopiados, canalSelecionado, reiniciarCanal } from "../estado/canal";
+import { ajustesCopiados, canalSelecionado, reiniciarCanal, visaoCanal } from "../estado/canal";
 import { reiniciarComandos } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 import { telaAtual } from "../estado/roteador";
@@ -106,7 +107,7 @@ describe("Mixer: comandos", () => {
   it("Master escreve L e R juntos (fader e mute)", async () => {
     logarComo("operador");
     montar("mixer");
-    fireEvent.input(screen.getByLabelText("Volume Master L/R"), { target: { value: "1000" } });
+    fireEvent.input(screen.getByLabelText("Volume Master L/R"), { target: { value: String(valorParaPosicao(1000, 1300)) } });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_l, valor: 1000 });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_r, valor: 1000 });
     await userEvent.setup().click(screen.getByRole("button", { name: "Mutar Master" }));
@@ -159,6 +160,40 @@ describe("Canal: o que cada perfil vê", () => {
     montar("canal");
     for (const t of [/Panorâmico/, /Ganho de entrada/, /Gate/, /Envios deste canal/]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Renomear" })).toBeNull();
+  });
+
+  it("setas de canal: anda só entre os canais liberados e trava nas pontas", async () => {
+    logarComo("basico", { canais: [2, 7, 9] });
+    montar("canal");
+    expect(canalSelecionado.value).toBe(1); // ainda não escolheu: a tela mostra o primeiro liberado
+    const anterior = () => screen.getByRole("button", { name: "Canal anterior" }) as HTMLButtonElement;
+    const proximo = () => screen.getByRole("button", { name: "Próximo canal" }) as HTMLButtonElement;
+    expect(anterior().disabled).toBe(true);
+    await userEvent.click(proximo());
+    expect(canalSelecionado.value).toBe(7);
+    await userEvent.click(proximo());
+    expect(canalSelecionado.value).toBe(9);
+    expect(proximo().disabled).toBe(true);
+    await userEvent.click(anterior());
+    expect(canalSelecionado.value).toBe(7);
+  });
+
+  it("visão Strip mostra a curva do EQ na própria tela; a padrão só oferece abrir o EQ", async () => {
+    logarComo("operador");
+    montar("canal");
+    expect(screen.queryByLabelText("Curva do EQ do canal 1")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Strip" }));
+    expect(visaoCanal.value).toBe("strip");
+    expect(screen.getByLabelText("Curva do EQ do canal 1")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Padrão" }));
+    expect(screen.queryByLabelText("Curva do EQ do canal 1")).toBeNull();
+  });
+
+  it("voluntário não tem EQ, então a visão Strip não mostra curva", async () => {
+    logarComo("basico");
+    montar("canal");
+    await userEvent.click(screen.getByRole("button", { name: "Strip" }));
+    expect(screen.queryByLabelText("Curva do EQ do canal 1")).toBeNull();
   });
 
   it("envios para AUX só dos retornos liberados", () => {

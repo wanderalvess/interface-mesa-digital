@@ -171,6 +171,11 @@ export interface MsgCanalRenomeado {
   canal: number;
   nome: string;
 }
+export interface MsgAuxRenomeado {
+  tipo: "aux_renomeado";
+  aux: number;
+  nome: string;
+}
 export interface MsgCenaCarregada {
   tipo: "cena_carregada";
   nome: string;
@@ -206,6 +211,7 @@ export type MensagemServidor =
   | MsgEstadoLido
   | MsgErro
   | MsgCanalRenomeado
+  | MsgAuxRenomeado
   | MsgCenaCarregada
   | MsgCenasAtualizadas
   | MsgComandoMedia

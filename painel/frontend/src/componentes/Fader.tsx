@@ -1,4 +1,5 @@
 import { useRef, useState } from "preact/hooks";
+import { POSICAO_MAX, posicaoParaValor, valorParaPosicao } from "../dominio/fader";
 import { definir } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 
@@ -19,6 +20,9 @@ interface Props {
   class?: string;
 }
 
+/** Marcas ao lado do fader: valor da mesa de 0 dB (a unidade, destacada), −10, −20 e −40 dB. */
+const MARCAS = [1200, 1100, 1000, 800];
+
 /** Fader (slider) ligado a um parâmetro da mesa. Redesenha só quando aquele parâmetro muda. */
 export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vertical = false, desabilitado = false, class: classe }: Props) {
   const bruto = valorDe(id).value;
@@ -27,9 +31,10 @@ export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vert
   const lido = bruto !== undefined;
   const valorMesa = lido ? (mascaraPre ? bruto & 0x7fff : bruto) : 0;
   const valor = arrastando ?? valorMesa;
+  const posicao = valorParaPosicao(valor, max);
 
   const aoMover = (e: Event) => {
-    const v = Number((e.target as HTMLInputElement).value);
+    const v = posicaoParaValor(Number((e.target as HTMLInputElement).value), max);
     emUso.current = true;
     setArrastando(v);
     definir(id, v);
@@ -42,22 +47,29 @@ export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vert
 
   return (
     <div class={`fader-bloco${vertical ? " fader-vertical" : ""} ${classe ?? ""}`}>
-      <input
-        type="range"
-        class="fader"
-        min={0}
-        max={max}
-        step={1}
-        value={valor}
-        disabled={desabilitado || !lido}
-        aria-label={rotulo}
-        aria-valuetext={lido ? texto(valor) : "sem leitura"}
-        onInput={aoMover}
-        onChange={soltou}
-        onPointerUp={soltou}
-        onBlur={soltou}
-        style={{ "--pos": `${(valor / max) * 100}%` }}
-      />
+      <span class="fader-trilho">
+        <input
+          type="range"
+          class="fader"
+          min={0}
+          max={POSICAO_MAX}
+          step={5}
+          value={posicao}
+          disabled={desabilitado || !lido}
+          aria-label={rotulo}
+          aria-valuetext={lido ? texto(valor) : "sem leitura"}
+          onInput={aoMover}
+          onChange={soltou}
+          onPointerUp={soltou}
+          onBlur={soltou}
+          style={{ "--pos": `${posicao / 10}%` }}
+        />
+        <span class="fader-marcas" aria-hidden="true">
+          {MARCAS.filter((m) => m <= max).map((m) => (
+            <i key={m} class={m === 1200 ? "unidade" : ""} style={{ "--p": valorParaPosicao(m, max) / POSICAO_MAX }} />
+          ))}
+        </span>
+      </span>
       <output class="fader-valor">{lido ? texto(valor) : "—"}</output>
     </div>
   );

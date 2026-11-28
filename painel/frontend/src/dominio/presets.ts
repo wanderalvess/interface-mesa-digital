@@ -33,6 +33,29 @@ export function resumoPreset(a: AjustesCanal): string[] {
   return linhas;
 }
 
+export type ParteDoPreset = "tudo" | "eq" | "dinamica";
+
+export const PARTES_DO_PRESET: ReadonlyArray<{ id: ParteDoPreset; rotulo: string }> = [
+  { id: "tudo", rotulo: "Tudo" },
+  { id: "eq", rotulo: "Só o EQ" },
+  { id: "dinamica", rotulo: "Só gate e compressor" },
+];
+
+/** Ajustes a escrever ao aplicar só uma parte do preset: o resto fica como o canal está agora. */
+export function mesclarAjustes(atual: AjustesCanal, preset: AjustesCanal, parte: ParteDoPreset): AjustesCanal {
+  if (parte === "tudo") return preset;
+  if (parte === "eq") return { ...atual, eq: preset.eq };
+  return { ...atual, gate: preset.gate, compressor: preset.compressor };
+}
+
+/** Filtro da busca: nome, categoria ou descrição, sem acento e sem diferenciar maiúsculas. */
+export function combinaComBusca(p: Pick<Preset, "nome" | "categoria" | "descricao">, busca: string): boolean {
+  const limpo = (t: string) => t.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const alvo = limpo(busca.trim());
+  if (!alvo) return true;
+  return limpo(`${p.nome} ${p.categoria} ${p.descricao ?? ""}`).includes(alvo);
+}
+
 /** Categorias na ordem em que aparecem (a lista de fábrica já vem ordenada). */
 export function agruparPorCategoria(lista: Preset[]): Array<[string, Preset[]]> {
   const grupos = new Map<string, Preset[]>();
