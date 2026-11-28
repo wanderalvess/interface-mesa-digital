@@ -50,8 +50,9 @@ painel\.venv\Scripts\pyinstaller.exe ^
 echo.
 if exist "dist\MesaDigital\MesaDigital.exe" (
     echo Copiando arquivos de configuracao para a pasta do executavel...
-    copy painel\config.json dist\MesaDigital\config.json /Y
-    copy painel\canais.json dist\MesaDigital\canais.json /Y
+    rem Config SEM PIN (cada instalacao gera o proprio). Nao sobrescreve o config de uma instalacao existente.
+    if not exist dist\MesaDigital\config.json copy painel\config.exemplo.json dist\MesaDigital\config.json
+    if exist painel\canais.json if not exist dist\MesaDigital\canais.json copy painel\canais.json dist\MesaDigital\canais.json
     echo.
     echo Atualizando atalho na Area de Trabalho para apontar para o .exe compilado...
     painel\.venv\Scripts\python.exe ferramentas\criar_atalho.py

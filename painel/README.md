@@ -4,70 +4,69 @@ Implementação completa do painel web de controle da mesa de som digital Duonn 
 
 ---
 
+> **Dois fronts convivem durante a migração.** O front **antigo** (HTML e JavaScript puro, em `web/`) abre em `/`. O front **novo** (Vite + TypeScript + Preact, em `frontend/`) já tem todas as telas e abre em `/novo/`. Para o endereço principal abrir o novo, ponha `"front": "novo"` no `config.json` (volta atrás trocando para `"antigo"`, sem reiniciar). Plano, inventários e roteiro do corte: [`docs/PLANO_FRONT_B.md`](docs/PLANO_FRONT_B.md) e [`docs/ROTEIRO_CORTE.md`](docs/ROTEIRO_CORTE.md). O que ainda falta no projeto todo: [`../docs/O_QUE_FALTA.md`](../docs/O_QUE_FALTA.md).
+
 ## 1. Estrutura do Projeto
 
 ```
 painel/
-├── config.json              # Configurações de rede (IP da mesa, portas, tempos)
-├── canais.json              # Nomes customizados dos 24 canais persistidos
-├── cena_ativa.txt           # Nome da cena atualmente carregada
-├── requirements.txt         # Dependências do Python (FastAPI, uvicorn, websockets, pytest)
-├── pytest.ini               # Configuração do executor de testes
-├── DUVIDAS.md               # Registro detalhado de suposições e pontos para teste real
-├── README.md                # Este documento
-├── cenas/                   # Etapa 5: Presets/Cenas salvos em JSON
-│   ├── Culto de domingo.json
-│   ├── Ensaio.json
-│   └── Culto de jovens.json
+├── config.exemplo.json      # Modelo de configuração, SEM PIN (é a única versão que vai para o git)
+├── config.json              # Da instalação (ignorado pelo git): IP da mesa, portas, "front" e o PIN. Criado na 1ª execução
+├── canais.json              # Nomes dos 24 canais
+├── usuarios.json            # Usuários e hashes de senha (ignorado pelo git)
+├── presets.json             # Presets de canal salvos pela igreja (ignorado pelo git)
+├── cenas/                   # Cenas do painel, em JSON (só as que o operador salvar)
+├── requirements.txt         # Dependências do Python
+├── pytest.ini
 ├── servidor/
-│   ├── __init__.py
-│   ├── protocolo.py         # Etapa 1: CRC-16/MODBUS, montagem/leitura de quadros, lista permitida
-│   ├── simulador.py         # Etapa 2: Servidor WebSocket de emulação da mesa (porta 8088)
-│   ├── mesa.py              # Etapa 3: Cliente oficial da mesa (reconexão, batimento, taxa, rampa)
-│   ├── api.py               # Etapa 4: Servidor FastAPI, endpoints REST e WebSocket em tempo real
-│   └── cenas.py             # Etapa 5: Gerenciador de Cenas com rampa suave de faders (~3s)
+│   ├── protocolo.py         # CRC-16, quadros, lista de IDs permitidos e faixas de cada parâmetro
+│   ├── simulador.py         # Mesa simulada (WebSocket) para desenvolver sem a mesa real
+│   ├── mesa.py              # Cliente da mesa: reconexão, batimento, limite de taxa, rampa de fader
+│   ├── api.py               # FastAPI: REST + WebSocket em tempo real
+│   ├── auth.py              # Usuários, perfis, sessões e permissões (RBAC), PIN
+│   ├── cenas.py             # Cenas do painel com subida suave dos faders
+│   ├── presets.py           # Presets de canal (EQ, gate, compressor) + presets_fabrica.py (13 nossos)
+│   ├── monitor.py           # Monitor pessoal: o músico pede acesso ao próprio retorno
+│   ├── descoberta.py        # Procurar a mesa na rede (só TCP e HTTP, nunca WebSocket)
+│   ├── medicao.py           # RTA e sweep da sala por microfone
+│   ├── mcp_servidor.py      # Servidor MCP para controle por IA, com travas rígidas
+│   ├── autostart.py, versao.py
 ├── web/
-│   ├── index.html           # Interface web pura SPA (Mixer, Retornos, Cenas, Sistema)
-│   ├── estilo.css           # Estilização completa tema escuro (Tokens de design do protótipo)
-│   ├── app.js               # Lógica do painel, manipulação de faders, medidores e sincronização WS
-│   └── ajuda/               # Seção de ajuda offline completa com busca e diagnóstico
-│       ├── index.html
-│       ├── mesa.html
-│       ├── rede.html
-│       ├── problemas.html
-│       ├── estilo.css
-│       ├── ajuda.js
-│       ├── conteudo/
-│       └── info-exemplo.js
-└── testes/
-    ├── __init__.py
-    ├── test_protocolo.py    # Testes unitários do protocolo binário e validações
-    ├── test_medidores.py    # Testes dos medidores reais, canal par/ímpar, normalização e segurança
-    ├── test_simulador.py    # Testes unitários do simulador da mesa
-    ├── test_mesa_simulada.py # Testes de integração entre ClienteMesa e SimuladorMesa
-    ├── test_api.py          # Testes da API REST, arquivos estáticos e sync entre navegadores
-    ├── test_cenas.py        # Testes de persistência, carregamento com rampa e API de Cenas
-    └── test_ajuda.py        # Testes de arquivos, integridade offline e servimento da ajuda
+│   ├── index.html, estilo.css, app.js, sw.js   # Front ANTIGO (em /)
+│   ├── novo/                # BUILD do front novo (em /novo/), gerado por frontend/ e versionado
+│   ├── emergencia.html      # Página de emergência para operar sem o PC
+│   └── ajuda/               # Ajuda offline (guia, passo a passo, problemas, rede)
+├── frontend/                # Código-fonte do front novo (Vite + TypeScript + Preact + signals)
+├── scripts/
+│   ├── servidor_de_teste.py # Painel + mesa simulada isolados (porta 8010, PIN 123456), sem tocar na mesa real
+│   ├── gerar_para_front.py  # Copia do servidor o contrato da API, os perfis e os IDs para o front
+│   ├── atualizar_ajuda.py   # Acrescenta guias à ajuda e regenera o dados-fallback.js
+│   └── capturar_telas.py, gerar_previews.py, capturar_media_novo_design.py
+├── testes/                  # pytest (servidor, protocolo, perfis, presets, monitor, descoberta, ajuda, front servido…)
+└── docs/                    # Plano e inventários da migração do front, roteiro do corte, galeria de telas
 ```
 
 ---
 
 ## 2. Como Executar os Testes Automatizados
 
-Para rodar a suíte completa de testes automatizados (184 testes):
+Python (servidor, protocolo, perfis, presets, monitor, descoberta, ajuda, contrato com o front). Na raiz do projeto:
 
-```bash
-# A partir da raiz do projeto:
-python -m pytest -c painel/pytest.ini painel/testes/ -q
-```
-
-Ou usando o interpretador do ambiente:
 ```powershell
-$env:PYTHONPATH="."
-pytest painel/testes/ -q
+painel\.venv\Scripts\python.exe -m pytest painel -q
 ```
 
-Todos os 184 testes passam sem falhas e sem dependência de conexão com a mesa real ou com a internet (100% offline).
+Front novo (tipos, lint, testes das telas, build). Em `painel/frontend`:
+
+```powershell
+npm ci            # só na primeira vez
+npm run typecheck
+npm run lint
+npm test
+npm run build     # gera painel/web/novo/ (esse build deve ir no commit)
+```
+
+Nada disso fala com a mesa real nem com a internet: o `conftest.py` aponta tudo para uma pasta temporária e uma porta fechada. Se a API do servidor mudar, rode `npm run gerar` em `painel/frontend` (o teste `test_front_gerado_atualizado.py` avisa quando esquecer).
 
 ---
 
@@ -79,13 +78,17 @@ Para iniciar o servidor web do painel (FastAPI + uvicorn):
 python -m uvicorn painel.servidor.api:app --host 0.0.0.0 --port 8000
 ```
 
-Na primeira execução, caso `config.json` não possua um PIN configurado, o servidor gera automaticamente um PIN de 6 dígitos aleatório, grava no arquivo e imprime no terminal em destaque.
+Na primeira execução o `config.json` é criado a partir de `config.exemplo.json` (pelo `INICIAR_PAINEL.bat`). Como o modelo **não tem PIN**, o servidor gera um PIN de 6 dígitos aleatório, grava no arquivo e imprime no terminal em destaque. **O PIN nunca vai para o git nem para o executável distribuído** (cada instalação tem o seu; o teste `test_config_seguro.py` garante). Para trocar o PIN: apague a linha `"pin"` do `config.json` e reinicie.
+
+Para desenvolver **sem tocar na mesa real**: `painel\.venv\Scripts\python.exe painel\scripts\servidor_de_teste.py` (painel e mesa simulada isolados na porta 8010, PIN 123456, tudo em pasta temporária). Com o servidor de teste no ar, `npm run dev:teste` (em `painel/frontend`) abre o front novo com recarga automática.
 
 Abra em qualquer navegador da rede local: `http://localhost:8000/` (ou pelo IP do computador no celular/tablet conectado ao Wi-Fi do roteador).
 
 ---
 
-## 4. Telas e Recursos Implementados
+## 4. Telas e Recursos Implementados (front antigo, em `/`)
+
+> Esta seção e a 7 descrevem o **front antigo**. O front novo tem as mesmas telas e mais algumas (Início, presets, monitor pessoal, procurar a mesa); a lista de funções cobertas, tela a tela, está em [`../docs/COBERTURA_FUNCOES.md`](../docs/COBERTURA_FUNCOES.md).
 
 A interface foi projetada como um Single Page Application (SPA) responsivo, garantindo que a conexão WebSocket nunca caia ao alternar entre as telas:
 
@@ -227,7 +230,7 @@ Conforme exigido na Seção 4 do plano de desenvolvimento:
 
 ## 6. Suposições e Status de Homologação
 
-Consulte `painel/DUVIDAS.md` para detalhes completos:
+Consulte `painel/DUVIDAS.md` para o que o código ainda supõe e `../docs/O_QUE_FALTA.md` para o que falta confirmar na mesa. Já confirmado na mesa real:
 - **Mute:** Confirmado na mesa física: `0` = mutado, `1` = aberto (não inverter).
 - **Solo:** Confirmado aceitar apenas 0 e 1200.
 - **Fader ↔ dB:** Confirmado em calibração física com 17 pontos reais (`dB = (valor - 1200) / 10`).
@@ -245,7 +248,7 @@ Consulte `painel/DUVIDAS.md` para detalhes completos:
 
 ---
 
-## 7. Acabamento Visual, Layout Responsivo em 3 Faixas e Conferência das Telas
+## 7. Acabamento Visual, Layout Responsivo em 3 Faixas e Conferência das Telas (front antigo)
 
 ### 7.1 Arquitetura Responsiva em 3 Faixas
 

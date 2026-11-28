@@ -1,6 +1,6 @@
 # Plano de Implementação: Servidor MCP para Controle da Mesa por IA
 
-> **Status:** Planejado / Backlog  
+> **Status:** Implementado em `painel/servidor/mcp_servidor.py` (14 testes em `painel/testes/test_mcp.py`). Este documento é o plano original; vale o código quando divergirem.  
 > **Objetivo:** Expor os recursos e comandos da mesa de som digital (Duonn AXIOS 24S) através do protocolo **Model Context Protocol (MCP)**, permitindo que assistentes de IA (como Antigravity, Claude, etc.) monitorem, ajustem e operem o áudio em linguagem natural.
 
 ---

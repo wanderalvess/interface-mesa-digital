@@ -32,9 +32,17 @@ Desktop.ini
 # Credenciais locais (PINs e hashes de senha)
 painel/usuarios.json
 painel/presets.json
+# Config da instalacao (tem o PIN de acesso). O modelo sem PIN e painel/config.exemplo.json
+painel/config.json
 dist/
 build/
 *.spec
 
 # Front (Vite)
 painel/frontend/node_modules/
+
+# Ferramentas locais e material de terceiros (nao versionar)
+software-parecido/
+.agents/
+.claude/*
+!.claude/launch.json

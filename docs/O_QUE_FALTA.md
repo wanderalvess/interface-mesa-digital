@@ -1,0 +1,40 @@
+# O que realmente falta
+
+Atualizado em 2026-11-27, depois de revisar o código, os testes e todos os documentos. **Esta é a lista única**: os outros documentos de planejamento são histórico ou roteiro. Quando algo daqui for feito, risque aqui.
+
+Estado em uma frase: o painel novo (`/novo/`) tem **todas as telas** do antigo e mais algumas (presets, monitor pessoal, procurar a mesa, Início), com 339 testes do front e 550 do Python passando, **mas nada disso foi testado com a mesa real**, e o front antigo ainda é o que abre em `/`.
+
+## A. Depende de você, na igreja, com a mesa
+Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no canal 24, app original fechado (a mesa aceita um controle por vez).
+
+| # | O que | Quanto | Como |
+|---|---|---|---|
+| 1 | **Teste guiado do painel novo** (e a troca do front: `"front": "novo"` no `config.json`) | ~40 min | `painel/docs/ROTEIRO_CORTE.md` seção 3 e `docs/TESTE_PAINEL_NA_MESA.md` |
+| 2 | **Pendências do protocolo**: atraso da saída (o mais importante, para as caixas do fundo), compressor da saída, faixas do gate e do GEQ, medidores acima de −11 dB e lado esquerdo/direito do DIGI | ~35 min | `docs/TESTE_PENDENCIAS_PROTOCOLO.md` |
+| 3 | **Parte 2**: efeitos (FX), TAP TEMPO, cenas gravadas na mesa, RTA da mesa e roteamento (INPUT/OUTPUT/USB) | ~40 min, pode ficar para outro dia | `docs/TESTE_EFEITOS_ROTEAMENTO_RTA.md` |
+| 4 | **Presets e monitor pessoal com a mesa de verdade**. Um preset escreve 23 valores de uma vez: teste primeiro no canal 24, e confira o Desfazer | ~15 min | cartão Presets na tela do canal; Retornos > Monitor pessoal |
+| 5 | **Medidores no celular**: o simulador manda nível zero, então ninguém viu as barras se mexendo | ~5 min | tela Mixer, com música no Bluetooth |
+| 6 | **Procurar a mesa na rede**: confirmar que a página dela responde na porta 80 com o título `AXIOS24S` | ~2 min | Sistema > Conectar à mesa > Procurar |
+| 7 | **Trocar o PIN** de qualquer instalação feita a partir de uma versão (zip) anterior a 2026-11-27: todas saíram com o **mesmo PIN fixo**, que entra como administrador | ~2 min | no `config.json` da pasta do programa, apague a linha `"pin"` e reinicie: o painel mostra um PIN novo na janela. Depois confira os usuários em Sistema |
+| 8 | **Rede com dois roteadores** e teste de cobertura do Wi-Fi no fundo da igreja | ~30 min | `painel/web/ajuda/rede.html` |
+| 9 | **USB / placa de som da mesa** (driver Meibaisi/ASIO) para a medição da sala | ~15 min | `docs/BRIEFING_PROJETO_SOM_IGREJA.md` fase 0 |
+
+## B. Dá para fazer sem a mesa
+- **Corte do front** (F6.2 a F6.4 do `painel/docs/PLANO_FRONT_B.md`): depois de 2 ou 3 cultos sem problema, mover `/novo/` para `/`, adaptar os testes que leem o `app.js`, trocar o `sw.js` antigo por um que se desinstala e apagar o front antigo. Passo a passo em `painel/docs/ROTEIRO_CORTE.md`.
+- **Lançar uma versão**: nada saiu desde a 1.3.0 (15/11). Há muita coisa nova. `python ferramentas/lancar_versao.py minor` roda os testes, atualiza versão e CHANGELOG, cria a tag e o GitHub compila o `.exe`. Só depois do teste do item A1.
+- **Testes do front na release**: o workflow (`.github/workflows/release.yml`) roda o Python mas não roda `npm test`, nem o lint nem a checagem de tipos do front. Acrescentar um passo (com `npm ci` em `painel/frontend`).
+- **Monitor pessoal que sobrevive ao reinício**: hoje os pedidos e os músicos ficam na memória; reiniciar o painel derruba todos.
+- **Corta-graves (HPF) do canal**: o painel só mostra. Dá para tornar editável se a mesa aceitar escrita (descobrir no teste).
+- **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
+- **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, alinhamento de atraso entre caixas e relatório em linguagem simples. Hoje há RTA e sweep.
+
+## C. Depende do resultado do mapeamento (item A3)
+Só viram telas depois de mapeados na mesa: **efeitos e TAP TEMPO**, **cenas da própria mesa** (12), **RTA da própria mesa**, **roteamento** (INPUT, OUTPUT, USB, insert do GEQ), **PHONES** e **grupos de 48 V**. Quatro tabelas de roteamento candidatas já foram achadas sem mexer na mesa (`PROTOCOLO.md`).
+
+## D. Decisões que são suas
+- **Planos de contingência B, C e D** (`PLANO_CONTINGENCIA_SEM_PC.md`: mini PC no rack, servidor num tablet reserva, fallback de fábrica): só o plano A (página de emergência `emergencia.html`) foi feito. B e C pedem comprar equipamento.
+- **Peso do repositório** (privado): ~73 MB, a maior parte é o que vem do fabricante em `software-original/` (instaladores e firmware, ~35 MB) e mídia de divulgação em `painel/docs/` (~19 MB). Funciona assim; se incomodar, dá para tirar do git (ficam no histórico).
+- **Pasta `dist/`** (74 MB): é o executável compilado em 14/11, desatualizado. Pode apagar quando gerar outro com `COMPILAR_EXECUTAVEL.bat`.
+
+## O que NÃO falta mais (para ninguém refazer)
+Protocolo decifrado e calibrado (fader, ganho, mute, envios, EQ, DCA, grupos de mute, Hi-Z, LINK L&R, ON/OFF do DCA); primeiro teste real aprovado em 13/11; usuários e perfis; cenas; DCA e grupos; retornos; EQ do canal e da saída; GEQ; mídia; medição por microfone; modo emergência; modo demonstração; MCP para IA (`painel/servidor/mcp_servidor.py`, com travas); descoberta da mesa; presets; monitor pessoal; tela Início; ajuda offline; front novo completo.

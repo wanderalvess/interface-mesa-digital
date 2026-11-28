@@ -45,7 +45,8 @@ jobs:
       - name: Montar pasta e zip
         shell: pwsh
         run: |
-          Copy-Item painel\config.json dist\MesaDigital\config.json
+          # config SEM PIN: cada instalacao gera o proprio PIN aleatorio na primeira vez (nunca o config do desenvolvedor)
+          Copy-Item painel\config.exemplo.json dist\MesaDigital\config.json
           Copy-Item painel\canais.json dist\MesaDigital\canais.json -ErrorAction SilentlyContinue
           Copy-Item docs\ROTEIRO_ANTES_DO_CULTO.md dist\MesaDigital\LEIA-ME_ROTEIRO.md
           $nome = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "teste" }

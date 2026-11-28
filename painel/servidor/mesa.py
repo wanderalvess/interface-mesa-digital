@@ -462,7 +462,7 @@ class ClienteMesa:
 
     async def _solicitar_estado_inicial(self) -> None:
         """Solicita à mesa os valores atuais de todos os parâmetros permitidos."""
-        # TODO-CONFIRMAR: Leitura completa via tipo 0x06 em lotes de IDs
+        # Leitura completa via tipo 0x06 em lotes de IDs (confirmada na mesa real em 2026-11-12)
         import time as _time
         self._tempo_envio_leitura = _time.time()
         todos = obter_todos_ids()

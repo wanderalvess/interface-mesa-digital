@@ -1,0 +1,38 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "painel",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "painel.servidor.api:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "front-novo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "painel/frontend",
+        "run",
+        "preview"
+      ],
+      "port": 4173
+    },
+    {
+      "name": "painel-teste",
+      "runtimeExecutable": "painel/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "painel/scripts/servidor_de_teste.py"
+      ],
+      "port": 8010
+    }
+  ]
+}

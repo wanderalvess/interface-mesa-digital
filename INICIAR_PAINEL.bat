@@ -8,6 +8,9 @@ if not exist painel\.venv\Scripts\python.exe (
   painel\.venv\Scripts\python.exe -m pip install -r painel\requirements.txt
 )
 
+rem Primeira vez: cria o config.json (sem PIN: o painel gera um PIN novo e mostra nesta janela)
+if not exist painel\config.json copy painel\config.exemplo.json painel\config.json >nul
+
 rem Garante que o atalho na Area de Trabalho existe
 if not exist "%USERPROFILE%\Desktop\Mesa Digital AXIOS 24S.lnk" (
   painel\.venv\Scripts\python.exe ferramentas\criar_atalho.py >nul 2>&1

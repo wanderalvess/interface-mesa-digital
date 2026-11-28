@@ -24,8 +24,7 @@ TIPO_METERS = 0x71    # Mesa -> Cliente: medidores de nível (VU) / ruído peri�
 TIPO_MEDIA = 0xF2     # Cliente -> Mesa: comandos de transporte de mídia (Play, Rec, Nav, etc.).
 
 # Passo entre canais (62 IDs por canal)
-# Confirmado para canais 1, 2 e 24.
-# TODO-CONFIRMAR: Canais 3 a 23 assumem que seguem a mesma regra de passo 62.
+# Confirmado na mesa real para todos os 24 canais (PROTOCOLO.md: "Mapa dos 24 canais confirmado").
 PASSO_CANAL = 62
 TOTAL_CANAIS = 24
 
@@ -42,7 +41,7 @@ BASE_MUTE = 0x004A   # CONFIRMADO na mesa real (2026-11-12): 0 = MUTADO, 1 = abe
 MUTE_MUTADO = 0      # valor do ID de mute que silencia o canal
 MUTE_ABERTO = 1      # valor do ID de mute com o canal ligado
 BASE_PAN = 0x004B
-BASE_FADER = 0x004C  # TODO-CONFIRMAR: 1300 = topo (+10 dB?), relação exata com 0 dB desconhecida
+BASE_FADER = 0x004C  # 0..1300; dB = (valor - 1200) / 10 (calibrado na mesa real, 17 pontos): 1200 = 0 dB, 1300 = +10 dB
 BASE_AUX_INICIO = 0x004D  # AUX 1..8: 0x004D..0x0054 (0..1200)
 BASE_AUX1 = 0x004D
 BASE_MAIN_L = 0x0055      # Envio MAIN L (0..1200, repouso 1200)
@@ -483,8 +482,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             descricao=f"Panorâmico do Canal {canal} (0..200, 100=centro)"
         )
 
-        # Fader (0..1300, 1300 = topo)
-        # TODO-CONFIRMAR: Relação com dB desconhecida, painel usa porcentagem
+        # Fader (0..1300): dB = (valor - 1200) / 10; 0 = -infinito, 1..499 = abaixo de -70 dB
         id_fader = BASE_FADER + offset
         mapa[id_fader] = ParametroInfo(
             id=id_fader,
@@ -496,8 +494,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             descricao=f"Fader do Canal {canal} (0..1300)"
         )
 
-        # Envios AUX 1 a 8 (0..1200)
-        # TODO-CONFIRMAR: relação com dB não medida; painel exibe em porcentagem
+        # Envios AUX 1 a 8 (0..1200): mesma escala do fader, dB = (valor - 1200) / 10; o bit 15 é PRE/POS
         for k in range(1, 9):
             id_aux = BASE_AUX_INICIO + (k - 1) + offset
             mapa[id_aux] = ParametroInfo(
