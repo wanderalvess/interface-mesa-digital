@@ -47,3 +47,6 @@ software-parecido/
 .claude/*
 !.claude/launch.json
 ACESSO_INICIAL.txt
+
+# material do fabricante (instaladores, firmware, app web da mesa): fica so no PC, nao vai para o repositorio
+software-original/

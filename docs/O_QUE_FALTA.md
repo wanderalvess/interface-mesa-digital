@@ -28,14 +28,14 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 - **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
 - **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, alinhamento de atraso entre caixas e relatório em linguagem simples. Hoje há RTA e sweep.
 
-- **Atualizador dentro do programa** (avisar "há versão nova" e baixar sozinho): o repositório é privado e o download da Release pede login, então hoje a atualização é manual com o `ATUALIZAR.bat`. Depende de decidir tornar o repositório público ou hospedar o `.zip` em outro lugar.
+- **Atualizador dentro do programa** (avisar "há versão nova" e baixar sozinho): hoje a atualização é manual com o `ATUALIZAR.bat`. Com o repositório público o download da Release não pede mais login, então dá para fazer: o programa consulta a última Release e avisa "há versão nova" (e baixa o `.zip`).
 
 ## C. Depende do resultado do mapeamento (item A3)
 Só viram telas depois de mapeados na mesa: **efeitos e TAP TEMPO**, **cenas da própria mesa** (12), **RTA da própria mesa**, **roteamento** (INPUT, OUTPUT, USB, insert do GEQ), **PHONES** e **grupos de 48 V**. Quatro tabelas de roteamento candidatas já foram achadas sem mexer na mesa (`PROTOCOLO.md`).
 
 ## D. Decisões que são suas
 - **Planos de contingência B, C e D** (`PLANO_CONTINGENCIA_SEM_PC.md`: mini PC no rack, servidor num tablet reserva, fallback de fábrica): só o plano A (página de emergência `emergencia.html`) foi feito. B e C pedem comprar equipamento.
-- **Peso do repositório** (privado): ~73 MB, a maior parte é o que vem do fabricante em `software-original/` (instaladores e firmware, ~35 MB) e mídia de divulgação em `painel/docs/` (~19 MB). Funciona assim; se incomodar, dá para tirar do git (ficam no histórico).
+- **Repositório público** (decidido em 2026-11-28): o material do fabricante (`software-original/`: instaladores, firmware, app web da mesa) saiu do git e fica só no PC (continua no histórico antigo). As 8 Releases antigas foram apagadas porque os zips levavam o PIN fixo antigo, que continua no histórico do git. Falta, se quiser: reescrever o histórico para tirar o PIN e os arquivos do fabricante (apaga e reenvia a história; é uma decisão sua).
 - **Pasta `dist/`** (74 MB): é o executável compilado em 14/11, desatualizado. Pode apagar quando gerar outro com `COMPILAR_EXECUTAVEL.bat`.
 
 ## E. Tarefas vindas da análise do AX Control (2026-11-28)

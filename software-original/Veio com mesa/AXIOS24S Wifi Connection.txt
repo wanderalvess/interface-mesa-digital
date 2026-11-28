@@ -1,2 +1,0 @@
-1. Search for WIFI hotspot, local WIFI: AXIOS24S. The default password is 11111111.
-2. Open the search engine on the wireless device and enter IP code 172.14.45.1 in the search box to connect to the local device.
