@@ -1,5 +1,36 @@
 # Histórico de versões
 
+## 1.4.0 - 2026-11-28
+
+- chore: tira o material do fabricante (software-original) do git e ajusta as pendencias
+- feat(release): ATUALIZAR.bat (troca so o programa) e PIN inicial visivel no .exe
+- feat(front): fader com curva de mesa, tela do canal mais completa, nome do AUX
+- chore: revisao geral, PIN fora do git e do executavel, docs atualizados
+- feat(painel): tela Inicio, Ajuda dos recursos novos e roteiro de mapeamento
+- feat(painel): descoberta automatica da mesa na rede
+- feat(painel): monitor pessoal (musico pede acesso ao proprio retorno)
+- feat(painel): presets por canal (EQ, gate e compressor) com desfazer
+- feat(ferramentas): roteiro guiado das pendencias do protocolo na mesa
+- feat(painel): novo front (Vite + Preact + TypeScript) com todas as telas, em /novo/
+- fix(painel): celula vazia cinza na grade da tela Sistema (PC)
+- fix(painel): lista da tela Sistema nao encolhe em janela baixa; tema ativo sem faixa colorida
+- style(painel): tirar cara de IA do resto do painel (gradientes, brilhos, blur, cantos redondos demais)
+- fix(painel): resumo de permissões sem colchetes nem lista vazia
+- fix(painel): estilo dos botões de ação horizontais dos modais de usuário
+- style(painel): limpar interior dos modais (passos, campo de IP, avatares e papéis de usuário)
+- style(painel): modais mais sóbrios, sem borda de destaque, blur nem ícone em tile
+- feat(medicao): Fase 1 do briefing - RTA, sweep e RT60 em nova aba (admin)
+- fix(mcp): remover confirmar_48v de carregar_cena e orientar carregar no painel se exigir 48V
+- fix(mcp): remover overrides e proibir terminantemente fader > 0dB e acionamento de 48V pela IA
+- fix(mcp): reestruturar para API HTTP pura, eliminar modo direto e adicionar Human-in-the-Loop em 48V e teto 0dB
+- fix(pwa): pre-carregamento resiliente com allSettled, deteccao de contexto seguro/HTTPS e suporte a SSL no servidor
+- fix(retorno): restaurar observer do banner demo, usar obterIdCanal/idAuxMaster e escapar HTML do nome do canal
+- fix(mcp): corrigir chamada de salvar e carregar cenas no GerenciadorCenas e adicionar testes unitarios
+- fix(retorno): corrigir acesso ao estado e comando websocket de envio na tela meu retorno
+- feat(mcp): implementar servidor FastMCP para controle seguro da mesa por IA
+- feat(retorno): implementar modo Meu Retorno dedicado para musicos no celular
+- feat(pwa): adicionar suporte a PWA com manifest, service worker e instalacao standalone
+
 ## 1.3.0 - 2026-11-15
 
 - test: ignora mensagens de medidores nos testes de WebSocket
