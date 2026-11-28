@@ -10,6 +10,7 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 | # | O que | Quanto | Como |
 |---|---|---|---|
 | 1 | **Teste guiado do painel novo** (e a troca do front: `"front": "novo"` no `config.json`) | ~40 min | `painel/docs/ROTEIRO_CORTE.md` seção 3 e `docs/TESTE_PAINEL_NA_MESA.md` |
+| 1b | ~~Painel novo como padrão~~ | feito | Feito em 2026-11-28 (versão 1.6.1): `config.exemplo.json` agora traz `"front": "novo"`. Quem já tem instalação mantém o `config.json` dela; para voltar ao antigo é só trocar a chave para `"antigo"` (vale na hora) |
 | 2 | **Pendências do protocolo**: atraso da saída (o mais importante, para as caixas do fundo), compressor da saída, faixas do gate e do GEQ, medidores acima de −11 dB e lado esquerdo/direito do DIGI | ~35 min | `docs/TESTE_PENDENCIAS_PROTOCOLO.md` |
 | 3 | **Parte 2**: efeitos (FX), TAP TEMPO, cenas gravadas na mesa, RTA da mesa e roteamento (INPUT/OUTPUT/USB) | ~40 min, pode ficar para outro dia | `docs/TESTE_EFEITOS_ROTEAMENTO_RTA.md` |
 | 4 | **Presets e monitor pessoal com a mesa de verdade**. Um preset escreve 23 valores de uma vez: teste primeiro no canal 24, e confira o Desfazer | ~15 min | cartão Presets na tela do canal; Retornos > Monitor pessoal |

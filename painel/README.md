@@ -4,7 +4,7 @@ Implementação completa do painel web de controle da mesa de som digital Duonn 
 
 ---
 
-> **Dois fronts convivem durante a migração.** O front **antigo** (HTML e JavaScript puro, em `web/`) abre em `/`. O front **novo** (Vite + TypeScript + Preact, em `frontend/`) já tem todas as telas e abre em `/novo/`. Para o endereço principal abrir o novo, ponha `"front": "novo"` no `config.json` (volta atrás trocando para `"antigo"`, sem reiniciar). Plano, inventários e roteiro do corte: [`docs/PLANO_FRONT_B.md`](docs/PLANO_FRONT_B.md) e [`docs/ROTEIRO_CORTE.md`](docs/ROTEIRO_CORTE.md). O que ainda falta no projeto todo: [`../docs/O_QUE_FALTA.md`](../docs/O_QUE_FALTA.md).
+> **Dois fronts convivem durante a migração.** O front **novo** (Vite + TypeScript + Preact, em `frontend/`) é o padrão desde a versão 1.6.1: abre em `/` (e também em `/novo/`). O front **antigo** (HTML e JavaScript puro, em `web/`) continua disponível: ponha `"front": "antigo"` no `config.json` para `/` abrir ele (vale na hora, sem reiniciar). Instalações que já existiam mantêm a chave que tinham. Plano, inventários e roteiro do corte: [`docs/PLANO_FRONT_B.md`](docs/PLANO_FRONT_B.md) e [`docs/ROTEIRO_CORTE.md`](docs/ROTEIRO_CORTE.md). O que ainda falta no projeto todo: [`../docs/O_QUE_FALTA.md`](../docs/O_QUE_FALTA.md).
 
 ## 1. Estrutura do Projeto
 

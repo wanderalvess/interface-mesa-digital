@@ -21,7 +21,7 @@ def test_exemplo_nao_tem_pin_e_tem_o_essencial():
     assert "pin" not in cfg
     assert cfg["mesa"]["ip"] and cfg["mesa"]["porta"] == 8088
     assert cfg["servidor_web"]["porta"] == 8000
-    assert cfg["front"] == "antigo"
+    assert cfg["front"] == "novo"  # o painel novo é o padrão desde a 1.6.1
 
 
 def test_config_real_esta_ignorado():
