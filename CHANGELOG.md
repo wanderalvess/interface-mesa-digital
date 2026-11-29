@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.6.2 - 2026-11-29
+
+- feat(front): sistema por categorias, aviso Como reconectar e menu de telas compacto na tela cheia
+
 ## 1.6.1 - 2026-11-28
 
 - feat: painel novo passa a ser o padrao nas instalacoes novas
