@@ -1,9 +1,5 @@
 # Histórico de versões
 
-## 1.6.3 - 2026-11-29
-
-- feat: instalador Windows, primeiro acesso com PIN, onboarding e modos de abertura
-
 ## 1.7.0 - 2026-11-29
 
 - feat: instalador Windows, primeiro acesso com PIN, onboarding e modos de abertura

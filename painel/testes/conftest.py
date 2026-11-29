@@ -34,6 +34,10 @@ def isolar_painel(tmp_path, monkeypatch):
     monkeypatch.setattr(api_mod, "ARQ_CANAIS", tmp_path / "canais.json")
     monkeypatch.setattr(api_mod.gerenciador_auth, "arq_config", cfg)
     api_mod.gerenciador_auth.limpar_tentativas()
+    # Painel "recém-instalado" (CI, sem usuarios.json) nasce com admin provisório e bloqueia o login até definir o PIN.
+    # Os testes comuns partem de um painel já configurado; o primeiro acesso tem seus próprios testes.
+    for u in api_mod.gerenciador_auth.usuarios.values():
+        u.pop("provisorio", None)
 
     # Cenas em pasta temporária e cena ativa em arquivo temporário.
     pasta = tmp_path / "cenas"
