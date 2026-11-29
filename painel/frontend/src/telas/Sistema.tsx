@@ -22,6 +22,9 @@ import {
   ModalNovidades,
 } from "./sistema/Pequenos";
 import { ModalUsuarios } from "./sistema/Usuarios";
+import { ComoConectar } from "../componentes/ComoConectar";
+import { Modal } from "../componentes/Modal";
+import { abrirOnboarding } from "../estado/onboarding";
 
 type Aberto =
   | "mesa"
@@ -30,6 +33,7 @@ type Aberto =
   | "usuarios"
   | "novidades"
   | "reconectar"
+  | "como_conectar"
   | null;
 type SecaoId = "mesa" | "acesso" | "aparelho" | "painel" | "ajuda";
 
@@ -425,6 +429,18 @@ export function Sistema() {
               </div>
               <Autostart parte="inicio" />
               <Autostart parte="enderecos" />
+              <Item
+                titulo="Como conectar celular, tablet e outros computadores"
+                sub="Endereços e passo a passo para cada tipo de aparelho"
+                aoClicar={() => setAberto("como_conectar")}
+              />
+              {eAdmin && (
+                <Item
+                  titulo="Refazer a configuração inicial"
+                  sub="Abre de novo o passo a passo: achar a mesa e conectar aparelhos"
+                  aoClicar={() => abrirOnboarding()}
+                />
+              )}
               <div class="item-menu item-menu-estatico">
                 <span class="item-texto">
                   <span class="item-titulo">Modo emergência no celular</span>
@@ -500,6 +516,11 @@ export function Sistema() {
       {aberto === "perfis" && <ModalPerfis aoFechar={fechar} />}
       {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
+      {aberto === "como_conectar" && (
+        <Modal aberto titulo="Como conectar outros aparelhos" aoFechar={fechar} acoes={<Botao onClick={fechar}>Fechar</Botao>}>
+          <ComoConectar />
+        </Modal>
+      )}
     </section>
   );
 }

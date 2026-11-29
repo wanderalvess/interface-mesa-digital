@@ -1,5 +1,5 @@
 import { Botao } from "../componentes/Botao";
-import { SeloStatus } from "../componentes/SeloStatus";
+import { SeloConexao } from "../componentes/SeloConexao";
 import { ATALHOS_DE_AJUDA, avisosDoInicio, cartoesDoInicio, saudacao } from "../dominio/inicio";
 import { conexao } from "../estado/controlador";
 import { cenaAtiva, estadoLido, ipMesa } from "../estado/mesa";
@@ -27,7 +27,7 @@ export function Inicio() {
       </header>
 
       <section class="cartao inicio-estado" aria-label="Como está a mesa">
-        <SeloStatus estado={estado} detalhe={estado === "conectado" || estado === "mesa_fora" ? ipMesa.value : undefined} />
+        <SeloConexao detalhe={estado === "conectado" || estado === "mesa_fora" ? ipMesa.value : undefined} />
         <span class="etiqueta">Cena: {cena || "nenhuma"}</span>
       </section>
 

@@ -296,6 +296,19 @@
         "title": "ComandoConectarMesa",
         "type": "object"
       },
+      "ComandoConfiguracaoInicial": {
+        "properties": {
+          "pin": {
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "title": "ComandoConfiguracaoInicial",
+        "type": "object"
+      },
       "ComandoCriarUsuario": {
         "properties": {
           "ativo": {
@@ -872,7 +885,7 @@
     },
     "/api/atualizacao/instalar": {
       "post": {
-        "description": "Só o administrador. Baixa a versão nova, confere o hash e roda o ATUALIZAR.bat (o programa fecha e reabre sozinho).",
+        "description": "Só o administrador. Baixa a versão nova, confere o hash e roda o instalador (o programa fecha e reabre sozinho).",
         "operationId": "instalar_atualizacao_api_atualizacao_instalar_post",
         "responses": {
           "200": {
@@ -2766,6 +2779,60 @@
           }
         },
         "summary": "Excluir Preset"
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "description": "Primeiro acesso: define o PIN do administrador e já entra. Só aceita o próprio computador do painel\n(senão qualquer aparelho do Wi-Fi poderia tomar o painel antes do dono).",
+        "operationId": "configuracao_inicial_api_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoConfiguracaoInicial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Configuracao Inicial"
+      }
+    },
+    "/api/setup/status": {
+      "get": {
+        "description": "Público: diz se falta o primeiro acesso (definir o PIN) e se esta requisição pode fazê-lo.",
+        "operationId": "status_configuracao_inicial_api_setup_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status Configuracao Inicial"
       }
     },
     "/api/silenciar-tudo": {

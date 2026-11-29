@@ -3,6 +3,7 @@ import { Ajuste } from "../componentes/Ajuste";
 import { BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
+import { LedsDinamica, MiniEq } from "../componentes/MiniEq";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { idCanal, idEnvioAux } from "../dominio/ids";
 import { ganhoEntradaTexto, panTexto, podeAbrirCanal, podeNoCanalTela } from "../dominio/mixer";
@@ -86,6 +87,12 @@ export function FaixaDetalhada({ c }: { c: number }) {
         {pode.ajustes && (
           <div class="ajuste-mini">
             <Ajuste id={idCanal(c, "pan")} rotulo="PAN" min={0} max={200} texto={panTexto} desabilitado={travado} />
+          </div>
+        )}
+        {(pode.eq || pode.dinamica) && (
+          <div class="det-dinamica">
+            <MiniEq c={c} />
+            <LedsDinamica c={c} />
           </div>
         )}
       </div>

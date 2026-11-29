@@ -97,17 +97,17 @@
 .linha-passos .botao { min-width: 48px; padding: 0 0.5rem; }
 
 /* ---------- curva de EQ ---------- */
-.curva-eq { display: block; width: 100%; height: 200px; touch-action: none; user-select: none; background: var(--bg-principal); border-radius: var(--raio-card); }
+.curva-eq { display: block; width: 100%; height: clamp(200px, 40vh, 440px); touch-action: none; user-select: none; background: var(--bg-principal); border-radius: var(--raio-card); }
 .eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
 .eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1; }
 .eq-rotulo { fill: var(--texto-secundario); font-size: 10px; }
 .eq-curva { fill: none; stroke: var(--cor-eq-curva); stroke-width: 2.5; }
 .curva-eq-bypass .eq-curva { stroke: var(--texto-secundario); stroke-dasharray: 6 4; }
 .eq-ponto { cursor: grab; }
-.eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-eq-curva); stroke-width: 2; }
+.eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-banda, var(--cor-eq-curva)); stroke-width: 2; }
 .eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; }
-.eq-ponto.ativa circle { fill: var(--cor-destaque); stroke: var(--cor-destaque); }
-.eq-ponto.ativa text { fill: var(--on-destaque); }
+.eq-ponto.ativa circle { fill: var(--cor-banda, var(--cor-destaque)); stroke: var(--cor-banda, var(--cor-destaque)); }
+.eq-ponto.ativa text { fill: #0b0d12; }
 .eq-ponto.desligada circle { stroke-dasharray: 3 3; stroke: var(--texto-secundario); }
 .eq-ponto-filtro circle { stroke: var(--borda-controle); }
 .leituras-linha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
@@ -180,7 +180,7 @@
 .det-fader .fader-valor { font-size: 0.68rem; min-width: 0; }
 .det-fader .medidor { height: 100%; }
 .det-fader .medidor-trilha { flex: 1; width: 5px; height: 100%; min-height: 50px; }
-.det-meio { display: grid; grid-template-rows: auto auto auto auto; align-content: start; gap: 0.35rem; min-width: 0; min-height: 0; }
+.det-meio { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; min-height: 0; }
 .det-nome { display: grid; justify-items: center; gap: 0; width: 100%; min-height: 40px; padding: 0.15rem 0.3rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-principal); color: inherit; font: inherit; cursor: pointer; }
 .det-nome small { font-size: 0.66rem; color: var(--texto-secundario); }
 .det-nome strong { font-size: 0.82rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -327,3 +327,29 @@
   .sistema-nav-item[aria-selected="true"] { border-bottom-color: var(--cor-destaque); border-left-color: var(--borda-suave); }
   .sistema-nav-item .item-sub { display: none; }
 }
+
+/* nada dança: os textos que mudam o tempo todo (nível do medidor e valor do fader em dB) não podem mudar a largura do que está ao lado.
+   O texto do medidor ganha largura fixa e o valor do fader em pé não conta para a largura da coluna (centra e, se passar, sobra para os dois lados). */
+.medidor-texto { display: inline-block; width: 5.4em; text-align: center; font-variant-numeric: tabular-nums; overflow: visible; }
+.medidor-deitado .medidor-texto { text-align: right; }
+.fader-vertical .fader-valor { display: flex; justify-content: center; width: 0; min-width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fader-valor { font-variant-numeric: tabular-nums; }
+
+/* EQ em miniatura e luzes G/C (como a caixinha de cada canal na mesa) */
+.mini-eq { display: block; width: 100%; height: 100%; min-height: 24px; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: 4px; }
+.mini-eq-zero { stroke: var(--borda-controle); stroke-width: 1; }
+.mini-eq-curva { fill: none; stroke: var(--cor-eq-curva); stroke-width: 1.6; }
+.leds { display: grid; gap: 2px; align-content: center; }
+.led { display: grid; place-items: center; width: 18px; height: 12px; border-radius: 2px; background: var(--desab-bg); color: var(--texto-secundario); font-size: 0.6rem; font-weight: 700; line-height: 1; }
+.led-gate.ligado { background: #28b95a; color: #04230f; }
+.led-comp.ligado { background: var(--cor-aviso); color: #1c1203; }
+.det-dinamica { flex: 1 1 26px; min-height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem; align-items: stretch; }
+.faixa-dinamica { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem; width: 100%; height: 26px; margin-top: 0.15rem; }
+.faixa-dinamica .mini-eq { min-height: 0; }
+
+/* Master com L e R separados e faixas de AUX no mixer */
+.faixa-master-lr { min-width: 0; }
+.master-par { display: flex; flex: 1; min-height: 0; gap: 0.25rem; }
+.master-lado { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; min-height: 0; gap: 0.25rem; }
+.master-lado .faixa-fader { flex: 1; min-height: 0; }
+.master-letra { font-weight: 700; font-size: 0.8rem; }

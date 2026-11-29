@@ -109,6 +109,8 @@ export interface InfoAtualizacaoApi {
 }
 
 export const api = {
+  statusSetup: () => chamar<{ configurado: boolean; local: boolean }>("GET", "/api/setup/status"),
+  configurarPin: (pin: string) => chamar<RespostaLogin>("POST", "/api/setup", { pin }),
   login: (c: CredenciaisLogin) => chamar<RespostaLogin>("POST", "/api/login", c),
   logout: () => chamar<{ sucesso: boolean }>("POST", "/api/logout"),
   eu: () => chamar<RespostaMe>("GET", "/api/auth/me"),

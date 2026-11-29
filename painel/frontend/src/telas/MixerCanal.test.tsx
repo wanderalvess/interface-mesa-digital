@@ -7,7 +7,7 @@ const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() =>
 vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
-import { ID_MASTER, idCanal, idEnvioAux, idEqCanal } from "../dominio/ids";
+import { ID_LINK_MAIN, ID_MASTER, idAux, idCanal, idEnvioAux, idEqCanal } from "../dominio/ids";
 import { ajustesCopiados, canalSelecionado, reiniciarCanal, secaoCanal, visaoMixer } from "../estado/canal";
 import { reiniciarComandos } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
@@ -70,7 +70,7 @@ describe("Mixer: o que cada perfil vê", () => {
     montar("mixer");
     expect(screen.getByText(/Só leitura/)).toBeTruthy();
     expect(screen.getAllByLabelText(/^Volume do canal \d+$/).every(desabilitado)).toBe(true);
-    expect(desabilitado(screen.getByLabelText("Volume Master L/R"))).toBe(true);
+    expect(desabilitado(screen.getByLabelText("Volume Master L"))).toBe(true);
     expect(desabilitado(screen.getByRole("button", { name: "Mutar canal 1" }))).toBe(true);
   });
 
@@ -84,7 +84,7 @@ describe("Mixer: o que cada perfil vê", () => {
     largura(400);
     logarComo("operador");
     montar("mixer");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24", "DCA"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24", "AUX 1–8", "DCA"]);
     expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(4);
     await userEvent.setup().click(screen.getByRole("tab", { name: "DCA" }));
     expect(screen.getAllByLabelText(/Volume do DCA/)).toHaveLength(4);
@@ -93,7 +93,7 @@ describe("Mixer: o que cada perfil vê", () => {
   it("nível sempre em dB, nunca em %", () => {
     logarComo("operador");
     montar("mixer");
-    expect(screen.getByLabelText("Volume Master L/R").getAttribute("aria-valuetext")).toBe("0,0 dB");
+    expect(screen.getByLabelText("Volume Master L").getAttribute("aria-valuetext")).toBe("0,0 dB");
     expect(document.body.textContent).not.toMatch(/\d\s*%/);
   });
 });
@@ -121,6 +121,29 @@ describe("Mixer: visão detalhada (como a mesa)", () => {
     expect(screen.getByRole("button", { name: "Solo do canal 1" })).toBeTruthy();
     // a faixa de medidores de todos os canais fica sempre visível
     expect(screen.getByRole("group", { name: "Medidores de todos os canais" })).toBeTruthy();
+  });
+
+  it("cada canal mostra o EQ em miniatura e as luzes de gate e compressor, como a mesa", () => {
+    valorDe(idCanal(1, "gate")).value = 1;
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.getAllByRole("img", { name: /^Curva do EQ do canal \d+$/ })).toHaveLength(8);
+    expect(screen.getByRole("img", { name: /Gate do canal 1: ligado/ }).classList.contains("ligado")).toBe(true);
+    expect(screen.getAllByRole("img", { name: /^Compressor do canal \d+/ })).toHaveLength(8);
+  });
+
+  it("a visão geral (24 canais) também mostra o EQ em miniatura e as luzes", () => {
+    visaoMixer.value = "geral";
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.getAllByRole("img", { name: /^Curva do EQ do canal \d+$/ })).toHaveLength(24);
+  });
+
+  it("quem não mexe em EQ nem em dinâmica (voluntário) não vê a miniatura nem as luzes", () => {
+    logarComo("basico");
+    montar("mixer");
+    expect(screen.queryByRole("img", { name: /^Curva do EQ do canal/ })).toBeNull();
+    expect(screen.queryByRole("img", { name: /^Gate do canal/ })).toBeNull();
   });
 
   it("o envio de um AUX escreve o ID certo, sem abrir a tela do canal", () => {
@@ -168,15 +191,37 @@ describe("Mixer: comandos", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(3, "mute"), valor: 0 });
   });
 
-  it("Master escreve L e R juntos (fader e mute)", async () => {
+  it("Master tem L e R separados; com o LINK ligado (ou sem leitura) um move o outro", async () => {
     logarComo("operador");
     montar("mixer");
-    fireEvent.input(screen.getByLabelText("Volume Master L/R"), { target: { value: String(valorParaPosicao(1000, 1300)) } });
+    expect(screen.getByLabelText("Volume Master R")).toBeTruthy();
+    fireEvent.input(screen.getByLabelText("Volume Master L"), { target: { value: String(valorParaPosicao(1000, 1300)) } });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_l, valor: 1000 });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_r, valor: 1000 });
-    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar Master" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar Master L" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.mute_l, valor: 0 });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.mute_r, valor: 0 });
+  });
+
+  it("com o LINK desligado, L e R andam sozinhos", async () => {
+    valorDe(ID_LINK_MAIN).value = 0;
+    logarComo("operador");
+    montar("mixer");
+    fireEvent.input(screen.getByLabelText("Volume Master R"), { target: { value: String(valorParaPosicao(900, 1300)) } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_r, valor: 900 });
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.fader_l, valor: 900 });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar Master R" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.mute_r, valor: 0 });
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: ID_MASTER.mute_l, valor: 0 });
+  });
+
+  it("aba AUX 1–8 mostra um fader e um mute por retorno e escreve no master do auxiliar", async () => {
+    logarComo("operador");
+    montar("mixer");
+    await userEvent.setup().click(screen.getByRole("tab", { name: "AUX 1–8" }));
+    expect(screen.getAllByLabelText(/^Volume do AUX \d$/)).toHaveLength(8);
+    fireEvent.input(screen.getByLabelText("Volume do AUX 3"), { target: { value: String(valorParaPosicao(1000, 1300)) } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(3, "master_fader"), valor: 1000 });
   });
 
   it("silenciar tudo pede confirmação própria e só então manda; depois oferece desmutar", async () => {

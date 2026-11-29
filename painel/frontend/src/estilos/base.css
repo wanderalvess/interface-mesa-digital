@@ -263,3 +263,16 @@ select.seletor {
 .menu-compacto-lista { position: absolute; left: 0.4rem; top: calc(100% + 0.35rem); z-index: 60; display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 0.35rem; width: min(92vw, 340px); padding: 0.5rem; background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); }
 .menu-compacto-item { min-height: 44px; justify-content: center; }
 .menu-compacto-item[aria-current="page"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+
+/* indicador de conexão do topo: vira botão quando algo não está certo; o ponto pulsa para chamar a atenção sem ocupar uma faixa */
+button.selo-botao { font: inherit; cursor: pointer; border: 1px solid currentColor; background: transparent; }
+button.selo-botao:hover { background: var(--bg-card-hover); }
+.selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: pulsa 1.6s ease-in-out infinite; }
+@keyframes pulsa { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: none; } }
+.chip-pedidos { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; padding: 0 0.7rem 0 0.35rem; border: 1px solid var(--cor-aviso-borda); border-radius: 999px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.chip-numero { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 0.3rem; border-radius: 999px; background: var(--cor-aviso); color: var(--cor-destaque-texto); font-weight: 700; }
+@media (max-width: 899px) { .chip-texto { display: none; } .chip-pedidos { padding-right: 0.35rem; } }
+.titulo-secao { margin: 0.5rem 0 0; font-size: 1rem; }
+.passos-reconectar { list-style: decimal; }
+.passos-reconectar li::marker { color: var(--texto-secundario); font-weight: 600; }

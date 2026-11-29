@@ -219,6 +219,28 @@ function FormMusico() {
   );
 }
 
+/** Coluna da marca (some no celular), compartilhada com a tela de primeiro acesso. */
+export function LateralMarca() {
+  return (
+    <aside class="login-marca">
+      <div class="login-marca-topo">
+        <Marca />
+        <span class="login-marca-nome">Painel Mesa AXIOS 24S</span>
+      </div>
+      <div class="login-marca-meio">
+        <h2>Controle a mesa do culto de qualquer aparelho.</h2>
+        <ul>
+          <li>Mixer, retornos, cenas e grupos</li>
+          <li>Celular, tablet ou notebook, na mesma rede</li>
+          <li>Cada pessoa vê só o que pode mexer</li>
+        </ul>
+        <IlustracaoMesa />
+      </div>
+      <small class="login-marca-rodape">Duonn AXIOS 24S{versaoPainel.value ? ` · painel ${versaoPainel.value}` : ""}</small>
+    </aside>
+  );
+}
+
 export function Login() {
   useEffect(() => {
     reiniciarLogin();
@@ -229,22 +251,7 @@ export function Login() {
   const pin = modo === "pin";
   return (
     <div class="login">
-      <aside class="login-marca">
-        <div class="login-marca-topo">
-          <Marca />
-          <span class="login-marca-nome">Painel Mesa AXIOS 24S</span>
-        </div>
-        <div class="login-marca-meio">
-          <h2>Controle a mesa do culto de qualquer aparelho.</h2>
-          <ul>
-            <li>Mixer, retornos, cenas e grupos</li>
-            <li>Celular, tablet ou notebook, na mesma rede</li>
-            <li>Cada pessoa vê só o que pode mexer</li>
-          </ul>
-          <IlustracaoMesa />
-        </div>
-        <small class="login-marca-rodape">Duonn AXIOS 24S{versaoPainel.value ? ` · painel ${versaoPainel.value}` : ""}</small>
-      </aside>
+      <LateralMarca />
 
       <main class="login-lado">
         <SeletorTema class="login-tema" />

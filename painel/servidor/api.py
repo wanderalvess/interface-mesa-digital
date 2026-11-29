@@ -682,9 +682,40 @@ app = FastAPI(
 # Endpoints Públicos (Autenticação e Diagnóstico)
 # ---------------------------------------------------------------------------
 
+def _requisicao_local(request: Request) -> bool:
+    """True só para quem está no próprio computador do painel (localhost)."""
+    host = request.client.host if request.client else ""
+    return host in ("127.0.0.1", "::1", "localhost")
+
+
+class ComandoConfiguracaoInicial(BaseModel):
+    pin: str
+
+
+@app.get("/api/setup/status")
+async def status_configuracao_inicial(request: Request):
+    """Público: diz se falta o primeiro acesso (definir o PIN) e se esta requisição pode fazê-lo."""
+    pendente = gerenciador_auth.precisa_configurar()
+    return {"configurado": not pendente, "local": _requisicao_local(request)}
+
+
+@app.post("/api/setup")
+async def configuracao_inicial(cmd: ComandoConfiguracaoInicial, request: Request, response: Response):
+    """Primeiro acesso: define o PIN do administrador e já entra. Só aceita o próprio computador do painel
+    (senão qualquer aparelho do Wi-Fi poderia tomar o painel antes do dono)."""
+    if not gerenciador_auth.precisa_configurar():
+        raise HTTPException(status_code=409, detail="O painel já foi configurado.")
+    if not _requisicao_local(request):
+        raise HTTPException(status_code=403, detail="A configuração inicial só pode ser feita no computador onde o programa está instalado.")
+    gerenciador_auth.concluir_configuracao_inicial(cmd.pin)
+    return await login_endpoint(ComandoLogin(pin=cmd.pin, lembrar=True), request, response)
+
+
 @app.post("/api/login")
 async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response):
     """Autentica por PIN ou por Usuário/Senha com suporte a 'lembrar de mim'."""
+    if gerenciador_auth.precisa_configurar():
+        raise HTTPException(status_code=409, detail="Primeiro acesso: defina o PIN no computador onde o programa está instalado.")
     ip = obter_ip_cliente(request)
     lembrar = bool(cmd.lembrar)
 
@@ -853,7 +884,7 @@ async def verificar_atualizacao(forcar: bool = False, _token: str = Depends(exig
 
 @app.post("/api/atualizacao/instalar")
 async def instalar_atualizacao(_token: str = Depends(exigir_autenticacao)):
-    """Só o administrador. Baixa a versão nova, confere o hash e roda o ATUALIZAR.bat (o programa fecha e reabre sozinho)."""
+    """Só o administrador. Baixa a versão nova, confere o hash e roda o instalador (o programa fecha e reabre sozinho)."""
     if not gerenciador_auth.verificar_permissao(_token, "admin"):
         raise _negar_sem_permissao()
     try:

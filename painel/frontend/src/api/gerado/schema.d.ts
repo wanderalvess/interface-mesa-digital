@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Instalar Atualizacao
-         * @description Só o administrador. Baixa a versão nova, confere o hash e roda o ATUALIZAR.bat (o programa fecha e reabre sozinho).
+         * @description Só o administrador. Baixa a versão nova, confere o hash e roda o instalador (o programa fecha e reabre sozinho).
          */
         post: operations["instalar_atualizacao_api_atualizacao_instalar_post"];
         delete?: never;
@@ -1130,6 +1130,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Configuracao Inicial
+         * @description Primeiro acesso: define o PIN do administrador e já entra. Só aceita o próprio computador do painel
+         *     (senão qualquer aparelho do Wi-Fi poderia tomar o painel antes do dono).
+         */
+        post: operations["configuracao_inicial_api_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status Configuracao Inicial
+         * @description Público: diz se falta o primeiro acesso (definir o PIN) e se esta requisição pode fazê-lo.
+         */
+        get: operations["status_configuracao_inicial_api_setup_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/silenciar-tudo": {
         parameters: {
             query?: never;
@@ -1508,6 +1549,11 @@ export interface components {
              * @default 8088
              */
             porta: number | null;
+        };
+        /** ComandoConfiguracaoInicial */
+        ComandoConfiguracaoInicial: {
+            /** Pin */
+            pin: string;
         };
         /** ComandoCriarUsuario */
         ComandoCriarUsuario: {
@@ -3437,6 +3483,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuracao_inicial_api_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoConfiguracaoInicial"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_configuracao_inicial_api_setup_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

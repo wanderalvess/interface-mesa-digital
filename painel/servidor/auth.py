@@ -289,10 +289,42 @@ class GerenciadorAutenticacao:
                 "pin": pin_inicial,
                 "permissoes": copy.deepcopy(PERMISSOES_PADRAO["admin"]),
                 "ativo": True,
+                "provisorio": True,  # PIN e senha são sorteados e desconhecidos: a pessoa define o PIN no primeiro acesso
                 "criado_em": time.time(),
             }
         }
         self.salvar_usuarios()
+
+    def precisa_configurar(self) -> bool:
+        """True enquanto o administrador ainda é o provisório (primeiro acesso: falta definir o PIN)."""
+        return bool((self.usuarios.get("admin") or {}).get("provisorio"))
+
+    def concluir_configuracao_inicial(self, pin: str) -> None:
+        """Primeiro acesso: grava o PIN escolhido pela pessoa e libera o login. Só funciona uma vez."""
+        if not self.precisa_configurar():
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="O painel já foi configurado.")
+        pin = (pin or "").strip()
+        if len(pin) != 6 or not pin.isdigit():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="O PIN precisa ter 6 números.")
+        if len(set(pin)) == 1 or pin in ("123456", "654321", "012345"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="PIN fácil demais. Escolha outro.")
+        admin = self.usuarios["admin"]
+        admin["pin"] = pin
+        admin.pop("provisorio", None)
+        self.salvar_usuarios()
+        if self.arq_config:
+            try:
+                cfg = {}
+                if Path(self.arq_config).exists():
+                    cfg = json.loads(Path(self.arq_config).read_text(encoding="utf-8"))
+                cfg["pin"] = pin
+                _gravar_json_atomico(Path(self.arq_config), cfg)
+            except Exception as e:
+                logger.error(f"Erro ao gravar o PIN em config.json: {e}")
+            try:
+                (Path(self.arq_config).parent / ARQUIVO_ACESSO_INICIAL).unlink(missing_ok=True)
+            except Exception:
+                pass
 
     def _registrar_acesso_inicial(self, rotulo: str, valor: str) -> None:
         """No .exe não há console para mostrar o PIN e a senha iniciais: guarda num arquivo ao lado do
@@ -945,6 +977,7 @@ class GerenciadorAutenticacao:
 
         if nova_senha and nova_senha.strip():
             u["senha_hash"] = gerar_hash_senha(nova_senha.strip())
+            u.pop("provisorio", None)  # quem define a senha do admin já assumiu o painel
             alterado = True
 
         if novo_pin is not None:

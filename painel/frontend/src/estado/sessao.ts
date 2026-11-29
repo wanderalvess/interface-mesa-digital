@@ -46,6 +46,13 @@ export async function entrar(credenciais: CredenciaisLogin): Promise<Usuario> {
   return r.usuario;
 }
 
+/** Primeiro acesso: o servidor já devolve a sessão do administrador recém-configurado. */
+export function entrarComResposta(r: { token: string; usuario: Usuario }): void {
+  guardarToken(r.token, true);
+  usuario.value = r.usuario;
+  sessaoVerificada.value = true;
+}
+
 /** Músico do monitor pessoal: o operador aprovou e o servidor entregou o acesso de convidado. */
 export function entrarComoConvidado(token: string, u: Usuario): void {
   guardarToken(token, true); // sobrevive a recarregar a página durante o culto

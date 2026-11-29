@@ -77,3 +77,11 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 
 ## O que NÃO falta mais (para ninguém refazer)
 Protocolo decifrado e calibrado (fader, ganho, mute, envios, EQ, DCA, grupos de mute, Hi-Z, LINK L&R, ON/OFF do DCA); primeiro teste real aprovado em 13/11; usuários e perfis; cenas; DCA e grupos; retornos; EQ do canal e da saída; GEQ; mídia; medição por microfone; modo emergência; modo demonstração; MCP para IA (`painel/servidor/mcp_servidor.py`, com travas); descoberta da mesa; presets; monitor pessoal; tela Início; ajuda offline; front novo completo.
+
+## Teste guiado: Master L/R e AUX no mixer (novo)
+- Conferir na mesa: com o LINK L&R ligado, mexer o fader L move o R (e o mute); desligando o LINK na mesa, os dois ficam independentes.
+- Conferir a aba "AUX 1–8" do mixer: fader e mute de cada retorno batem com a mesa.
+- Pendente: EQ da saída ainda escreve L e R juntos (falta seletor L | R | L+R); escrita do LINK pelo painel não confirmada.
+
+## Ideia para depois: app independente do PC
+App Android (Capacitor, reaproveitando o front) falando direto com a mesa por WebSocket 8088, sem PC ligado. Passos: 1) portar `protocolo.py` para TypeScript e testar `ws://172.14.45.1:8088` direto do navegador; 2) adaptar o front ao protocolo local; 3) gerar o APK. A decidir: perfis sem servidor; só um controlador por vez.

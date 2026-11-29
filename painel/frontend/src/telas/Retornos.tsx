@@ -24,12 +24,12 @@ import {
   textoThreshold,
   type Banco,
 } from "../dominio/retornos";
+import { auxSelecionado as auxAtivo } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
 
-const auxAtivo = signal(1);
 const banco = signal<Banco>("1");
 /** Só para os testes: volta à escolha inicial (AUX 1, banco 1–8). */
 export function reiniciarTelaRetornos(): void {

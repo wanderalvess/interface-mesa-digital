@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FaixaLendoMesa } from "../componentes/FaixaLendoMesa";
+import { SeloConexao } from "../componentes/SeloConexao";
 import type { Tela } from "../dominio/permissoes";
 import { estadoWs } from "../estado/controlador";
 import { estadoLido, mesaConectada, modoDemo } from "../estado/mesa";
@@ -26,26 +26,26 @@ describe("pronto para o corte", () => {
     expect(todas.filter((t) => !telaMigrada(t))).toEqual([]);
   });
 
-  it("faixa 'lendo a mesa' só aparece conectado e antes da leitura terminar", () => {
+  it("o indicador mostra 'Lendo a mesa…' só conectado e antes da leitura terminar", () => {
     mesaConectada.value = true;
     estadoLido.value = false;
-    const r = render(<FaixaLendoMesa />);
-    expect(screen.getByText("Lendo a mesa…")).toBeTruthy();
+    const r = render(<SeloConexao />);
+    expect(screen.getByText(/Lendo a mesa…/)).toBeTruthy();
     estadoLido.value = true;
-    r.rerender(<FaixaLendoMesa />);
-    expect(screen.queryByText("Lendo a mesa…")).toBeNull();
+    r.rerender(<SeloConexao />);
+    expect(screen.queryByText(/Lendo a mesa…/)).toBeNull();
     mesaConectada.value = false;
     estadoLido.value = false;
-    r.rerender(<FaixaLendoMesa />);
-    expect(screen.queryByText("Lendo a mesa…")).toBeNull(); // mesa fora: quem avisa é a outra faixa
+    r.rerender(<SeloConexao />);
+    expect(screen.queryByText(/Lendo a mesa…/)).toBeNull(); // mesa fora: o indicador mostra a desconexão
   });
 
-  it("no modo demonstração também avisa enquanto lê", () => {
+  it("no modo demonstração também mostra 'Lendo a mesa…' enquanto lê", () => {
     modoDemo.value = true;
     mesaConectada.value = true;
     estadoLido.value = false;
-    render(<FaixaLendoMesa />);
-    expect(screen.getByText("Lendo a mesa…")).toBeTruthy();
+    render(<SeloConexao />);
+    expect(screen.getByText(/Lendo a mesa…/)).toBeTruthy();
   });
 
   it("atalhos de endereço: cabo de rede 192.168.1.1 e Wi-Fi da mesa 172.14.45.1", async () => {

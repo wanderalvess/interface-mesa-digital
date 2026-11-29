@@ -81,7 +81,7 @@ describe("FaixaAtualizacao", () => {
     simularRest({ "GET /api/atualizacao": () => json({ ...NOVA, pode_instalar: false }) });
     logarComo("admin");
     montar();
-    expect(await screen.findByText(/Baixe a nova no site/)).toBeTruthy();
+    expect(await screen.findByText(/Baixe o instalador novo no site/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Atualizar agora" })).toBeNull();
   });
 

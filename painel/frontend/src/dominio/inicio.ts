@@ -41,21 +41,14 @@ export interface SituacaoDoInicio {
   mesaLida: boolean;
 }
 
-/** O que merece atenção agora, do mais urgente ao menos. */
+/**
+ * Avisos que ficam na tela Início. Conexão (mesa fora, painel fora, lendo a mesa) e pedidos de músicos NÃO entram aqui:
+ * aparecem no indicador do topo e num chip, para não ocupar uma faixa da tela.
+ */
 export function avisosDoInicio(s: SituacaoDoInicio): AvisoDoInicio[] {
   const lista: AvisoDoInicio[] = [];
-  if (s.conexao === "painel_fora") {
-    lista.push({ tipo: "erro", texto: "Este aparelho perdeu o painel. Os controles ficam travados até voltar. Confira o Wi-Fi e se o computador do painel está ligado." });
-  } else if (s.conexao === "mesa_fora") {
-    lista.push({ tipo: "aviso", texto: "O painel está no ar, mas a mesa não está respondendo. Confira se ela está ligada e o cabo de rede.", acao: { rotulo: "Conectar à mesa", tela: "sistema" } });
-  } else if (s.conexao === "conectado" && !s.mesaLida) {
-    lista.push({ tipo: "info", texto: "Lendo a mesa… os controles liberam em instantes." });
-  } else if (s.conexao === "demonstracao") {
+  if (s.conexao === "demonstracao") {
     lista.push({ tipo: "info", texto: "Modo demonstração: nada do que você mexer chega à mesa de verdade." });
-  }
-  if (s.podeAprovar && s.pendentes > 0) {
-    const quem = s.pendentes === 1 ? "1 músico pedindo" : `${s.pendentes} músicos pedindo`;
-    lista.push({ tipo: "aviso", texto: `${quem} acesso ao retorno.`, acao: { rotulo: "Ver pedidos", tela: "retornos" } });
   }
   return lista;
 }

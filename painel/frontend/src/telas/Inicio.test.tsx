@@ -53,31 +53,28 @@ describe("tela Início", () => {
     expect(telaAtual.value).toBe("cenas");
   });
 
-  it("pedido de músico: aviso com botão que leva aos Retornos", async () => {
+  it("pedido de músico não ocupa o Início (vai para um chip no topo)", () => {
     logarComo("operador");
     pedidosPendentes.value = 2;
     render(<Inicio />);
-    expect(screen.getByText("2 músicos pedindo acesso ao retorno.")).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Ver pedidos" }));
-    expect(telaAtual.value).toBe("retornos");
+    expect(screen.queryByText(/pedindo/)).toBeNull();
+    expect(document.querySelector(".inicio-avisos")).toBeNull();
   });
 
-  it("quem não aprova não vê o aviso de pedidos", () => {
-    logarComo("musico");
-    pedidosPendentes.value = 2;
-    render(<Inicio />);
-    expect(screen.queryByText(/pedindo acesso/)).toBeNull();
-  });
-
-  it("mesa fora e painel fora viram aviso", () => {
+  it("mesa fora: o cartão de estado mostra o botão do indicador, sem barra de aviso", async () => {
     logarComo("operador");
     mesaConectada.value = false;
-    const { unmount } = render(<Inicio />);
-    expect(screen.getByText(/a mesa não está respondendo/)).toBeTruthy();
-    unmount();
+    render(<Inicio />);
+    expect(screen.getByRole("button", { name: /Mesa desconectada/ })).toBeTruthy();
+    expect(document.querySelector(".inicio-avisos")).toBeNull();
+    expect(screen.queryByText(/a mesa não está respondendo/)).toBeNull();
+  });
+
+  it("painel fora: o indicador vira botão vermelho", () => {
+    logarComo("operador");
     estadoWs.value = "reconectando";
     render(<Inicio />);
-    expect(screen.getByRole("alert").textContent).toMatch(/perdeu o painel/);
+    expect(screen.getByRole("button", { name: /Sem conexão com o painel/ })).toBeTruthy();
   });
 
   it("links da Ajuda offline", () => {

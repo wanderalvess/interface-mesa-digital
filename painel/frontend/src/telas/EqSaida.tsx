@@ -18,11 +18,18 @@ import { irPara } from "../estado/roteador";
 const BANDAS = [1, 2, 3, 4, 5, 6, 7];
 const bandaAtiva = signal("3");
 
+/** Lado que a tela mostra e edita: "lr" mexe nos dois (mostra o L), "l" ou "r" só no escolhido. */
+type Lado = "lr" | "l" | "r";
+const lado = signal<Lado>("lr");
+const ladoLeitura = (): "l" | "r" => (lado.value === "r" ? "r" : "l");
+const ladosEscrita = (): Array<"l" | "r"> => (lado.value === "lr" ? ["l", "r"] : [lado.value]);
+const textoLado = () => (lado.value === "lr" ? "L e R" : lado.value.toUpperCase());
+
 function bandasMaster(): BandaEq[] {
   return BANDAS.map((b) => {
-    const f = valorDe(idEqMasterBanda("l", "freq", b)).value;
-    const g = valorDe(idEqMasterBanda("l", "ganho", b)).value;
-    const q = valorDe(idEqMasterBanda("l", "q", b)).value;
+    const f = valorDe(idEqMasterBanda(ladoLeitura(), "freq", b)).value;
+    const g = valorDe(idEqMasterBanda(ladoLeitura(), "ganho", b)).value;
+    const q = valorDe(idEqMasterBanda(ladoLeitura(), "q", b)).value;
     return { b, f: f === undefined ? FREQ_PADRAO_MASTER[b - 1]! : f & 0x7fff, gDb: ganhoParaDb(g ?? EQ_GANHO_ZERO), q: (q ?? 100) / 100 };
   });
 }
@@ -70,25 +77,24 @@ function CompSaida({ travado }: { travado: boolean }) {
   );
 }
 
-/** EQ da saída principal: 7 bandas (só o ganho muda daqui), bypass, filtros, GEQ e compressor. L e R andam juntos. */
+/** EQ da saída principal: 7 bandas (só o ganho muda daqui), bypass, filtros, GEQ e compressor. Escolha L, R ou L+R (os dois juntos). */
 export function EqSaida() {
   const lido = estadoLido.value;
   const travado = !lido;
-  const bypassV = valorDe(idEqMaster("l", "bypass")).value;
+  const bypassV = valorDe(idEqMaster(ladoLeitura(), "bypass")).value;
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa)
-  const hpV = valorDe(idEqMaster("l", "hp")).value;
-  const lpV = valorDe(idEqMaster("l", "lp")).value;
+  const hpV = valorDe(idEqMaster(ladoLeitura(), "hp")).value;
+  const lpV = valorDe(idEqMaster(ladoLeitura(), "lp")).value;
   const hp = hpV === undefined ? 20 : hpV & 0x7fff;
   const lp = lpV === undefined ? 20000 : lpV & 0x7fff;
-  const atraso = valorDe(idEqMaster("l", "delay")).value;
+  const atraso = valorDe(idEqMaster(ladoLeitura(), "delay")).value;
   const bandas = bandasMaster();
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
 
   const alternarBypass = () => {
     const novo = eqAtivo ? 0 : 1;
-    definir(idEqMaster("l", "bypass"), novo);
-    definir(idEqMaster("r", "bypass"), novo);
+    for (const l of ladosEscrita()) definir(idEqMaster(l, "bypass"), novo);
     mostrarAviso(`EQ da saída: ${novo === 1 ? "ativo" : "desligado (bypass)"}`, "sucesso", 2000);
   };
 
@@ -128,6 +134,14 @@ export function EqSaida() {
         </div>
       </header>
 
+      <div class="abas abas-segmento" role="group" aria-label="Lado da saída">
+        {(["lr", "l", "r"] as const).map((x) => (
+          <button key={x} type="button" class="aba" aria-pressed={lado.value === x} onClick={() => (lado.value = x)}>
+            {x === "lr" ? "L + R" : x.toUpperCase()}
+          </button>
+        ))}
+      </div>
+
       <section class="cartao">
         <CurvaEq
           bandas={bandas}
@@ -142,8 +156,7 @@ export function EqSaida() {
               ? undefined
               : (banda, _hz, db) => {
                   const v = dbParaGanho(db);
-                  definir(idEqMasterBanda("l", "ganho", banda), v);
-                  definir(idEqMasterBanda("r", "ganho", banda), v);
+                  for (const l of ladosEscrita()) definir(idEqMasterBanda(l, "ganho", banda), v);
                 }
           }
           rotulo="Curva do EQ da saída"
@@ -176,13 +189,13 @@ export function EqSaida() {
         <section class="cartao">
           <h2>Banda {b}</h2>
           <p class="suave">
-            Frequência: {hzTexto(bandas[b - 1]!.f)} · Largura (Q): {eqQParaTexto(valorDe(idEqMasterBanda("l", "q", b)).value)} <small>(somente leitura)</small>
+            Frequência: {hzTexto(bandas[b - 1]!.f)} · Largura (Q): {eqQParaTexto(valorDe(idEqMasterBanda(ladoLeitura(), "q", b)).value)} <small>(somente leitura)</small>
           </p>
-          <Ajuste id={idEqMasterBanda("l", "ganho", b)} tambem={[idEqMasterBanda("r", "ganho", b)]} rotulo="Ganho da banda (L e R)" min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
+          <Ajuste key={`${lado.value}${b}`} id={idEqMasterBanda(ladosEscrita()[0]!, "ganho", b)} tambem={ladosEscrita().slice(1).map((l) => idEqMasterBanda(l, "ganho", b))} rotulo={`Ganho da banda (${textoLado()})`} min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
         </section>
       )}
 
-      <Geq titulo="Equalizador gráfico (GEQ)" sub="15 bandas, ±12 dB. Vale para as saídas L e R juntas." idsBanda={(n) => [idGeqMaster("l", n), idGeqMaster("r", n)]} idsOn={IDS_GEQ_MASTER_ON} />
+      <Geq titulo="Equalizador gráfico (GEQ)" sub={`15 bandas, ±12 dB. Vale para: ${textoLado()}.`} idsBanda={(n) => ladosEscrita().map((l) => idGeqMaster(l, n))} idsOn={IDS_GEQ_MASTER_ON} />
       <CompSaida travado={travado} />
     </section>
   );

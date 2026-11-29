@@ -137,29 +137,6 @@ def mostrar_falha_servidor(port: int) -> None:
         )
 
 
-def avisar_acesso_inicial(port: int) -> None:
-    """Primeira execução: o PIN e a senha do admin são gerados e gravados em ACESSO_INICIAL.txt (o .exe não tem
-    console para mostrá-los). Mostra o conteúdo numa janela; ela volta a aparecer até o arquivo ser apagado."""
-    if sys.platform != "win32":
-        return
-    try:
-        arq = next((d / "ACESSO_INICIAL.txt" for d in (DIR_PAINEL, DIR_RAIZ) if (d / "ACESSO_INICIAL.txt").exists()), None)
-        if arq is None or not aguardar_servidor(port):
-            return
-        import ctypes
-
-        texto = arq.read_text(encoding="utf-8").strip()
-        ctypes.windll.user32.MessageBoxW(
-            0,
-            f"Primeiro acesso ao painel. Anote estes dados:\n\n{texto}\n\n"
-            f"Depois de anotar, apague o arquivo:\n{arq}\n(esta janela aparece de novo enquanto ele existir).",
-            "Mesa Digital AXIOS 24S - acesso inicial",
-            0x40,
-        )
-    except Exception:
-        pass
-
-
 ABERTURA_MIN_SEG = 3.2
 
 _ABERTURA_HTML = """<!doctype html>
@@ -217,12 +194,149 @@ def montar_html_abertura() -> str:
 
 
 def acao_abrir_painel(_icon=None, _item=None) -> None:
-    """Restaura ou foca a janela nativa do aplicativo."""
+    """Restaura ou foca a janela nativa. Sem janela (modo navegador/servidor), abre no navegador."""
     global janela_webview
     if janela_webview is not None:
         try:
             janela_webview.show()
             janela_webview.restore()
+        except Exception:
+            pass
+    else:
+        webbrowser.open(f"http://localhost:{porta_atual}")
+
+
+# ---------------------------------------------------------------------------
+# Modo de abertura: janela / navegador / servidor
+# ---------------------------------------------------------------------------
+MODOS = ("janela", "navegador", "servidor")
+ARQUIVO_MODO = DIR_RAIZ / "modo_abertura.txt"
+porta_atual = 8000
+
+
+def ler_modo_salvo() -> Optional[str]:
+    try:
+        modo = ARQUIVO_MODO.read_text(encoding="utf-8").strip()
+        return modo if modo in MODOS else None
+    except Exception:
+        return None
+
+
+def salvar_modo(modo: Optional[str]) -> None:
+    try:
+        if modo is None:
+            ARQUIVO_MODO.unlink(missing_ok=True)
+        else:
+            ARQUIVO_MODO.write_text(modo, encoding="utf-8")
+    except Exception:
+        pass
+
+
+def perguntar_modo() -> Optional[str]:
+    """Janelinha de escolha. Retorna 'janela', 'navegador', 'servidor' ou None (fechou sem escolher)."""
+    import tkinter as tk
+
+    escolha: dict = {"modo": None}
+    raiz = tk.Tk()
+    raiz.title("Mesa Digital — Duonn AXIOS 24S")
+    raiz.configure(bg="#0b0e14")
+    raiz.resizable(False, False)
+    try:
+        if CAMINHO_ICONE_ICO.exists():
+            raiz.iconbitmap(str(CAMINHO_ICONE_ICO))
+    except Exception:
+        pass
+    largura, altura = 460, 430
+    raiz.geometry(f"{largura}x{altura}+{(raiz.winfo_screenwidth() - largura) // 2}+{(raiz.winfo_screenheight() - altura) // 3}")
+
+    tk.Label(raiz, text="Como deseja abrir a Mesa Digital?", bg="#0b0e14", fg="#e8ecf4",
+             font=("Segoe UI", 14, "bold")).pack(pady=(22, 14))
+
+    lembrar = tk.BooleanVar(value=False)
+
+    def escolher(modo: str) -> None:
+        escolha["modo"] = modo
+        if lembrar.get():
+            salvar_modo(modo)
+        raiz.destroy()
+
+    opcoes = (
+        ("janela", "🖥️  Abrir no computador", "Janela própria do aplicativo"),
+        ("navegador", "🌐  Abrir no navegador", "Usa o Chrome/Edge do computador"),
+        ("servidor", "📡  Só deixar o servidor aberto", "Sem janela: celulares e tablets acessam pela rede"),
+    )
+    for modo, titulo, detalhe in opcoes:
+        quadro = tk.Frame(raiz, bg="#1d2636", cursor="hand2")
+        quadro.pack(fill="x", padx=28, pady=5)
+        t = tk.Label(quadro, text=titulo, bg="#1d2636", fg="#ffffff", font=("Segoe UI", 12, "bold"), anchor="w")
+        d = tk.Label(quadro, text=detalhe, bg="#1d2636", fg="#8c97ad", font=("Segoe UI", 9), anchor="w")
+        t.pack(fill="x", padx=14, pady=(9, 0))
+        d.pack(fill="x", padx=14, pady=(0, 9))
+        for w in (quadro, t, d):
+            w.bind("<Button-1>", lambda _e, m=modo: escolher(m))
+            w.bind("<Enter>", lambda _e, q=quadro, a=t, b=d: [x.configure(bg="#27344d") for x in (q, a, b)])
+            w.bind("<Leave>", lambda _e, q=quadro, a=t, b=d: [x.configure(bg="#1d2636") for x in (q, a, b)])
+
+    tk.Checkbutton(raiz, text="Lembrar minha escolha (não perguntar de novo)", variable=lembrar,
+                   bg="#0b0e14", fg="#c5cde0", selectcolor="#1d2636", activebackground="#0b0e14",
+                   activeforeground="#ffffff", font=("Segoe UI", 10)).pack(pady=(14, 4))
+    tk.Label(raiz, text="Dá para mudar depois pelo ícone na bandeja do Windows.", bg="#0b0e14", fg="#566077",
+             font=("Segoe UI", 9)).pack()
+    raiz.mainloop()
+    return escolha["modo"]
+
+
+_handles_instancia: list = []
+
+
+def outra_instancia_rodando() -> bool:
+    """True se a Mesa Digital ja esta aberta (e pede para ela mostrar a janela)."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateMutexW.restype = wintypes.HANDLE
+    k32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+    k32.OpenEventW.restype = wintypes.HANDLE
+    k32.OpenEventW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+    k32.SetEvent.argtypes = [wintypes.HANDLE]
+    h = k32.CreateMutexW(None, False, "Local\\MesaDigitalAxios24S_Instancia")
+    if ctypes.get_last_error() != 183:  # 183 = ERROR_ALREADY_EXISTS
+        _handles_instancia.append(h)
+        return False
+    ev = k32.OpenEventW(0x0002, False, "Local\\MesaDigitalAxios24S_Mostrar")
+    if ev:
+        k32.SetEvent(ev)
+    return True
+
+
+def escutar_pedidos_para_mostrar() -> None:
+    """Thread: quando uma 2a execucao pede, mostra a janela (ou abre o navegador)."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    k32 = ctypes.windll.kernel32
+    k32.CreateEventW.restype = wintypes.HANDLE
+    k32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+    k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    ev = k32.CreateEventW(None, False, False, "Local\\MesaDigitalAxios24S_Mostrar")
+    _handles_instancia.append(ev)
+    while not fechando_totalmente:
+        if k32.WaitForSingleObject(ev, 1000) == 0:
+            acao_abrir_painel()
+
+
+def acao_trocar_modo(_icon=None, _item=None) -> None:
+    """Esquece o modo salvo: na proxima abertura a pergunta aparece de novo."""
+    salvar_modo(None)
+    if tray_icon is not None:
+        try:
+            tray_icon.notify("Na próxima vez que abrir a Mesa Digital, você poderá escolher o modo de abertura.",
+                             title="Mesa Digital AXIOS 24S")
         except Exception:
             pass
 
@@ -309,6 +423,7 @@ def iniciar_bandeja_sistema(iniciado_minimizado: bool = False) -> None:
         pystray.MenuItem(f"📱 Copiar Link Celular ({url_movel})", acao_copiar_link_celular),
         pystray.MenuItem(get_rotulo_autostart, acao_alternar_iniciar_com_windows, checked=get_estado_autostart),
         pystray.MenuItem("🌐 Abrir no Navegador Externo", acao_abrir_navegador),
+        pystray.MenuItem("⚙️ Trocar modo de abertura", acao_trocar_modo),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("❌ Sair da Mesa Digital", acao_sair_totalmente),
     )
@@ -337,13 +452,45 @@ def main():
     parser = argparse.ArgumentParser(description="Mesa Digital AXIOS 24S — Desktop & Servidor")
     parser.add_argument("--minimized", "--tray", "-m", action="store_true", help="Inicia minimizado na bandeja do sistema.")
     parser.add_argument("--browser", "-b", action="store_true", help="Abre no navegador padrão em vez de abrir janela nativa.")
+    parser.add_argument("--janela", action="store_true", help="Abre na janela do aplicativo.")
+    parser.add_argument("--servidor", action="store_true", help="Só deixa o servidor aberto (sem janela e sem navegador).")
+    parser.add_argument("--perguntar", action="store_true", help="Pergunta o modo de abertura (ignora o modo salvo).")
     parser.add_argument("--port", type=int, default=8000, help="Porta do servidor (padrão: 8000).")
     args = parser.parse_args()
+
+    global porta_atual
+    porta_atual = args.port
+
+    # Ja aberta? Pede para a instancia existente aparecer e sai (evita 2 servidores brigando pela porta).
+    if outra_instancia_rodando():
+        return
+
+    # Modo de abertura: argumento > modo salvo > pergunta ao usuario.
+    if args.browser:
+        modo = "navegador"
+    elif args.servidor:
+        modo = "servidor"
+    elif args.janela:
+        modo = "janela"
+    elif args.minimized:
+        # Iniciado com o Windows: nunca abre navegador sozinho; respeita quem escolheu navegador/servidor.
+        modo = "servidor" if ler_modo_salvo() in ("navegador", "servidor") else "janela"
+    else:
+        modo = None if args.perguntar else ler_modo_salvo()
+        if modo is None:
+            try:
+                modo = perguntar_modo()
+            except Exception:
+                modo = "janela"
+            if modo is None:  # fechou a janelinha sem escolher
+                return
+    args.browser = modo in ("navegador", "servidor")
+    args.minimized = args.minimized or modo == "servidor"
 
     # 1. Inicia o servidor FastAPI em segundo plano
     t_servidor = threading.Thread(target=rodar_servidor_uvicorn, kwargs={"port": args.port}, daemon=True)
     t_servidor.start()
-    threading.Thread(target=avisar_acesso_inicial, args=(args.port,), daemon=True).start()
+    threading.Thread(target=escutar_pedidos_para_mostrar, daemon=True).start()
 
     url_local = f"http://localhost:{args.port}"
     modo_janela = not args.browser

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { segundosRestantes } from "./FaixaConexao";
+import { segundosRestantes } from "./segundosRestantes";
 
 describe("segundosRestantes", () => {
   it("arredonda para cima e nunca fica negativo", () => {

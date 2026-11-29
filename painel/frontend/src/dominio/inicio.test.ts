@@ -30,28 +30,15 @@ describe("avisos do Início", () => {
     expect(avisosDoInicio(base)).toEqual([]);
   });
 
-  it("perdeu o painel é erro; mesa fora é aviso com atalho para conectar", () => {
-    const [a] = avisosDoInicio({ ...base, conexao: "painel_fora" });
-    expect(a?.tipo).toBe("erro");
-    const [b] = avisosDoInicio({ ...base, conexao: "mesa_fora" });
-    expect(b).toMatchObject({ tipo: "aviso", acao: { tela: "sistema" } });
+  it("conexão e pedidos de músicos NÃO viram aviso do Início: ficam no indicador do topo e num chip", () => {
+    expect(avisosDoInicio({ ...base, conexao: "painel_fora" })).toEqual([]);
+    expect(avisosDoInicio({ ...base, conexao: "mesa_fora" })).toEqual([]);
+    expect(avisosDoInicio({ ...base, mesaLida: false })).toEqual([]);
+    expect(avisosDoInicio({ ...base, pendentes: 3 })).toEqual([]);
   });
 
-  it("lendo a mesa e modo demonstração são só informação", () => {
-    expect(avisosDoInicio({ ...base, mesaLida: false })[0]).toMatchObject({ tipo: "info", texto: expect.stringContaining("Lendo a mesa") });
+  it("modo demonstração é só informação", () => {
     expect(avisosDoInicio({ ...base, conexao: "demonstracao" })[0]).toMatchObject({ tipo: "info", texto: expect.stringContaining("demonstração") });
-  });
-
-  it("pedidos de músicos aparecem só para quem aprova, no singular e no plural", () => {
-    expect(avisosDoInicio({ ...base, pendentes: 1 })[0]).toMatchObject({ texto: "1 músico pedindo acesso ao retorno.", acao: { tela: "retornos" } });
-    expect(avisosDoInicio({ ...base, pendentes: 3 })[0]?.texto).toBe("3 músicos pedindo acesso ao retorno.");
-    expect(avisosDoInicio({ ...base, pendentes: 3, podeAprovar: false })).toEqual([]);
-  });
-
-  it("o mais urgente vem primeiro", () => {
-    const lista = avisosDoInicio({ ...base, conexao: "mesa_fora", pendentes: 2 });
-    expect(lista.map((x) => x.tipo)).toEqual(["aviso", "aviso"]);
-    expect(lista[0]?.texto).toMatch(/mesa não está respondendo/);
   });
 });
 

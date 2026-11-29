@@ -41,7 +41,7 @@ def test_config_real_nao_esta_no_git_e_nenhum_json_versionado_tem_pin():
     assert not com_pin, f"PIN dentro de arquivo versionado: {com_pin}"
 
 
-@pytest.mark.parametrize("arquivo", [".github/workflows/release.yml", "COMPILAR_EXECUTAVEL.bat"])
+@pytest.mark.parametrize("arquivo", ["instalador/MesaDigital.iss", "COMPILAR_EXECUTAVEL.bat"])
 def test_scripts_de_empacotar_nao_copiam_o_config_do_desenvolvedor(arquivo):
     texto = (RAIZ / arquivo).read_text(encoding="utf-8")
     assert not re.search(r"(copy|Copy-Item)\s+painel\\config\.json", texto, re.IGNORECASE), f"{arquivo} copia painel\\config.json (tem o PIN)"
@@ -70,14 +70,3 @@ def test_depois_do_primeiro_acesso_nao_cria_o_arquivo_de_novo(tmp_path):
     (tmp_path / ARQUIVO_ACESSO_INICIAL).unlink()  # o usuário anotou e apagou
     GerenciadorAutenticacao(arq_config=cfg)  # reinício normal
     assert not (tmp_path / ARQUIVO_ACESSO_INICIAL).exists()
-
-
-def test_atualizar_so_troca_o_programa_e_vai_no_zip():
-    """ATUALIZAR.bat nunca pode apagar nem sobrescrever os dados da igreja."""
-    bat = (RAIZ / "ATUALIZAR.bat").read_text(encoding="utf-8")
-    espelhos = [l for l in bat.splitlines() if "/MIR" in l.upper()]
-    assert len(espelhos) == 1 and "_internal" in espelhos[0], f"/MIR só pode agir na pasta _internal: {espelhos}"
-    for dado in ("config.json", "canais.json", "usuarios.json", "presets.json", "ACESSO_INICIAL.txt"):
-        destinos = [l for l in bat.splitlines() if re.match(r"\s*(copy|robocopy|move|del|xcopy)\b", l, re.IGNORECASE) and dado in l]
-        assert not destinos, f"ATUALIZAR.bat mexe em {dado}: {destinos}"
-    assert "ATUALIZAR.bat" in (RAIZ / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")

@@ -1,19 +1,20 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { Avisos } from "./componentes/Avisos";
 import { Botao } from "./componentes/Botao";
 import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
 import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
+import { ChipPedidos } from "./componentes/ChipPedidos";
+import { SeloConexao } from "./componentes/SeloConexao";
 import { FaixaAtualizacao } from "./componentes/FaixaAtualizacao";
-import { FaixaConexao } from "./componentes/FaixaConexao";
-import { FaixaLendoMesa } from "./componentes/FaixaLendoMesa";
 import { MenuTelasCompacto } from "./componentes/MenuTelasCompacto";
-import { FaixaPedidosMonitor } from "./componentes/FaixaPedidosMonitor";
 import { SeletorTema } from "./componentes/SeletorTema";
 import { useLargura } from "./componentes/useLargura";
 import { useRolagemHorizontal } from "./componentes/useRolagemHorizontal";
-import { SeloStatus } from "./componentes/SeloStatus";
+import { mostrarAviso } from "./estado/avisos";
+import { iniciarProcuraAutomatica } from "./estado/conexaoMesa";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
 import { cenaAtiva } from "./estado/mesa";
+import { consultarSetup, onboardingPendente, setup } from "./estado/onboarding";
 import {
   irPara,
   ligarHash,
@@ -26,12 +27,15 @@ import {
 import { ligarTelaCheia, telaCheia } from "./estado/telaCheia";
 import {
   nomeDaPrevia,
+  admin,
   restaurarSessao,
   sairDaPrevia,
   sessaoVerificada,
   usuario,
 } from "./estado/sessao";
 import { Login } from "./telas/Login";
+import { Onboarding } from "./telas/Onboarding";
+import { PrimeiroAcesso } from "./telas/PrimeiroAcesso";
 import { TelaAtual } from "./telas/registro";
 
 /** Telas que ocupam a janela inteira, sem rolagem da página (como a mesa e o AX Control). */
@@ -69,6 +73,7 @@ function MenuTelas() {
 export function App() {
   const largura = useLargura();
   useEffect(() => {
+    void consultarSetup();
     restaurarSessao().then((u) => {
       if (u) iniciarSessao(false);
     });
@@ -81,6 +86,48 @@ export function App() {
   }, []);
 
   const logado = usuario.value !== null;
+  const estadoConexao = conexao.value;
+  const avisouQueda = useRef(false);
+  // avisa em um balão passageiro (não numa faixa) quando a conexão cai de verdade ou volta. A queda só conta se durar alguns
+  // segundos: ao abrir a página o estado passa por "mesa fora" por um instante, e isso não pode virar aviso.
+  useEffect(() => {
+    if (!logado) {
+      avisouQueda.current = false;
+      return;
+    }
+    let t: ReturnType<typeof setTimeout> | undefined;
+    if (estadoConexao === "mesa_fora") {
+      t = setTimeout(() => {
+        avisouQueda.current = true;
+        mostrarAviso(
+          "Mesa desconectada. Toque no indicador no topo para ver como reconectar.",
+          "aviso",
+          7000,
+        );
+      }, 4000);
+    } else if (estadoConexao === "painel_fora") {
+      t = setTimeout(() => {
+        avisouQueda.current = true;
+        mostrarAviso(
+          "Sem conexão com o painel. Toque no indicador no topo.",
+          "erro",
+          7000,
+        );
+      }, 3000);
+    } else if (estadoConexao === "conectado" && avisouQueda.current) {
+      avisouQueda.current = false;
+      mostrarAviso("Conectado de novo.", "sucesso", 3000);
+    }
+    return () => {
+      if (t) clearTimeout(t);
+    };
+  }, [logado, estadoConexao]);
+  // quando a mesa some, o administrador recebe a procura automática (sugestão de um toque)
+  useEffect(() => {
+    if (!logado) return;
+    return iniciarProcuraAutomatica();
+  }, [logado]);
+
   const cheia = telaCheia.value;
   const rotuloTela =
     TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? telaAtual.value;
@@ -88,7 +135,9 @@ export function App() {
   if (!logado) {
     return (
       <>
-        {sessaoVerificada.value ? (
+        {sessaoVerificada.value && setup.value.estado === "pendente" ? (
+          <PrimeiroAcesso />
+        ) : sessaoVerificada.value && setup.value.estado !== "carregando" ? (
           <Login />
         ) : (
           <main class="conteudo">
@@ -115,7 +164,8 @@ export function App() {
           >
             Painel Mesa AXIOS 24S
           </button>
-          <SeloStatus estado={conexao.value} />
+          <SeloConexao />
+          <ChipPedidos />
           <button
             type="button"
             class="botao botao-fantasma topo-cena"
@@ -137,7 +187,8 @@ export function App() {
         <div class="barra-cheia">
           {largura < 1280 ? <MenuTelasCompacto /> : <MenuTelas />}
           <span class="barra-cheia-acoes">
-            <SeloStatus estado={conexao.value} />
+            <SeloConexao />
+            <ChipPedidos />
             <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
             <BotaoTelaCheia comTexto={false} />
           </span>
@@ -146,9 +197,6 @@ export function App() {
         <MenuTelas />
       )}
       {!cheia && <FaixaAtualizacao />}
-      <FaixaConexao />
-      <FaixaLendoMesa />
-      <FaixaPedidosMonitor />
       {nomeDaPrevia.value && (
         <div class="faixa-previa" role="status">
           <span>
@@ -169,6 +217,7 @@ export function App() {
         <TelaAtual tela={telaAtual.value} rotulo={rotuloTela} />
       </main>
 
+      {onboardingPendente.value && admin.value && <Onboarding />}
       <Avisos />
       <ConfirmacaoRaiz />
     </div>

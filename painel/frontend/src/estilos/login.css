@@ -115,3 +115,20 @@
 /* ---------- músico (monitor pessoal) ---------- */
 .login-link-musico { justify-self: start; }
 .login-esperando { margin: 0; padding: 0.75rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
+
+/* ---------- passo a passo inicial (onboarding) e "como conectar" ---------- */
+.onb { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(3px); }
+.onb-caixa { width: min(100%, 44rem); max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); }
+.onb-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--borda-suave); }
+.onb-passo { color: var(--texto-secundario); font-size: 0.9rem; }
+.onb-corpo { overflow: auto; padding: 1.1rem; display: grid; gap: 0.9rem; align-content: start; }
+.onb-corpo h2 { font-size: 1.35rem; margin: 0; }
+.onb-acoes-meio { flex-wrap: wrap; gap: 0.5rem; }
+.onb-rodape { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 0.5rem; }
+.como-conectar { display: grid; gap: 0.75rem; }
+.como-cartao { border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); padding: 0.75rem 0.9rem; display: grid; gap: 0.5rem; }
+.como-cartao h3 { margin: 0; font-size: 1.05rem; }
+.como-cartao p { margin: 0; }
+.como-lista { display: grid; gap: 0.4rem; }
+.como-endereco { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.35rem 0.6rem; background: var(--bg-header); border-radius: var(--raio-btn); }
+.como-endereco code { font-size: 1.05rem; font-weight: 600; word-break: break-all; }

@@ -1,7 +1,7 @@
 name: Release
 
 # Ao enviar uma tag vX.Y.Z (feito por ferramentas/lancar_versao.py), roda os testes, compila o .exe
-# e publica uma Release com o .zip pronto para o PC da igreja.
+# e publica uma Release com o instalador (MesaDigital-Instalador-X.Y.Z.exe) pronto para o PC da igreja.
 on:
   push:
     tags: ["v*"]
@@ -50,21 +50,21 @@ jobs:
           --hidden-import uvicorn.protocols.websockets --hidden-import uvicorn.protocols.websockets.auto
           --hidden-import uvicorn.lifespans --hidden-import uvicorn.lifespans.on
           --hidden-import fastapi --hidden-import websockets --hidden-import pystray --hidden-import PIL
-          --hidden-import webview --hidden-import clr --hidden-import pythonnet
+          --hidden-import webview --hidden-import clr --hidden-import pythonnet --hidden-import tkinter
           --onedir --clean --noconfirm MesaDigital.py
 
-      - name: Montar pasta e zip
+      - name: Gerar o instalador
         shell: pwsh
         run: |
-          # config SEM PIN: cada instalacao gera o proprio PIN aleatorio na primeira vez (nunca o config do desenvolvedor)
-          Copy-Item painel\config.exemplo.json dist\MesaDigital\config.json
-          Copy-Item painel\canais.json dist\MesaDigital\canais.json -ErrorAction SilentlyContinue
-          Copy-Item docs\ROTEIRO_ANTES_DO_CULTO.md dist\MesaDigital\LEIA-ME_ROTEIRO.md
-          # para atualizar sem mexer nos dados: troca so o programa (o config.json e o canais.json acima valem so numa instalacao nova)
-          Copy-Item ATUALIZAR.bat dist\MesaDigital\ATUALIZAR.bat
-          $nome = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "teste" }
-          Compress-Archive -Path dist\MesaDigital -DestinationPath "MesaDigital-$nome-windows.zip"
-          "ZIP=MesaDigital-$nome-windows.zip" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          # o instalador leva so o programa; config/PIN/usuarios/cenas nunca entram (cada instalacao cria os seus)
+          $v = (python -c "from painel.servidor.versao import VERSAO;print(VERSAO)").Trim()
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" } else { $iscc = $iscc.Source }
+          & $iscc "/DVersao=$v" instalador\MesaDigital.iss
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o instalador" }
+          $arq = "dist\MesaDigital-Instalador-$v.exe"
+          if (-not (Test-Path $arq)) { throw "Instalador nao encontrado: $arq" }
+          "INSTALADOR=$arq" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       - name: Notas da versao
         if: startsWith(github.ref, 'refs/tags/v')
@@ -76,20 +76,20 @@ jobs:
           $nota = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Veja o historico completo no CHANGELOG.md." }
           $cab = (Get-Content .github/release-cabecalho.md -Raw) -replace "`r`n","`n"
           $nota = $cab + "## Novidades da versao $v`n`n" + $nota
-          $nota += "`n`n---`n`nHistorico completo: [CHANGELOG.md](https://github.com/wanderalvess/interface-mesa-digital/blob/main/CHANGELOG.md)`n`n**Instalacao:** baixe o .zip, extraia no PC da igreja (ex.: C:\MesaDigital) e abra MesaDigital.exe. Feche o app original antes. **Para atualizar** uma instalacao que ja existe: extraia o .zip em OUTRA pasta (ex.: Downloads), abra o ATUALIZAR.bat de la e informe a pasta onde o programa esta instalado. Ele troca so o programa e guarda uma copia dos seus dados em backup-dados (usuarios, cenas, nomes e config nao mudam). Nao copie a pasta nova por cima da antiga: isso apagaria seus dados."
+          $nota += "`n`n---`n`nHistorico completo: [CHANGELOG.md](https://github.com/wanderalvess/interface-mesa-digital/blob/main/CHANGELOG.md)`n`n**Instalacao:** baixe o MesaDigital-Instalador e execute (nao pede administrador). Ele cria os atalhos no Menu Iniciar e na Area de Trabalho. Na primeira vez voce escolhe o PIN do administrador. **Para atualizar:** use o botao Atualizar agora do painel, ou execute o instalador novo por cima: ele troca so o programa e nao mexe nos seus dados (usuarios, cenas, nomes e config)."
           Set-Content -Path notas.md -Value $nota -Encoding utf8
 
       - name: Publicar Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.ZIP }}
+          files: ${{ env.INSTALADOR }}
           body_path: notas.md
           name: Mesa Digital ${{ github.ref_name }}
 
-      - name: Guardar o zip (execucao manual)
+      - name: Guardar o instalador (execucao manual)
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-artifact@v4
         with:
-          name: MesaDigital-windows
-          path: ${{ env.ZIP }}
+          name: MesaDigital-instalador
+          path: ${{ env.INSTALADOR }}

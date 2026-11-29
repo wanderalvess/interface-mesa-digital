@@ -114,7 +114,7 @@ def main():
     sh("git", "push", "origin", "HEAD")
     sh("git", "push", "origin", tag)
     print("Enviado. Acompanhe a compilação em: https://github.com/wanderalvess/interface-mesa-digital/actions")
-    print("Quando terminar, o .zip aparece em Releases.")
+    print("Quando terminar, o instalador aparece em Releases.")
 
 
 main()

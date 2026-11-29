@@ -68,3 +68,6 @@ export const idsCompSaida = (campo: "on" | "ratio" | "attack" | "release" | "thr
 
 export const ID_MEDIA_MODO: number = ids.media.modo;
 export const ID_MASTER = ids.master;
+
+/** LINK L&R do master na mesa (16 = ligado). Só leitura: a escrita ainda não foi confirmada na mesa. */
+export const ID_LINK_MAIN = 0x0bf0;

@@ -48,7 +48,7 @@ export function FaixaAtualizacao() {
     <div class="faixa-conexao faixa-atualizacao" role="status">
       <span>
         <strong>Versão {info.ultima} disponível.</strong> Você está na {info.atual}.
-        {!info.pode_instalar && " Baixe a nova no site e instale com o ATUALIZAR.bat."}
+        {!info.pode_instalar && " Baixe o instalador novo no site e execute-o: ele atualiza sem apagar seus dados."}
       </span>
       <span class="linha">
         {info.url && (

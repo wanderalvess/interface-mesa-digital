@@ -6,14 +6,18 @@ import { BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
+import { LedsDinamica, MiniEq } from "../componentes/MiniEq";
+import { LedCompAux, MiniGeq } from "../componentes/MiniGeq";
+import { auxPermitidos } from "../dominio/retornos";
 import { faderParaDbTexto } from "../dominio/db";
-import { ID_MASTER, idCanal, idDca, idDigiFader, idDigiMute } from "../dominio/ids";
-import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, panTexto, podeAbrirCanal, rotuloBanco, tamanhoBanco } from "../dominio/mixer";
+import { ID_MASTER, idAux, idCanal, idDca, idDigiFader, idDigiMute } from "../dominio/ids";
+import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, panTexto, podeAbrirCanal, podeNoCanalTela, rotuloBanco, tamanhoBanco } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
-import { canalSelecionado, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
+import { auxSelecionado, canalSelecionado, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
-import { cenaAtiva, estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
+import { masterLigado } from "../estado/linkMaster";
+import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { FaixaDetalhada, FaixaMedidores } from "./MixerDetalhado";
@@ -27,6 +31,8 @@ export function reiniciarMixer(): void {
 }
 
 function FaixaCanal({ c }: { c: number }) {
+  const podeCanal = podeNoCanalTela(permissoes.value, admin.value, c);
+  const mostraDinamica = podeCanal.eq || podeCanal.dinamica;
   const pode = !somenteLeitura.value && (admin.value || podeNoCanal(permissoes.value, c));
   const travado = !pode || !estadoLido.value;
   const selecionado = canalSelecionado.value === c;
@@ -44,6 +50,12 @@ function FaixaCanal({ c }: { c: number }) {
           {v48 === 1 && <span class="selo-48v">48V</span>}
           <span>{panTexto(valorDe(idCanal(c, "pan")).value)}</span>
         </span>
+        {mostraDinamica && (
+          <span class="faixa-dinamica">
+            <MiniEq c={c} />
+            <LedsDinamica c={c} />
+          </span>
+        )}
       </button>
       <div class="faixa-fader">
         <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
@@ -80,17 +92,38 @@ function FaixaDigi() {
 function FaixaMaster() {
   const pode = admin.value || permissoes.value.master === true;
   const travado = !pode || !estadoLido.value;
+  const junto = masterLigado();
   return (
-    <aside class="faixa faixa-master" aria-label="Saída Master L/R">
+    <aside class="faixa faixa-master faixa-master-lr" aria-label="Saída Master L/R">
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
         <span class="faixa-num">SAÍDA</span>
         <span class="faixa-nome">Master</span>
+        <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
       </div>
-      <div class="faixa-fader">
-        <Fader id={ID_MASTER.fader_l} tambem={[ID_MASTER.fader_r]} rotulo="Volume Master L/R" max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
+      <div class="master-par">
+        {(["l", "r"] as const).map((lado) => {
+          const outro = lado === "l" ? "r" : "l";
+          const maiusc = lado.toUpperCase();
+          return (
+            <div class="master-lado" key={lado}>
+              <span class="master-letra">{maiusc}</span>
+              <div class="faixa-fader">
+                <Fader
+                  id={ID_MASTER[`fader_${lado}`]}
+                  tambem={junto ? [ID_MASTER[`fader_${outro}`]] : undefined}
+                  rotulo={`Volume Master ${maiusc}`}
+                  max={1300}
+                  texto={faderParaDbTexto}
+                  vertical
+                  desabilitado={travado}
+                />
+              </div>
+              <BotaoMute ids={junto ? [ID_MASTER.mute_l, ID_MASTER.mute_r] : [ID_MASTER[`mute_${lado}`]]} rotulo={`Mutar Master ${maiusc}`} desabilitado={travado} />
+            </div>
+          );
+        })}
       </div>
       <div class="faixa-botoes">
-        <BotaoMute ids={[ID_MASTER.mute_l, ID_MASTER.mute_r]} rotulo="Mutar Master" desabilitado={travado} />
         {podeAbrir("eq_saida") && (
           <button type="button" class="botao-ms" aria-label="Abrir o equalizador da saída" onClick={() => irPara("eq_saida")}>
             EQ
@@ -98,6 +131,36 @@ function FaixaMaster() {
         )}
       </div>
     </aside>
+  );
+}
+
+function FaixaAux({ k }: { k: number }) {
+  const travado = somenteLeitura.value || !estadoLido.value;
+  return (
+    <div class="faixa faixa-aux-mixer">
+      <button
+        type="button"
+        class="faixa-cabecalho"
+        aria-label={`AUX ${k}: ${nomeDoAux(k)}`}
+        onClick={() => {
+          auxSelecionado.value = k;
+          if (podeAbrir("retornos")) irPara("retornos");
+        }}
+      >
+        <span class="faixa-num">AUX {k}</span>
+        <span class="faixa-nome">{nomeDoAux(k)}</span>
+        <span class="faixa-dinamica">
+          <MiniGeq k={k} />
+          <LedCompAux k={k} />
+        </span>
+      </button>
+      <div class="faixa-fader">
+        <Fader id={idAux(k, "master_fader")} rotulo={`Volume do AUX ${k}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
+      </div>
+      <div class="faixa-botoes">
+        <BotaoMute ids={[idAux(k, "mute")]} rotulo={`Mutar AUX ${k}`} desabilitado={travado} />
+      </div>
+    </div>
   );
 }
 
@@ -155,12 +218,16 @@ export function Mixer() {
   const tam = detalhada ? 8 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
-  const todos = !detalhada && tam >= 24;
+  const todosLargos = !detalhada && tam >= 24;
   let atual = banco.value;
   if (atual === "dca" && !podeMaster) atual = "b0";
+  if (atual === "aux" && auxPermitidos(perms, eAdmin).length === 0) atual = "b0";
   const indice = /^b(\d+)$/.exec(atual) ? Number(atual.slice(1)) : -1;
-  if (atual !== "dca" && (indice < 0 || indice >= bancos.length)) atual = "b0";
-  const mostrados = todos ? visiveis : atual === "dca" ? [] : (bancos[Number(atual.slice(1))] ?? []);
+  if (atual !== "dca" && atual !== "aux" && (indice < 0 || indice >= bancos.length)) atual = "b0";
+  const auxs = auxPermitidos(perms, eAdmin);
+  const emAux = atual === "aux" && auxs.length > 0;
+  const todos = todosLargos && !emAux;
+  const mostrados = todos ? visiveis : atual === "dca" || atual === "aux" ? [] : (bancos[Number(atual.slice(1))] ?? []);
   const ultimoBanco = atual === `b${bancos.length - 1}`;
 
   const silenciar = async () => {
@@ -211,13 +278,23 @@ export function Mixer() {
         </span>
       </header>
 
-      {!todos && (
+      {(!todos || auxs.length > 0) && (
         <div class="abas" role="tablist" aria-label="Grupo de canais">
-          {bancos.map((lista, i) => (
+          {todosLargos && (
+            <button type="button" role="tab" class="aba" aria-selected={!emAux} onClick={() => (banco.value = "b0")}>
+              Canais 1–24
+            </button>
+          )}
+          {!todosLargos && bancos.map((lista, i) => (
             <button key={i} type="button" role="tab" class="aba" aria-selected={atual === `b${i}`} onClick={() => (banco.value = `b${i}`)}>
               {i === 0 && lista.length > 1 ? `Canais ${rotuloBanco(lista)}` : rotuloBanco(lista)}
             </button>
           ))}
+          {auxs.length > 0 && (
+            <button type="button" role="tab" class="aba" aria-selected={atual === "aux"} onClick={() => (banco.value = "aux")}>
+              AUX 1–8
+            </button>
+          )}
           {podeMaster && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => (banco.value = "dca")}>
               {detalhada ? "DIGI e DCA" : "DCA"}
@@ -227,11 +304,12 @@ export function Mixer() {
       )}
 
       <div class="mixer-area">
-        <div class={`faixas${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" ? " faixas-det" : ""}`} ref={refFaixas}>
+        <div class={`faixas${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux ? " faixas-det" : ""}`} ref={refFaixas}>
           {mostrados.map((c) => (detalhada ? <FaixaDetalhada key={c} c={c} /> : <FaixaCanal key={c} c={c} />))}
           {!detalhada && podeMaster && (todos || (atual !== "dca" && ultimoBanco)) && <FaixaDigi />}
           {detalhada && atual === "dca" && podeMaster && <FaixaDigi />}
           {todos && podeMaster && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} noGrid />)}
+          {emAux && auxs.map((k) => <FaixaAux key={k} k={k} />)}
           {atual === "dca" && !todos && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} />)}
           {visiveis.length === 0 && <p class="vazio">Seu perfil não tem canais liberados.</p>}
         </div>

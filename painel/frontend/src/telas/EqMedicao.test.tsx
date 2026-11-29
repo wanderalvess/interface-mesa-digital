@@ -61,6 +61,21 @@ describe("EQ da saída", () => {
     expect(screen.getByText("+3,0 dB")).toBeTruthy();
   });
 
+  it("seletor de lado: escolhendo R, ganho, bypass e GEQ só mexem no R", async () => {
+    comConfirmacao(<EqSaida />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "R" }));
+    fireEvent.input(screen.getByLabelText(/Ganho da banda \(R\)/), { target: { value: "540" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda("r", "ganho", 3), valor: 540 });
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda("l", "ganho", 3), valor: 540 });
+    fireEvent.input(screen.getByLabelText("GEQ 1k Hz"), { target: { value: "520" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("r", 9), valor: 520 });
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("l", 9), valor: 520 });
+    await u.click(screen.getByRole("button", { name: "EQ ativo" }));
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("l", "bypass"), valor: 0 });
+    await u.click(screen.getByRole("button", { name: "L + R" })); // devolve o padrão para os outros testes
+  });
+
   it("zerar ganhos pede confirmação de perigo e usa a rota do servidor", async () => {
     const chamadas = simularRest({ "POST /api/eq/master/zerar-ganhos": () => json({ sucesso: true }) });
     comConfirmacao(<EqSaida />);

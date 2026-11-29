@@ -4,6 +4,9 @@ import type { CampoCopiar } from "../dominio/mixer";
 /** Canal escolhido no mixer (abre na tela do canal e no EQ do canal). */
 export const canalSelecionado = signal(1);
 
+/** Retorno (AUX) escolhido na tela Retornos; o mixer abre o retorno certo ao tocar no nome dele. */
+export const auxSelecionado = signal(1);
+
 /** Seção aberta na tela do canal (Entrada, EQ, Dinâmica, Envios ou Grupos). Fica guardada ao trocar de canal. */
 export type SecaoCanal = "entrada" | "eq" | "dinamica" | "envios" | "grupos";
 export const secaoCanal = signal<SecaoCanal>("entrada");

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import io
-import zipfile
+import re
 from pathlib import Path
 
 import pytest
@@ -16,7 +16,7 @@ from painel.servidor import atualizador
 from painel.servidor.api import app, gerenciador_auth
 from painel.servidor.versao import VERSAO
 
-ZIP_NOME = "MesaDigital-v9.9.9-windows.zip"
+ZIP_NOME = "MesaDigital-Instalador-9.9.9.exe"
 URL_ZIP = atualizador.PREFIXO_DOWNLOAD + "v9.9.9/" + ZIP_NOME
 
 
@@ -104,9 +104,9 @@ class _Resposta(io.BytesIO):
 @pytest.mark.parametrize(
     "ajuste",
     [
-        {"url": "https://exemplo.com/MesaDigital-v9.9.9-windows.zip"},  # fora do repositório
-        {"url": "http://github.com/" + atualizador.REPO + "/releases/download/v9/x.zip"},  # sem https
-        {"nome": "qualquer.zip"},
+        {"url": "https://exemplo.com/" + ZIP_NOME},  # fora do repositório
+        {"url": "http://github.com/" + atualizador.REPO + "/releases/download/v9/x.exe"},  # sem https
+        {"nome": "qualquer.exe"},
         {"sha256": ""},  # sem hash não instala
         {"sha256": "xyz"},
         {"tamanho": 0},
@@ -116,35 +116,17 @@ class _Resposta(io.BytesIO):
 def test_download_recusa_o_que_nao_e_esperado(tmp_path, monkeypatch, ajuste):
     monkeypatch.setattr(atualizador.urllib.request, "urlopen", lambda *a, **k: pytest.fail("não podia baixar"))
     with pytest.raises(atualizador.ErroAtualizacao):
-        atualizador._baixar_zip(_asset(**ajuste), tmp_path)
+        atualizador._baixar_instalador(_asset(**ajuste), tmp_path)
 
 
 def test_download_confere_o_hash(tmp_path, monkeypatch):
     monkeypatch.setattr(atualizador.urllib.request, "urlopen", lambda *a, **k: _Resposta(b"conteudo"))
-    caminho = atualizador._baixar_zip(_asset(), tmp_path)
+    caminho = atualizador._baixar_instalador(_asset(), tmp_path)
     assert caminho.read_bytes() == b"conteudo"
     # o mesmo pedido, mas o servidor devolve outra coisa: recusa
     monkeypatch.setattr(atualizador.urllib.request, "urlopen", lambda *a, **k: _Resposta(b"adulterado"))
     with pytest.raises(atualizador.ErroAtualizacao, match="não confere"):
-        atualizador._baixar_zip(_asset(), tmp_path)
-
-
-def test_extracao_bloqueia_caminho_fora_da_pasta(tmp_path):
-    z = tmp_path / "ruim.zip"
-    with zipfile.ZipFile(z, "w") as f:
-        f.writestr("../fora.txt", "x")
-    with pytest.raises(atualizador.ErroAtualizacao, match="caminho inválido"):
-        atualizador._extrair_seguro(z, tmp_path / "destino")
-    assert not (tmp_path / "fora.txt").exists()
-
-
-def test_extracao_normal(tmp_path):
-    z = tmp_path / "ok.zip"
-    with zipfile.ZipFile(z, "w") as f:
-        f.writestr("MesaDigital/MesaDigital.exe", "x")
-    (tmp_path / "destino").mkdir()
-    atualizador._extrair_seguro(z, tmp_path / "destino")
-    assert (tmp_path / "destino" / "MesaDigital" / "MesaDigital.exe").exists()
+        atualizador._baixar_instalador(_asset(), tmp_path)
 
 
 def test_nao_instala_fora_do_exe(monkeypatch):
@@ -154,16 +136,11 @@ def test_nao_instala_fora_do_exe(monkeypatch):
         atualizador.preparar_e_iniciar()
 
 
-def test_instala_dispara_o_bat_separado_do_painel(tmp_path, monkeypatch):
-    """Caminho feliz com tudo simulado: baixa, confere, extrai e só então dispara o .bat (com /s /r)."""
+def test_instala_dispara_o_instalador_separado_do_painel(tmp_path, monkeypatch):
+    """Caminho feliz com tudo simulado: baixa, confere o hash e dispara o instalador silencioso por cima da pasta atual."""
     monkeypatch.setattr(atualizador, "pode_instalar", lambda: True)
     monkeypatch.setattr(atualizador, "pasta_instalada", lambda: tmp_path / "instalado")
-    conteudo = io.BytesIO()
-    with zipfile.ZipFile(conteudo, "w") as f:
-        f.writestr("MesaDigital/MesaDigital.exe", "x")
-        f.writestr("MesaDigital/_internal/lib.dll", "x")
-        f.writestr("MesaDigital/ATUALIZAR.bat", "@echo off")
-    bruto = conteudo.getvalue()
+    bruto = b"MZ-instalador-de-mentira"
     rel = _release(digest="sha256:" + hashlib.sha256(bruto).hexdigest(), tamanho=len(bruto))
     monkeypatch.setattr(atualizador, "_baixar_json", lambda url: rel)
     monkeypatch.setattr(atualizador.urllib.request, "urlopen", lambda *a, **k: _Resposta(bruto))
@@ -171,23 +148,26 @@ def test_instala_dispara_o_bat_separado_do_painel(tmp_path, monkeypatch):
     monkeypatch.setattr(atualizador.subprocess, "Popen", lambda args, **k: lancados.append((args, k)))
     r = atualizador.preparar_e_iniciar()
     assert r == {"iniciado": True, "versao_nova": "9.9.9"}
-    args, kw = lancados[0]
-    assert args[0] == "cmd.exe" and args[1] == "/c" and args[2].endswith("ATUALIZAR.bat")
-    assert args[3] == str(tmp_path / "instalado") and args[4:] == ["/s", "/r"]
+    linha, kw = lancados[0]
+    assert linha.startswith("cmd.exe /c ")
+    assert ZIP_NOME in linha and "/VERYSILENT" in linha and "/SUPPRESSMSGBOXES" in linha
+    assert f'/DIR="{tmp_path / "instalado"}"' in linha  # instala na pasta atual: os dados não mudam de lugar
+    assert f"taskkill /F /PID {atualizador.os.getpid()}" in linha  # fecha o programa antes de instalar
     assert kw["creationflags"] != 0 or not hasattr(atualizador.subprocess, "DETACHED_PROCESS")
 
 
-def test_zip_sem_o_conteudo_esperado_e_recusado(monkeypatch):
-    monkeypatch.setattr(atualizador, "pode_instalar", lambda: True)
-    conteudo = io.BytesIO()
-    with zipfile.ZipFile(conteudo, "w") as f:
-        f.writestr("qualquer/coisa.txt", "x")
-    bruto = conteudo.getvalue()
-    monkeypatch.setattr(atualizador, "_baixar_json", lambda url: _release(digest="sha256:" + hashlib.sha256(bruto).hexdigest(), tamanho=len(bruto)))
-    monkeypatch.setattr(atualizador.urllib.request, "urlopen", lambda *a, **k: _Resposta(bruto))
-    monkeypatch.setattr(atualizador.subprocess, "Popen", lambda *a, **k: pytest.fail("não podia rodar nada"))
-    with pytest.raises(atualizador.ErroAtualizacao, match="conteúdo esperado"):
-        atualizador.preparar_e_iniciar()
+def test_instalador_nao_leva_nem_apaga_dados_da_igreja():
+    """O instalador só pode trazer o programa: config, PIN, usuários, cenas e backups ficam de fora (e config/canais só na 1ª vez)."""
+    from pathlib import Path
+
+    iss = (Path(__file__).resolve().parents[2] / "instalador" / "MesaDigital.iss").read_text(encoding="utf-8")
+    exclui = re.search(r'Excludes: "([^"]+)"', iss).group(1).split(",")
+    for dado in ("config.json", "usuarios.json", "canais.json", "presets.json", "perfis.json", "ACESSO_INICIAL.txt", "cenas\\*", "backup-dados\\*"):
+        assert dado in exclui, f"{dado} precisa ficar fora do instalador"
+    for linha in iss.splitlines():
+        if linha.startswith("Source:") and ("painel\config.exemplo.json" in linha or "painel\canais.json" in linha):
+            assert "onlyifdoesntexist" in linha, f"não pode sobrescrever dados existentes: {linha}"
+    assert "[UninstallDelete]" not in iss  # desinstalar nunca apaga os dados
 
 
 def _login(client, usuario, senha):

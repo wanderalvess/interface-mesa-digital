@@ -5,13 +5,21 @@ import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
-import { EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, bandaDesligada, dbParaGanho, freqComBit, freqDoX, ganhoParaDb, hzTexto, xDaFreq, type BandaEq } from "../dominio/eq";
-import { idCanal, idEqCanal } from "../dominio/ids";
+import {
+  EQ_GANHO_ZERO,
+  dbParaGanho,
+  freqComBit,
+  freqDoX,
+  hzTexto,
+  xDaFreq,
+} from "../dominio/eq";
+import { idEqCanal } from "../dominio/ids";
 import { canaisVisiveis, podeNoCanalTela } from "../dominio/mixer";
 import { mostrarAviso } from "../estado/avisos";
 import { canalSelecionado } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
+import { bandasDoCanal, hpDoCanal } from "../estado/eqCanal";
 import { estadoLido, lerValor, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
@@ -19,47 +27,41 @@ import { admin, permissoes } from "../estado/sessao";
 const BANDAS = [1, 2, 3, 4, 5];
 const bandaAtiva = signal("3");
 
-function bandasDoCanal(c: number): BandaEq[] {
-  return BANDAS.map((b) => {
-    const rawF = valorDe(idEqCanal(c, "freq", b)).value;
-    const g = valorDe(idEqCanal(c, "ganho", b)).value;
-    const q = valorDe(idEqCanal(c, "q", b)).value;
-    return {
-      b,
-      f: rawF === undefined ? FREQ_PADRAO_CANAL[b - 1]! : rawF & 0x7fff,
-      gDb: ganhoParaDb(g ?? EQ_GANHO_ZERO),
-      q: (q ?? 100) / 100,
-      desligada: bandaDesligada(rawF),
-    };
-  });
-}
-
 /** Curva do EQ do canal com pontos arrastáveis, para usar dentro de outras telas (visão Strip do canal). */
 export function CurvaEqDoCanal({ c }: { c: number }) {
   const pode = podeNoCanalTela(permissoes.value, admin.value, c).eq;
   const travado = !pode || !estadoLido.value;
-  const hpRaw = valorDe(idCanal(c, "hp_freq")).value;
-  const hp = hpRaw === undefined ? 20 : hpRaw & 0x7fff;
+  const hp = hpDoCanal(c);
   const arrastar = (banda: number, hz: number, db: number) => {
     if (travado) return;
     const idF = idEqCanal(c, "freq", banda);
     definir(idF, freqComBit(hz, lerValor(idF)));
     definir(idEqCanal(c, "ganho", banda), dbParaGanho(db));
   };
-  return <CurvaEq bandas={bandasDoCanal(c)} hp={hp} ativa={bandaAtiva.value} aoEscolher={(x) => (bandaAtiva.value = x)} aoArrastar={travado ? undefined : arrastar} rotulo={`Curva do EQ do canal ${c}`} />;
+  return (
+    <CurvaEq
+      bandas={bandasDoCanal(c)}
+      hp={hp}
+      ativa={bandaAtiva.value}
+      aoEscolher={(x) => (bandaAtiva.value = x)}
+      aoArrastar={travado ? undefined : arrastar}
+      rotulo={`Curva do EQ do canal ${c}`}
+    />
+  );
 }
 
 export function EqCanal() {
   const perms = permissoes.value;
   const eAdmin = admin.value;
   const visiveis = canaisVisiveis(perms, eAdmin);
-  const c = visiveis.includes(canalSelecionado.value) ? canalSelecionado.value : (visiveis[0] ?? 1);
+  const c = visiveis.includes(canalSelecionado.value)
+    ? canalSelecionado.value
+    : (visiveis[0] ?? 1);
   const pode = podeNoCanalTela(perms, eAdmin, c).eq;
   const lido = estadoLido.value;
   const travado = !pode || !lido;
   const bandas = bandasDoCanal(c);
-  const hpRaw = valorDe(idCanal(c, "hp_freq")).value;
-  const hp = hpRaw === undefined ? 20 : hpRaw & 0x7fff;
+  const hp = hpDoCanal(c);
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
 
@@ -71,10 +73,17 @@ export function EqCanal() {
   };
 
   const zerar = async () => {
-    const ok = await confirmar({ titulo: `Zerar os ganhos do EQ do canal ${c}?`, texto: "As 5 bandas voltam para 0,0 dB. Frequências e larguras continuam iguais.", confirmar: "Zerar ganhos" });
+    const ok = await confirmar({
+      titulo: `Zerar os ganhos do EQ do canal ${c}?`,
+      texto:
+        "As 5 bandas voltam para 0,0 dB. Frequências e larguras continuam iguais.",
+      confirmar: "Zerar ganhos",
+    });
     if (!ok) return;
     if (!enviar({ tipo: "eq_canal_zerar_ganhos", canal: c })) return;
-    BANDAS.forEach((n) => (valorDe(idEqCanal(c, "ganho", n)).value = EQ_GANHO_ZERO));
+    BANDAS.forEach(
+      (n) => (valorDe(idEqCanal(c, "ganho", n)).value = EQ_GANHO_ZERO),
+    );
     mostrarAviso(`Ganhos do EQ do canal ${c} zerados.`, "sucesso", 2000);
   };
 
@@ -97,54 +106,104 @@ export function EqCanal() {
 
       <AbasCanais visiveis={visiveis} c={c} />
 
-<div class="eq-tela">
-      <section class="cartao eq-curva-cartao">
-        <CurvaEq bandas={bandas} hp={hp} ativa={ativa} aoEscolher={(x) => (bandaAtiva.value = x)} aoArrastar={travado ? undefined : arrastar} rotulo={`Curva do EQ do canal ${c}`} />
-        <p class="suave">Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho.</p>
-      </section>
+      <div class="eq-tela">
+        <section class="cartao eq-curva-cartao">
+          <CurvaEq
+            bandas={bandas}
+            hp={hp}
+            ativa={ativa}
+            aoEscolher={(x) => (bandaAtiva.value = x)}
+            aoArrastar={travado ? undefined : arrastar}
+            rotulo={`Curva do EQ do canal ${c}`}
+          />
+          <p class="suave">
+            Arraste um ponto: para os lados muda a frequência, para cima e para
+            baixo muda o ganho.
+          </p>
+        </section>
 
-      <div class="abas eq-bandas" role="tablist" aria-label="Banda do EQ">
-        {hp > 20 && (
-          <button type="button" role="tab" class="aba" style={{ "--cor-banda": "var(--texto-secundario)" }} aria-selected={ativa === "H"} onClick={() => (bandaAtiva.value = "H")}>
-            HP
-          </button>
-        )}
-        {BANDAS.map((n) => (
-          <button key={n} type="button" role="tab" class="aba" style={{ "--cor-banda": `var(--eq-banda-${n})` }} aria-selected={ativa === String(n)} onClick={() => (bandaAtiva.value = String(n))}>
-            Banda {n}
-          </button>
-        ))}
-      </div>
+        <div class="abas eq-bandas" role="tablist" aria-label="Banda do EQ">
+          {hp > 20 && (
+            <button
+              type="button"
+              role="tab"
+              class="aba"
+              style={{ "--cor-banda": "var(--texto-secundario)" }}
+              aria-selected={ativa === "H"}
+              onClick={() => (bandaAtiva.value = "H")}
+            >
+              HP
+            </button>
+          )}
+          {BANDAS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="tab"
+              class="aba"
+              style={{ "--cor-banda": `var(--eq-banda-${n})` }}
+              aria-selected={ativa === String(n)}
+              onClick={() => (bandaAtiva.value = String(n))}
+            >
+              Banda {n}
+            </button>
+          ))}
+        </div>
 
-      <section class="cartao">
-        {ativa === "H" ? (
-          <>
-            <h2>Corta-graves (HP)</h2>
-            <p>
-              Frequência: <strong>{hzTexto(hp)}</strong> <small class="suave">somente leitura (ajuste na mesa)</small>
-            </p>
-          </>
-        ) : (
-          <>
-            <header class="cartao-cabecalho">
-              <h2>Banda {b}</h2>
-              <span class="etiqueta">{bandas[b - 1]?.desligada ? "Banda desligada na mesa" : "Paramétrica"}</span>
-            </header>
-            <Ajuste
-              id={idEqCanal(c, "freq", b)}
-              rotulo="Frequência"
-              min={0}
-              max={1000}
-              daMesa={(v) => xDaFreq(v & 0x7fff, 1000)}
-              paraMesa={(p) => freqComBit(freqDoX(p, 1000), lerValor(idEqCanal(c, "freq", b)))}
-              texto={(v) => hzTexto(v & 0x7fff)}
-              desabilitado={travado}
-            />
-            <Ajuste id={idEqCanal(c, "ganho", b)} rotulo="Ganho da banda" min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
-            <Ajuste id={idEqCanal(c, "q", b)} rotulo="Largura (Q)" min={10} max={1000} step={5} texto={eqQParaTexto} desabilitado={travado} />
-          </>
-        )}
-      </section>
+        <section class="cartao">
+          {ativa === "H" ? (
+            <>
+              <h2>Corta-graves (HP)</h2>
+              <p>
+                Frequência: <strong>{hzTexto(hp)}</strong>{" "}
+                <small class="suave">somente leitura (ajuste na mesa)</small>
+              </p>
+            </>
+          ) : (
+            <>
+              <header class="cartao-cabecalho">
+                <h2>Banda {b}</h2>
+                <span class="etiqueta">
+                  {bandas[b - 1]?.desligada
+                    ? "Banda desligada na mesa"
+                    : "Paramétrica"}
+                </span>
+              </header>
+              <Ajuste
+                id={idEqCanal(c, "freq", b)}
+                rotulo="Frequência"
+                min={0}
+                max={1000}
+                daMesa={(v) => xDaFreq(v & 0x7fff, 1000)}
+                paraMesa={(p) =>
+                  freqComBit(
+                    freqDoX(p, 1000),
+                    lerValor(idEqCanal(c, "freq", b)),
+                  )
+                }
+                texto={(v) => hzTexto(v & 0x7fff)}
+                desabilitado={travado}
+              />
+              <Ajuste
+                id={idEqCanal(c, "ganho", b)}
+                rotulo="Ganho da banda"
+                min={380}
+                max={620}
+                texto={(v) => eqGanhoParaDbTexto(v)}
+                desabilitado={travado}
+              />
+              <Ajuste
+                id={idEqCanal(c, "q", b)}
+                rotulo="Largura (Q)"
+                min={10}
+                max={1000}
+                step={5}
+                texto={eqQParaTexto}
+                desabilitado={travado}
+              />
+            </>
+          )}
+        </section>
       </div>
     </section>
   );
