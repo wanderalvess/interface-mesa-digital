@@ -6,7 +6,7 @@ export const CANAIS = 24;
 /** Quantas faixas cabem na tela: PC mostra as 24, tablet 8, celular 4. */
 export function tamanhoBanco(largura: number): number {
   if (largura >= 1151) return 24;
-  if (largura >= 900) return 8;
+  if (largura >= 700) return 8; // tablet em pé (768) já comporta 8 faixas
   return 4;
 }
 

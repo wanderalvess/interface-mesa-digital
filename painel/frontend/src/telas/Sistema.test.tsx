@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { CAPACIDADES, TEXTO_PERFIL } from "../dominio/perfis";
 import { avisos } from "../estado/avisos";
+import { estadoWs } from "../estado/controlador";
+import { mesaConectada } from "../estado/mesa";
 import { nomeDaPrevia, usuario, usuarioOriginal } from "../estado/sessao";
 import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
 import { Sistema } from "./Sistema";
@@ -35,6 +37,38 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("Sistema: categorias", () => {
+  it("o administrador navega por 5 categorias; cada uma mostra só as suas coisas", async () => {
+    simularRest(ROTAS_BASE);
+    logarComo("admin");
+    montar();
+    const abas = screen.getAllByRole("tab").map((t) => t.textContent ?? "");
+    for (const nome of ["Mesa e conexão", "Quem usa o painel", "Este aparelho", "O painel no computador", "Ajuda"]) expect(abas.some((a) => a.startsWith(nome))).toBe(true);
+    expect(screen.getByRole("tab", { name: /Mesa e conexão/ }).getAttribute("aria-selected")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: /Ajuda/ }));
+    expect(screen.getByRole("tab", { name: /Ajuda/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /Mesa e conexão/ }).getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("quem não é administrador não vê a categoria de usuários e perfis", () => {
+    simularRest(ROTAS_BASE);
+    logarComo("operador");
+    montar();
+    expect(screen.queryByRole("tab", { name: /Quem usa o painel/ })).toBeNull();
+    expect(screen.getByRole("tab", { name: /Este aparelho/ })).toBeTruthy();
+  });
+
+  it("com a mesa fora, a categoria Mesa e conexão oferece Como reconectar", async () => {
+    simularRest(ROTAS_BASE);
+    estadoWs.value = "aberto";
+    mesaConectada.value = false;
+    logarComo("admin");
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "Como reconectar" }));
+    expect(await screen.findByRole("dialog", { name: "Reconectar à mesa" })).toBeTruthy();
+  });
 });
 
 describe("Sistema: o que cada perfil vê", () => {

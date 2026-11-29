@@ -256,3 +256,10 @@ select.seletor {
 .app-cheia .botao, .app-cheia .aba { min-height: 38px; }
 @media (max-width: 899px) { .botao-tela-cheia-texto { display: none; } }
 @media (max-width: 899px) { .barra-cheia-acoes .etiqueta { display: none; } .barra-cheia { gap: 0.25rem; } .barra-cheia-acoes { gap: 0.25rem; } }
+
+/* menu de telas do celular na tela cheia: botão com a tela atual + lista (sem rolagem lateral) */
+.menu-compacto { position: relative; flex: 1; min-width: 0; padding-left: 0.4rem; }
+.menu-compacto-botao { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 38px; padding: 0 0.8rem; font-weight: 700; }
+.menu-compacto-lista { position: absolute; left: 0.4rem; top: calc(100% + 0.35rem); z-index: 60; display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 0.35rem; width: min(92vw, 340px); padding: 0.5rem; background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); }
+.menu-compacto-item { min-height: 44px; justify-content: center; }
+.menu-compacto-item[aria-current="page"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }

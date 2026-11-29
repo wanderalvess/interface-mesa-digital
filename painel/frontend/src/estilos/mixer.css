@@ -282,8 +282,6 @@
   .tela-eq-saida > :nth-child(4) { grid-column: 2; grid-row: 3; }
   .tela-eq-saida > :nth-child(n + 5) { grid-column: 1 / -1; }
 }
-/* Sistema: a página não rola; se a lista passar da altura, rola dentro da área */
-.tela-sistema { display: grid; align-content: start; overflow: auto; }
 .barra-meu-retorno { justify-content: space-between; }
 .faixa-aux-geral .faixa-fader { min-height: 0; }
 
@@ -305,4 +303,27 @@
   .app-cheia .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; }
   .app-cheia .tela-mixer > .mixer-area { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
   .app-cheia .tela-mixer > .faixa-medidores { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* ---------- Sistema: categorias à esquerda e o conteúdo da escolhida à direita (como as configurações do AX Control) ---------- */
+.sistema-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 1rem; }
+.sistema-nav { display: grid; align-content: start; gap: 0.3rem; }
+.sistema-nav-item { display: grid; gap: 0.1rem; text-align: left; padding: 0.7rem 0.9rem; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: var(--raio-btn); background: transparent; color: var(--texto-suave); font: inherit; cursor: pointer; }
+.sistema-nav-item:hover { background: var(--bg-card-hover); }
+.sistema-nav-item[aria-selected="true"] { background: var(--bg-card); border-color: var(--borda-suave); border-left-color: var(--cor-destaque); color: var(--texto-principal); }
+.sistema-nav-item .item-titulo { font-weight: 600; }
+.sistema-painel { min-height: 0; min-width: 0; overflow: auto; }
+.sistema-secao { display: none; gap: 0.75rem; align-content: start; }
+.sistema-secao.ativa { display: grid; }
+.cartao-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.passos-reconectar { display: grid; gap: 0.6rem; padding-left: 1.3rem; margin: 0.5rem 0 1rem; }
+.passos-reconectar li { display: grid; gap: 0.1rem; }
+.como-acha { margin-top: 1rem; }
+.como-acha summary { cursor: pointer; color: var(--texto-secundario); }
+@media (max-width: 899px) {
+  .sistema-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.5rem; }
+  .sistema-nav { display: flex; overflow-x: auto; gap: 0.3rem; }
+  .sistema-nav-item { flex: none; border-left-width: 1px; border-bottom: 3px solid transparent; }
+  .sistema-nav-item[aria-selected="true"] { border-bottom-color: var(--cor-destaque); border-left-color: var(--borda-suave); }
+  .sistema-nav-item .item-sub { display: none; }
 }

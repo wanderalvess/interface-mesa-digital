@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api/rest";
 import type { RespostaProcuraMesa, RespostaTesteMesa } from "../../api/tipos";
 import { Botao } from "../../componentes/Botao";
@@ -54,7 +54,7 @@ export const ENDERECOS_CONHECIDOS: ReadonlyArray<{ ip: string; rotulo: string }>
 ];
 
 /** Endereço da mesa: testar e usar. Só o administrador chega aqui. */
-export function ModalConectarMesa({ aoFechar }: { aoFechar: () => void }) {
+export function ModalConectarMesa({ aoFechar, procurarAoAbrir = false }: { aoFechar: () => void; procurarAoAbrir?: boolean }) {
   const [ip, setIp] = useState(ipMesa.value);
   const [teste, setTeste] = useState<RespostaTesteMesa | null>(null);
   const [erro, setErro] = useState("");
@@ -75,6 +75,10 @@ export function ModalConectarMesa({ aoFechar }: { aoFechar: () => void }) {
       setProcurando(false);
     }
   };
+
+  useEffect(() => {
+    if (procurarAoAbrir) void procurar();
+  }, []);
 
   const executar = async (apenasTestar: boolean, endereco?: string) => {
     const alvo = (endereco ?? ip).trim();

@@ -179,14 +179,9 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 
 /* telas largas: Sistema em várias colunas e Medição em duas, para caber sem rolar (como as demais telas) */
 @media (min-width: 1100px) {
-  .menu-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tela-medicao { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: start; }
   .tela-medicao > :nth-child(1) { grid-column: 1 / -1; }
   .tela-medicao > :nth-child(2) { grid-column: 1; grid-row: 2; }
   .tela-medicao > :nth-child(3) { grid-column: 2; grid-row: 2 / span 2; }
   .tela-medicao > :nth-child(4) { grid-column: 1; grid-row: 3; }
-}
-@media (min-width: 1100px) {
-  .menu-lista { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .tela-medicao { gap: 0.6rem 1rem; }
 }
