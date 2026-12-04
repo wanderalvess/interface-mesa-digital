@@ -112,6 +112,34 @@
         "title": "ComandoAjustesCanal",
         "type": "object"
       },
+      "ComandoAlinhamento": {
+        "properties": {
+          "chegada_a_ms": {
+            "title": "Chegada A Ms",
+            "type": "number"
+          },
+          "chegada_b_ms": {
+            "title": "Chegada B Ms",
+            "type": "number"
+          },
+          "nome_a": {
+            "default": "Caixa A",
+            "title": "Nome A",
+            "type": "string"
+          },
+          "nome_b": {
+            "default": "Caixa B",
+            "title": "Nome B",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chegada_a_ms",
+          "chegada_b_ms"
+        ],
+        "title": "ComandoAlinhamento",
+        "type": "object"
+      },
       "ComandoAlternarCanalGrupo": {
         "properties": {
           "canal": {
@@ -2055,6 +2083,43 @@
           }
         },
         "summary": "Api Enviar Comando Media"
+      }
+    },
+    "/api/medicao/alinhamento": {
+      "post": {
+        "description": "Compara o tempo de chegada de duas caixas medidas (campo chegada_ms do sweep) e sugere o atraso.",
+        "operationId": "medicao_alinhamento_api_medicao_alinhamento_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoAlinhamento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Medicao Alinhamento"
       }
     },
     "/api/medicao/dispositivos": {

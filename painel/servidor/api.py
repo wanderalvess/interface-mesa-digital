@@ -2343,6 +2343,22 @@ async def medicao_sweep(cmd: ComandoSweep, _token: str = Depends(exigir_admin)):
         raise _erro_medicao(e)
 
 
+class ComandoAlinhamento(BaseModel):
+    chegada_a_ms: float
+    chegada_b_ms: float
+    nome_a: str = "Caixa A"
+    nome_b: str = "Caixa B"
+
+
+@app.post("/api/medicao/alinhamento")
+async def medicao_alinhamento(cmd: ComandoAlinhamento, _token: str = Depends(exigir_admin)):
+    """Compara o tempo de chegada de duas caixas medidas (campo chegada_ms do sweep) e sugere o atraso."""
+    try:
+        return medicao.comparar_chegadas(cmd.chegada_a_ms, cmd.chegada_b_ms, cmd.nome_a[:40], cmd.nome_b[:40])
+    except medicao.ErroMedicao as e:
+        raise _erro_medicao(e)
+
+
 # ---------------------------------------------------------------------------
 # Servimento dos Arquivos Estáticos da Interface Web e Ajuda
 # ---------------------------------------------------------------------------

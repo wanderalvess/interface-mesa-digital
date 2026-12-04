@@ -127,3 +127,42 @@ def test_lista_dispositivos_nao_quebra(admin):
     r = c.get("/api/medicao/dispositivos", headers=h)
     assert r.status_code == 200
     assert "entradas" in r.json() and "saidas" in r.json()
+
+
+# --- alinhamento de atraso entre caixas -----------------------------------------------------
+def _chegada_de_caixa(atraso_ms):
+    fs = medicao.FS_PADRAO
+    sweep, inverso = medicao.gerar_sweep(fs, 3.0)
+    ir = np.zeros(fs)
+    ir[int(atraso_ms / 1000 * fs)] = 1.0
+    tocar = np.concatenate([np.zeros(int(0.5 * fs)), sweep, np.zeros(int(1.0 * fs))])
+    gravado = medicao._conv_fft(tocar, ir)[: tocar.size]
+    return medicao.tempo_de_chegada_ms(gravado, inverso, fs)
+
+
+def test_tempo_de_chegada_acompanha_o_atraso_da_caixa():
+    perto, longe = _chegada_de_caixa(10.0), _chegada_de_caixa(35.0)
+    assert longe - perto == pytest.approx(25.0, abs=0.1)
+
+
+def test_comparar_chegadas_diz_qual_caixa_atrasar():
+    r = medicao.comparar_chegadas(10.0, 35.0, "Frente", "Fundo")
+    assert r["atrasar"] == "Frente" and r["diferenca_ms"] == 25.0
+    assert r["distancia_m"] == pytest.approx(8.6, abs=0.1)
+    assert "Frente" in r["texto"]
+
+
+def test_comparar_chegadas_alinhadas_e_absurdas():
+    assert medicao.comparar_chegadas(10.0, 10.2)["atrasar"] is None
+    with pytest.raises(medicao.ErroMedicao):
+        medicao.comparar_chegadas(0.0, 500.0)
+
+
+def test_sweep_simulado_traz_chegada_e_rota_de_alinhamento(admin):
+    c, h = admin
+    r = c.post("/api/medicao/sweep", json={"simulado": True}, headers=h)
+    assert r.status_code == 200 and "chegada_ms" in r.json()
+    r = c.post("/api/medicao/alinhamento", json={"chegada_a_ms": 12, "chegada_b_ms": 30}, headers=h)
+    assert r.status_code == 200 and r.json()["atrasar"] == "Caixa A"
+    with TestClient(app) as sem_login:
+        assert sem_login.post("/api/medicao/alinhamento", json={"chegada_a_ms": 1, "chegada_b_ms": 2}).status_code == 401

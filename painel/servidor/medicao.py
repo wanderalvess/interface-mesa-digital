@@ -101,22 +101,59 @@ def _conv_fft(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.fft.irfft(np.fft.rfft(a, m) * np.fft.rfft(b, m), m)[:n]
 
 
-def resposta_ao_impulso(gravado: np.ndarray, inverso: np.ndarray, fs: int = FS_PADRAO,
-                        duracao_max: float = 3.0) -> np.ndarray:
-    """Deconvolui a gravação e recorta a resposta ao impulso a partir do pico."""
+def _deconvolver(gravado: np.ndarray, inverso: np.ndarray, fs: int):
+    """Devolve (resultado da deconvolução, índice do pico do impulso)."""
     y = np.asarray(gravado, dtype=np.float64).ravel()
     y = y - np.mean(y)
     conv = _conv_fft(y, inverso)
     # O pico do impulso fica perto do índice len(sweep)-1 (+ atraso do sistema).
     centro = len(inverso) - 1
-    janela = conv[max(centro - int(0.5 * fs), 0):]
-    pico = int(np.argmax(np.abs(janela))) + max(centro - int(0.5 * fs), 0)
+    inicio = max(centro - int(0.5 * fs), 0)
+    pico = int(np.argmax(np.abs(conv[inicio:]))) + inicio
+    return conv, pico
+
+
+def resposta_ao_impulso(gravado: np.ndarray, inverso: np.ndarray, fs: int = FS_PADRAO,
+                        duracao_max: float = 3.0) -> np.ndarray:
+    """Deconvolui a gravação e recorta a resposta ao impulso a partir do pico."""
+    conv, pico = _deconvolver(gravado, inverso, fs)
     ini = max(pico - int(0.005 * fs), 0)
     fim = min(pico + int(duracao_max * fs), conv.size)
     ir = conv[ini:fim]
     if ir.size < int(0.1 * fs):
         raise ErroMedicao("A gravação ficou curta demais para achar o impulso.")
     return ir
+
+
+def tempo_de_chegada_ms(gravado: np.ndarray, inverso: np.ndarray, fs: int = FS_PADRAO,
+                        silencio_inicial: float = 0.5) -> float:
+    """Quando o som direto chegou ao microfone, em ms, contado do início do sweep tocado.
+
+    Inclui a latência fixa da placa de som, igual em todas as medições com a mesma placa:
+    por isso só a DIFERENÇA entre duas caixas medidas com o microfone parado vale.
+    """
+    _, pico = _deconvolver(gravado, inverso, fs)
+    return round((pico - (len(inverso) - 1) - int(silencio_inicial * fs)) / fs * 1000, 2)
+
+
+VELOCIDADE_SOM_M_S = 343.0
+
+
+def comparar_chegadas(chegada_a_ms: float, chegada_b_ms: float,
+                      nome_a: str = "Caixa A", nome_b: str = "Caixa B") -> Dict[str, Any]:
+    """Quanto atrasar a caixa cujo som chega primeiro para as duas chegarem juntas ao microfone."""
+    dif = round(abs(chegada_a_ms - chegada_b_ms), 2)
+    if dif > 200:
+        raise ErroMedicao("Diferença grande demais (mais de 200 ms): confira se o microfone ficou parado e se as duas medições valem.")
+    adiantada = nome_a if chegada_a_ms < chegada_b_ms else nome_b
+    metros = round(dif / 1000 * VELOCIDADE_SOM_M_S, 1)
+    if dif < 0.5:
+        texto = "As duas caixas chegam juntas ao microfone. Não precisa de atraso."
+        adiantada = None
+    else:
+        texto = (f"O som de {adiantada} chega {dif:.1f} ms antes (cerca de {metros:.1f} m a mais de distância). "
+                 f"Coloque {dif:.1f} ms de atraso em {adiantada} para as duas chegarem juntas.")
+    return {"diferenca_ms": dif, "distancia_m": metros, "atrasar": adiantada, "texto": texto}
 
 
 # ---------------------------------------------------------------------------
@@ -460,6 +497,7 @@ def medir_sweep(entrada: Optional[int], saida: Optional[int], nivel_db: float, s
     if pico < 1e-4:
         raise ErroMedicao("A gravação veio em silêncio. Confira o microfone, o cabo e se a caixa está ligada.")
     ir = resposta_ao_impulso(gravado, inverso * 1.0, fs)
+    chegada_ms = tempo_de_chegada_ms(gravado, inverso * 1.0, fs)
     resp = resposta_de_frequencia(ir, fs)
     rt = analisar_rt60(ir, fs)
     snr = relacao_sinal_ruido_db(ir)
@@ -476,6 +514,7 @@ def medir_sweep(entrada: Optional[int], saida: Optional[int], nivel_db: float, s
         "nivel_db": nivel_db,
         "pico_gravacao_dbfs": pico_db,
         "snr_db": snr,
+        "chegada_ms": chegada_ms,
         "resposta": resp,
         "rt60": rt,
         "envelope_ms": 5,

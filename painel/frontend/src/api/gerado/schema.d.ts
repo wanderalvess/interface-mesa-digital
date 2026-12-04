@@ -700,6 +700,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/medicao/alinhamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Medicao Alinhamento
+         * @description Compara o tempo de chegada de duas caixas medidas (campo chegada_ms do sweep) e sugere o atraso.
+         */
+        post: operations["medicao_alinhamento_api_medicao_alinhamento_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/medicao/dispositivos": {
         parameters: {
             query?: never;
@@ -1487,6 +1507,23 @@ export interface components {
         /** ComandoAjustesCanal */
         ComandoAjustesCanal: {
             ajustes: components["schemas"]["AjustesCanal"];
+        };
+        /** ComandoAlinhamento */
+        ComandoAlinhamento: {
+            /** Chegada A Ms */
+            chegada_a_ms: number;
+            /** Chegada B Ms */
+            chegada_b_ms: number;
+            /**
+             * Nome A
+             * @default Caixa A
+             */
+            nome_a: string;
+            /**
+             * Nome B
+             * @default Caixa B
+             */
+            nome_b: string;
         };
         /** ComandoAlternarCanalGrupo */
         ComandoAlternarCanalGrupo: {
@@ -2804,6 +2841,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ComandoMediaRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    medicao_alinhamento_api_medicao_alinhamento_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoAlinhamento"];
             };
         };
         responses: {
