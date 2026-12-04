@@ -19,6 +19,7 @@ import type {
   DispositivosMedicao,
   LeituraRta,
   RespostaCenas,
+  ResultadoAlinhamento,
   ResultadoSweep,
   UsuarioLista,
 } from "./tipos";
@@ -151,6 +152,8 @@ export const api = {
   rtaParar: () => chamar<{ ok: boolean }>("POST", "/api/medicao/rta/parar", {}),
   sweep: (corpo: { entrada: number | null; saida: number | null; nivel_db: number; simulado: boolean; confirmar_volume: boolean }) =>
     chamar<ResultadoSweep>("POST", "/api/medicao/sweep", corpo),
+  alinhamento: (corpo: { chegada_a_ms: number; chegada_b_ms: number; nome_a: string; nome_b: string }) =>
+    chamar<ResultadoAlinhamento>("POST", "/api/medicao/alinhamento", corpo),
 
   // Cenas
   cenas: () => chamar<RespostaCenas>("GET", "/api/cenas"),

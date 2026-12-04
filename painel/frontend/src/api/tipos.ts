@@ -72,6 +72,15 @@ export interface ResultadoSweep {
   envelope_ms: number;
   rt60: { bandas: Array<{ freq: number; rt60: number | null }>; rt60_medio: number | null; c50_db: number; c80_db: number };
   snr_db: number;
+  /** Quando o som direto chegou ao microfone (ms desde o início do teste); só a diferença entre caixas vale. */
+  chegada_ms: number;
+}
+
+export interface ResultadoAlinhamento {
+  diferenca_ms: number;
+  distancia_m: number;
+  atrasar: string | null;
+  texto: string;
 }
 
 /** Usuário como o administrador o vê na lista (sem senha nem PIN). */

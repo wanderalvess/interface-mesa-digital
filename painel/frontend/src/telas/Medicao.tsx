@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "../api/rest";
-import type { DispositivosMedicao, LeituraRta, ResultadoSweep } from "../api/tipos";
+import type { DispositivosMedicao, LeituraRta, ResultadoAlinhamento, ResultadoSweep } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
@@ -117,6 +117,9 @@ export function Medicao() {
   const [medindo, setMedindo] = useState(false);
   const [status, setStatus] = useState("");
   const [resultado, setResultado] = useState<ResultadoSweep | null>(null);
+  const [nomeCaixa, setNomeCaixa] = useState("");
+  const [caixas, setCaixas] = useState<Array<{ nome: string; chegada_ms: number }>>([]);
+  const [alinhamento, setAlinhamento] = useState<ResultadoAlinhamento | null>(null);
   const canvasRta = useRef<HTMLCanvasElement>(null);
   const canvasResp = useRef<HTMLCanvasElement>(null);
   const canvasIr = useRef<HTMLCanvasElement>(null);
@@ -211,6 +214,22 @@ export function Medicao() {
     }
   };
 
+  // Guarda a medição atual como uma caixa; com duas guardadas, o servidor compara e sugere o atraso.
+  const guardarCaixa = async () => {
+    if (!resultado) return;
+    const nome = nomeCaixa.trim() || `Caixa ${caixas.length + 1}`;
+    const nova = [...caixas.filter((c) => c.nome !== nome), { nome, chegada_ms: resultado.chegada_ms }].slice(-2);
+    setCaixas(nova);
+    setNomeCaixa("");
+    setAlinhamento(null);
+    if (nova.length < 2) return;
+    try {
+      setAlinhamento(await api.alinhamento({ chegada_a_ms: nova[0]!.chegada_ms, chegada_b_ms: nova[1]!.chegada_ms, nome_a: nova[0]!.nome, nome_b: nova[1]!.nome }));
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível comparar as caixas."), "erro", 8000);
+    }
+  };
+
   const opcoes = (lista: DispositivosMedicao["entradas"] | undefined) =>
     (lista ?? []).map((d) => (
       <option key={d.id} value={d.id}>
@@ -298,6 +317,35 @@ export function Medicao() {
           <span role="status">{status}</span>
         </div>
       </section>
+
+      {resultado && (
+        <section class="cartao" aria-label="Alinhamento das caixas">
+          <h2>4. Alinhar duas caixas</h2>
+          <p class="suave">
+            Meça uma caixa por vez (só ela ligada), com o microfone no mesmo lugar, e guarde cada medição com o nome da caixa. Com duas guardadas, o painel diz quanto atrasar a que está mais perto.
+          </p>
+          <div class="linha">
+            <input class="campo" type="text" aria-label="Nome da caixa" placeholder={`Caixa ${caixas.length + 1}`} maxLength={40} value={nomeCaixa} onInput={(e) => setNomeCaixa((e.target as HTMLInputElement).value)} />
+            <Botao variante="secundario" onClick={() => void guardarCaixa()}>
+              Guardar esta medição
+            </Botao>
+          </div>
+          {caixas.length > 0 && (
+            <ul class="suave">
+              {caixas.map((c) => (
+                <li key={c.nome}>
+                  {c.nome}: chegada em {c.chegada_ms.toFixed(1).replace(".", ",")} ms
+                </li>
+              ))}
+            </ul>
+          )}
+          {alinhamento && (
+            <p class="medicao-aviso medicao-info" role="status">
+              {alinhamento.texto}
+            </p>
+          )}
+        </section>
+      )}
 
       {resultado && (
         <section class="cartao" aria-label="Resultado">

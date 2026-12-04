@@ -148,6 +148,7 @@ describe("Medição", () => {
       envelope_ms: 100,
       rt60: { bandas: [{ freq: 500, rt60: 1.84 }], rt60_medio: 1.9, c50_db: -2, c80_db: 1 },
       snr_db: 40,
+      chegada_ms: 12.5,
     };
     const chamadas = simularRest({ "GET /api/medicao/dispositivos": () => json(DISP), "POST /api/medicao/sweep": () => json(RES) });
     logarComo("admin");
@@ -158,6 +159,36 @@ describe("Medição", () => {
     expect(await screen.findByText("Reverberação alta.")).toBeTruthy();
     expect(screen.getByText("1,84 s")).toBeTruthy();
     expect(chamadas.find((c) => c.url === "/api/medicao/sweep")?.corpo).toMatchObject({ simulado: true, nivel_db: -30, confirmar_volume: false });
+  });
+
+  it("guardando duas caixas, mostra quanto atrasar", async () => {
+    const RES = {
+      simulado: true,
+      diagnostico: [],
+      resposta: { freq: [100, 1000], db: [0, -3] },
+      envelope_db: [0, -20],
+      envelope_ms: 100,
+      rt60: { bandas: [], rt60_medio: null, c50_db: 0, c80_db: 0 },
+      snr_db: 40,
+      chegada_ms: 12.5,
+    };
+    const chamadas = simularRest({
+      "GET /api/medicao/dispositivos": () => json(DISP),
+      "POST /api/medicao/sweep": () => json(RES),
+      "POST /api/medicao/alinhamento": () => json({ diferenca_ms: 8, distancia_m: 2.7, atrasar: "Frente", texto: "Coloque 8,0 ms de atraso em Frente." }),
+    });
+    logarComo("admin");
+    render(<Medicao />);
+    const u = userEvent.setup();
+    await u.click(await screen.findByLabelText(/Modo simulado/));
+    await u.click(screen.getByRole("button", { name: "Medir a sala" }));
+    await u.type(await screen.findByLabelText("Nome da caixa"), "Frente");
+    await u.click(screen.getByRole("button", { name: "Guardar esta medição" }));
+    expect(chamadas.some((c) => c.url === "/api/medicao/alinhamento")).toBe(false);
+    await u.type(screen.getByLabelText("Nome da caixa"), "Fundo");
+    await u.click(screen.getByRole("button", { name: "Guardar esta medição" }));
+    expect(await screen.findByText("Coloque 8,0 ms de atraso em Frente.")).toBeTruthy();
+    expect(chamadas.find((c) => c.url === "/api/medicao/alinhamento")?.corpo).toMatchObject({ nome_a: "Frente", nome_b: "Fundo" });
   });
 
   it("RTA liga com a entrada escolhida e desliga", async () => {
