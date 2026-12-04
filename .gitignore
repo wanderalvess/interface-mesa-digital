@@ -32,6 +32,7 @@ Desktop.ini
 # Credenciais locais (PINs e hashes de senha)
 painel/usuarios.json
 painel/presets.json
+painel/monitor_sessoes.json
 # Config da instalacao (tem o PIN de acesso). O modelo sem PIN e painel/config.exemplo.json
 painel/config.json
 dist/

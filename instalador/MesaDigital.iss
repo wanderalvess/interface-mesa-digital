@@ -37,7 +37,7 @@ Name: "iniciarcomwindows"; Description: "Iniciar a Mesa Digital junto com o Wind
 
 [Files]
 ; Programa. Dados da igreja (config, PIN, usuarios, cenas, backups) nunca entram no instalador.
-Source: "..\dist\MesaDigital\*"; DestDir: "{app}"; Excludes: "config.json,usuarios.json,canais.json,presets.json,perfis.json,ACESSO_INICIAL.txt,modo_abertura.txt,mesa_digital_erro.log,cenas\*,backup-dados\*"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\MesaDigital\*"; DestDir: "{app}"; Excludes: "config.json,usuarios.json,canais.json,presets.json,monitor_sessoes.json,perfis.json,ACESSO_INICIAL.txt,modo_abertura.txt,mesa_digital_erro.log,cenas\*,backup-dados\*"; Flags: recursesubdirs createallsubdirs ignoreversion
 ; Configuracao inicial so na primeira instalacao (nao sobrescreve a de quem ja usa).
 Source: "..\painel\config.exemplo.json"; DestDir: "{app}"; DestName: "config.json"; Flags: onlyifdoesntexist
 Source: "..\painel\canais.json"; DestDir: "{app}"; Flags: onlyifdoesntexist

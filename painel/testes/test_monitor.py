@@ -166,3 +166,76 @@ class TestAcessoDoMusico:
         musicos = c.get("/api/monitor", headers=h["oper"]).json()["musicos"]
         assert [(m["nome"], m["aux"]) for m in musicos] == [("Caio", 2), ("Bia", 4)]
         assert all("token" not in m for m in musicos)
+
+
+# --- persistência: o músico aprovado sobrevive ao reinício do painel ----------------------
+def _novo_par(tmp_path, arquivo=True):
+    from painel.servidor.auth import GerenciadorAutenticacao
+    from painel.servidor.monitor import GerenciadorMonitor
+
+    auth = GerenciadorAutenticacao(arq_config=tmp_path / "config.json", arq_usuarios=tmp_path / "usuarios.json")
+    mon = GerenciadorMonitor(auth, tmp_path / "monitor_sessoes.json" if arquivo else None)
+    return auth, mon
+
+
+def _aprovar_um(mon, aux=3):
+    p = mon.pedir("Ana", mon.codigo, "10.0.0.5")
+    return mon.aprovar(p.id, aux)
+
+
+def test_musico_aprovado_sobrevive_ao_reinicio(tmp_path):
+    auth, mon = _novo_par(tmp_path)
+    musico = _aprovar_um(mon, 3)
+    auth2, mon2 = _novo_par(tmp_path)  # "reiniciou o painel"
+    assert [m["nome"] for m in mon2.listar()["musicos"]] == ["Ana"]
+    sessao = auth2.obter_sessao(musico.token)
+    assert sessao is not None and sessao.permissoes["retornos"] == [3]
+    assert sessao.permissoes["master"] is False and sessao.permissoes["canais"] == []
+
+
+def test_encerrar_remove_do_arquivo(tmp_path):
+    _, mon = _novo_par(tmp_path)
+    musico = _aprovar_um(mon)
+    mon.encerrar(musico.id)
+    auth2, mon2 = _novo_par(tmp_path)
+    assert mon2.listar()["musicos"] == []
+    assert auth2.obter_sessao(musico.token) is None
+
+
+def test_sessao_expirada_nao_volta(tmp_path):
+    import json
+
+    _, mon = _novo_par(tmp_path)
+    _aprovar_um(mon)
+    arq = tmp_path / "monitor_sessoes.json"
+    dados = json.loads(arq.read_text(encoding="utf-8"))
+    dados["musicos"][0]["sessao"]["expira_em"] = 1.0
+    arq.write_text(json.dumps(dados), encoding="utf-8")
+    _, mon2 = _novo_par(tmp_path)
+    assert mon2.listar()["musicos"] == []
+
+
+def test_arquivo_adulterado_nao_da_mais_acesso(tmp_path):
+    import json
+
+    _, mon = _novo_par(tmp_path)
+    musico = _aprovar_um(mon, 2)
+    arq = tmp_path / "monitor_sessoes.json"
+    dados = json.loads(arq.read_text(encoding="utf-8"))
+    dados["musicos"][0]["sessao"]["permissoes"] = {"admin": True, "master": True, "retornos": [1, 2, 3]}
+    arq.write_text(json.dumps(dados), encoding="utf-8")
+    auth2, _ = _novo_par(tmp_path)
+    perms = auth2.obter_sessao(musico.token).permissoes
+    assert perms["admin"] is False and perms["master"] is False and perms["retornos"] == [2]
+
+
+def test_arquivo_corrompido_e_ignorado(tmp_path):
+    (tmp_path / "monitor_sessoes.json").write_text("{lixo", encoding="utf-8")
+    _, mon = _novo_par(tmp_path)
+    assert mon.listar()["musicos"] == []
+
+
+def test_sem_arquivo_nada_e_gravado(tmp_path):
+    _, mon = _novo_par(tmp_path, arquivo=False)
+    _aprovar_um(mon)
+    assert not (tmp_path / "monitor_sessoes.json").exists()

@@ -464,7 +464,7 @@ mesa_cliente: Optional[ClienteMesa] = None
 gerenciador_cenas = GerenciadorCenas()
 gerenciador_presets = GerenciadorPresets(DIR_PAINEL / "presets.json")
 gerenciador_auth = GerenciadorAutenticacao(arq_config=ARQ_CONFIG)
-gerenciador_monitor = GerenciadorMonitor(gerenciador_auth)
+gerenciador_monitor = GerenciadorMonitor(gerenciador_auth, DIR_PAINEL / "monitor_sessoes.json")
 gerenciador_modo_demo = GerenciadorModoDemo()
 nomes_canais: Dict[str, str] = {}
 

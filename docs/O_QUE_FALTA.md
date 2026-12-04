@@ -2,7 +2,7 @@
 
 Atualizado em 2026-11-27, depois de revisar o código, os testes e todos os documentos. **Esta é a lista única**: os outros documentos de planejamento são histórico ou roteiro. Quando algo daqui for feito, risque aqui.
 
-Estado em uma frase: o painel novo (`/novo/`) tem **todas as telas** do antigo e mais algumas (presets, monitor pessoal, procurar a mesa, Início), com 339 testes do front e 550 do Python passando, **mas nada disso foi testado com a mesa real**, e o front antigo ainda é o que abre em `/`.
+Estado em uma frase: o painel novo (`/novo/`) tem **todas as telas** do antigo e mais algumas (presets, monitor pessoal, procurar a mesa, Início), com 420 testes do front e 590 do Python passando, **mas nada disso foi testado com a mesa real**, e o front antigo ainda é o que abre em `/`.
 
 ## A. Depende de você, na igreja, com a mesa
 Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no canal 24, app original fechado (a mesa aceita um controle por vez).
@@ -24,7 +24,7 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 - **Corte do front** (F6.2 a F6.4 do `painel/docs/PLANO_FRONT_B.md`): depois de 2 ou 3 cultos sem problema, mover `/novo/` para `/`, adaptar os testes que leem o `app.js`, trocar o `sw.js` antigo por um que se desinstala e apagar o front antigo. Passo a passo em `painel/docs/ROTEIRO_CORTE.md`.
 - **Lançar uma versão**: nada saiu desde a 1.3.0 (15/11) e há muita coisa nova. O caminho está pronto e testado em simulação: [COMO_LANCAR_E_ATUALIZAR.md](COMO_LANCAR_E_ATUALIZAR.md). Só depois do teste do item A1.
 - ~~Testes do front na release~~: feito em 2026-11-28 (o workflow e o `lancar_versao.py` rodam tipos, lint, testes e build do front).
-- **Monitor pessoal que sobrevive ao reinício**: hoje os pedidos e os músicos ficam na memória; reiniciar o painel derruba todos.
+- ~~Monitor pessoal que sobrevive ao reinício~~: feito em 2026-12-04. Músicos aprovados (e a sessão deles) ficam em `monitor_sessoes.json`; só pedidos pendentes (5 min) se perdem. O arquivo fica fora do instalador e do git.
 - **Corta-graves (HPF) do canal**: o painel só mostra. Dá para tornar editável se a mesa aceitar escrita (descobrir no teste).
 - **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
 - **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, alinhamento de atraso entre caixas e relatório em linguagem simples. Hoje há RTA e sweep.

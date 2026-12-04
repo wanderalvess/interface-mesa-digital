@@ -165,7 +165,7 @@ def test_instalador_nao_leva_nem_apaga_dados_da_igreja():
     for dado in ("config.json", "usuarios.json", "canais.json", "presets.json", "perfis.json", "ACESSO_INICIAL.txt", "cenas\\*", "backup-dados\\*"):
         assert dado in exclui, f"{dado} precisa ficar fora do instalador"
     for linha in iss.splitlines():
-        if linha.startswith("Source:") and ("painel\config.exemplo.json" in linha or "painel\canais.json" in linha):
+        if linha.startswith("Source:") and ("painel\\config.exemplo.json" in linha or "painel\\canais.json" in linha):
             assert "onlyifdoesntexist" in linha, f"não pode sobrescrever dados existentes: {linha}"
     assert "[UninstallDelete]" not in iss  # desinstalar nunca apaga os dados
 

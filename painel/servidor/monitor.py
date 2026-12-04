@@ -15,13 +15,18 @@ from __future__ import annotations
 
 import copy
 import hmac
+import json
+import logging
 import secrets
 import threading
 import time
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-from painel.servidor.auth import PERMISSOES_PADRAO, GerenciadorAutenticacao
+from painel.servidor.auth import PERMISSOES_PADRAO, GerenciadorAutenticacao, InfoSessao, _gravar_json_atomico
+
+log = logging.getLogger(__name__)
 
 TOTAL_AUX = 8
 DURACAO_ACESSO = 12 * 3600  # um culto ou ensaio inteiro
@@ -72,14 +77,58 @@ def _novo_codigo() -> str:
 
 
 class GerenciadorMonitor:
-    def __init__(self, auth: GerenciadorAutenticacao):
+    def __init__(self, auth: GerenciadorAutenticacao, arquivo: Optional[Path] = None):
         self.auth = auth
+        self.arquivo = arquivo  # None = não guarda nada em disco (testes)
         self.codigo = _novo_codigo()
         self.pedidos: Dict[str, Pedido] = {}
         self.musicos: Dict[str, Musico] = {}
         self._pedidos_por_ip: Dict[str, List[float]] = {}
         self._erros_por_ip: Dict[str, List[float]] = {}
         self._trava = threading.Lock()
+        self._carregar()
+
+    # --- persistência -----------------------------------------------------------------------
+    # Só os músicos já aprovados sobrevivem ao reinício do painel (com a sessão deles, para o
+    # celular continuar valendo). Pedidos pendentes valem 5 minutos e não são guardados.
+    def _salvar(self) -> None:
+        if self.arquivo is None:
+            return
+        itens = []
+        for m in self.musicos.values():
+            sessao = self.auth.sessoes.get(m.token)
+            if sessao is None:
+                continue
+            itens.append({"musico": {"id": m.id, "nome": m.nome, "aux": m.aux, "ip": m.ip, "desde": m.desde}, "sessao": sessao.para_dict()})
+        try:
+            _gravar_json_atomico(self.arquivo, {"musicos": itens})
+        except OSError as e:
+            log.warning("Não foi possível guardar os músicos do monitor: %s", e)
+
+    def _carregar(self) -> None:
+        if self.arquivo is None or not self.arquivo.exists():
+            return
+        try:
+            dados = json.loads(self.arquivo.read_text(encoding="utf-8"))
+            agora = time.time()
+            for item in dados.get("musicos", []):
+                m, s = item["musico"], item["sessao"]
+                aux = int(m["aux"])
+                if not (1 <= aux <= TOTAL_AUX) or float(s["expira_em"]) <= agora:
+                    continue
+                # Permissões sempre recalculadas: o arquivo não pode dar mais do que o operador aprovou.
+                perms = copy.deepcopy(PERMISSOES_PADRAO["musico"])
+                perms.update({"retornos": [aux], "canais": [], "master": False, "admin": False})
+                self.auth.sessoes[s["token"]] = InfoSessao(
+                    token=s["token"], usuario_id=str(m["id"]), nome=str(m["nome"])[:30], papel="musico",
+                    permissoes=perms, expira_em=float(s["expira_em"]), lembrada=False,
+                )
+                self.musicos[str(m["id"])] = Musico(
+                    id=str(m["id"]), nome=str(m["nome"])[:30], aux=aux, ip=str(m.get("ip", "")), desde=float(m["desde"]), token=s["token"],
+                )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            log.warning("Arquivo de músicos do monitor ignorado (%s)", e)
+            self.musicos.clear()
 
     # --- código -----------------------------------------------------------------------------
     def trocar_codigo(self) -> str:
@@ -95,8 +144,11 @@ class GerenciadorMonitor:
         for pid in [p.id for p in self.pedidos.values() if agora - p.criado_em > VALIDADE_PEDIDO]:
             self.pedidos.pop(pid, None)
         # Músico cuja sessão acabou (expirou ou foi encerrada por fora) sai da lista.
-        for mid in [m.id for m in self.musicos.values() if not self.auth.validar_token(m.token)]:
+        expirados = [m.id for m in self.musicos.values() if not self.auth.validar_token(m.token)]
+        for mid in expirados:
             self.musicos.pop(mid, None)
+        if expirados:
+            self._salvar()
         for mapa in (self._pedidos_por_ip, self._erros_por_ip):
             for ip in list(mapa):
                 mapa[ip] = [t for t in mapa[ip] if agora - t < 60]
@@ -177,6 +229,7 @@ class GerenciadorMonitor:
             p.status, p.aux, p.token = "aprovado", aux, token
             musico = Musico(id=mid, nome=p.nome, aux=aux, ip=p.ip, desde=time.time(), token=token)
             self.musicos[mid] = musico
+            self._salvar()
             return musico
 
     def recusar(self, pedido_id: str) -> None:
@@ -193,4 +246,5 @@ class GerenciadorMonitor:
             if m is None:
                 raise ErroMonitor("Esse músico não está mais conectado.", 404)
             self.auth.encerrar_sessao(m.token)
+            self._salvar()
             return m.token
