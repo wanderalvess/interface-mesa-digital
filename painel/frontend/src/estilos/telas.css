@@ -64,7 +64,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .numero[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); font-weight: 600; }
 .capacidades { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .capacidade { display: flex; align-items: center; gap: 0.5rem; min-height: 36px; }
-.capacidade input { width: 20px; height: 20px; accent-color: var(--cor-destaque); }
+.capacidade input { flex: none; width: 20px; height: 20px; accent-color: var(--cor-destaque); }
 .lista-perfis { display: grid; gap: 0.75rem; }
 .perfil-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .perfil-permissoes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }

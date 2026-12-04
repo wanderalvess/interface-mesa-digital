@@ -125,6 +125,7 @@ export function Medicao() {
   const canvasResp = useRef<HTMLCanvasElement>(null);
   const canvasIr = useRef<HTMLCanvasElement>(null);
   const rtaVivo = useRef(false);
+  const secaoResultado = useRef<HTMLElement>(null);
 
   useEffect(() => {
     api.medicaoDispositivos().then(
@@ -168,6 +169,8 @@ export function Medicao() {
 
   useEffect(() => {
     if (!resultado) return;
+    // O resultado fica abaixo da dobra: leva o olho até ele quando a medição termina.
+    secaoResultado.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     desenharLinha(canvasResp.current, resultado.resposta.freq, resultado.resposta.db, -30, 30, 10, "freq");
     desenharLinha(canvasIr.current, [], resultado.envelope_db, -80, 0, 20, "tempo", resultado.envelope_ms);
   }, [resultado]);
@@ -328,36 +331,7 @@ export function Medicao() {
       </section>
 
       {resultado && (
-        <section class="cartao" aria-label="Alinhamento das caixas">
-          <h2>4. Alinhar duas caixas</h2>
-          <p class="suave">
-            Meça uma caixa por vez (só ela ligada), com o microfone no mesmo lugar, e guarde cada medição com o nome da caixa. Com duas guardadas, o painel diz quanto atrasar a que está mais perto.
-          </p>
-          <div class="linha">
-            <input class="campo" type="text" aria-label="Nome da caixa" placeholder={`Caixa ${caixas.length + 1}`} maxLength={40} value={nomeCaixa} onInput={(e) => setNomeCaixa((e.target as HTMLInputElement).value)} />
-            <Botao variante="secundario" onClick={() => void guardarCaixa()}>
-              Guardar esta medição
-            </Botao>
-          </div>
-          {caixas.length > 0 && (
-            <ul class="suave">
-              {caixas.map((c) => (
-                <li key={c.nome}>
-                  {c.nome}: chegada em {c.chegada_ms.toFixed(1).replace(".", ",")} ms
-                </li>
-              ))}
-            </ul>
-          )}
-          {alinhamento && (
-            <p class="medicao-aviso medicao-info" role="status">
-              {alinhamento.texto}
-            </p>
-          )}
-        </section>
-      )}
-
-      {resultado && (
-        <section class="cartao" aria-label="Resultado">
+        <section class="cartao" aria-label="Resultado" ref={secaoResultado}>
           <h2>Resultado</h2>
           {resultado.diagnostico.map((d, i) => (
             <p key={i} class={`medicao-aviso medicao-${d.nivel}`}>
@@ -381,6 +355,35 @@ export function Medicao() {
             {resultado.simulado ? "RESULTADO SIMULADO (sala de mentira). " : ""}RT60 médio (500 Hz–1 kHz): {medio === null || medio === undefined ? "—" : `${medio.toFixed(2).replace(".", ",")} s`}. Clareza C50: {resultado.rt60.c50_db} dB,
             C80: {resultado.rt60.c80_db} dB. Sinal/ruído: {resultado.snr_db} dB.
           </p>
+        </section>
+      )}
+
+      {resultado && (
+        <section class="cartao" aria-label="Alinhamento das caixas">
+          <h2>Alinhar duas caixas</h2>
+          <p class="suave">
+            Meça uma caixa por vez (só ela ligada), com o microfone no mesmo lugar, e guarde cada medição com o nome da caixa. Com duas guardadas, o painel diz quanto atrasar a que está mais perto.
+          </p>
+          <div class="linha">
+            <input class="entrada-texto" type="text" aria-label="Nome da caixa" placeholder={`Caixa ${caixas.length + 1}`} maxLength={40} value={nomeCaixa} onInput={(e) => setNomeCaixa((e.target as HTMLInputElement).value)} />
+            <Botao variante="secundario" onClick={() => void guardarCaixa()}>
+              Guardar esta medição
+            </Botao>
+          </div>
+          {caixas.length > 0 && (
+            <ul class="suave">
+              {caixas.map((c) => (
+                <li key={c.nome}>
+                  {c.nome}: chegada em {c.chegada_ms.toFixed(1).replace(".", ",")} ms
+                </li>
+              ))}
+            </ul>
+          )}
+          {alinhamento && (
+            <p class="medicao-aviso medicao-info" role="status">
+              {alinhamento.texto}
+            </p>
+          )}
         </section>
       )}
     </section>

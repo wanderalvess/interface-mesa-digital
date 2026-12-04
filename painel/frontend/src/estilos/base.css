@@ -213,13 +213,13 @@ a { color: var(--cor-destaque-fg); }
 }
 .menu-item[aria-current="page"] { color: var(--texto-principal); border-bottom-color: var(--cor-destaque); font-weight: 600; }
 .conteudo { padding: 1rem; display: grid; gap: 1rem; align-content: start; }
-.cartao { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 1rem; display: grid; gap: 0.6rem; }
+.cartao { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .cartao dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
 .cartao dt { color: var(--texto-secundario); }
 .cartao dd { margin: 0; font-family: var(--fonte-mono); }
 .linha { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .entrada-provisoria { max-width: 360px; margin: 3rem auto; display: grid; gap: 1rem; padding: 0 1rem; }
-select.seletor {
+select.seletor, input.entrada-texto {
   min-height: var(--altura-min-toque);
   padding: 0 0.6rem;
   background: var(--bg-card);
@@ -228,6 +228,8 @@ select.seletor {
   border-radius: var(--raio-btn);
   font: inherit;
 }
+input.entrada-texto { padding: 0 0.75rem; min-width: 0; flex: 1 1 12rem; }
+input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outline-offset: 1px; }
 
 /* seletor de tema: botão com amostra de cor e menu (nada de lista nativa do navegador) */
 .tema { position: relative; display: inline-block; }
