@@ -273,7 +273,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 @keyframes pulsa { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: none; } }
 .chip-pedidos { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; padding: 0 0.7rem 0 0.35rem; border: 1px solid var(--cor-aviso-borda); border-radius: 999px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); font: inherit; font-size: 0.85rem; cursor: pointer; }
-.chip-numero { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 0.3rem; border-radius: 999px; background: var(--cor-aviso); color: var(--cor-destaque-texto); font-weight: 700; }
+.chip-numero { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 0.3rem; border-radius: 999px; background: var(--cor-aviso); color: var(--on-aviso); font-weight: 700; }
 @media (max-width: 899px) { .chip-texto { display: none; } .chip-pedidos { padding-right: 0.35rem; } }
 .titulo-secao { margin: 0.5rem 0 0; font-size: 1rem; }
 .passos-reconectar { list-style: decimal; }

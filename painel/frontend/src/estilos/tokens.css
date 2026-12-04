@@ -18,6 +18,7 @@
   --cor-destaque-borda: #C08530;
   --cor-destaque-texto: #0C0E12;
   --cor-aviso: #D4940A;
+  --on-aviso: #0C0E12;
   --cor-aviso-bg: #1E1808;
   --cor-aviso-borda: #B07A00;
   --cor-aviso-texto: #FFE9B0;
@@ -64,6 +65,7 @@
   --cor-destaque-borda: #1A74BC;
   --cor-destaque-texto: #FFFFFF;
   --cor-aviso: #E6A100;
+  --on-aviso: #0B1620;
   --cor-aviso-bg: #3A2C05;
   --cor-aviso-borda: #B07A00;
   --cor-aviso-texto: #FFE9B0;
@@ -104,13 +106,14 @@
   --cor-destaque-borda: #0284C7;
   --cor-destaque-texto: #E0F2FE;
   --cor-aviso: #F59E0B;
+  --on-aviso: #0E131A;
   --cor-aviso-bg: #2B1E05;
   --cor-aviso-borda: #D97706;
   --cor-aviso-texto: #FEF3C7;
   --cor-nivel: #10B981;
   --cor-nivel-bg: #0B251B;
   --cor-nivel-borda: #1E6548;
-  --cor-perigo: #EF4444;
+  --cor-perigo: #DC2626;
   --cor-perigo-suave: #FCA5A5;
   --cor-perigo-borda: #B91C1C;
   --cor-perigo-bg: #351518;
@@ -145,6 +148,7 @@
   --cor-destaque-borda: #0B6BCB;
   --cor-destaque-texto: #084E96;
   --cor-aviso: #B45309;
+  --on-aviso: #FFFFFF;
   --cor-aviso-bg: #FEF3C7;
   --cor-aviso-borda: #B45309;
   --cor-aviso-texto: #78350F;
@@ -185,6 +189,7 @@
   --cor-destaque-borda: #FFD400;
   --cor-destaque-texto: #FFD400;
   --cor-aviso: #FFB300;
+  --on-aviso: #000000;
   --cor-aviso-bg: #2A1E00;
   --cor-aviso-borda: #FFB300;
   --cor-aviso-texto: #FFE08A;
