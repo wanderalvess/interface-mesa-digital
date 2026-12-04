@@ -112,6 +112,7 @@ export function Medicao() {
   const [simulado, setSimulado] = useState(false);
   const [rtaLigado, setRtaLigado] = useState(false);
   const [rtaInfo, setRtaInfo] = useState("");
+  const [microfonia, setMicrofonia] = useState<NonNullable<LeituraRta["microfonia"]>>([]);
   const [nivel, setNivel] = useState(-30);
   const [confirmaVolume, setConfirmaVolume] = useState(false);
   const [medindo, setMedindo] = useState(false);
@@ -152,6 +153,7 @@ export function Medicao() {
         if (parado) return;
         desenharRta(canvasRta.current, d);
         setRtaInfo(`${d.simulado ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`);
+        setMicrofonia(d.microfonia ?? []);
       } catch (e) {
         setRtaInfo(mensagemDe(e, "Falha ao ler o RTA."));
       }
@@ -175,6 +177,7 @@ export function Medicao() {
   const pararRta = async () => {
     rtaVivo.current = false;
     setRtaLigado(false);
+    setMicrofonia([]);
     try {
       await api.rtaParar();
     } catch {
@@ -292,6 +295,12 @@ export function Medicao() {
         <span class="suave" role="status">
           {rtaInfo}
         </span>
+        {microfonia.map((m) => (
+          <p key={m.banda_eq} class="medicao-aviso medicao-alerta" role="alert">
+            Possível microfonia perto de {m.freq >= 1000 ? `${(m.freq / 1000).toFixed(2).replace(".", ",")} kHz` : `${Math.round(m.freq)} Hz`}
+            {m.subindo ? ", e o som está subindo" : ""}. Abaixe o ganho do microfone ou corte a faixa de {m.banda_eq >= 1000 ? `${String(m.banda_eq / 1000).replace(".", ",")} kHz` : `${m.banda_eq} Hz`} no EQ.
+          </p>
+        ))}
       </section>
 
       <section class="cartao">

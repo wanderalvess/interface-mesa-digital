@@ -71,6 +71,78 @@ def espectro_terco_oitava(sinal: np.ndarray, fs: int = FS_PADRAO) -> Dict[str, A
 
 
 # ---------------------------------------------------------------------------
+# Detecção de microfonia (realimentação) no RTA
+# ---------------------------------------------------------------------------
+
+EXCESSO_MICROFONIA_DB = 20.0     # quanto o pico precisa se destacar do entorno
+PISO_MICROFONIA_DBFS = -65.0     # abaixo disso é ruído, não microfonia
+LEITURAS_PARA_AVISAR = 5         # o mesmo tom precisa persistir (≈ 1 s a 4 leituras por segundo)
+TOLERANCIA_FREQ = 0.03           # 3 % (menos de 1/20 de oitava): é o mesmo tom
+LEITURAS_TOM_FIRME = 12          # tom estável por ≈ 3 s também é suspeito (mesmo sem subir)
+
+
+def _centro_terco_mais_proximo(freq: float) -> float:
+    return min(CENTROS_TERCO, key=lambda c: abs(np.log2(freq / c)))
+
+
+def picos_tonais(sinal: np.ndarray, fs: int = FS_PADRAO) -> List[Dict[str, float]]:
+    """Tons que se destacam muito do entorno (candidatos a microfonia), de 100 Hz a 10 kHz."""
+    x = np.asarray(sinal, dtype=np.float64).ravel()
+    if x.size < 4096:
+        return []
+    x = x - np.mean(x)
+    janela = np.hanning(x.size)
+    pot = (np.abs(np.fft.rfft(x * janela)) / (np.sum(janela) / 2.0)) ** 2
+    db = 10 * np.log10(pot + 1e-14)
+    freqs = np.fft.rfftfreq(x.size, 1.0 / fs)
+    largura = 41  # bins; ≈ 120 Hz com 16384 amostras a 48 kHz
+    base = np.median(np.lib.stride_tricks.sliding_window_view(np.pad(db, largura // 2, mode="edge"), largura), axis=1)
+    excesso = db - base
+    achados: List[Dict[str, float]] = []
+    for i in range(2, db.size - 2):
+        if not (100.0 <= freqs[i] <= 10000.0):
+            continue
+        if excesso[i] >= EXCESSO_MICROFONIA_DB and db[i] >= PISO_MICROFONIA_DBFS and db[i] == np.max(db[i - 2:i + 3]):
+            achados.append({"freq": float(freqs[i]), "db": float(db[i])})
+    return achados
+
+
+class DetectorMicrofonia:
+    """Acompanha tons ao longo das leituras do RTA: um tom que fica e cresce é microfonia."""
+
+    def __init__(self) -> None:
+        self._trilhas: List[Dict[str, float]] = []
+
+    def reiniciar(self) -> None:
+        self._trilhas = []
+
+    def atualizar(self, sinal: np.ndarray, fs: int = FS_PADRAO) -> List[Dict[str, Any]]:
+        novas: List[Dict[str, float]] = []
+        for pico in picos_tonais(sinal, fs):
+            trilha = next((t for t in self._trilhas if abs(pico["freq"] / t["freq"] - 1) <= TOLERANCIA_FREQ), None)
+            if trilha is None:
+                novas.append({"freq": pico["freq"], "db": pico["db"], "db_inicio": pico["db"], "leituras": 1})
+            else:
+                trilha["freq"], trilha["db"] = pico["freq"], pico["db"]
+                trilha["leituras"] += 1
+                novas.append(trilha)
+        # Quem não apareceu nesta leitura some: o tom precisa ser contínuo.
+        self._trilhas = novas[:20]
+        avisos: List[Dict[str, Any]] = []
+        for t in self._trilhas:
+            subindo = t["db"] - t["db_inicio"] >= 3.0
+            if (t["leituras"] >= LEITURAS_PARA_AVISAR and subindo) or t["leituras"] >= LEITURAS_TOM_FIRME:
+                centro = _centro_terco_mais_proximo(t["freq"])
+                avisos.append({
+                    "freq": round(t["freq"], 1),
+                    "db": round(t["db"], 1),
+                    "subindo": bool(subindo),
+                    "banda_eq": centro,
+                })
+        return sorted(avisos, key=lambda a: -a["db"])[:3]
+
+
+# ---------------------------------------------------------------------------
 # Sweep exponencial e deconvolução (método de Farina)
 # ---------------------------------------------------------------------------
 
@@ -425,9 +497,11 @@ class ServicoRTA:
         self.ativo = False
         self.fs = FS_PADRAO
         self.ultimo_pedido = 0.0
+        self.detector = DetectorMicrofonia()
 
     def iniciar(self, dispositivo: Optional[int], simulado: bool) -> None:
         self.parar()
+        self.detector.reiniciar()
         self.simulado = simulado
         if simulado:
             self.ativo = True
@@ -469,6 +543,8 @@ class ServicoRTA:
                 dados = self._buffer.copy()
         r = espectro_terco_oitava(dados, self.fs)
         r["simulado"] = self.simulado
+        with self._lock:
+            r["microfonia"] = self.detector.atualizar(dados, self.fs)
         return r
 
 

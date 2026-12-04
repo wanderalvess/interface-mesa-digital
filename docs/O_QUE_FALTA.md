@@ -27,7 +27,7 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 - ~~Monitor pessoal que sobrevive ao reinício~~: feito em 2026-12-04. Músicos aprovados (e a sessão deles) ficam em `monitor_sessoes.json`; só pedidos pendentes (5 min) se perdem. O arquivo fica fora do instalador e do git.
 - **Corta-graves (HPF) do canal**: o painel só mostra. Dá para tornar editável se a mesa aceitar escrita (descobrir no teste).
 - **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
-- **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, relatório em linguagem simples. Hoje há RTA, sweep e, desde 2026-12-04, o cálculo de alinhamento de atraso entre duas caixas (`/api/medicao/alinhamento`) e a tela "4. Alinhar duas caixas" em Medição; falta testar com microfone real.
+- **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, relatório em linguagem simples. Hoje há RTA, sweep e, desde 2026-12-04, a detecção de microfonia no RTA (aviso na tela, falta calibrar com microfone real) e o cálculo de alinhamento de atraso entre duas caixas (`/api/medicao/alinhamento`) e a tela "4. Alinhar duas caixas" em Medição; falta testar com microfone real.
 
 - ~~Atualizador dentro do programa~~: feito em 2026-11-28 (faixa de aviso para o administrador, "Atualizar agora" com conferência do SHA-256 e botão em Sistema). Falta só testar a troca de verdade no PC da igreja: o primeiro teste real acontece quando sair uma versão depois da que traz o atualizador.
 

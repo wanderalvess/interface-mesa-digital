@@ -161,6 +161,19 @@ describe("Medição", () => {
     expect(chamadas.find((c) => c.url === "/api/medicao/sweep")?.corpo).toMatchObject({ simulado: true, nivel_db: -30, confirmar_volume: false });
   });
 
+  it("RTA mostra o aviso de possível microfonia", async () => {
+    simularRest({
+      "GET /api/medicao/dispositivos": () => json(DISP),
+      "POST /api/medicao/rta/iniciar": () => json({ ok: true }),
+      "GET /api/medicao/rta": () => json({ centros: [100], db: [-40], pico_dbfs: -12, microfonia: [{ freq: 2490, db: -20, subindo: true, banda_eq: 2500 }] }),
+      "POST /api/medicao/rta/parar": () => json({ ok: true }),
+    });
+    logarComo("admin");
+    render(<Medicao />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Ligar RTA" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/microfonia perto de 2,49 kHz.*subindo.*2,5 kHz/);
+  });
+
   it("guardando duas caixas, mostra quanto atrasar", async () => {
     const RES = {
       simulado: true,

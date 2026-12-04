@@ -63,6 +63,8 @@ export interface LeituraRta {
   db: Array<number | null>;
   pico_dbfs: number;
   simulado?: boolean;
+  /** Tons que persistem e se destacam (possível microfonia). */
+  microfonia?: Array<{ freq: number; db: number; subindo: boolean; banda_eq: number }>;
 }
 export interface ResultadoSweep {
   simulado: boolean;

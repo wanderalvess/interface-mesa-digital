@@ -166,3 +166,50 @@ def test_sweep_simulado_traz_chegada_e_rota_de_alinhamento(admin):
     assert r.status_code == 200 and r.json()["atrasar"] == "Caixa A"
     with TestClient(app) as sem_login:
         assert sem_login.post("/api/medicao/alinhamento", json={"chegada_a_ms": 1, "chegada_b_ms": 2}).status_code == 401
+
+
+# --- detecção de microfonia no RTA ----------------------------------------------------------
+def _ruido_com_tom(freq, amp, semente=0, n=16384, fs=medicao.FS_PADRAO):
+    rng = np.random.default_rng(semente)
+    t = np.arange(n) / fs
+    return 0.01 * rng.standard_normal(n) + amp * np.sin(2 * np.pi * freq * t)
+
+
+def test_ruido_sozinho_nao_acusa_microfonia():
+    d = medicao.DetectorMicrofonia()
+    for i in range(20):
+        assert d.atualizar(_ruido_com_tom(1000, 0.0, semente=i)) == []
+
+
+def test_tom_que_cresce_e_acusado_perto_da_banda_certa():
+    d = medicao.DetectorMicrofonia()
+    avisos = []
+    for i in range(8):
+        avisos = d.atualizar(_ruido_com_tom(2490, 0.02 * 1.5 ** i, semente=i))
+    assert avisos and avisos[0]["subindo"] is True
+    assert avisos[0]["freq"] == pytest.approx(2490, rel=0.02)
+    assert avisos[0]["banda_eq"] == 2500
+
+
+def test_tom_curto_nao_acusa_e_tom_firme_longo_sim():
+    d = medicao.DetectorMicrofonia()
+    for i in range(3):
+        assert d.atualizar(_ruido_com_tom(800, 0.1, semente=i)) == []
+    for i in range(3, 14):
+        avisos = d.atualizar(_ruido_com_tom(800, 0.1, semente=i))
+    assert avisos and avisos[0]["subindo"] is False
+
+
+def test_tom_que_some_zera_a_contagem():
+    d = medicao.DetectorMicrofonia()
+    for i in range(4):
+        d.atualizar(_ruido_com_tom(800, 0.1 * 2 ** i, semente=i))
+    d.atualizar(_ruido_com_tom(800, 0.0, semente=9))
+    assert d.atualizar(_ruido_com_tom(800, 0.8, semente=10)) == []
+
+
+def test_rta_simulado_traz_lista_de_microfonia(admin):
+    c, h = admin
+    assert c.post("/api/medicao/rta/iniciar", json={"simulado": True}, headers=h).status_code == 200
+    r = c.get("/api/medicao/rta", headers=h)
+    assert r.status_code == 200 and r.json()["microfonia"] == []
