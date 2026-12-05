@@ -93,3 +93,55 @@ jobs:
         with:
           name: MesaDigital-instalador
           path: ${{ env.INSTALADOR }}
+
+  android:
+    # APK de teste (assinado com a chave de depuração, serve para instalar direto no celular). Roda depois do job do Windows
+    # para a Release já existir; em execução manual só guarda o arquivo.
+    runs-on: ubuntu-latest
+    needs: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            painel/frontend/package-lock.json
+            painel/app-android/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Front do app (modo direto)
+        working-directory: painel/frontend
+        run: npm ci && npm run build:app
+
+      - name: Sincronizar o projeto Android
+        working-directory: painel/app-android
+        run: npm ci && npx cap sync android
+
+      - name: Compilar o APK
+        working-directory: painel/app-android/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Nomear o APK
+        run: |
+          v="${GITHUB_REF_NAME#v}"; [ "${GITHUB_REF_TYPE}" = "tag" ] || v="teste"
+          cp painel/app-android/android/app/build/outputs/apk/debug/app-debug.apk "MesaDigital-App-$v.apk"
+          echo "APK=MesaDigital-App-$v.apk" >> "$GITHUB_ENV"
+
+      - name: Anexar o APK na Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.APK }}
+
+      - name: Guardar o APK (execucao manual)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MesaDigital-app-apk
+          path: ${{ env.APK }}
