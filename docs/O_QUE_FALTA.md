@@ -120,7 +120,7 @@ Percorridas as 13 telas em 1920×1080, 1366×768, 768×1024, 390×844 e 360×640
 Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstração). Feito e commitado: telas deitadas (Mixer, Retornos, DIGI e FX, EQ Saída, Grupos), botões de 44 px, barra superior única no celular deitado, tela de conexão com a identidade do painel, aviso de "um controle por vez" mais calmo, tela de carregamento animada, barra de status na cor do tema.
 
 **Telas ainda sem revisão no celular**
-- [ ] Canal, em pé e deitado, em todas as abas (Entrada, EQ, Dinâmica, Envios, Grupos e cópia).
+- [~] Canal, em pé e deitado, em todas as abas (Entrada, EQ, Dinâmica, Envios, Grupos e cópia). Tablet em pé: Entrada, EQ e Dinâmica vistas e corrigidas (2026-12-05). Falta: Envios e Grupos e cópia em pé; o Canal todo deitado; o Canal no celular.
 - [ ] Mixer: bancos AUX 1–8 e DCA; Grupos de mute; editor de bandas do EQ da saída (arrastar ponto).
 - [ ] Início no modo direto ("Cena: nenhuma" não faz sentido sem servidor).
 - [ ] Tela de conexão: estados "Procurando a mesa…" e erro de conexão (só vi o estado parado).
@@ -129,7 +129,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [ ] **Fader Master** do mixer deitado e em pé: "ficou ruim", repensar o desenho (não mexer antes de conversar).
 - [ ] **Cor única do app**: o ícone do launcher é âmbar sobre preto (Forge); o logotipo dentro do app segue o tema escolhido. Decidir se o app abre sempre na mesma identidade.
 - [ ] **iOS**: decidir o caminho (ver conversa: Capacitor iOS exige Mac, Xcode e conta Apple; sem isso, usar o painel do PC no Safari).
-- [~] Aplicar no desktop o que servir do celular: botões de 44 px e espaço de 6 px feitos em 2026-12-05 (mixer.css, a partir de 900 px, sem conferir no navegador); falta conferir visualmente e levar a nota de aviso e o restante.
+- [~] Aplicar no desktop o que servir do celular: botões de 44 px e espaço de 6 px feitos em 2026-12-05 (mixer.css, a partir de 900 px, sem conferir no navegador). Também levados ao painel em 2026-12-05: barra do navegador na cor do tema, ilustração animada no login e tela de carregamento de 700 ms. Falta conferir no navegador e levar a nota de aviso.
 
 **Código**
 - [ ] Dividir `painel/frontend/src/estilos/mixer.css` por tela (mixer, retornos, EQ, grupos, DIGI e FX, canal) e juntar as regras de celular e de celular deitado numa condição única (aprovado, ainda não feito).
@@ -147,3 +147,14 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [ ] **Refazer a tela Início** (hoje estranha, e no modo direto mostra "Cena: nenhuma"): desenhar uma tela útil para quem opera, por exemplo estado da mesa (conectada, IP), atalhos para o que mais se usa (silenciar tudo, retornos, mixer) e cena ou macros quando houver.
 - [ ] **Tela de Configurações no app (mobile):** hoje não existe. O que há: IP da mesa só na tela de conexão (para trocar é preciso Sair), tema e som da demonstração dentro do menu de telas no deitado, e no em pé na barra do topo. Reunir numa tela só: endereço da mesa, tema, nomes dos canais e retornos (guardados no aparelho), manter tela acesa, versão do app e como sair.
 - [ ] **EQ no celular (restos, 2026-12-05):** em pé, EQ Saída e EQ do canal já estão utilizáveis (gráfico mais baixo, 7 bandas numa linha, compressor sem cortar). Feitos em 2026-12-05 e ainda a conferir no aparelho: o seletor L+R / L / R do EQ da saída não encolhe mais (738b4c5) e os nós HP e LP foram para o alto do gráfico, sem cobrir a banda 1 (9ecad65). Falta: o GEQ de 15 faixas rola na horizontal (a 10ª já aparece cortada); deitado, o editor da banda do EQ Saída fica abaixo da dobra (precisa rolar); EQ do canal deitado não foi conferido.
+
+**Tablet Xiaomi, 1600×2560 (2026-12-05)**
+Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura): Mixer, Retornos, EQ Saída, Canal (Entrada, EQ e Dinâmica). Deitado (cerca de 1138 px): Mixer, DIGI e FX, EQ Saída e Grupos.
+- [x] Leitura em dB cortada e Master sobreposto no Mixer: regra do celular deitado estendida a telas com menos de 1280 px.
+- [x] Visão "Detalhada" do Mixer quebrava no tablet: agora só a partir de 1280 px (vale também para o painel no navegador).
+- [x] Canal em pé: o cartão do fader era espremido por cima das abas (a regra "correções de altura" apagava a linha fixa em telas estreitas); d350608.
+- [x] Mixer em pé: 8 canais e Master cabem, M e S dividem a faixa, M do Master no tamanho normal.
+- [ ] A conferir no aparelho: seletor L+R / L / R do EQ da saída do tamanho dos botões (hoje se estica pela largura toda) e a tela de conexão em pé, que fica encostada no topo com muito espaço vazio embaixo.
+- [ ] Não conferido no tablet: Envios e Grupos e cópia do Canal; Canal deitado; Retornos deitado; DIGI e FX, EQ Saída e Grupos em pé; Início.
+- [ ] Master: as duas leituras (L e R) ficam coladas, mas legíveis; entra na conversa do desenho do Master.
+- [ ] Texto da tela de conexão diz "celular" também no tablet.
