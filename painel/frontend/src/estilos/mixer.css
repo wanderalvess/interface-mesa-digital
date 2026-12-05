@@ -422,3 +422,10 @@
   .faixa-aux-acoes .botao { min-width: 0; width: 100%; white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; }
   .curva-eq { width: calc(100% - 28px); margin-inline: 14px; overflow: visible; }
 }
+
+/* Celular deitado: botões do retorno em 2 colunas, para o fader do AUX ter altura. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .faixa-aux { flex-basis: 150px; }
+  .faixa-aux-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
+  .faixa-aux-acoes .botao { min-height: 32px; font-size: 0.65rem; padding-inline: 0.1rem; }
+}
