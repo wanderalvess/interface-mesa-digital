@@ -4,6 +4,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -24,6 +25,31 @@ public class MainActivity extends BridgeActivity {
             return WindowInsetsCompat.CONSUMED;
         });
         ajustarBarras();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().addJavascriptInterface(new PonteBarras(), "AndroidBarras");
+        }
+    }
+
+    /** O front chama isto ao trocar de tema: pinta o fundo atrás das barras e escolhe ícones claros ou escuros. */
+    private class PonteBarras {
+        @JavascriptInterface
+        public void cor(String hex) {
+            final int c;
+            try {
+                c = Color.parseColor(hex);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            runOnUiThread(() -> {
+                findViewById(android.R.id.content).setBackgroundColor(c);
+                getWindow().setStatusBarColor(c);
+                getWindow().setNavigationBarColor(c);
+                boolean fundoClaro = androidx.core.graphics.ColorUtils.calculateLuminance(c) > 0.5;
+                WindowInsetsControllerCompat ctl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                ctl.setAppearanceLightStatusBars(fundoClaro);
+                ctl.setAppearanceLightNavigationBars(fundoClaro);
+            });
+        }
     }
 
     @Override

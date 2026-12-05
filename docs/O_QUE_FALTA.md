@@ -115,3 +115,27 @@ App Android (Capacitor, reaproveitando o front) falando direto com a mesa por We
 
 ## Revisão de layout em vários tamanhos (2026-12-04)
 Percorridas as 13 telas em 1920×1080, 1366×768, 768×1024, 390×844 e 360×640, no servidor de teste. Corrigido: EQ da saída desmontado em telas largas (o seletor L+R/L/R desalinhou a grade), curva e leituras do EQ da saída cortadas em 360 px (cartões cresciam além da tela), caixa de nome da caixa sem estilo na Medição, campos de áudio com larguras diferentes, quadros de RT60 colados, caixa de marcar encolhendo em tela estreita, envios de FX com área de toque de 14 px no celular, e a tela da Medição agora rola até o resultado. **Ficou como está (de propósito):** fontes de 9,6 a 10,9 px nas faixas do mixer e dos retornos (é o preço de mostrar tudo sem rolar), faixa de 31 bandas do GEQ rolando na horizontal e EQ do canal rolando no celular. **Segunda rodada (mesmo dia):** contraste medido nos 5 temas (7 telas): Solo e ON do DCA acionados eram ilegíveis em 4 temas (novo token `--on-aviso`), Silenciar/Mute no tema Palco (3,8:1), números dos medidores no Clássico e seta de canal; celular deitado (844×390): a faixa do canal passava por cima das abas, agora fica ao lado. Continua faltando só aparelho de verdade (toque). Dica para celular deitado: usar o botão Tela cheia, que esconde o cabeçalho e libera altura.
+
+## App Android: pendências para depois (2026-12-05)
+Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstração). Feito e commitado: telas deitadas (Mixer, Retornos, DIGI e FX, EQ Saída, Grupos), botões de 44 px, barra superior única no celular deitado, tela de conexão com a identidade do painel, aviso de "um controle por vez" mais calmo, tela de carregamento animada, barra de status na cor do tema.
+
+**Telas ainda sem revisão no celular**
+- [ ] Canal, em pé e deitado, em todas as abas (Entrada, EQ, Dinâmica, Envios, Grupos e cópia).
+- [ ] Mixer: bancos AUX 1–8 e DCA; Grupos de mute; editor de bandas do EQ da saída (arrastar ponto).
+- [ ] Início no modo direto ("Cena: nenhuma" não faz sentido sem servidor).
+- [ ] Tela de conexão: estados "Procurando a mesa…" e erro de conexão (só vi o estado parado).
+
+**Decisões e ajustes pedidos**
+- [ ] **Fader Master** do mixer deitado e em pé: "ficou ruim", repensar o desenho (não mexer antes de conversar).
+- [ ] **Cor única do app**: o ícone do launcher é âmbar sobre preto (Forge); o logotipo dentro do app segue o tema escolhido. Decidir se o app abre sempre na mesma identidade.
+- [ ] **iOS**: decidir o caminho (ver conversa: Capacitor iOS exige Mac, Xcode e conta Apple; sem isso, usar o painel do PC no Safari).
+- [ ] Aplicar no desktop o que servir do celular (alvos de toque de 44 px, espaçamento, nota de aviso), hoje só valem em tela estreita.
+
+**Código**
+- [ ] Dividir `painel/frontend/src/estilos/mixer.css` por tela (mixer, retornos, EQ, grupos, DIGI e FX, canal) e juntar as regras de celular e de celular deitado numa condição única (aprovado, ainda não feito).
+- [ ] Plataforma (revisão do skill Capacitor): teclado cobrindo o campo do IP, `network_security_config` para limitar o texto puro à rede local, `allowBackup="false"`, margens de segurança no CSS.
+- [ ] Atualizar `docs/PLANO_APP_INDEPENDENTE.md` e a memória do projeto com esta fase.
+- [ ] Arquivo solto `painel/docs/demo-painel.mp4` (decidir se entra no repositório).
+
+**Só você pode fazer**
+- [ ] Teste do app direto na mesa de verdade, à noite, amplificadores desligados (leitura, fader do canal 24, reconexão).

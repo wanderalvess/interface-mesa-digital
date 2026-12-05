@@ -34,10 +34,24 @@ function lerSalvo(): IdTema {
 
 export const tema = signal<IdTema>(lerSalvo());
 
+declare global {
+  interface Window {
+    /** Só existe dentro do app Android (MainActivity): pinta a barra de status e o fundo atrás das barras. */
+    AndroidBarras?: { cor: (hex: string) => void };
+  }
+}
+
+/** No app Android, a barra do sistema e a faixa atrás dela ficam da cor do cabeçalho do tema, como nos outros apps. */
+function pintarBarraDoSistema(): void {
+  const hex = getComputedStyle(document.documentElement).getPropertyValue("--bg-header").trim();
+  if (/^#[0-9a-f]{6}$/i.test(hex)) window.AndroidBarras?.cor(hex);
+}
+
 export function aplicarTema(nome: string): void {
   const id = normalizarTema(nome);
   tema.value = id;
   document.documentElement.setAttribute("data-tema", id);
+  pintarBarraDoSistema();
   try {
     localStorage.setItem(CHAVE, id);
   } catch {
@@ -48,4 +62,5 @@ export function aplicarTema(nome: string): void {
 /** Chamar uma vez ao iniciar, para pintar a página com o tema salvo. */
 export function iniciarTema(): void {
   document.documentElement.setAttribute("data-tema", tema.value);
+  pintarBarraDoSistema();
 }
