@@ -157,5 +157,6 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - [ ] A conferir no aparelho: seletor L+R / L / R do EQ da saída do tamanho dos botões (hoje se estica pela largura toda) e a tela de conexão em pé, que fica encostada no topo com muito espaço vazio embaixo.
 - [x] Vistas em pé no tablet, sem defeito: Envios, Grupos e cópia (Canal) e DIGI e FX (2026-12-05).
 - [ ] Não conferido no tablet: Canal deitado; Retornos deitado; Grupos em pé; Início.
+- [x] **Tela Mídia no app (2026-12-05):** o modo direto agora monta o quadro 0xF2 (play, próxima, anterior, repetir, navegar, gravar), com intervalo mínimo de 300 ms e conferido byte a byte com o Python. Vista no tablet em pé, em demonstração. **Falta testar na mesa real** (os códigos dos botões ainda não foram calibrados com a mesa, ver COBERTURA_FUNCOES.md) e ver deitado e no celular.
 - [ ] Master: as duas leituras (L e R) ficam coladas, mas legíveis; entra na conversa do desenho do Master.
 - [ ] Texto da tela de conexão diz "celular" também no tablet.
