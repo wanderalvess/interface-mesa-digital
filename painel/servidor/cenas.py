@@ -65,9 +65,9 @@ class GerenciadorCenas:
 
     def __init__(self, dir_cenas: Optional[Path] = None, arquivo_protecao: Optional[Path] = None):
         self.dir_cenas = dir_cenas or DIR_CENAS
-        # Com `dir_cenas` próprio (testes) a proteção fica ao lado dele; senão, o arquivo padrão do painel.
+        # Com `dir_cenas` próprio (testes) a proteção fica num arquivo irmão da pasta, com o nome dela; senão, o arquivo padrão do painel.
         self.arquivo_protecao = arquivo_protecao or (
-            self.dir_cenas.parent / "cenas_protegidas.json" if dir_cenas else ARQ_PROTECAO
+            self.dir_cenas.with_name(self.dir_cenas.name + ".protecao.json") if dir_cenas else ARQ_PROTECAO
         )
         self.dir_cenas.mkdir(parents=True, exist_ok=True)
         self.cena_ativa: Optional[str] = self._ler_cena_ativa()
