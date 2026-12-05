@@ -180,6 +180,13 @@ export async function canal48v(canal: number, ligar: boolean, confirmacao: boole
   await api.canal48v(canal, ligar, confirmacao);
 }
 
+/** Renomeia um retorno: no servidor do PC ou, no modo direto, neste aparelho. */
+export async function renomearAux(aux: number, nome: string): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.renomearAux(aux, nome);
+  if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
+  await api.renomearAux(aux, nome);
+}
+
 /** A conexão está aberta agora? (Para não mostrar na tela um valor que não vai chegar à mesa.) */
 export function conexaoAberta(): boolean {
   return estadoWs.peek() === "aberto";

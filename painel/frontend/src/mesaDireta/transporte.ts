@@ -3,6 +3,7 @@
 // medidores). Assim as telas não sabem a diferença.
 import type { EstadoWs } from "../api/ws";
 import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } from "../api/tipos";
+import { lerNomes, nomeAux, nomeCanal } from "./nomes";
 import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import perfis from "../api/gerado/perfis-padrao.json";
 import type { Usuario } from "../api/tipos";
@@ -133,6 +134,11 @@ export class TransporteDireto {
         case "mute_group_limpar":
           this.cliente.limparGrupo("mute", msg.grupo);
           return true;
+        case "renomear_canal": {
+          const r = nomeCanal(msg.canal, msg.nome);
+          this.op.aoMensagem({ tipo: "canal_renomeado", canal: msg.canal, nome: r.nome });
+          return true;
+        }
         case "mixer_ativo":
         case "tela_ativa":
           return true; // o servidor usava para poupar medidores; aqui não muda nada
@@ -143,6 +149,12 @@ export class TransporteDireto {
       this.op.aoMensagem({ tipo: "erro", mensagem: e instanceof Error ? e.message : String(e) });
       return true; // a falha já foi avisada na tela
     }
+  }
+
+  /** Renomeia um retorno (AUX 1..8) neste aparelho; vazio volta ao nome padrão. */
+  renomearAux(aux: number, nome: string): void {
+    const r = nomeAux(aux, nome);
+    this.op.aoMensagem({ tipo: "aux_renomeado", aux, nome: r.nome });
   }
 
   private mudarEstado(novo: EstadoWs): void {
@@ -175,6 +187,7 @@ export class TransporteDireto {
       estado_lido: this.cliente.estadoLido(),
       ip_mesa: this.cliente.ip,
       estado,
+      nomes: lerNomes(),
     });
   }
 

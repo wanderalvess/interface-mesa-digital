@@ -163,7 +163,7 @@ describe("transporte direto", () => {
     t.iniciar();
     sock().abrir();
     await vi.advanceTimersByTimeAsync(10);
-    expect(t.enviar({ tipo: "renomear_canal", canal: 1, nome: "X" })).toBe(false);
+    expect(t.enviar({ tipo: "comando_media", comando: "play" })).toBe(false);
     expect(t.enviar({ tipo: "tela_ativa", tela: "mixer" })).toBe(true);
     t.parar();
   });
@@ -183,5 +183,30 @@ describe("transporte direto", () => {
     expect(w).toContainEqual([ids.mute_group.mask_baixa[0]!, 0b10]);
     expect(w.filter(([, v]) => v === 500)).toHaveLength(5);
     t.parar();
+  });
+
+  it("nomes ficam no aparelho: renomear canal e retorno avisa a tela, grava e volta no próximo estado_inicial", async () => {
+    localStorage.clear();
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(t.enviar({ tipo: "renomear_canal", canal: 3, nome: "  Voz  " })).toBe(true);
+    expect(msgs).toContainEqual({ tipo: "canal_renomeado", canal: 3, nome: "Voz" });
+    t.enviar({ tipo: "renomear_canal", canal: 4, nome: "" });
+    expect(msgs).toContainEqual({ tipo: "canal_renomeado", canal: 4, nome: "Canal 4" });
+    t.renomearAux(2, "Guitarra");
+    expect(msgs).toContainEqual({ tipo: "aux_renomeado", aux: 2, nome: "Guitarra" });
+    t.renomearAux(2, "");
+    expect(JSON.parse(localStorage.getItem("nomes_mesa_direta")!)).toEqual({ "3": "Voz", "4": "Canal 4" });
+    t.parar();
+    msgs = [];
+    const t2 = criar();
+    t2.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(msgs.find((m) => m.tipo === "estado_inicial")).toMatchObject({ nomes: { "3": "Voz" } });
+    t2.parar();
+    localStorage.clear();
   });
 });

@@ -1,6 +1,6 @@
 import { signal } from "@preact/signals";
 import { useState } from "preact/hooks";
-import { api } from "../api/rest";
+import { renomearAux } from "../estado/controlador";
 import { Botao } from "../componentes/Botao";
 import { useLargura } from "../componentes/useLargura";
 import { CampoTexto } from "../componentes/CampoTexto";
@@ -83,7 +83,7 @@ function RenomearAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
     e?.preventDefault();
     setOcupado(true);
     try {
-      await api.renomearAux(k, nome.trim());
+      await renomearAux(k, nome.trim());
       mostrarAviso(nome.trim() ? `AUX ${k} agora se chama "${nome.trim()}".` : `AUX ${k} voltou ao nome padrão.`, "sucesso");
       aoFechar();
     } catch (err) {
