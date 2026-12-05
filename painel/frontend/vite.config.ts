@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config";
 import preact from "@preact/preset-vite";
+import { readFileSync } from "node:fs";
+
+const versaoDoApp = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf-8")) as { version: string }).version;
 
 // O FastAPI roda em 8000 (ver INICIAR_PAINEL.bat). No `npm run dev` o proxy leva /api e /ws até lá.
 // `npm run dev:teste` aponta para o servidor isolado com simulador
@@ -11,6 +14,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: app ? "./" : "/novo/",
     plugins: [preact()],
+    define: { __VERSAO_APP__: JSON.stringify(versaoDoApp) },
     build: {
       // Durante a migração o front novo convive com o antigo: /novo/ (novo) e / (antigo).
       outDir: app ? "../app-android/www" : "../web/novo",

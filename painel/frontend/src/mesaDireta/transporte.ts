@@ -7,8 +7,7 @@ import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal } from "./nomes";
 import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
-import perfis from "../api/gerado/perfis-padrao.json";
-import type { Usuario } from "../api/tipos";
+import { perfilAtivo, usuarioDoPerfil } from "./perfis";
 
 const BYTE_SEM_SINAL = 181;
 const BYTE_ZERO_DB = 252;
@@ -54,14 +53,6 @@ export interface OpcoesTransporte {
   /** Mesa simulada dentro do app (sem mesa real): para ver e testar o app. */
   demo?: boolean;
 }
-
-const OPERADOR: Usuario = {
-  id: "app-direto",
-  nome: "Operador",
-  papel: "admin",
-  // Sem login no modo direto: quem tem o app é o operador, com as permissões do perfil admin.
-  permissoes: (perfis as unknown as Record<string, Usuario["permissoes"]>).admin!,
-};
 
 export class TransporteDireto {
   private cliente: ClienteMesaDireta;
@@ -191,7 +182,7 @@ export class TransporteDireto {
     for (const [id, valor] of this.cliente.estado) estado[String(id)] = valor;
     this.op.aoMensagem({
       tipo: "estado_inicial",
-      usuario: OPERADOR,
+      usuario: usuarioDoPerfil(perfilAtivo.peek()),
       modo_demo: Boolean(this.op.demo),
       conectado: true,
       estado_lido: this.cliente.estadoLido(),

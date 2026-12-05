@@ -1,3 +1,4 @@
+import { restaurarTelaAcesa } from "./estado/telaAcesa";
 import { render } from "preact";
 import { App } from "./App";
 import { ouvirInstalacao } from "./estado/pwa";
@@ -11,6 +12,7 @@ import "./estilos/mixer.css";
 iniciarTema();
 ouvirInstalacao();
 render(<App />, document.getElementById("app")!);
+restaurarTelaAcesa();
 
 // Tela de carregamento (em index.html): no app fica um instante a mais para a animação aparecer; no painel fica menos (700 ms).
 const splash = document.getElementById("splash");

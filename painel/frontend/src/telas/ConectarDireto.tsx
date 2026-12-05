@@ -2,32 +2,52 @@ import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { IlustracaoMesa, Marca } from "./Ilustracao";
+import { EscolherPerfil } from "./EscolherPerfil";
 import { LateralMarca } from "./Login";
+import { escolherPerfil, perfis } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
 import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
 
 const texto = signal(ipDireto.peek());
+/** Conexão que espera a pessoa escolher o perfil (e digitar o PIN, se tiver). */
+const acaoPendente = signal<(() => void) | null>(null);
+
+/** Com um só perfil e sem PIN, conecta direto; senão pergunta quem está usando. */
+function comPerfil(acao: () => void): void {
+  const lista = perfis.peek();
+  if (lista.length === 1 && !lista[0]!.pin) {
+    escolherPerfil(lista[0]!);
+    acao();
+    return;
+  }
+  acaoPendente.value = acao;
+}
 
 function conectar(e: Event): void {
   e.preventDefault();
   if (!ipValido(texto.value)) return;
-  demoDireto.value = false;
-  ativarModoDireto(texto.value);
-  iniciarSessao(true);
+  comPerfil(() => {
+    demoDireto.value = false;
+    ativarModoDireto(texto.value);
+    iniciarSessao(true);
+  });
 }
 
 /** Abre o app com uma mesa simulada: dá para ver todas as telas sem a mesa e sem derrubar o painel do PC. */
 function verDemonstracao(): void {
-  demoDireto.value = true;
-  ativarModoDireto(texto.value && ipValido(texto.value) ? texto.value : ipDireto.value);
-  iniciarSessao(true);
+  comPerfil(() => {
+    demoDireto.value = true;
+    ativarModoDireto(texto.value && ipValido(texto.value) ? texto.value : ipDireto.value);
+    iniciarSessao(true);
+  });
 }
 
 /** Tela inicial do modo direto: endereço da mesa e o aviso de que o painel do PC vai desconectar. */
 export function ConectarDireto() {
   const tentando = estadoWs.value === "conectando" || estadoWs.value === "reconectando";
   const valido = ipValido(texto.value);
+  const escolhendo = acaoPendente.value !== null;
   return (
     <div class="login">
       <LateralMarca direto />
@@ -43,6 +63,16 @@ export function ConectarDireto() {
           </div>
           <h1>Conectar à mesa</h1>
           <p class="suave">Modo direto: este aparelho fala com a mesa sem precisar do PC do painel.</p>
+          {escolhendo ? (
+            <EscolherPerfil
+              aoPronto={() => {
+                const acao = acaoPendente.peek();
+                acaoPendente.value = null;
+                acao?.();
+              }}
+              aoVoltar={() => (acaoPendente.value = null)}
+            />
+          ) : (
           <form class="login-campos" onSubmit={conectar}>
             <CampoTexto
               rotulo="Endereço da mesa"
@@ -67,6 +97,7 @@ export function ConectarDireto() {
               </Botao>
             )}
           </form>
+          )}
           <div class="nota-controle" role="note">
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
               <circle cx="10" cy="10" r="8" />
@@ -76,12 +107,12 @@ export function ConectarDireto() {
               <strong>Um controle por vez.</strong> Ao conectar, o painel do PC e o app original desconectam.
             </p>
           </div>
-          {!tentando && (
+          {!tentando && !escolhendo && (
             <button type="button" class="link" onClick={verDemonstracao}>
               Ver o app sem a mesa (demonstração)
             </button>
           )}
-          {!SO_DIRETO && !tentando && (
+          {!SO_DIRETO && !tentando && !escolhendo && (
             <button type="button" class="link" onClick={() => desativarModoDireto()}>
               Voltar ao login do painel do PC
             </button>

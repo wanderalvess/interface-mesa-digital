@@ -18,6 +18,7 @@ export const TELAS_MENU: ReadonlyArray<{ id: Tela; rotulo: string }> = [
   { id: "pads", rotulo: "Pads" },
   { id: "medicao", rotulo: "Medição" },
   { id: "sistema", rotulo: "Sistema" },
+  { id: "config", rotulo: "Configurações" },
 ];
 
 const TODAS: Tela[] = [...TELAS_MENU.map((t) => t.id), "canal", "eq_canal"];
@@ -29,6 +30,7 @@ export const telaAtual = signal<Tela>("mixer");
 export const TELAS_SO_COM_SERVIDOR: ReadonlyArray<Tela> = ["cenas", "medicao", "meu_retorno", "sistema"];
 
 export function podeAbrir(tela: Tela): boolean {
+  if (tela === "config" && !modoDireto.value) return false; // as configurações do aparelho só existem no app direto
   if (modoDireto.value && TELAS_SO_COM_SERVIDOR.includes(tela)) return false;
   return tela === "sistema" || tela === "inicio" || perfilPodeVer(tela, permissoes.value, admin.value);
 }

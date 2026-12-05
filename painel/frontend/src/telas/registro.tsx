@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import type { Tela } from "../dominio/permissoes";
 import { Canal } from "./Canal";
 import { Cenas } from "./Cenas";
+import { Configuracoes } from "./Configuracoes";
 import { DigiFx } from "./DigiFx";
 import { EqCanal } from "./EqCanal";
 import { EqSaida } from "./EqSaida";
@@ -27,6 +28,7 @@ const MIGRADAS: Partial<Record<Tela, () => JSX.Element>> = {
   digifx: DigiFx,
   media: Midia,
   pads: Pads,
+  config: Configuracoes,
   mixer: Mixer,
   simples: Simples,
   canal: Canal,
