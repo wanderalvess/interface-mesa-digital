@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel no celular — Ajuda AXIOS 24S</title>
+  <link rel="stylesheet" href="ajuda.css">
+  <script>try{var t=localStorage.getItem("tema_painel");if(t)document.documentElement.setAttribute("data-tema",t)}catch(e){}</script>
+</head>
+<body>
+  <div class="ajuda-container">
+    <header class="ajuda-header">
+      <a href="index.html" class="btn-voltar" aria-label="Voltar à Ajuda" title="Voltar à Ajuda">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="header-titulos">
+        <span class="categoria-tag">AJUDA</span>
+        <h1>Painel no celular</h1>
+      </div>
+    </header>
+
+    <main class="ajuda-conteudo">
+      <p style="font-size: 15px; line-height: 1.55; color: var(--texto-suave);">
+        Não precisa instalar nada da loja. O painel abre no navegador do celular, e dá para deixar um ícone na tela inicial para abrir com um toque.
+      </p>
+
+      <h2 class="secao-titulo">ANTES DE COMEÇAR</h2>
+      <ul style="font-size: 15px; line-height: 1.6; color: var(--texto-suave);">
+        <li>O celular precisa estar no <b>mesmo Wi-Fi</b> do computador do painel (veja <a href="rede.html">Rede e Wi-Fi</a>).</li>
+        <li>O computador do painel precisa estar <b>ligado e com o painel aberto</b>. Sem ele, o celular não controla a mesa.</li>
+        <li>Pergunte ao administrador o endereço (algo como <code>http://192.168.1.50:8000/novo/</code>). Em <b>Sistema</b>, no cartão “Endereço para celulares e tablets”, ele aparece pronto.</li>
+      </ul>
+
+      <h2 class="secao-titulo">ANDROID (CHROME)</h2>
+      <ol style="font-size: 15px; line-height: 1.7; color: var(--texto-suave);">
+        <li>Abra o endereço do painel no Chrome e entre com seu usuário ou PIN.</li>
+        <li>Toque nos <b>três pontinhos</b> (canto superior direito).</li>
+        <li>Toque em <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>, se aparecer) e confirme.</li>
+        <li>Pronto: o ícone <b>Mesa AXIOS</b> fica na tela inicial.</li>
+      </ol>
+
+      <h2 class="secao-titulo">IPHONE (SAFARI)</h2>
+      <ol style="font-size: 15px; line-height: 1.7; color: var(--texto-suave);">
+        <li>Abra o endereço no <b>Safari</b> (outros navegadores não criam o ícone).</li>
+        <li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li>
+        <li>Role e toque em <b>Adicionar à Tela de Início</b>, depois em <b>Adicionar</b>.</li>
+      </ol>
+
+      <h2 class="secao-titulo">O QUE ESPERAR</h2>
+      <ul style="font-size: 15px; line-height: 1.6; color: var(--texto-suave);">
+        <li>Como o painel roda na rede da igreja (sem https), o celular pode abrir o ícone <b>com a barra do navegador</b> em cima. Para ganhar espaço, use o botão <b>Tela cheia</b> no cabeçalho do painel.</li>
+        <li>Se o endereço do computador mudar (roteador reiniciado), o ícone deixa de abrir. Apague-o e adicione de novo com o endereço novo.</li>
+        <li>No celular deitado a tela fica baixa; a <b>Tela cheia</b> também resolve.</li>
+        <li>Músicos do monitor pessoal não precisam de ícone: basta abrir o endereço e escolher <b>Sou músico</b>.</li>
+      </ul>
+
+      <footer class="ajuda-rodape">A ajuda funciona sem internet.</footer>
+    </main>
+  </div>
+</body>
+</html>
