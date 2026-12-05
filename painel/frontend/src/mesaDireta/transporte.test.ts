@@ -1,0 +1,170 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ids from "../api/gerado/ids-protocolo.json";
+import type { MensagemServidor } from "../api/tipos";
+import type { SocketMesa } from "./cliente";
+import { calcularCrc, decodificarQuadro, TIPO_ESCRITA, TIPO_MUDANCA } from "./quadros";
+import { byteDoCanal, medidoresNormalizados, normalizarNivel, TransporteDireto } from "./transporte";
+
+class SocketFalso implements SocketMesa {
+  binaryType = "blob";
+  readyState = 0;
+  onopen: ((e: unknown) => void) | null = null;
+  onmessage: ((e: { data: ArrayBuffer | string }) => void) | null = null;
+  onclose: ((e: unknown) => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
+  enviados: Uint8Array[] = [];
+  send(d: Uint8Array) {
+    this.enviados.push(d);
+  }
+  close() {
+    this.readyState = 3;
+  }
+  abrir() {
+    this.readyState = 1;
+    this.onopen?.({});
+  }
+  cair() {
+    this.readyState = 3;
+    this.onclose?.({});
+  }
+  receber(bytes: Uint8Array) {
+    this.onmessage?.({ data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
+  }
+}
+
+function quadro(tipo: number, pares: Array<[number, number]>): Uint8Array {
+  const corpo = [0x80, 3 + 4 * pares.length, tipo, ...pares.flatMap(([i, v]) => [i >> 8, i & 0xff, v >> 8, v & 0xff])];
+  const crc = calcularCrc(Uint8Array.from(corpo));
+  return Uint8Array.from([...corpo, crc >> 8, crc & 0xff]);
+}
+
+const canal = ids.canal as Record<string, number[]>;
+const fader1 = canal.fader![0]!;
+
+let sockets: SocketFalso[];
+let msgs: MensagemServidor[];
+let estados: string[];
+
+function criar() {
+  const t = new TransporteDireto({
+    ip: "172.14.45.1",
+    aoMensagem: (m) => msgs.push(m),
+    aoEstado: (e) => estados.push(e),
+    clienteOpcoes: {
+      criarSocket: () => {
+        const s = new SocketFalso();
+        sockets.push(s);
+        return s;
+      },
+    },
+  });
+  return t;
+}
+const sock = () => sockets[sockets.length - 1]!;
+const tipos = () => msgs.map((m) => m.tipo);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  sockets = [];
+  msgs = [];
+  estados = [];
+});
+afterEach(() => vi.useRealTimers());
+
+describe("medidores", () => {
+  it("normaliza igual ao Python: sem sinal e abaixo de -30 dB dão 0, saturado dá 1", () => {
+    expect(normalizarNivel(181)).toBe(0);
+    expect(normalizarNivel(222)).toBe(0); // -30 dB
+    expect(normalizarNivel(255)).toBe(1);
+    expect(normalizarNivel(252)).toBeCloseTo(0.6818, 4); // 0 dB
+  });
+
+  it("canal ímpar é o byte baixo e par o byte alto; sem leitura é sem sinal", () => {
+    const m = new Map([[0x0002, 0xf0fc]]);
+    expect(byteDoCanal(m, 1)).toBe(0xfc);
+    expect(byteDoCanal(m, 2)).toBe(0xf0);
+    expect(byteDoCanal(m, 3)).toBe(181);
+    const r = medidoresNormalizados(m);
+    expect(r.tipo).toBe("medidores");
+    expect((r.canais as Record<string, number>)["1"]).toBeCloseTo(0.6818, 4);
+    expect(Object.keys(r.canais as object)).toHaveLength(24);
+  });
+});
+
+describe("transporte direto", () => {
+  it("ao conectar manda estado_inicial com operador admin e sem login; ao cair manda status_conexao", async () => {
+    const t = criar();
+    t.iniciar();
+    expect(estados).toEqual(["conectando"]);
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    const ini = msgs.find((m) => m.tipo === "estado_inicial");
+    expect(ini).toMatchObject({ conectado: true, ip_mesa: "172.14.45.1", modo_demo: false, usuario: { papel: "admin" } });
+    expect(estados).toContain("aberto");
+    sock().cair();
+    expect(msgs.at(-1)).toEqual({ tipo: "status_conexao", conectado: false, estado_lido: false });
+    expect(estados.at(-1)).toBe("reconectando");
+    t.parar();
+    expect(estados.at(-1)).toBe("parado");
+  });
+
+  it("valor que chega da mesa vira mensagem 'mudanca' e a leitura completa vira 'estado_lido'", async () => {
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    sock().receber(quadro(TIPO_MUDANCA, [[fader1, 900]]));
+    expect(msgs).toContainEqual({ tipo: "mudanca", id: fader1, valor: 900 });
+    expect(tipos()).not.toContain("estado_lido");
+    const essenciais = [...canal.fader!, ...canal.mute!, ids.master.fader_l, ids.master.fader_r, ids.master.mute_l, ids.master.mute_r];
+    sock().receber(quadro(TIPO_MUDANCA, essenciais.map((id): [number, number] => [id, 1])));
+    expect(msgs).toContainEqual({ tipo: "estado_lido", estado_lido: true });
+    t.parar();
+  });
+
+  it("manda medidores normalizados enquanto conectado", async () => {
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(350);
+    expect(msgs.filter((m) => m.tipo === "medidores").length).toBeGreaterThanOrEqual(2);
+    t.parar();
+    const antes = msgs.length;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(msgs.length).toBe(antes);
+  });
+
+  it("'definir' escreve na mesa; sem conexão devolve false e não escreve", async () => {
+    const t = criar();
+    expect(t.enviar({ tipo: "definir", id: fader1, valor: 1000 })).toBe(false);
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(t.enviar({ tipo: "definir", id: fader1, valor: 1000 })).toBe(true);
+    const escritas = sock().enviados.map(decodificarQuadro).filter((q) => q.tipo === TIPO_ESCRITA);
+    expect(escritas).toHaveLength(1);
+    expect(escritas[0]!.pares).toEqual([[fader1, 1000]]);
+    t.parar();
+  });
+
+  it("valor fora da faixa não vai à mesa e vira mensagem de erro na tela", async () => {
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    t.enviar({ tipo: "definir", id: fader1, valor: 9999 });
+    expect(sock().enviados.map(decodificarQuadro).some((q) => q.tipo === TIPO_ESCRITA)).toBe(false);
+    expect(msgs.at(-1)?.tipo).toBe("erro");
+    t.parar();
+  });
+
+  it("comandos que só o servidor do PC sabe fazer devolvem false (a tela avisa)", async () => {
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(t.enviar({ tipo: "renomear_canal", canal: 1, nome: "X" })).toBe(false);
+    expect(t.enviar({ tipo: "tela_ativa", tela: "mixer" })).toBe(true);
+    t.parar();
+  });
+});

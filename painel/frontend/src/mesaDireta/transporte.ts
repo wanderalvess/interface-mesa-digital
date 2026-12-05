@@ -1,0 +1,175 @@
+// Transporte "direto": no lugar do WebSocket do servidor do PC, o app fala com a mesa e entrega ao resto do
+// front as MESMAS mensagens que o servidor mandaria (estado_inicial, mudanca, status_conexao, estado_lido,
+// medidores). Assim as telas não sabem a diferença.
+import type { EstadoWs } from "../api/ws";
+import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } from "../api/tipos";
+import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
+import perfis from "../api/gerado/perfis-padrao.json";
+import type { Usuario } from "../api/tipos";
+
+const BYTE_SEM_SINAL = 181;
+const BYTE_ZERO_DB = 252;
+const BYTE_SATURADO = 255;
+const DB_MIN = -30;
+const DB_MAX = 14;
+const ID_MEDIDOR_DIGI = 0x000e;
+const TOTAL_CANAIS = 24;
+
+/** Byte do medidor → posição 0..1 na escala do app original (igual a normalizar_nivel do Python). */
+export function normalizarNivel(byte: number): number {
+  if (byte <= BYTE_SEM_SINAL) return 0;
+  if (byte >= BYTE_SATURADO) return 1;
+  const frac = (byte - BYTE_ZERO_DB - DB_MIN) / (DB_MAX - DB_MIN);
+  return Math.round(Math.max(0, Math.min(1, frac)) * 10000) / 10000;
+}
+
+/** Canal ímpar = byte baixo do ID 0x0002+(canal-1)/2; canal par = byte alto. */
+export function byteDoCanal(medidores: ReadonlyMap<number, number>, canal: number): number {
+  const v = medidores.get(0x0002 + Math.floor((canal - 1) / 2));
+  if (v === undefined) return BYTE_SEM_SINAL;
+  return canal % 2 === 1 ? v & 0xff : (v >> 8) & 0xff;
+}
+
+export function medidoresNormalizados(medidores: ReadonlyMap<number, number>): MsgMedidores {
+  const canais: Record<string, number> = {};
+  for (let c = 1; c <= TOTAL_CANAIS; c++) canais[String(c)] = normalizarNivel(byteDoCanal(medidores, c));
+  const digi = medidores.get(ID_MEDIDOR_DIGI);
+  const lr: [number, number] =
+    digi === undefined ? [0, 0] : [normalizarNivel(digi & 0xff), normalizarNivel((digi >> 8) & 0xff)];
+  return { tipo: "medidores", canais, digi: lr };
+}
+
+export interface OpcoesTransporte {
+  ip: string;
+  porta?: number;
+  aoMensagem: (msg: MensagemServidor) => void;
+  aoEstado: (estado: EstadoWs, tentativa: number) => void;
+  /** Só para teste: troca o cliente da mesa. */
+  criarCliente?: (op: OpcoesClienteMesa) => ClienteMesaDireta;
+  clienteOpcoes?: Partial<OpcoesClienteMesa>;
+  intervaloMedidoresMs?: number;
+}
+
+const OPERADOR: Usuario = {
+  id: "app-direto",
+  nome: "Operador",
+  papel: "admin",
+  // Sem login no modo direto: quem tem o app é o operador, com as permissões do perfil admin.
+  permissoes: (perfis as unknown as Record<string, Usuario["permissoes"]>).admin!,
+};
+
+export class TransporteDireto {
+  private cliente: ClienteMesaDireta;
+  private estado: EstadoWs = "parado";
+  private tentativa = 0;
+  private lidoAntes = false;
+  private timerMedidores: ReturnType<typeof setInterval> | null = null;
+  /** Interface igual à do ClienteWs usada pelo controlador. */
+  proximaTentativaEm: number | null = null;
+
+  constructor(private readonly op: OpcoesTransporte) {
+    const opcoes: OpcoesClienteMesa = {
+      ip: op.ip,
+      porta: op.porta,
+      ...op.clienteOpcoes,
+      aoMudanca: (id, valor) => {
+        this.op.aoMensagem({ tipo: "mudanca", id, valor });
+        this.verificarLido();
+      },
+      aoConexao: (conectado) => this.aoConexao(conectado),
+    };
+    this.cliente = (op.criarCliente ?? ((o) => new ClienteMesaDireta(o)))(opcoes);
+  }
+
+  get mesa(): ClienteMesaDireta {
+    return this.cliente;
+  }
+
+  iniciar(): void {
+    this.mudarEstado("conectando");
+    this.cliente.iniciar();
+    this.timerMedidores ??= setInterval(() => {
+      if (this.cliente.conectado) this.op.aoMensagem(medidoresNormalizados(this.cliente.medidores));
+    }, this.op.intervaloMedidoresMs ?? 100);
+  }
+
+  parar(): void {
+    if (this.timerMedidores) clearInterval(this.timerMedidores);
+    this.timerMedidores = null;
+    this.cliente.parar();
+    this.mudarEstado("parado");
+  }
+
+  tentarAgora(): void {
+    this.cliente.reconectarEm(this.cliente.ip, this.cliente.porta);
+  }
+
+  /** Manda um comando à mesa. Devolve false se não deu (mesa fora ou comando que o modo direto não faz). */
+  enviar(msg: MensagemCliente): boolean {
+    if (!this.cliente.conectado) return false;
+    try {
+      switch (msg.tipo) {
+        case "definir":
+          this.cliente.definir(msg.id, msg.valor);
+          return true;
+        case "silenciar_tudo":
+          this.cliente.silenciarTudo();
+          return true;
+        case "desmutar_tudo":
+          this.cliente.desmutarTudo();
+          return true;
+        case "eq_canal_zerar_ganhos":
+          return false; // ainda não portado
+        case "mixer_ativo":
+        case "tela_ativa":
+          return true; // o servidor usava para poupar medidores; aqui não muda nada
+        default:
+          return false;
+      }
+    } catch (e) {
+      this.op.aoMensagem({ tipo: "erro", mensagem: e instanceof Error ? e.message : String(e) });
+      return true; // a falha já foi avisada na tela
+    }
+  }
+
+  private mudarEstado(novo: EstadoWs): void {
+    this.estado = novo;
+    this.op.aoEstado(novo, this.tentativa);
+  }
+
+  private aoConexao(conectado: boolean): void {
+    if (conectado) {
+      this.tentativa = 0;
+      this.lidoAntes = false;
+      this.mudarEstado("aberto");
+      this.enviarEstadoInicial();
+    } else {
+      this.tentativa += 1;
+      this.lidoAntes = false;
+      this.op.aoMensagem({ tipo: "status_conexao", conectado: false, estado_lido: false });
+      if (this.estado !== "parado") this.mudarEstado("reconectando");
+    }
+  }
+
+  private enviarEstadoInicial(): void {
+    const estado: ValoresMesa = {};
+    for (const [id, valor] of this.cliente.estado) estado[String(id)] = valor;
+    this.op.aoMensagem({
+      tipo: "estado_inicial",
+      usuario: OPERADOR,
+      modo_demo: false,
+      conectado: true,
+      estado_lido: this.cliente.estadoLido(),
+      ip_mesa: this.cliente.ip,
+      estado,
+    });
+  }
+
+  private verificarLido(): void {
+    const lido = this.cliente.estadoLido();
+    if (lido !== this.lidoAntes) {
+      this.lidoAntes = lido;
+      this.op.aoMensagem({ tipo: "estado_lido", estado_lido: lido });
+    }
+  }
+}
