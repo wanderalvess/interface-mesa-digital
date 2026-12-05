@@ -204,7 +204,7 @@ export function precisaCriarPin(p: PerfilLocal): boolean {
 export type PoliticaPin = "nunca" | "12h" | "abrir";
 
 export const POLITICAS_PIN: ReadonlyArray<{ id: PoliticaPin; rotulo: string }> = [
-  { id: "nunca", rotulo: "Nunca (manter conectado)" },
+  { id: "nunca", rotulo: "Nunca pedir" },
   { id: "12h", rotulo: "Depois de 12 horas" },
   { id: "abrir", rotulo: "Sempre que abrir o app" },
 ];

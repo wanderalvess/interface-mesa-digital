@@ -302,6 +302,11 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
   .barra-cheia-acoes .som-demo { gap: 0.25rem; }
   .barra-cheia-acoes .som-demo-botao { padding: 0 0.5rem; font-size: 0.8rem; }
   .barra-cheia-acoes .som-demo-volume { width: 3.5rem; }
+  /* o menu com nome comprido (Configurações) não pode passar por cima do botão de som */
+  .menu-compacto { flex: 0 1 auto; min-width: 0; }
+  .menu-compacto-botao { gap: 0.3rem; padding: 0 0.55rem; max-width: 100%; }
+  .barra-cheia-acoes .som-demo-volume { width: 2.5rem; }
+  .barra-cheia-acoes .som-demo-botao { min-width: 0; max-width: 4.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .menu-compacto-extras { display: none; }
 
