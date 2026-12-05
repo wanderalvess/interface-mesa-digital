@@ -91,7 +91,7 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 
 **Onda 3: maiores ou dependentes de hardware**
 - [x] **H10. Operadores: "seguir operador" e QR Code** (feito 2026-12-05, simulador com duas abas): QR Code do endereço em Sistema > Como conectar (gerado no aparelho, biblioteca `qrcode-generator`, nada vai para fora) e Sistema > Este aparelho > "Seguir outro aparelho": a tela acompanha o outro aparelho (telas pessoais como Sistema não), com chip "Só olhando · Parar". O servidor recusa qualquer escrita de quem segue pelo WebSocket; escritas por REST (cenas, macros…) não são bloqueadas no servidor, só ficam sem botão no mixer. Falta: QR na tela "Procurar a mesa", ler o QR com um celular de verdade e testar com 2 aparelhos reais.
-- [ ] **H11. Controlador MIDI físico** (Web MIDI, desligado por padrão, nunca controla 48 V).
+- [ ] **H11. Controlador MIDI físico** (adiado por decisão do usuário em 2026-12-05: sem controlador físico para testar e o Modo Simples cobre os voluntários) (Web MIDI, desligado por padrão, nunca controla 48 V).
 - [ ] **H12. Multitrack pela USB** (primeiro o driver da mesa, item A9).
 - [ ] **H13. Ganho, Auto Gain, delay e Ducker no canal** (depois de mapear na mesa, F1, F4, F5).
 
