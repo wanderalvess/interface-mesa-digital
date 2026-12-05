@@ -10,7 +10,10 @@ import { telaAcesa, mudarTelaAcesa, telaAcesaSuportada } from "../estado/telaAce
 import {
   adicionarPerfil,
   definirPinDoPerfil,
+  mudarPoliticaPin,
   PAPEIS_LOCAIS,
+  politicaPin,
+  POLITICAS_PIN,
   perfilAtivo,
   perfis,
   pinValido,
@@ -20,6 +23,11 @@ import {
 
 declare const __VERSAO_APP__: string;
 const VERSAO = typeof __VERSAO_APP__ !== "undefined" ? __VERSAO_APP__ : "desenvolvimento";
+
+/** Função fixa: o foco vai ao campo uma vez, quando ele aparece. */
+function focarAoAparecer(el: HTMLInputElement | null): void {
+  el?.focus();
+}
 
 const ipTexto = signal(ipDireto.peek());
 const novoNome = signal("");
@@ -100,7 +108,7 @@ function Perfis() {
                     maxLength={8}
                     aria-label={`Novo PIN de ${p.nome}`}
                     value={editando.pin}
-                    ref={(el) => el?.focus()}
+                    ref={focarAoAparecer}
                     onInput={(e) => (pinEditando.value = { id: p.id, pin: (e.target as HTMLInputElement).value.replace(/\D/g, "") })}
                   />
                 </span>
@@ -121,7 +129,7 @@ function Perfis() {
                 <Botao aria-label={`${p.pin ? "Trocar" : "Definir"} PIN de ${p.nome}`} onClick={() => (pinEditando.value = { id: p.id, pin: "" })}>
                   {p.pin ? "Trocar PIN" : "Definir PIN"}
                 </Botao>
-                {p.pin && (
+                {p.pin && p.papel !== "admin" && (
                   <Botao aria-label={`Tirar PIN de ${p.nome}`} onClick={() => tentar(() => definirPinDoPerfil(p.id, null), "PIN retirado.")}>
                     Tirar PIN
                   </Botao>
@@ -161,7 +169,7 @@ function Perfis() {
           </span>
         </label>
         <CampoTexto
-          rotulo="PIN (opcional, 4 a 8 números)"
+          rotulo={novoPapel.value === "admin" ? "PIN (obrigatório, 4 a 8 números)" : "PIN (opcional, 4 a 8 números)"}
           type="password"
           inputMode="numeric"
           maxLength={8}
@@ -169,10 +177,29 @@ function Perfis() {
           value={novoPin.value}
           onInput={(e) => (novoPin.value = (e.target as HTMLInputElement).value.replace(/\D/g, ""))}
         />
-        <Botao type="submit" disabled={!novoNome.value.trim() || (novoPin.value !== "" && !pinValido(novoPin.value))}>
+        <Botao
+          type="submit"
+          disabled={!novoNome.value.trim() || (novoPin.value !== "" && !pinValido(novoPin.value)) || (novoPapel.value === "admin" && !pinValido(novoPin.value))}
+        >
           Criar perfil
         </Botao>
       </form>
+    </section>
+  );
+}
+
+function Sessao() {
+  return (
+    <section class="cartao">
+      <h2>Sessão</h2>
+      <p class="suave">Por padrão o app fica conectado no perfil escolhido até você tocar em Sair. Se preferir, peça o PIN de novo:</p>
+      <div class="abas abas-segmento" role="group" aria-label="Pedir o PIN de novo">
+        {POLITICAS_PIN.map((o) => (
+          <button key={o.id} type="button" class="aba" aria-pressed={politicaPin.value === o.id} onClick={() => mudarPoliticaPin(o.id)}>
+            {o.rotulo}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -222,6 +249,7 @@ export function Configuracoes() {
         <SeletorTema />
       </section>
       <TelaAcesa />
+      <Sessao />
       <Perfis />
       <section class="cartao">
         <h2>Sobre</h2>

@@ -304,3 +304,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
   .barra-cheia-acoes .som-demo-volume { width: 3.5rem; }
 }
 .menu-compacto-extras { display: none; }
+
+/* Canais protegidos nas cenas */
+.protecao-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: 0.35rem; }
+.protecao-canal { justify-content: center; }

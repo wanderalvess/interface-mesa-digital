@@ -116,3 +116,65 @@ describe("perfis do app e as telas que cada um vê", () => {
     expect(telaInicialDoPerfil(perms, admin)).not.toBe("simples");
   });
 });
+
+import { vi } from "vitest";
+import { esquecerSessao, lembrarSessao, mudarPoliticaPin, perfilDaSessao, politicaPin, precisaCriarPin } from "./perfis";
+
+describe("administrador com PIN obrigatório", () => {
+  it("o administrador de antes do PIN precisa criar o PIN; outros perfis não", () => {
+    expect(precisaCriarPin(PERFIL_INICIAL)).toBe(true);
+    expect(precisaCriarPin(adicionarPerfil("Ana", "basico"))).toBe(false);
+  });
+
+  it("não cria administrador sem PIN e não deixa tirar o PIN do administrador", () => {
+    expect(() => adicionarPerfil("Chefe", "admin")).toThrow(/PIN/);
+    const novo = adicionarPerfil("Chefe", "admin", "5555");
+    expect(novo.pin).toBeDefined();
+    expect(() => definirPinDoPerfil(novo.id, null)).toThrow(/administrador/i);
+    expect(() => definirPinDoPerfil(PERFIL_INICIAL.id, null)).toThrow();
+  });
+});
+
+describe("sessão lembrada", () => {
+  const admin = () => {
+    definirPinDoPerfil(PERFIL_INICIAL.id, "1234");
+    return perfis.value.find((p) => p.id === PERFIL_INICIAL.id)!;
+  };
+
+  it("por padrão a sessão fica até tocar em Sair (mesmo dias depois)", () => {
+    expect(politicaPin.value).toBe("nunca");
+    lembrarSessao(admin());
+    expect(perfilDaSessao()?.id).toBe(PERFIL_INICIAL.id);
+    expect(perfilDaSessao(Date.now() + 30 * 24 * 3600 * 1000)?.id).toBe(PERFIL_INICIAL.id);
+    esquecerSessao();
+    expect(perfilDaSessao()).toBeNull();
+  });
+
+  it("com 'depois de 12 horas', passou o prazo pede o PIN de novo", () => {
+    mudarPoliticaPin("12h");
+    lembrarSessao(admin());
+    expect(perfilDaSessao(Date.now() + 11 * 3600 * 1000)).not.toBeNull();
+    expect(perfilDaSessao(Date.now() + 13 * 3600 * 1000)).toBeNull();
+  });
+
+  it("com 'ao abrir o app', nada fica guardado no aparelho", () => {
+    mudarPoliticaPin("abrir");
+    lembrarSessao(admin());
+    expect(perfilDaSessao()).not.toBeNull(); // enquanto o app está aberto
+    expect(localStorage.getItem("sessao_perfil_app_direto")).toBeNull(); // mas não sobrevive ao fechar
+  });
+
+  it("a sessão do administrador sem PIN não vale (tem que criar o PIN primeiro)", () => {
+    lembrarSessao(PERFIL_INICIAL);
+    expect(perfilDaSessao()).toBeNull();
+  });
+
+  it("perfil removido não continua com sessão", () => {
+    const p = adicionarPerfil("Zé", "basico");
+    lembrarSessao(p);
+    removerPerfil(p.id);
+    expect(perfilDaSessao()).toBeNull();
+  });
+
+  void vi;
+});

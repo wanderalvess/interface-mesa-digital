@@ -155,6 +155,7 @@ export function escolherPerfil(p: PerfilLocal): void {
 }
 
 export function adicionarPerfil(nome: string, papel: PapelLocal, pin?: string): PerfilLocal {
+  if (papel === "admin" && !pin) throw new Error("O administrador precisa ter PIN.");
   const n = nome.trim();
   if (!n) throw new Error("Escreva um nome para o perfil.");
   if (n.length > NOME_MAX) throw new Error(`O nome pode ter no máximo ${NOME_MAX} letras.`);
@@ -178,6 +179,7 @@ export function removerPerfil(id: string): void {
 /** `null` tira o PIN. */
 export function definirPinDoPerfil(id: string, pin: string | null): void {
   if (pin !== null && !pinValido(pin)) throw new Error("O PIN precisa ter de 4 a 8 números.");
+  if (pin === null && perfis.value.find((p) => p.id === id)?.papel === "admin") throw new Error("O administrador precisa ter PIN.");
   atualizar(
     perfis.value.map((p) => {
       if (p.id !== id) return p;
@@ -187,6 +189,99 @@ export function definirPinDoPerfil(id: string, pin: string | null): void {
   );
 }
 
+/** Administrador sem PIN (caso de quem já usava o app antes): precisa criar o PIN antes de entrar. */
+export function precisaCriarPin(p: PerfilLocal): boolean {
+  return p.papel === "admin" && !p.pin;
+}
+
+// ---------- Sessão lembrada: a pessoa não digita o PIN a cada vez, só quando ela escolher ----------
+
+export type PoliticaPin = "nunca" | "12h" | "abrir";
+
+export const POLITICAS_PIN: ReadonlyArray<{ id: PoliticaPin; rotulo: string }> = [
+  { id: "nunca", rotulo: "Nunca (manter conectado)" },
+  { id: "12h", rotulo: "Depois de 12 horas" },
+  { id: "abrir", rotulo: "Sempre que abrir o app" },
+];
+
+const CHAVE_SESSAO = "sessao_perfil_app_direto";
+const CHAVE_POLITICA = "politica_pin_app_direto";
+const DOZE_HORAS_MS = 12 * 60 * 60 * 1000;
+
+interface SessaoSalva {
+  id: string;
+  quando: number;
+}
+
+function lerPolitica(): PoliticaPin {
+  try {
+    const v = localStorage.getItem(CHAVE_POLITICA);
+    if (v === "12h" || v === "abrir") return v;
+  } catch {
+    /* ignora */
+  }
+  return "nunca";
+}
+
+/** "Pedir o PIN de novo": padrão = nunca (a sessão fica até a pessoa tocar em Sair). */
+export const politicaPin = signal<PoliticaPin>(lerPolitica());
+
+export function mudarPoliticaPin(p: PoliticaPin): void {
+  politicaPin.value = p;
+  try {
+    localStorage.setItem(CHAVE_POLITICA, p);
+  } catch {
+    /* ignora */
+  }
+  if (p === "abrir") apagarSessaoDoDisco();
+}
+
+let sessaoEmMemoria: SessaoSalva | null = null;
+
+function lerSessaoDoDisco(): SessaoSalva | null {
+  try {
+    const x = JSON.parse(localStorage.getItem(CHAVE_SESSAO) ?? "null") as SessaoSalva | null;
+    return x && typeof x.id === "string" && typeof x.quando === "number" ? x : null;
+  } catch {
+    return null;
+  }
+}
+
+function apagarSessaoDoDisco(): void {
+  try {
+    localStorage.removeItem(CHAVE_SESSAO);
+  } catch {
+    /* ignora */
+  }
+}
+
+/** Chamado quando a pessoa entra (com PIN, se o perfil tem). */
+export function lembrarSessao(p: PerfilLocal): void {
+  sessaoEmMemoria = { id: p.id, quando: Date.now() };
+  if (politicaPin.value === "abrir") return; // só vale com o app aberto
+  try {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessaoEmMemoria));
+  } catch {
+    /* ignora */
+  }
+}
+
+/** Perfil que ainda está com a sessão válida (pula a escolha e o PIN), ou null. */
+export function perfilDaSessao(agora: number = Date.now()): PerfilLocal | null {
+  const s = sessaoEmMemoria ?? (politicaPin.value === "abrir" ? null : lerSessaoDoDisco());
+  if (!s) return null;
+  if (politicaPin.value === "12h" && agora - s.quando > DOZE_HORAS_MS) return null;
+  const p = perfis.value.find((x) => x.id === s.id);
+  if (!p || precisaCriarPin(p)) return null;
+  return p;
+}
+
+/** "Sair": esquece a sessão; da próxima vez pergunta quem é e pede o PIN. */
+export function esquecerSessao(): void {
+  sessaoEmMemoria = null;
+  apagarSessaoDoDisco();
+}
+
 export function usuarioDoPerfil(p: PerfilLocal): Usuario {
   const modelo = (perfisPadrao as unknown as Record<string, Permissoes>)[p.papel]!;
   return { id: p.id, nome: p.nome, papel: p.papel, permissoes: modelo };
@@ -194,7 +289,10 @@ export function usuarioDoPerfil(p: PerfilLocal): Usuario {
 
 /** Só para teste: volta ao estado de fábrica. */
 export function reiniciarPerfis(): void {
+  esquecerSessao();
+  politicaPin.value = "nunca";
   try {
+    localStorage.removeItem(CHAVE_POLITICA);
     localStorage.removeItem(CHAVE);
   } catch {
     /* ignora */

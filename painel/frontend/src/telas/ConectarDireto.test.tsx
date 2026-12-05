@@ -5,6 +5,7 @@ import { pararTempoReal } from "../estado/controlador";
 import { ipValido, modoDireto } from "../estado/modoDireto";
 import { podeAbrir, TELAS_SO_COM_SERVIDOR } from "../estado/roteador";
 import { usuario } from "../estado/sessao";
+import { definirPinDoPerfil, lembrarSessao, perfis, reiniciarPerfis } from "../mesaDireta/perfis";
 import { logarComo } from "../testes/util";
 import { ConectarDireto } from "./ConectarDireto";
 
@@ -23,7 +24,15 @@ class WsFalso {
   close() {}
 }
 
+/** O administrador sempre tem PIN; aqui ele já entrou antes e a sessão ainda vale. */
+function comSessaoDoAdmin(): void {
+  reiniciarPerfis();
+  definirPinDoPerfil(perfis.value[0]!.id, "1234");
+  lembrarSessao(perfis.value[0]!);
+}
+
 beforeEach(() => {
+  comSessaoDoAdmin();
   WsFalso.todos = [];
   vi.stubGlobal("WebSocket", WsFalso);
   usuario.value = null;

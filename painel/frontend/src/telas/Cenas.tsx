@@ -11,6 +11,7 @@ import { mostrarAviso } from "../estado/avisos";
 import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 import { Macros } from "./Macros";
+import { ProtecaoDeCanais } from "./ProtecaoDeCanais";
 
 type Dialogo = { tipo: "carregar" | "renomear"; cena: string } | { tipo: "nova" } | { tipo: "48v"; cena: string; canais: number[] } | null;
 
@@ -86,6 +87,7 @@ function Confirma48v({ cena, canais, aoFechar, aoCarregar }: { cena: string; can
 
 export function Cenas() {
   const [dialogo, setDialogo] = useState<Dialogo>(null);
+  const [protegidos, setProtegidos] = useState<number[]>([]);
   const eAdmin = admin.value;
   const pode = permissoes.value;
   const carregar = podeCarregarCena(pode, eAdmin);
@@ -100,6 +102,10 @@ export function Cenas() {
         cenas.value = r.cenas;
         if (r.cena_ativa) cenaAtiva.value = r.cena_ativa;
       },
+      () => undefined,
+    );
+    api.protecaoCenas().then(
+      (r) => setProtegidos(r.canais),
       () => undefined,
     );
   }, []);
@@ -123,9 +129,10 @@ export function Cenas() {
   const executarCarregar = async (nome: string, confirmar48v: boolean) => {
     setDialogo(null);
     try {
-      await api.carregarCena(nome, confirmar48v);
+      const r = await api.carregarCena(nome, confirmar48v);
       cenaAtiva.value = nome;
-      mostrarAviso(`Cena "${nome}" carregada.`, "sucesso");
+      const fixos = r?.canais_preservados ?? [];
+      mostrarAviso(`Cena "${nome}" carregada.${fixos.length ? ` Canais protegidos ficaram como estavam: ${fixos.join(", ")}.` : ""}`, "sucesso");
     } catch (e) {
       const canais = e instanceof ErroApi ? canais48vDoErro(e.status, e.corpo) : null;
       if (canais) setDialogo({ tipo: "48v", cena: nome, canais });
@@ -254,6 +261,11 @@ export function Cenas() {
           }
         >
           <p>Os faders sobem em cerca de 3 s e o resto muda na hora. Confira se o palco está pronto.</p>
+          {protegidos.length > 0 && (
+            <p>
+              <strong>{protegidos.length === 1 ? "1 canal protegido fica" : `${protegidos.length} canais protegidos ficam`} como {protegidos.length === 1 ? "está" : "estão"}:</strong> {protegidos.join(", ")}.
+            </p>
+          )}
         </Modal>
       )}
       {dialogo?.tipo === "48v" && (
@@ -264,6 +276,7 @@ export function Cenas() {
         <NomeDaCena titulo="Renomear cena" rotuloBotao="Salvar nome" inicial={dialogo.cena} aoFechar={() => setDialogo(null)} aoConfirmar={(n) => renomear((dialogo as { cena: string }).cena, n)} />
       )}
 
+      <ProtecaoDeCanais protegidos={protegidos} aoMudar={setProtegidos} />
       <Macros />
     </section>
   );

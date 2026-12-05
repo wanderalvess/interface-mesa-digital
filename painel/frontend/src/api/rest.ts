@@ -183,9 +183,11 @@ export const api = {
 
   // Cenas
   cenas: () => chamar<RespostaCenas>("GET", "/api/cenas"),
+  protecaoCenas: () => chamar<{ canais: number[] }>("GET", "/api/cenas/protecao"),
+  definirProtecaoCenas: (canais: number[]) => chamar<{ canais: number[] }>("PUT", "/api/cenas/protecao", { canais }),
   salvarCena: (nome: string) => chamar<unknown>("POST", "/api/cenas", { nome }),
   carregarCena: (nome: string, confirmar48v: boolean) =>
-    chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/carregar`, { confirmar_48v: confirmar48v }),
+    chamar<{ canais_preservados?: number[] }>("POST", `/api/cenas/${encodeURIComponent(nome)}/carregar`, { confirmar_48v: confirmar48v }),
   renomearAux: (aux: number, nome: string) => chamar<{ sucesso: boolean; aux: number; nome: string }>("POST", "/api/aux/nome", { aux, nome }),
   renomearCena: (nome: string, novoNome: string) =>
     chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/renomear`, { novo_nome: novoNome }),

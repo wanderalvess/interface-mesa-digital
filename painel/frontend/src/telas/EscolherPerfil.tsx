@@ -1,9 +1,20 @@
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
-import { escolherPerfil, PAPEIS_LOCAIS, perfis, verificarPin, type PerfilLocal } from "../mesaDireta/perfis";
+import {
+  definirPinDoPerfil,
+  escolherPerfil,
+  lembrarSessao,
+  PAPEIS_LOCAIS,
+  perfis,
+  pinValido,
+  precisaCriarPin,
+  verificarPin,
+  type PerfilLocal,
+} from "../mesaDireta/perfis";
 
 const selecionado = signal<PerfilLocal | null>(null);
 const pin = signal("");
+const pin2 = signal("");
 const erro = signal("");
 const erros = signal(0);
 const bloqueadoAte = signal(0);
@@ -15,10 +26,25 @@ function rotuloDoPapel(papel: string): string {
   return PAPEIS_LOCAIS.find((p) => p.id === papel)?.rotulo ?? papel;
 }
 
+/** Só para teste: volta a tela de escolha ao começo (zera PIN digitado, erros e bloqueio). */
+export function reiniciarEscolhaDePerfil(): void {
+  limpar();
+  erros.value = 0;
+  bloqueadoAte.value = 0;
+}
+
 function limpar(): void {
   selecionado.value = null;
   pin.value = "";
+  pin2.value = "";
   erro.value = "";
+}
+
+function entrar(p: PerfilLocal, aoPronto: () => void): void {
+  escolherPerfil(p);
+  lembrarSessao(p);
+  limpar();
+  aoPronto();
 }
 
 function tentar(p: PerfilLocal, aoPronto: () => void): void {
@@ -28,9 +54,7 @@ function tentar(p: PerfilLocal, aoPronto: () => void): void {
   }
   if (verificarPin(p, pin.value)) {
     erros.value = 0;
-    escolherPerfil(p);
-    limpar();
-    aoPronto();
+    entrar(p, aoPronto);
     return;
   }
   erros.value += 1;
@@ -44,9 +68,78 @@ function tentar(p: PerfilLocal, aoPronto: () => void): void {
   }
 }
 
+/** Administrador sem PIN: cria agora (obrigatório) e já entra. */
+function criarPinDoAdmin(p: PerfilLocal, aoPronto: () => void): void {
+  if (!pinValido(pin.value)) {
+    erro.value = "O PIN precisa ter de 4 a 8 números.";
+    return;
+  }
+  if (pin.value !== pin2.value) {
+    erro.value = "Os dois PINs não são iguais.";
+    return;
+  }
+  definirPinDoPerfil(p.id, pin.value);
+  const atualizado = perfis.value.find((x) => x.id === p.id)!;
+  entrar(atualizado, aoPronto);
+}
+
+/** Função fixa: o foco vai ao campo uma vez, quando ele aparece (e não a cada tecla, o que roubaria o foco do campo seguinte). */
+function focarAoAparecer(el: HTMLInputElement | null): void {
+  el?.focus();
+}
+
+function CampoPin({ id, rotulo, valor, aoDigitar, focar = false }: { id: string; rotulo: string; valor: string; aoDigitar: (v: string) => void; focar?: boolean }) {
+  return (
+    <div class="campo">
+      <label class="campo-rotulo" for={id}>
+        {rotulo}
+      </label>
+      <div class="campo-caixa">
+        <input
+          id={id}
+          class="campo-entrada"
+          type="password"
+          inputMode="numeric"
+          autocomplete="off"
+          maxLength={8}
+          value={valor}
+          aria-label={rotulo}
+          ref={focar ? focarAoAparecer : undefined}
+          onInput={(e) => aoDigitar((e.target as HTMLInputElement).value.replace(/\D/g, ""))}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** "Quem está usando?": escolhe o perfil e, se tiver PIN, pede o PIN antes de conectar. */
 export function EscolherPerfil({ aoPronto, aoVoltar }: { aoPronto: () => void; aoVoltar: () => void }) {
   const p = selecionado.value;
+  if (p && precisaCriarPin(p)) {
+    return (
+      <form
+        class="login-campos"
+        onSubmit={(e) => {
+          e.preventDefault();
+          criarPinDoAdmin(p, aoPronto);
+        }}
+      >
+        <h2>Crie o PIN do administrador</h2>
+        <p class="suave">O administrador precisa de um PIN (4 a 8 números) para abrir o app e mexer nas Configurações.</p>
+        <CampoPin id="campo-pin-novo" rotulo="Novo PIN" valor={pin.value} aoDigitar={(v) => (pin.value = v)} focar />
+        <CampoPin id="campo-pin-repetir" rotulo="Repita o PIN" valor={pin2.value} aoDigitar={(v) => (pin2.value = v)} />
+        {erro.value && (
+          <p class="suave" role="alert">
+            {erro.value}
+          </p>
+        )}
+        <Botao variante="primario" type="submit" class="login-entrar" disabled={pin.value.length < 4 || pin2.value.length < 4}>
+          Salvar e entrar
+        </Botao>
+        <Botao onClick={limpar}>Voltar</Botao>
+      </form>
+    );
+  }
   if (p) {
     return (
       <form
@@ -57,25 +150,7 @@ export function EscolherPerfil({ aoPronto, aoVoltar }: { aoPronto: () => void; a
         }}
       >
         <h2>PIN de {p.nome}</h2>
-        <div class="campo">
-          <label class="campo-rotulo" for="campo-pin-perfil">
-            PIN
-          </label>
-          <div class="campo-caixa">
-            <input
-              id="campo-pin-perfil"
-              class="campo-entrada"
-              type="password"
-              inputMode="numeric"
-              autocomplete="off"
-              maxLength={8}
-              value={pin.value}
-              aria-label={`PIN de ${p.nome}`}
-              ref={(el) => el?.focus()}
-              onInput={(e) => (pin.value = (e.target as HTMLInputElement).value.replace(/\D/g, ""))}
-            />
-          </div>
-        </div>
+        <CampoPin id="campo-pin-perfil" rotulo={`PIN de ${p.nome}`} valor={pin.value} aoDigitar={(v) => (pin.value = v)} focar />
         {erro.value && (
           <p class="suave" role="alert">
             {erro.value}
@@ -98,16 +173,15 @@ export function EscolherPerfil({ aoPronto, aoVoltar }: { aoPronto: () => void; a
               type="button"
               class="perfil-botao"
               onClick={() => {
-                if (!perfil.pin) {
-                  escolherPerfil(perfil);
-                  aoPronto();
-                } else {
-                  selecionado.value = perfil;
-                }
+                if (!perfil.pin && !precisaCriarPin(perfil)) entrar(perfil, aoPronto);
+                else selecionado.value = perfil;
               }}
             >
               <strong>{perfil.nome}</strong>
-              <span class="suave">{rotuloDoPapel(perfil.papel)}{perfil.pin ? " · PIN" : ""}</span>
+              <span class="suave">
+                {rotuloDoPapel(perfil.papel)}
+                {perfil.pin ? " · PIN" : precisaCriarPin(perfil) ? " · criar PIN" : ""}
+              </span>
             </button>
           </li>
         ))}

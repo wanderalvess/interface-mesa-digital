@@ -549,6 +549,22 @@
         "title": "ComandoPedirMonitor",
         "type": "object"
       },
+      "ComandoProtecaoCenas": {
+        "properties": {
+          "canais": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Canais",
+            "type": "array"
+          }
+        },
+        "required": [
+          "canais"
+        ],
+        "title": "ComandoProtecaoCenas",
+        "type": "object"
+      },
       "ComandoRTA": {
         "properties": {
           "dispositivo": {
@@ -1669,6 +1685,57 @@
           }
         },
         "summary": "Salvar Cena Atual"
+      }
+    },
+    "/api/cenas/protecao": {
+      "get": {
+        "description": "Canais com cadeado: carregar cena não mexe neles.",
+        "operationId": "obter_protecao_cenas_api_cenas_protecao_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Protecao Cenas"
+      },
+      "put": {
+        "operationId": "definir_protecao_cenas_api_cenas_protecao_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoProtecaoCenas"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Protecao Cenas"
       }
     },
     "/api/cenas/{nome}": {

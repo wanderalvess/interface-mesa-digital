@@ -4,7 +4,7 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { IlustracaoMesa, Marca } from "./Ilustracao";
 import { EscolherPerfil } from "./EscolherPerfil";
 import { LateralMarca } from "./Login";
-import { escolherPerfil, perfis } from "../mesaDireta/perfis";
+import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
 import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
@@ -13,11 +13,11 @@ const texto = signal(ipDireto.peek());
 /** Conexão que espera a pessoa escolher o perfil (e digitar o PIN, se tiver). */
 const acaoPendente = signal<(() => void) | null>(null);
 
-/** Com um só perfil e sem PIN, conecta direto; senão pergunta quem está usando. */
+/** Se a sessão do perfil ainda vale, entra direto; senão pergunta quem está usando (e pede o PIN). */
 function comPerfil(acao: () => void): void {
-  const lista = perfis.peek();
-  if (lista.length === 1 && !lista[0]!.pin) {
-    escolherPerfil(lista[0]!);
+  const lembrado = perfilDaSessao();
+  if (lembrado) {
+    escolherPerfil(lembrado);
     acao();
     return;
   }

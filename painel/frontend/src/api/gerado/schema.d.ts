@@ -396,6 +396,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cenas/protecao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obter Protecao Cenas
+         * @description Canais com cadeado: carregar cena não mexe neles.
+         */
+        get: operations["obter_protecao_cenas_api_cenas_protecao_get"];
+        /** Definir Protecao Cenas */
+        put: operations["definir_protecao_cenas_api_cenas_protecao_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cenas/{nome}": {
         parameters: {
             query?: never;
@@ -1801,6 +1822,11 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** ComandoProtecaoCenas */
+        ComandoProtecaoCenas: {
+            /** Canais */
+            canais: number[];
+        };
         /** ComandoRTA */
         ComandoRTA: {
             /** Dispositivo */
@@ -2562,6 +2588,59 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ComandoSalvarCena"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_protecao_cenas_api_cenas_protecao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    definir_protecao_cenas_api_cenas_protecao_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoProtecaoCenas"];
             };
         };
         responses: {
