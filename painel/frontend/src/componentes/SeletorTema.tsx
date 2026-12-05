@@ -5,15 +5,6 @@ function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
   return <span class="tema-amostra" style={{ "--amostra-fundo": fundo, "--amostra-destaque": destaque }} aria-hidden="true" />;
 }
 
-/** Miniatura no botão: fundo do tema, uma linha de texto e a barra de destaque. */
-function Pilha({ t }: { t: { fundo: string; texto: string; destaque: string } }) {
-  return (
-    <span class="tema-pilha" style={{ "--c1": t.fundo, "--c2": t.texto, "--c3": t.destaque }} aria-hidden="true">
-      <i />
-    </span>
-  );
-}
-
 /** Escolha do tema visual: botão com a cor atual que abre um menu de amostras. Vale para o aparelho todo e fica salvo nele. */
 export function SeletorTema({ class: classe }: { class?: string }) {
   const [aberto, setAberto] = useState(false);
@@ -43,7 +34,7 @@ export function SeletorTema({ class: classe }: { class?: string }) {
   return (
     <span class={`tema ${classe ?? ""}`} ref={raiz}>
       <button type="button" class="tema-botao" aria-haspopup="menu" aria-expanded={aberto} aria-label={`Tema: ${atual.rotulo}. Trocar`} onClick={() => setAberto(!aberto)}>
-        <Pilha t={atual} />
+        <Amostra fundo={atual.fundo} destaque={atual.destaque} />
         <span class="tema-nome">{atual.rotulo}</span>
         <svg class="tema-seta" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
           <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />

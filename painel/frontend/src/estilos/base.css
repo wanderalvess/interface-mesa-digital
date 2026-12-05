@@ -243,16 +243,14 @@ input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outlin
 
 /* seletor de tema: botão com amostra de cor e menu (nada de lista nativa do navegador) */
 .tema { position: relative; display: inline-block; }
-.tema-botao { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-min-toque); padding: 0 var(--esp-3) 0 var(--esp-2); background: var(--bg-card); color: var(--texto-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-md); font: inherit; font-size: var(--txt-sm); font-weight: 600; cursor: pointer; transition: border-color var(--mov-rapido), background var(--mov-rapido); }
-.tema-botao:hover { background: var(--bg-card-hover); border-color: var(--borda-controle); }
-.tema-botao[aria-expanded="true"] { border-color: var(--borda-foco); }
+/* mesmo jeito dos vizinhos da barra (Cena, Tela cheia, Sair): sem caixa, só o conteúdo; a caixa aparece ao passar o mouse ou abrir */
+.tema-botao { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-min-toque); padding: 0 var(--esp-3); background: transparent; color: var(--texto-suave); border: 1px solid transparent; border-radius: var(--raio-btn); font: inherit; font-weight: 600; cursor: pointer; transition: background var(--mov-rapido), color var(--mov-rapido); }
+.tema-botao:hover { background: var(--bg-card-hover); color: var(--texto-principal); }
+.tema-botao[aria-expanded="true"] { background: var(--bg-card); color: var(--texto-principal); border-color: var(--borda-suave); }
 .tema-botao:focus-visible { outline: none; box-shadow: var(--anel-foco); }
+.tema-botao .tema-amostra { width: 18px; height: 18px; }
 .tema-seta { color: var(--texto-secundario); transition: transform var(--mov-rapido); }
 .tema-botao[aria-expanded="true"] .tema-seta { transform: rotate(180deg); }
-/* miniatura do tema: quadradinho com o fundo do tema e o destaque dentro; a borda clara aparece em qualquer fundo */
-.tema-pilha { display: block; flex: none; position: relative; width: 22px; height: 22px; border-radius: var(--raio-sm); background: var(--c1); border: 2px solid var(--texto-secundario); box-sizing: border-box; }
-.tema-pilha::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 3px; height: 6px; border-radius: 2px; background: var(--c3); }
-.tema-pilha i { position: absolute; left: 3px; right: 3px; top: 3px; height: 4px; border-radius: 2px; background: var(--c2); }
 .tema-amostra { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, 0.55); background: linear-gradient(135deg, var(--amostra-fundo) 0 50%, var(--amostra-destaque) 50% 100%); }
 .tema-menu { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: var(--z-menu); min-width: 250px; display: grid; gap: 2px; padding: 0.35rem; background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: var(--raio-lg); box-shadow: var(--sombra-2); }
 .tema-opcao { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: var(--altura-min-toque); padding: 0.35rem 0.6rem; background: transparent; color: var(--texto-principal); border: 0; border-radius: var(--raio-md); font: inherit; text-align: left; cursor: pointer; }
