@@ -148,6 +148,10 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [ ] **Tela de Configurações no app (mobile):** hoje não existe. O que há: IP da mesa só na tela de conexão (para trocar é preciso Sair), tema e som da demonstração dentro do menu de telas no deitado, e no em pé na barra do topo. Reunir numa tela só: endereço da mesa, tema, nomes dos canais e retornos (guardados no aparelho), manter tela acesa, versão do app e como sair.
 - [ ] **EQ no celular (restos, 2026-12-05):** em pé, EQ Saída e EQ do canal já estão utilizáveis (gráfico mais baixo, 7 bandas numa linha, compressor sem cortar). Feitos em 2026-12-05 e ainda a conferir no aparelho: o seletor L+R / L / R do EQ da saída não encolhe mais (738b4c5) e os nós HP e LP foram para o alto do gráfico, sem cobrir a banda 1 (9ecad65). Falta: o GEQ de 15 faixas rola na horizontal (a 10ª já aparece cortada); deitado, o editor da banda do EQ Saída fica abaixo da dobra (precisa rolar); EQ do canal deitado não foi conferido.
 
+**Áudio do aparelho para a mesa e gravação (2026-12-05)**
+- [ ] **Roteiro guiado da placa de som USB** (`docs/ROTEIRO_TESTE_USB_PLACA_DE_SOM.md`, cerca de 15 min, só você): o PC enxerga a mesa pela USB tipo B? Dá para gravar o Master no PC? Dá para mandar música do PC pelo canal "Retorno USB" e fazê-la sair nos Masters e nos AUX? Tablet ou celular por cabo OTG? É o que decide o que o app pode oferecer.
+- [ ] **Lista de pads no app** (pedido): tela com pads/loops, tocados no próprio aparelho e enviados à mesa por Bluetooth (DIGI, vai aos Masters), cabo P2 para um canal (tem fader e AUX) ou USB (Retorno USB). O app não manda áudio pela rede da mesa (só comandos e níveis). Falta decidir o caminho depois do roteiro acima; o DIGI não tem envios para AUX no painel.
+
 **Tablet Xiaomi, 1600×2560 (2026-12-05)**
 Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura): Mixer, Retornos, EQ Saída, Canal (Entrada, EQ e Dinâmica). Deitado (cerca de 1138 px): Mixer, DIGI e FX, EQ Saída e Grupos.
 - [x] Leitura em dB cortada e Master sobreposto no Mixer: regra do celular deitado estendida a telas com menos de 1280 px.
