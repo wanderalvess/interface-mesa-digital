@@ -123,6 +123,31 @@ export function quadroLeitura(ids: number[]): Uint8Array {
   return comCrc([CABECALHO, len, TIPO_CONSULTA, ...ids.flatMap(dois)]);
 }
 
+/** Comandos de transporte de mídia (tipo 0xF2, 3 bytes de payload); espelha COMANDOS_MEDIA do protocolo.py. */
+export const COMANDOS_MEDIA: Readonly<Record<string, readonly [number, number, number]>> = {
+  play_pause: [0x00, 0x00, 0xa8],
+  proximo: [0x00, 0x00, 0xc8],
+  anterior: [0x00, 0x00, 0xc7],
+  loop: [0x00, 0x00, 0xb5],
+  nav_voltar: [0x00, 0x00, 0xa0],
+  nav_pgup: [0x00, 0x00, 0xa1],
+  nav_pgdn: [0x00, 0x00, 0xa2],
+  refresh: [0x00, 0x00, 0xa4],
+  gravar_iniciar: [0x00, 0x00, 0xa6],
+  gravar_parar: [0x00, 0x00, 0xaa],
+};
+
+export function comandoDeMidiaValido(comando: string): boolean {
+  return Object.prototype.hasOwnProperty.call(COMANDOS_MEDIA, comando.toLowerCase().trim());
+}
+
+/** Quadro de mídia: 80 06 F2 PAYLOAD(3) CRC. */
+export function quadroMedia(comando: string): Uint8Array {
+  const cmd = comando.toLowerCase().trim();
+  if (!comandoDeMidiaValido(cmd)) throw new Error(`Comando de mídia desconhecido: '${cmd}'.`);
+  return comCrc([CABECALHO, 0x06, TIPO_MEDIA, ...COMANDOS_MEDIA[cmd]!]);
+}
+
 /** Batimento (keep-alive): 80 07 06 00 00 00 00 7f 13. */
 export function quadroBatimento(): Uint8Array {
   return deHex("800706000000007f13");

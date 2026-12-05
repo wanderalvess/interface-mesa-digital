@@ -8,6 +8,7 @@ import {
   lerQuadros,
   quadroBatimento,
   quadroLeitura,
+  quadroMedia,
   quadroSet,
   todosOsIds,
   TIPO_CONSULTA,
@@ -397,6 +398,18 @@ export class ClienteMesaDireta {
       return false;
     }
   }
+
+  /** Comando de transporte de mídia (play, próxima, gravar...). No máximo um a cada 300 ms, como o servidor do PC. */
+  enviarMidia(comando: string): void {
+    const quadro = quadroMedia(comando);
+    if (!this.conectado || !this.socket) throw new MesaDesconectadaError();
+    const agora = Date.now();
+    if (agora - this.ultimaMidia < 300) return;
+    this.ultimaMidia = agora;
+    this.enviar(this.socket, quadro);
+  }
+
+  private ultimaMidia = 0;
 
   private enviarEscrita(id: number, valor: number): void {
     if (this.socket) this.enviar(this.socket, quadroSet(id, valor, false));

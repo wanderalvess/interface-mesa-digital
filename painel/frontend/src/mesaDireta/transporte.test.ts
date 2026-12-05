@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ids from "../api/gerado/ids-protocolo.json";
 import type { MensagemServidor } from "../api/tipos";
 import type { SocketMesa } from "./cliente";
-import { calcularCrc, decodificarQuadro, TIPO_ESCRITA, TIPO_MUDANCA } from "./quadros";
+import { calcularCrc, decodificarQuadro, paraHex, TIPO_ESCRITA, TIPO_MUDANCA } from "./quadros";
 import { byteDoCanal, medidoresNormalizados, normalizarNivel, TransporteDireto } from "./transporte";
 
 class SocketFalso implements SocketMesa {
@@ -165,6 +165,23 @@ describe("transporte direto", () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(t.enviar({ tipo: "comando_media", comando: "play" })).toBe(false);
     expect(t.enviar({ tipo: "tela_ativa", tela: "mixer" })).toBe(true);
+    t.parar();
+  });
+
+  it("comando de mídia vira o quadro 0xF2 certo, avisa a tela e respeita o intervalo mínimo", async () => {
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    const antes = sock().enviados.length;
+    expect(t.enviar({ tipo: "comando_media", comando: "play_pause" })).toBe(true);
+    expect(paraHex(sock().enviados[antes]!)).toBe("8006f20000a8dda4");
+    expect(msgs.some((m) => m.tipo === "comando_media_executado" && m.comando === "play_pause")).toBe(true);
+    t.enviar({ tipo: "comando_media", comando: "proximo" }); // dentro dos 300 ms: ignorado
+    expect(sock().enviados.length).toBe(antes + 1);
+    await vi.advanceTimersByTimeAsync(400);
+    t.enviar({ tipo: "comando_media", comando: "gravar_iniciar" });
+    expect(paraHex(sock().enviados.at(-1)!)).toBe("8006f20000a61925");
     t.parar();
   });
 

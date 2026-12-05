@@ -6,6 +6,7 @@ import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } fro
 import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal } from "./nomes";
 import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
+import { comandoDeMidiaValido } from "./quadros";
 import perfis from "../api/gerado/perfis-padrao.json";
 import type { Usuario } from "../api/tipos";
 
@@ -143,6 +144,11 @@ export class TransporteDireto {
           this.op.aoMensagem({ tipo: "canal_renomeado", canal: msg.canal, nome: r.nome });
           return true;
         }
+        case "comando_media":
+          if (!comandoDeMidiaValido(String(msg.comando))) return false;
+          this.cliente.enviarMidia(String(msg.comando));
+          this.op.aoMensagem({ tipo: "comando_media_executado", comando: String(msg.comando) });
+          return true;
         case "mixer_ativo":
         case "tela_ativa":
           return true; // o servidor usava para poupar medidores; aqui não muda nada
