@@ -167,4 +167,21 @@ describe("transporte direto", () => {
     expect(t.enviar({ tipo: "tela_ativa", tela: "mixer" })).toBe(true);
     t.parar();
   });
+
+  it("DCA, grupo de mute e EQ do canal passam pelo cliente; máscara não lida vira erro na tela", async () => {
+    const t = criar();
+    t.iniciar();
+    sock().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(t.enviar({ tipo: "dca_alternar_canal", dca: 1, canal: 5 })).toBe(true);
+    expect(msgs.at(-1)?.tipo).toBe("erro"); // máscara ainda não lida: nada escrito
+    sock().receber(quadro(TIPO_MUDANCA, [[ids.mute_group.mask_baixa[0]!, 0]]));
+    expect(t.enviar({ tipo: "mute_group_alternar_canal", grupo: 1, canal: 2 })).toBe(true);
+    expect(t.enviar({ tipo: "eq_canal_zerar_ganhos", canal: 3 })).toBe(true);
+    await vi.advanceTimersByTimeAsync(100);
+    const w = sock().enviados.map(decodificarQuadro).filter((q) => q.tipo === TIPO_ESCRITA).flatMap((q) => q.pares);
+    expect(w).toContainEqual([ids.mute_group.mask_baixa[0]!, 0b10]);
+    expect(w.filter(([, v]) => v === 500)).toHaveLength(5);
+    t.parar();
+  });
 });

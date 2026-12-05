@@ -90,6 +90,8 @@ export class ClienteMesaDireta {
   private reconexao: ReturnType<typeof setTimeout> | null = null;
   private ultimoEnvio = new Map<number, number>();
   private pendente = new Map<number, number>();
+  /** Máscaras de DCA/grupo de mute já escritas: cliques rápidos somam sobre elas, sem esperar o eco da mesa. */
+  private mascarasPendentes = new Map<number, number>();
   private agendado = new Map<number, ReturnType<typeof setTimeout>>();
 
   constructor(private readonly op: OpcoesClienteMesa) {
@@ -263,6 +265,47 @@ export class ClienteMesaDireta {
     for (const id of eqL.ganho) this.definir(id, EQ_GANHO_ZERO);
   }
 
+  /** Zera o ganho das 5 bandas do EQ de um canal (0 dB). */
+  zerarGanhosEqCanal(canal: number): void {
+    if (!Number.isInteger(canal) || canal < 1 || canal > 24) throw new Error(`Canal ${canal} inválido (1 a 24).`);
+    for (let b = 1; b <= 5; b++) this.definir(canais[`eq_ganho_${b}`]![canal - 1]!, EQ_GANHO_ZERO);
+  }
+
+  // --- DCA e grupos de mute (máscaras de bits: ler, mudar um bit, escrever) -----------------------
+
+  private idsMascara(tipo: "dca" | "mute", grupo: number): [number, number] {
+    const g = tipo === "dca" ? ids.dca : ids.mute_group;
+    if (!Number.isInteger(grupo) || grupo < 1 || grupo > g.mask_baixa.length) throw new Error(`Grupo ${grupo} inválido.`);
+    return [g.mask_baixa[grupo - 1]!, g.mask_alta[grupo - 1]!];
+  }
+
+  private mascara(id: number): number | undefined {
+    return this.mascarasPendentes.get(id) ?? (this.conhecidos.has(id) ? this.estado.get(id) : undefined);
+  }
+
+  /** Põe ou tira um canal do grupo, preservando os bits dos vizinhos. Devolve se o canal ficou no grupo. */
+  alternarCanalGrupo(tipo: "dca" | "mute", grupo: number, canal: number, incluir?: boolean): boolean {
+    if (!Number.isInteger(canal) || canal < 1 || canal > 24) throw new Error(`Canal ${canal} inválido (1 a 24).`);
+    const [baixa, alta] = this.idsMascara(tipo, grupo);
+    const id = canal <= 16 ? baixa : alta;
+    const bit = 1 << (canal <= 16 ? canal - 1 : canal - 17);
+    const atual = this.mascara(id);
+    // Escrever uma máscara que a mesa ainda não informou apagaria os outros canais do grupo.
+    if (atual === undefined) throw new Error("A leitura da mesa ainda não terminou: aguarde um instante.");
+    const novo = (incluir ?? (atual & bit) === 0) ? atual | bit : atual & ~bit;
+    if (novo === atual) return (atual & bit) !== 0;
+    this.mascarasPendentes.set(id, novo);
+    this.definir(id, novo);
+    return (novo & bit) !== 0;
+  }
+
+  limparGrupo(tipo: "dca" | "mute", grupo: number): void {
+    for (const id of this.idsMascara(tipo, grupo)) {
+      this.mascarasPendentes.set(id, 0);
+      this.definir(id, 0);
+    }
+  }
+
   // --- conexão -------------------------------------------------------------------------------
 
   private abrir(): void {
@@ -404,6 +447,7 @@ export class ClienteMesaDireta {
           const antigo = this.estado.get(id);
           const primeira = !this.conhecidos.has(id);
           this.estado.set(id, valor);
+          this.mascarasPendentes.delete(id);
           this.conhecidos.add(id);
           if (antigo !== valor || primeira) this.op.aoMudanca?.(id, valor);
         }

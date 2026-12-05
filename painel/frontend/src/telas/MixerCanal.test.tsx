@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
-vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
+vi.mock("../estado/controlador", async () => ({ canal48v: async (c: number, l: boolean, k: boolean) => (await import("../api/rest")).api.canal48v(c, l, k), enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { ID_LINK_MAIN, ID_MASTER, idAux, idCanal, idEnvioAux, idEqCanal } from "../dominio/ids";

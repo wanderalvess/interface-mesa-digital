@@ -1,6 +1,5 @@
 import { AbasCanais } from "../componentes/AbasCanais";
 import { useState } from "preact/hooks";
-import { api } from "../api/rest";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
@@ -25,7 +24,7 @@ import { CAMPOS_COPIAR, canaisVisiveis, faseTexto, ganhoEntradaTexto, panTexto, 
 import { mostrarAviso } from "../estado/avisos";
 import { ajustesCopiados, canalSelecionado, secaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
-import { enviar } from "../estado/controlador";
+import { canal48v, enviar } from "../estado/controlador";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
@@ -42,7 +41,7 @@ export function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }
     setOcupado(true);
     try {
       mostrarAviso(`Ligando 48 V no CH ${c} com segurança… o canal fica mutado por um instante.`, "info", 4000);
-      await api.canal48v(c, true, true);
+      await canal48v(c, true, true);
       mostrarAviso(`48 V ligado no CH ${c}.`, "sucesso");
       aoFechar();
     } catch (e) {
@@ -117,7 +116,7 @@ function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
 export async function desligar48v(c: number): Promise<void> {
   try {
     mostrarAviso(`Desligando 48 V no CH ${c}… o canal fica mutado por um instante para evitar estalo.`, "info", 4000);
-    await api.canal48v(c, false, false);
+    await canal48v(c, false, false);
     mostrarAviso(`48 V desligado no CH ${c}.`, "sucesso");
   } catch (e) {
     mostrarAviso(mensagemDe(e, "Não foi possível desligar o 48 V."), "erro");

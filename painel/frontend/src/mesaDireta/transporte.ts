@@ -119,7 +119,20 @@ export class TransporteDireto {
           this.cliente.desmutarTudo();
           return true;
         case "eq_canal_zerar_ganhos":
-          return false; // ainda não portado
+          this.cliente.zerarGanhosEqCanal(msg.canal);
+          return true;
+        case "dca_alternar_canal":
+          this.cliente.alternarCanalGrupo("dca", msg.dca, msg.canal);
+          return true;
+        case "dca_limpar":
+          this.cliente.limparGrupo("dca", msg.dca);
+          return true;
+        case "mute_group_alternar_canal":
+          this.cliente.alternarCanalGrupo("mute", msg.grupo, msg.canal);
+          return true;
+        case "mute_group_limpar":
+          this.cliente.limparGrupo("mute", msg.grupo);
+          return true;
         case "mixer_ativo":
         case "tela_ativa":
           return true; // o servidor usava para poupar medidores; aqui não muda nada

@@ -368,3 +368,69 @@ describe("rampa do fader e EQ da saída", () => {
     c.parar();
   });
 });
+
+describe("DCA, grupos de mute e EQ do canal", () => {
+  const dca = ids.dca;
+  const mg = ids.mute_group;
+
+  it("marcar um canal muda só o bit dele e preserva os vizinhos (baixa = 1..16, alta = 17..24)", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[dca.mask_baixa[1]!, 0b101], [dca.mask_alta[1]!, 0b1]]));
+    expect(c.alternarCanalGrupo("dca", 2, 2)).toBe(true);
+    expect(c.alternarCanalGrupo("dca", 2, 18)).toBe(true);
+    expect(c.alternarCanalGrupo("dca", 2, 1)).toBe(false); // já estava: alterna para fora
+    vi.advanceTimersByTime(100);
+    const por = new Map(escritas(ultimo()));
+    expect(por.get(dca.mask_baixa[1]!)).toBe(0b110);
+    expect(por.get(dca.mask_alta[1]!)).toBe(0b11);
+    c.parar();
+  });
+
+  it("cliques rápidos somam sobre o que já foi escrito, sem esperar o eco da mesa", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[mg.mask_baixa[0]!, 0]]));
+    c.alternarCanalGrupo("mute", 1, 1);
+    c.alternarCanalGrupo("mute", 1, 3);
+    vi.advanceTimersByTime(100);
+    const w = escritas(ultimo()).filter(([i]) => i === mg.mask_baixa[0]!);
+    expect(w.at(-1)![1]).toBe(0b101);
+    c.parar();
+  });
+
+  it("recusa mudar máscara que a mesa ainda não informou (apagaria os outros canais)", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    expect(() => c.alternarCanalGrupo("dca", 1, 5)).toThrow(/leitura/i);
+    expect(escritas(ultimo())).toEqual([]);
+    c.parar();
+  });
+
+  it("limpar zera as duas máscaras; grupo ou canal inválido é recusado", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    c.limparGrupo("dca", 3);
+    const w = escritas(ultimo());
+    expect(w).toContainEqual([dca.mask_baixa[2]!, 0]);
+    expect(w).toContainEqual([dca.mask_alta[2]!, 0]);
+    expect(() => c.limparGrupo("mute", 9)).toThrow();
+    expect(() => c.alternarCanalGrupo("dca", 1, 25)).toThrow();
+    c.parar();
+  });
+
+  it("zerar o EQ do canal escreve 500 nas 5 bandas desse canal e só nelas", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    c.zerarGanhosEqCanal(7);
+    const esperado = [1, 2, 3, 4, 5].map((b) => [(ids.canal as Record<string, number[]>)[`eq_ganho_${b}`]![6]!, 500]);
+    expect(escritas(ultimo())).toEqual(esperado);
+    expect(() => c.zerarGanhosEqCanal(0)).toThrow();
+    c.parar();
+  });
+});

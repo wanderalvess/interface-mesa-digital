@@ -173,6 +173,13 @@ export function enviar(msg: MensagemCliente): boolean {
   return ok;
 }
 
+/** Liga/desliga o 48 V pela sequência segura: no servidor do PC ou, no modo direto, no próprio aparelho. */
+export async function canal48v(canal: number, ligar: boolean, confirmacao: boolean): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.mesa.alternar48v(canal, ligar, confirmacao);
+  if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
+  await api.canal48v(canal, ligar, confirmacao);
+}
+
 /** A conexão está aberta agora? (Para não mostrar na tela um valor que não vai chegar à mesa.) */
 export function conexaoAberta(): boolean {
   return estadoWs.peek() === "aberto";
