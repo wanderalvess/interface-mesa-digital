@@ -1,0 +1,65 @@
+import { signal } from "@preact/signals";
+import { Botao } from "../componentes/Botao";
+import { CampoTexto } from "../componentes/CampoTexto";
+import { SeletorTema } from "../componentes/SeletorTema";
+import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
+import { desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
+
+const texto = signal(ipDireto.peek());
+
+function conectar(e: Event): void {
+  e.preventDefault();
+  if (!ipValido(texto.value)) return;
+  ativarModoDireto(texto.value);
+  iniciarSessao(true);
+}
+
+/** Tela inicial do modo direto: endereço da mesa e o aviso de que o painel do PC vai desconectar. */
+export function ConectarDireto() {
+  const tentando = estadoWs.value === "conectando" || estadoWs.value === "reconectando";
+  const valido = ipValido(texto.value);
+  return (
+    <div class="login">
+      <main class="login-lado">
+        <SeletorTema class="login-tema" />
+        <div class="login-caixa">
+          <h1>Conectar à mesa</h1>
+          <p class="suave">Modo direto: este aparelho fala com a mesa sem precisar do PC do painel.</p>
+          <p class="login-erro" role="note">
+            A mesa aceita um controlador por vez. Ao conectar, o painel do PC e o app original desconectam. Feche-os antes se
+            quiser evitar a queda.
+          </p>
+          <form class="login-campos" onSubmit={conectar}>
+            <CampoTexto
+              rotulo="Endereço da mesa"
+              value={texto.value}
+              onInput={(e) => (texto.value = (e.target as HTMLInputElement).value)}
+              inputMode="decimal"
+              placeholder="172.14.45.1"
+              autocomplete="off"
+              disabled={tentando}
+            />
+            {!valido && texto.value !== "" && <p class="suave">Use quatro números de 0 a 255 separados por ponto.</p>}
+            {tentando ? (
+              <>
+                <p class="login-esperando" role="status">
+                  Procurando a mesa em {ipDireto.value}…
+                </p>
+                <Botao onClick={() => pararTempoReal()}>Cancelar</Botao>
+              </>
+            ) : (
+              <Botao variante="primario" type="submit" class="login-entrar" disabled={!valido}>
+                Conectar
+              </Botao>
+            )}
+          </form>
+          {!SO_DIRETO && !tentando && (
+            <button type="button" class="link" onClick={() => desativarModoDireto()}>
+              Voltar ao login do painel do PC
+            </button>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

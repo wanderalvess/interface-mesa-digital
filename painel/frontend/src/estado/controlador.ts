@@ -4,10 +4,12 @@ import type { MensagemCliente, MensagemServidor } from "../api/tipos";
 import { tokenAtual } from "../api/token";
 import { ClienteWs, type EstadoWs } from "../api/ws";
 import { estadoDeConexao } from "../dominio/conexao";
+import { TransporteDireto } from "../mesaDireta/transporte";
 import { mostrarAviso } from "./avisos";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
+import { ipDireto, modoDireto } from "./modoDireto";
 import { pedidosPendentes } from "./monitor";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
 import { aplicarUsuario, limparSessao, usuario } from "./sessao";
@@ -23,7 +25,16 @@ export const conexao = computed(() =>
   estadoDeConexao({ ws: estadoWs.value, mesaConectada: mesaConectada.value, modoDemo: modoDemo.value }),
 );
 
-let cliente: ClienteWs | null = null;
+/** O que o front precisa de qualquer transporte: o WebSocket do painel do PC ou a conexão direta com a mesa. */
+interface TempoReal {
+  iniciar(): void;
+  parar(): void;
+  tentarAgora(): void;
+  enviar(msg: MensagemCliente): boolean;
+  readonly proximaTentativaEm: number | null;
+}
+
+let cliente: TempoReal | null = null;
 const TELAS_COM_MEDIDOR: string[] = ["mixer", "canal", "media"];
 let pararEfeito: (() => void) | null = null;
 
@@ -87,19 +98,11 @@ export function iniciarSessao(nova: boolean): void {
   iniciarTempoReal();
 }
 
-export function iniciarTempoReal(): void {
-  pararTempoReal();
-  const c = new ClienteWs({
+function criarClienteWs(aoEstado: (estado: EstadoWs, tentativa: number) => void): ClienteWs {
+  return new ClienteWs({
     url: urlWs,
     aoMensagem,
-    aoEstado: (estado, tentativa) => {
-      // Sem conexão, o que está na tela pode estar velho: marca como "não lido", o que
-      // desabilita os controles de todas as telas até o estado_inicial da reconexão.
-      if (estado !== "aberto") estadoLido.value = false;
-      estadoWs.value = estado;
-      tentativaWs.value = tentativa;
-      proximaTentativaEm.value = c.proximaTentativaEm;
-    },
+    aoEstado,
     aoNaoAutorizado: () => {
       // Músico do monitor pessoal (convidado): quem tira é o operador, não o tempo.
       const convidado = String(usuario.peek()?.id ?? "").startsWith("monitor-");
@@ -120,6 +123,21 @@ export function iniciarTempoReal(): void {
       }
     },
   });
+}
+
+export function iniciarTempoReal(): void {
+  pararTempoReal();
+  const aoEstado = (estado: EstadoWs, tentativa: number): void => {
+    // Sem conexão, o que está na tela pode estar velho: marca como "não lido", o que
+    // desabilita os controles de todas as telas até o estado_inicial da reconexão.
+    if (estado !== "aberto") estadoLido.value = false;
+    estadoWs.value = estado;
+    tentativaWs.value = tentativa;
+    proximaTentativaEm.value = c.proximaTentativaEm;
+  };
+  const c: TempoReal = modoDireto.peek()
+    ? new TransporteDireto({ ip: ipDireto.peek(), aoMensagem, aoEstado })
+    : criarClienteWs(aoEstado);
   cliente = c;
   // O servidor só manda medidores a quem está no mixer; avisa sempre que a tela muda
   // (e na primeira vez que a conexão abre, pois enviar() antes disso não faz nada).
@@ -163,7 +181,7 @@ export function conexaoAberta(): boolean {
 /** Saída completa: avisa o servidor (apaga cookie e sessão) e limpa o estado local. */
 export async function sair(): Promise<void> {
   try {
-    await api.logout();
+    if (!modoDireto.peek()) await api.logout();
   } catch {
     /* sem rede ou sessão já expirada: sai do mesmo jeito */
   }

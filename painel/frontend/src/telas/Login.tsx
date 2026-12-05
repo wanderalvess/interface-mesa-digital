@@ -1,5 +1,6 @@
 import { useEffect } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
+import { ativarModoDireto, ipDireto } from "../estado/modoDireto";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { SeloStatus } from "../componentes/SeloStatus";
@@ -266,6 +267,9 @@ export function Login() {
             {modo === "musico" ? "Peça acesso ao seu retorno: você só mexe na sua mix." : pin ? "Digite o seu PIN." : "Use o seu usuário e senha, ou o PIN rápido."}
           </p>
           {modo === "musico" ? <FormMusico /> : pin ? <FormPin /> : <FormSenha />}
+          <button type="button" class="link" onClick={() => ativarModoDireto(ipDireto.peek())}>
+            Operador: conectar direto à mesa, sem o PC
+          </button>
         </div>
       </main>
     </div>

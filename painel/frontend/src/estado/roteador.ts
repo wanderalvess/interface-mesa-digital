@@ -1,5 +1,6 @@
 import { computed, signal } from "@preact/signals";
 import { perfilPodeVer, telaInicialDoPerfil, type Tela } from "../dominio/permissoes";
+import { modoDireto } from "./modoDireto";
 import { admin, permissoes, usuario } from "./sessao";
 
 /** Telas do menu, na ordem em que aparecem. (Canal e EQ do canal abrem a partir do mixer.) */
@@ -22,7 +23,11 @@ const TODAS: Tela[] = [...TELAS_MENU.map((t) => t.id), "canal", "eq_canal"];
 export const telaAtual = signal<Tela>("mixer");
 
 /** O perfil atual pode abrir esta tela? (Sistema é de todos.) */
+/** No modo direto (sem o PC) estas telas não existem: dependem do servidor, do áudio do PC ou de vários usuários. */
+export const TELAS_SO_COM_SERVIDOR: ReadonlyArray<Tela> = ["cenas", "media", "medicao", "meu_retorno", "sistema"];
+
 export function podeAbrir(tela: Tela): boolean {
+  if (modoDireto.value && TELAS_SO_COM_SERVIDOR.includes(tela)) return false;
   return tela === "sistema" || tela === "inicio" || perfilPodeVer(tela, permissoes.value, admin.value);
 }
 

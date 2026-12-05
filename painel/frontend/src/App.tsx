@@ -14,6 +14,7 @@ import { mostrarAviso } from "./estado/avisos";
 import { iniciarProcuraAutomatica } from "./estado/conexaoMesa";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
 import { cenaAtiva } from "./estado/mesa";
+import { modoDireto } from "./estado/modoDireto";
 import { consultarSetup, onboardingPendente, setup } from "./estado/onboarding";
 import {
   irPara,
@@ -33,6 +34,7 @@ import {
   sessaoVerificada,
   usuario,
 } from "./estado/sessao";
+import { ConectarDireto } from "./telas/ConectarDireto";
 import { Login } from "./telas/Login";
 import { Onboarding } from "./telas/Onboarding";
 import { PrimeiroAcesso } from "./telas/PrimeiroAcesso";
@@ -73,10 +75,14 @@ function MenuTelas() {
 export function App() {
   const largura = useLargura();
   useEffect(() => {
-    void consultarSetup();
-    restaurarSessao().then((u) => {
-      if (u) iniciarSessao(false);
-    });
+    if (modoDireto.peek()) {
+      sessaoVerificada.value = true; // sem servidor: não há sessão para restaurar; a pessoa toca em "Conectar"
+    } else {
+      void consultarSetup();
+      restaurarSessao().then((u) => {
+        if (u) iniciarSessao(false);
+      });
+    }
     const desligarHash = ligarHash();
     const desligarCheia = ligarTelaCheia();
     return () => {
@@ -124,7 +130,7 @@ export function App() {
   }, [logado, estadoConexao]);
   // quando a mesa some, o administrador recebe a procura automática (sugestão de um toque)
   useEffect(() => {
-    if (!logado) return;
+    if (!logado || modoDireto.value) return;
     return iniciarProcuraAutomatica();
   }, [logado]);
 
@@ -135,7 +141,9 @@ export function App() {
   if (!logado) {
     return (
       <>
-        {sessaoVerificada.value && setup.value.estado === "pendente" ? (
+        {modoDireto.value ? (
+          <ConectarDireto />
+        ) : sessaoVerificada.value && setup.value.estado === "pendente" ? (
           <PrimeiroAcesso />
         ) : sessaoVerificada.value && setup.value.estado !== "carregando" ? (
           <Login />
@@ -196,7 +204,7 @@ export function App() {
       ) : (
         <MenuTelas />
       )}
-      {!cheia && <FaixaAtualizacao />}
+      {!cheia && !modoDireto.value && <FaixaAtualizacao />}
       {nomeDaPrevia.value && (
         <div class="faixa-previa" role="status">
           <span>
