@@ -416,3 +416,9 @@
   .tela-retornos > .barra-fixa .abas::-webkit-scrollbar { display: none; }
   .tela-retornos > .barra-fixa .aba { flex: none; }
 }
+
+/* Celular: botões dos retornos cabem na faixa estreita; pontos do EQ nas pontas não ficam cortados. */
+@media (max-width: 899px) {
+  .faixa-aux-acoes .botao { min-width: 0; width: 100%; white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; }
+  .curva-eq { width: calc(100% - 28px); margin-inline: 14px; overflow: visible; }
+}

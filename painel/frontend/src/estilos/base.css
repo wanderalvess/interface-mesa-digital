@@ -278,3 +278,11 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .titulo-secao { margin: 0.5rem 0 0; font-size: 1rem; }
 .passos-reconectar { list-style: decimal; }
 .passos-reconectar li::marker { color: var(--texto-secundario); font-weight: 600; }
+
+/* Celular em pé: a barra do topo não cabe com selo + som + tema; o selo sai (o estado aparece no Mixer/aviso). */
+@media (max-width: 520px) {
+  .barra-cheia-acoes .selo, .barra-cheia-acoes [class^="selo"] { display: none; }
+  .barra-cheia-acoes .som-demo { gap: 0.25rem; }
+  .barra-cheia-acoes .som-demo-botao { padding: 0 0.5rem; font-size: 0.8rem; }
+  .barra-cheia-acoes .som-demo-volume { width: 3.5rem; }
+}
