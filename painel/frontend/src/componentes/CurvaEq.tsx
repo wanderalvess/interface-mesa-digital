@@ -15,6 +15,8 @@ interface Props {
   /** EQ em bypass: curva reta e apagada. */
   bypass?: boolean;
   rotulo: string;
+  /** Leitura do RTA (opcional): barras fracas atrás da curva, de −100 a 0 dBFS. */
+  rta?: { centros: number[]; db: Array<number | null> } | null;
 }
 
 const TOPO = 14;
@@ -30,7 +32,7 @@ export const corDaBanda = (b: number): string => `var(--eq-banda-${((b - 1) % 5)
  * O desenho usa o tamanho REAL do elemento (viewBox = pixels), então os círculos ficam redondos em qualquer tela e a
  * curva usa a altura que sobrar. Eixo: 20 Hz a 20 kHz em escala logarítmica e ±12 dB.
  */
-export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArrastar, arrastaFreq = true, bypass = false, rotulo }: Props) {
+export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArrastar, arrastaFreq = true, bypass = false, rotulo, rta = null }: Props) {
   const caixa = useRef<SVGSVGElement>(null);
   const [tam, setTam] = useState({ w: 600, h: 200 });
   const arrasto = useRef<number | null>(null);
@@ -105,6 +107,14 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
           </g>
         );
       })}
+      {rta &&
+        rta.centros.map((fc, i) => {
+          const v = rta.db[i];
+          if (v === null || v === undefined) return null;
+          const alt = Math.max(0, Math.min(1, (v + 100) / 100)) * (base - TOPO);
+          const larg = Math.max(2, (largura / rta.centros.length) * 0.7);
+          return <rect key={fc} class="eq-rta" x={xDaFreq(fc, largura) - larg / 2} y={base - alt} width={larg} height={alt} />;
+        })}
       <defs>
         <linearGradient id="eq-degrade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="var(--cor-eq-curva)" stop-opacity="0.35" />

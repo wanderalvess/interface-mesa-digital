@@ -582,3 +582,4 @@
 @media (max-width: 899px) and (orientation: portrait) {
   .canal-fixo { grid-template-rows: clamp(220px, 30vh, 360px) minmax(0, 1fr); }
 }
+.eq-rta { fill: var(--cor-nivel); opacity: 0.22; pointer-events: none; }

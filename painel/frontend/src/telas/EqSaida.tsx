@@ -1,4 +1,6 @@
 import { signal } from "@preact/signals";
+import { useEffect, useState } from "preact/hooks";
+import type { LeituraRta } from "../api/tipos";
 import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
@@ -17,6 +19,41 @@ import { irPara } from "../estado/roteador";
 
 const BANDAS = [1, 2, 3, 4, 5, 6, 7];
 const bandaAtiva = signal("3");
+
+/** RTA por trás da curva: só LÊ o RTA que já está ligado na tela Medição (não liga nem desliga nada). */
+function useRtaAoFundo(ligado: boolean): { leitura: LeituraRta | null; aviso: string } {
+  const [leitura, setLeitura] = useState<LeituraRta | null>(null);
+  const [aviso, setAviso] = useState("");
+  useEffect(() => {
+    if (!ligado) {
+      setLeitura(null);
+      setAviso("");
+      return;
+    }
+    let vivo = true;
+    const ler = async () => {
+      try {
+        const d = await api.rtaLer();
+        if (vivo) {
+          setLeitura(d);
+          setAviso("");
+        }
+      } catch {
+        if (vivo) {
+          setLeitura(null);
+          setAviso("Ligue o RTA na tela Medição primeiro.");
+        }
+      }
+    };
+    void ler();
+    const t = setInterval(() => void ler(), 250);
+    return () => {
+      vivo = false;
+      clearInterval(t);
+    };
+  }, [ligado]);
+  return { leitura, aviso };
+}
 
 /** Lado que a tela mostra e edita: "lr" mexe nos dois (mostra o L), "l" ou "r" só no escolhido. */
 type Lado = "lr" | "l" | "r";
@@ -79,6 +116,8 @@ function CompSaida({ travado }: { travado: boolean }) {
 
 /** EQ da saída principal: 7 bandas (só o ganho muda daqui), bypass, filtros, GEQ e compressor. Escolha L, R ou L+R (os dois juntos). */
 export function EqSaida() {
+  const [mostrarRta, setMostrarRta] = useState(false);
+  const rta = useRtaAoFundo(mostrarRta);
   const lido = estadoLido.value;
   const travado = !lido;
   const bypassV = valorDe(idEqMaster(ladoLeitura(), "bypass")).value;
@@ -131,6 +170,9 @@ export function EqSaida() {
           <Botao disabled={travado} onClick={() => void zerar()}>
             Zerar ganhos
           </Botao>
+          <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
+            {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
+          </button>
         </div>
       </header>
 
@@ -143,7 +185,9 @@ export function EqSaida() {
       </div>
 
       <section class="cartao">
+        {rta.aviso && <p class="suave" role="status">{rta.aviso}</p>}
         <CurvaEq
+          rta={rta.leitura}
           bandas={bandas}
           hp={hp}
           lp={lp}
