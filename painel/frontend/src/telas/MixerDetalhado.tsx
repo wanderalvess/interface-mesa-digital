@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { Fader } from "../componentes/Fader";
+import { MarcaDoCanal, estiloDaCor } from "../componentes/MarcaDoCanal";
 import { Medidor } from "../componentes/Medidor";
 import { LedsDinamica, MiniEq } from "../componentes/MiniEq";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
@@ -70,8 +71,10 @@ export function FaixaDetalhada({ c }: { c: number }) {
       </div>
 
       <div class="det-meio">
-        <button type="button" class="det-nome" onClick={abrir} aria-label={`Canal ${c}: ${nomeDoCanal(c)}`} title="Abrir o canal completo">
-          <small>CH {c}</small>
+        <button type="button" class="det-nome" style={estiloDaCor(c)} onClick={abrir} aria-label={`Canal ${c}: ${nomeDoCanal(c)}`} title="Abrir o canal completo">
+          <small>
+            <MarcaDoCanal c={c} tamanho={14} /> CH {c}
+          </small>
           <strong>{nomeDoCanal(c)}</strong>
         </button>
         {pode.preamp && (

@@ -55,6 +55,7 @@ from painel.servidor.presets import (
 )
 from painel.servidor import backup as backup_mod
 from painel.servidor import macros as macros_mod
+from painel.servidor import visual_canais as visual_mod
 from painel.servidor import medicao
 from painel.servidor import atualizador
 from painel.servidor.versao import VERSAO
@@ -496,6 +497,7 @@ gerenciador_presets = GerenciadorPresets(DIR_PAINEL / "presets.json")
 gerenciador_auth = GerenciadorAutenticacao(arq_config=ARQ_CONFIG)
 gerenciador_monitor = GerenciadorMonitor(gerenciador_auth, DIR_PAINEL / "monitor_sessoes.json")
 gerenciador_macros = macros_mod.GerenciadorMacros(DIR_PAINEL / "macros.json")
+gerenciador_visual = visual_mod.GerenciadorVisual(DIR_PAINEL / "canais_visual.json")
 # Backup: lê os gerenciadores pelo nome na hora de usar (os testes trocam os arquivos por pastas temporárias).
 gerenciador_backup = backup_mod.GerenciadorBackup(
     [
@@ -1030,6 +1032,20 @@ async def obter_estado(_token: str = Depends(exigir_autenticacao)):
         "ip_mesa": mesa_cliente.ip,
         "porta_mesa": mesa_cliente.porta,
     }
+
+
+@app.get("/api/canais/visual")
+async def obter_visual_canais(_token: str = Depends(exigir_autenticacao)):
+    """Cor e ícone de cada canal (só do painel)."""
+    return {"visual": gerenciador_visual.ler(), "icones": list(visual_mod.ICONES)}
+
+
+@app.put("/api/canais/visual")
+async def definir_visual_canais(dados: Dict[str, Any] = Body(...), _token: str = Depends(exigir_admin)):
+    try:
+        return {"sucesso": True, "visual": gerenciador_visual.gravar(dados.get("visual", {}))}
+    except visual_mod.ErroVisual as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/canais")

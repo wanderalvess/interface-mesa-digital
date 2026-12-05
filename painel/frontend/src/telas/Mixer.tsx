@@ -1,8 +1,11 @@
+import { useEffect } from "preact/hooks";
+import { carregarVisualCanais } from "../estado/visualCanais";
 import { useLargura } from "../componentes/useLargura";
 import { telaBaixa } from "../estado/telaCheia";
 import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
+import { MarcaDoCanal, estiloDaCor } from "../componentes/MarcaDoCanal";
 import { BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
@@ -47,8 +50,10 @@ function FaixaCanal({ c }: { c: number }) {
   };
   return (
     <div class={`faixa${selecionado ? " faixa-selecionada" : ""}`}>
-      <button type="button" class="faixa-cabecalho" onClick={abrir} aria-label={`Canal ${c}: ${nomeDoCanal(c)}`}>
-        <span class="faixa-num">CH {c}</span>
+      <button type="button" class="faixa-cabecalho" style={estiloDaCor(c)} onClick={abrir} aria-label={`Canal ${c}: ${nomeDoCanal(c)}`}>
+        <span class="faixa-num">
+          <MarcaDoCanal c={c} /> CH {c}
+        </span>
         <span class="faixa-nome">{nomeDoCanal(c)}</span>
         <span class="faixa-info">
           {v48 === 1 && <span class="selo-48v">48V</span>}
@@ -211,6 +216,7 @@ function ResumoCanal() {
 }
 
 export function Mixer() {
+  useEffect(() => void carregarVisualCanais(), []);
   const refFaixas = useRolagemHorizontal<HTMLDivElement>();
   const largura = useLargura();
   const perms = permissoes.value;

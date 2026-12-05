@@ -1325,6 +1325,59 @@
         "summary": "Obter Canais"
       }
     },
+    "/api/canais/visual": {
+      "get": {
+        "description": "Cor e ícone de cada canal (só do painel).",
+        "operationId": "obter_visual_canais_api_canais_visual_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Visual Canais"
+      },
+      "put": {
+        "operationId": "definir_visual_canais_api_canais_visual_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Dados",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Definir Visual Canais"
+      }
+    },
     "/api/canal/48v": {
       "post": {
         "description": "Executa a sequência segura de acionamento ou desligamento do 48V no canal.",

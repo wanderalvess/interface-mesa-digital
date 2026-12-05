@@ -105,7 +105,7 @@ export function Cenas() {
       () => undefined,
     );
     api.protecaoCenas().then(
-      (r) => setProtegidos(r.canais),
+      (r) => setProtegidos(r.canais ?? []),
       () => undefined,
     );
   }, []);

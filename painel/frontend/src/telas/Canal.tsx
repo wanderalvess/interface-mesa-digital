@@ -31,6 +31,10 @@ import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mes
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
 import { CurvaEqDoCanal } from "./EqCanal";
+import { IconeInstrumento } from "../componentes/IconeInstrumento";
+import { MarcaDoCanal } from "../componentes/MarcaDoCanal";
+import { ICONES, PALETA, type IconeId } from "../dominio/visualCanal";
+import { salvarVisualDoCanal, visualCanais } from "../estado/visualCanais";
 import { CopiarParaCanais, desfazerUltimaCopia, ultimaCopia } from "./CopiarParaCanais";
 import { PresetsCanal } from "./PresetsCanal";
 
@@ -86,11 +90,22 @@ export function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }
 
 function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
   const [nome, setNome] = useState(nomes.value[String(c)] ?? "");
+  const atual = visualCanais.value[String(c)];
+  const [icone, setIcone] = useState<IconeId | undefined>(atual?.icone);
+  const [cor, setCor] = useState<string | undefined>(atual?.cor);
   const salvar = (e: Event) => {
     e.preventDefault();
     const limpo = nome.trim();
     if (!limpo) return;
-    if (enviar({ tipo: "renomear_canal", canal: c, nome: limpo })) aoFechar();
+    if (!enviar({ tipo: "renomear_canal", canal: c, nome: limpo })) return;
+    // Ícone e cor são só do painel e só o administrador muda (este modal só abre para ele).
+    if (icone !== atual?.icone || cor !== atual?.cor) {
+      salvarVisualDoCanal(c, { icone, cor }).then(
+        () => undefined,
+        (err) => mostrarAviso(mensagemDe(err, "Não foi possível salvar o ícone e a cor."), "erro"),
+      );
+    }
+    aoFechar();
   };
   return (
     <Modal
@@ -111,6 +126,25 @@ function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
       <form onSubmit={salvar}>
         <CampoTexto rotulo="Nome do canal (até 30 letras)" value={nome} maxLength={30} placeholder="Ex.: Voz pastor" onInput={(e) => setNome((e.target as HTMLInputElement).value)} />
       </form>
+      <fieldset class="copia-grupo">
+        <legend>Ícone do instrumento</legend>
+        <div class="icones-grade" role="group" aria-label="Ícone do instrumento">
+          {ICONES.map((i) => (
+            <button key={i.id} type="button" class="botao botao-alternar icone-opcao" aria-pressed={icone === i.id} aria-label={i.rotulo} title={i.rotulo} onClick={() => setIcone(icone === i.id ? undefined : i.id)}>
+              <IconeInstrumento id={i.id} tamanho={22} />
+            </button>
+          ))}
+        </div>
+        <div class="cores-grade" role="group" aria-label="Cor do canal">
+          <button type="button" class="botao botao-alternar cor-opcao" aria-pressed={cor === undefined} aria-label="Cor automática" title="Cor automática (pela família do instrumento)" onClick={() => setCor(undefined)}>
+            Auto
+          </button>
+          {PALETA.map((x) => (
+            <button key={x} type="button" class="botao botao-alternar cor-opcao" aria-pressed={cor === x} aria-label={`Cor ${x}`} style={{ "--amostra": x }} onClick={() => setCor(x)} />
+          ))}
+        </div>
+        <p class="suave">Só do painel: a mesa não recebe o ícone nem a cor.</p>
+      </fieldset>
     </Modal>
   );
 }
@@ -398,7 +432,7 @@ export function Canal() {
           ‹ Mixer
         </Botao>
         <h1 id="titulo-canal">
-          <span class="suave">CH {c} · </span>
+          <MarcaDoCanal c={c} tamanho={22} /> <span class="suave">CH {c} · </span>
           {nomeDoCanal(c)}
         </h1>
         {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}

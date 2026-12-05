@@ -612,3 +612,13 @@
 .simples-passo:disabled, .simples-mute:disabled { opacity: 0.4; cursor: not-allowed; }
 .simples-db { min-width: 4.2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.9rem; }
 .simples-mutado .simples-nome, .simples-mutado .simples-db { opacity: 0.55; }
+
+/* Cor e ícone de instrumento por canal (H9) */
+.marca-canal { display: inline-flex; vertical-align: middle; }
+.faixa-cabecalho[style*="--cor-canal"], .det-nome[style*="--cor-canal"] { box-shadow: inset 0 3px 0 var(--cor-canal); }
+.icones-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); gap: 0.35rem; }
+.icone-opcao { min-height: 2.6rem; justify-content: center; }
+.cores-grade { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cor-opcao { min-width: 2.4rem; min-height: 2.4rem; }
+.cor-opcao[style*="--amostra"] { background: var(--amostra); border: 2px solid var(--borda-suave); }
+.cor-opcao[style*="--amostra"][aria-pressed="true"] { outline: 3px solid var(--texto-principal, #fff); outline-offset: 1px; }

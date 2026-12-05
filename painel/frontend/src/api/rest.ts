@@ -183,6 +183,8 @@ export const api = {
 
   // Cenas
   cenas: () => chamar<RespostaCenas>("GET", "/api/cenas"),
+  visualCanais: () => chamar<{ visual: Record<string, { icone?: string; cor?: string }> }>("GET", "/api/canais/visual"),
+  salvarVisualCanais: (visual: Record<string, { icone?: string; cor?: string }>) => chamar<{ visual: Record<string, { icone?: string; cor?: string }> }>("PUT", "/api/canais/visual", { visual }),
   protecaoCenas: () => chamar<{ canais: number[] }>("GET", "/api/cenas/protecao"),
   definirProtecaoCenas: (canais: number[]) => chamar<{ canais: number[] }>("PUT", "/api/cenas/protecao", { canais }),
   salvarCena: (nome: string) => chamar<unknown>("POST", "/api/cenas", { nome }),
