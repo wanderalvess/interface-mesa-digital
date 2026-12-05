@@ -6,6 +6,7 @@ import {
   perfilSomenteLeitura,
   podeNoCanal,
   podeNoRetorno,
+  perfilSimples,
   telaInicialDoPerfil,
   type Permissoes,
 } from "./permissoes";
@@ -74,7 +75,7 @@ describe("visibilidade por perfil", () => {
 describe("tela inicial", () => {
   it("cada perfil abre onde pode", () => {
     expect(telaInicialDoPerfil(P.admin!, true)).toBe("mixer");
-    expect(telaInicialDoPerfil(P.basico!, false)).toBe("mixer");
+    expect(telaInicialDoPerfil(P.basico!, false)).toBe("simples");
     expect(telaInicialDoPerfil(P.leitura!, false)).toBe("mixer");
     expect(telaInicialDoPerfil(P.musico!, false)).toBe("retornos");
     expect(telaInicialDoPerfil({}, false)).toBe("mixer"); // vazio = "somente leitura"
@@ -92,5 +93,13 @@ describe("ehAdmin / canais / retornos", () => {
     expect(podeNoCanal({ canais: [1, 2] }, 3)).toBe(false);
     expect(podeNoRetorno({ retornos: [2] }, 2)).toBe(true);
     expect(podeNoRetorno({}, 1)).toBe(false);
+  });
+});
+
+describe("perfilSimples", () => {
+  it("só o voluntário é simples", () => {
+    expect(perfilSimples(P.basico!, false)).toBe(true);
+    for (const papel of ["operador", "musico", "leitura"]) expect(perfilSimples(P[papel]!, false)).toBe(false);
+    expect(perfilSimples(P.basico!, true)).toBe(false);
   });
 });

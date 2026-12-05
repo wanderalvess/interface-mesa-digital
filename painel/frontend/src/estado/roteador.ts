@@ -6,6 +6,7 @@ import { admin, permissoes, usuario } from "./sessao";
 /** Telas do menu, na ordem em que aparecem. (Canal e EQ do canal abrem a partir do mixer.) */
 export const TELAS_MENU: ReadonlyArray<{ id: Tela; rotulo: string }> = [
   { id: "inicio", rotulo: "Início" },
+  { id: "simples", rotulo: "Volume e mute" },
   { id: "mixer", rotulo: "Mixer" },
   { id: "retornos", rotulo: "Retornos" },
   { id: "meu_retorno", rotulo: "Meu retorno" },

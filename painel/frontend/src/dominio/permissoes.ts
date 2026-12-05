@@ -20,6 +20,7 @@ export interface Permissoes {
 export type Tela =
   | "inicio"
   | "mixer"
+  | "simples"
   | "canal"
   | "retornos"
   | "meu_retorno"
@@ -37,6 +38,23 @@ export type Tela =
 const ORDEM_INICIAL: Tela[] = ["mixer", "retornos", "digifx", "grupos", "cenas", "media"];
 
 const temLista = (l: Lista | undefined): boolean => l === "*" || (Array.isArray(l) && l.length > 0);
+
+/** Voluntário: só sobe, desce e muta canais. Para ele a tela inicial é a tela Simples. */
+export function perfilSimples(perms: Permissoes, admin: boolean): boolean {
+  if (admin) return false;
+  return (
+    temLista(perms.canais) &&
+    !temLista(perms.retornos) &&
+    perms.master !== true &&
+    perms.mute_groups !== true &&
+    perms.cenas_carregar !== true &&
+    perms.cenas_salvar !== true &&
+    perms.equalizador !== true &&
+    perms.dinamica !== true &&
+    perms.preamp !== true &&
+    perms.ajustes_canal !== true
+  );
+}
 
 export function ehAdmin(papel: string | undefined, perms: Permissoes): boolean {
   return papel === "admin" || perms.admin === true;
@@ -64,6 +82,7 @@ export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boo
   const temCanais = temLista(perms.canais);
   switch (tela) {
     case "mixer": return temCanais || perms.master === true || perfilSomenteLeitura(perms, admin);
+    case "simples": return perfilSimples(perms, admin);
     case "canal": return temCanais;
     case "retornos": return temRetorno;
     case "meu_retorno": return temRetorno;
@@ -81,6 +100,7 @@ export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boo
 
 /** Primeira tela que o perfil pode usar (leitura e voluntário abrem no mixer; músico no retorno). */
 export function telaInicialDoPerfil(perms: Permissoes, admin: boolean): Tela {
+  if (perfilSimples(perms, admin)) return "simples";
   for (const t of ORDEM_INICIAL) if (perfilPodeVer(t, perms, admin)) return t;
   return "sistema";
 }

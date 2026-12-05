@@ -5,6 +5,7 @@ import type { Tela } from "./permissoes";
 /** Uma frase simples sobre cada tela, para quem está começando. */
 export const DESCRICAO_DAS_TELAS: Record<string, string> = {
   mixer: "Volume, mute e solo dos canais",
+  simples: "Só mutar e ajustar o volume, com botões grandes",
   retornos: "A mix de cada retorno do palco",
   meu_retorno: "A sua própria mix",
   digifx: "Entrada de mídia (celular, USB) e efeitos",
@@ -12,6 +13,7 @@ export const DESCRICAO_DAS_TELAS: Record<string, string> = {
   grupos: "Grupos de volume (DCA) e grupos de mute",
   cenas: "Guardar e chamar ajustes inteiros",
   media: "Tocar música e gravar",
+  pads: "Fundo sonoro no tom da música",
   medicao: "Medir o som da sala",
   sistema: "Conexão com a mesa, usuários e ajuda",
 };

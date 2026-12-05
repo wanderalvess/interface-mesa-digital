@@ -13,6 +13,7 @@ import { Midia } from "./Midia";
 import { Mixer } from "./Mixer";
 import { Pads } from "./Pads";
 import { Retornos } from "./Retornos";
+import { Simples } from "./Simples";
 import { Sistema } from "./Sistema";
 
 /** Todas as telas do painel, já no front novo (Fases 4 e 5). */
@@ -27,6 +28,7 @@ const MIGRADAS: Partial<Record<Tela, () => JSX.Element>> = {
   media: Midia,
   pads: Pads,
   mixer: Mixer,
+  simples: Simples,
   canal: Canal,
   eq_canal: EqCanal,
   eq_saida: EqSaida,

@@ -39,7 +39,7 @@ describe("tela Início", () => {
   it("cada perfil vê atalhos só do que pode fazer (sem a tela Início entre eles)", () => {
     logarComo("basico");
     render(<Inicio />);
-    expect(rotulosDosAtalhos()).toEqual(["Mixer", "Sistema"]);
+    expect(rotulosDosAtalhos()).toEqual(["Volume e mute", "Mixer", "Sistema"]);
     cleanup();
     logarComo("musico");
     render(<Inicio />);
