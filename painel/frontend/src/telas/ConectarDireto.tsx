@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
-import { Marca } from "./Ilustracao";
+import { IlustracaoMesa, Marca } from "./Ilustracao";
 import { LateralMarca } from "./Login";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
@@ -34,6 +34,9 @@ export function ConectarDireto() {
       <main class="login-lado">
         <SeletorTema class="login-tema" />
         <div class="login-caixa">
+          <div class="login-ilustracao-celular">
+            <IlustracaoMesa animada />
+          </div>
           <div class="login-marca-celular">
             <Marca tamanho={30} />
             <span>Painel Mesa AXIOS 24S</span>

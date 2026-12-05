@@ -17,14 +17,14 @@ const POSICOES = [150, 96, 128, 70, 110, 140, 84, 120]; // altura de cada botão
 const DESTAQUES = new Set([1, 3, 6]);
 
 /** Painel de faders com uma linha de onda por baixo. Só enfeite. */
-export function IlustracaoMesa() {
+export function IlustracaoMesa({ animada = false }: { animada?: boolean } = {}) {
   return (
-    <svg class="ilustracao" viewBox="0 0 360 250" fill="none" role="img" aria-label="Desenho de uma mesa de som com oito faders">
+    <svg class={animada ? "ilustracao ilustracao-animada" : "ilustracao"} viewBox="0 0 360 250" fill="none" role="img" aria-label="Desenho de uma mesa de som com oito faders">
       {POSICOES.map((y, i) => {
         const x = 30 + i * 43;
         const destaque = DESTAQUES.has(i);
         return (
-          <g key={x}>
+          <g key={x} class="il-fader" style={`--i:${i}`}>
             <line x1={x} y1="30" x2={x} y2="190" class="il-trilho" />
             {[0, 1, 2, 3, 4].map((t) => (
               <line key={t} x1={x - 7} y1={46 + t * 32} x2={x - 3} y2={46 + t * 32} class="il-marca" />

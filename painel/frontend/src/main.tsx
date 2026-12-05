@@ -12,6 +12,16 @@ iniciarTema();
 ouvirInstalacao();
 render(<App />, document.getElementById("app")!);
 
+// Tela de carregamento (em index.html): no app fica um instante a mais para a animação aparecer; no painel some na hora.
+const splash = document.getElementById("splash");
+if (splash) {
+  const espera = import.meta.env.VITE_MODO_DIRETO === "1" ? 1400 : 0;
+  setTimeout(() => {
+    splash.classList.add("some");
+    setTimeout(() => splash.remove(), 400);
+  }, espera);
+}
+
 if ("serviceWorker" in navigator && import.meta.env.PROD && import.meta.env.VITE_MODO_DIRETO !== "1") {
   const base = import.meta.env.BASE_URL;
   navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((erro) => {

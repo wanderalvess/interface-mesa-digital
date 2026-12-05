@@ -154,3 +154,19 @@
 @media (max-width: 759px) and (orientation: portrait) {
   .login-caixa { align-self: start; padding-top: 1.5rem; }
 }
+
+/* ---------- ilustração animada do app (faders se mexendo devagar) ---------- */
+.ilustracao-animada .il-fader { animation: il-mover 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.55s); transform-box: fill-box; }
+.ilustracao-animada .il-trilho, .ilustracao-animada .il-marca { animation: none; }
+@keyframes il-mover { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .ilustracao-animada .il-fader { animation: none; } }
+.login-ilustracao-celular { display: none; }
+/* Celular em pé: a ilustração fica no alto do formulário. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .login-ilustracao-celular { display: block; width: min(100%, 17rem); margin: 0 auto 0.5rem; }
+  .login-ilustracao-celular .ilustracao { width: 100%; height: auto; }
+}
+/* Celular deitado: a coluna da marca volta a mostrar a ilustração, com altura limitada. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .login-marca-meio svg { display: block; max-height: 11rem; width: auto; justify-self: center; }
+}
