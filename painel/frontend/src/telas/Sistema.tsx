@@ -16,6 +16,7 @@ import { instalado, instalar, origemSegura, podeInstalar } from "../estado/pwa";
 import { admin, usuario } from "../estado/sessao";
 import { rotuloPapel } from "../dominio/perfis";
 import { ModalBackup } from "./sistema/Backup";
+import { ModalInterface } from "./sistema/Interface";
 import { ModalCatalogo } from "./sistema/Catalogo";
 import { ModalPerfis } from "./sistema/Perfis";
 import {
@@ -34,6 +35,7 @@ type Aberto =
   | "perfis"
   | "usuarios"
   | "backup"
+  | "interface"
   | "catalogo"
   | "novidades"
   | "reconectar"
@@ -433,6 +435,7 @@ export function Sistema() {
               </div>
               <Autostart parte="inicio" />
               <Autostart parte="enderecos" />
+              <Item titulo="Aparência do mixer" sub="Modo Normal, Analógico ou Palco e tamanho dos botões e das letras" aoClicar={() => setAberto("interface")} />
               <Item
                 titulo="Como conectar celular, tablet e outros computadores"
                 sub="Endereços e passo a passo para cada tipo de aparelho"
@@ -532,6 +535,7 @@ export function Sistema() {
       {aberto === "perfis" && <ModalPerfis aoFechar={fechar} />}
       {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
       {aberto === "backup" && <ModalBackup aoFechar={fechar} />}
+      {aberto === "interface" && <ModalInterface aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
       {aberto === "como_conectar" && (

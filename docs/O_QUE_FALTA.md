@@ -77,17 +77,17 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER.md](PLANO_MELHORIAS_DSMIXER.md). Não copiar textos, ícones, arte nem músicas deles. Marque `[x]` quando fizer.
 
 **Onda 1: valor imediato no culto**
-- [ ] **H1. Canais protegidos nas cenas** (cadeado: canal não muda ao carregar cena). Servidor + tela Cenas. Teste no canal 24 antes da mesa.
+- [x] **H1. Canais protegidos nas cenas** (feito 2026-12-05, simulador): cadeado por canal na tela Cenas (só o administrador muda), `cenas_protegidas.json`; carregar cena não escreve nada do canal nem pede 48 V dele; a confirmação lista os protegidos. Falta: testar na mesa (canal 24 primeiro) e incluir a proteção no backup (H3).
 - [x] **H2. Macros** (feito 2026-12-05, testado no simulador): cartão na tela Cenas, executar/desfazer um nível, modelos, importar/exportar. Decisão: não existe passo de 48 V nem de ganho (mais seguro que pedir confirmação). Falta: passo "carregar cena".
 - [x] **H3. Backup completo em um arquivo** (feito 2026-12-05): Sistema > O painel no computador. Leva cenas, presets, nomes, perfis e macros; nunca PIN, senhas nem usuários.
-- [ ] **H4. Copiar processamento entre canais** (EQ, gate, compressor; ganho e 48 V nunca por padrão).
+- [x] **H4. Copiar processamento entre canais** (feito 2026-12-05, simulador): Canal > Grupos e cópia > "Copiar para vários canais": escolhe EQ, gate, compressor (ganho/fase e pan/atraso desmarcados), vários destinos, mostra quantos valores escreve e tem Desfazer de um nível. 48 V e corta-graves nunca entram. Falta: testar na mesa.
 
 **Onda 2: beleza, legibilidade e demonstração (o que o usuário mais elogiou)**
 - [x] **H5. Demonstração com som e medidores vivos** (feito 2026-12-05): música sintetizada, fader/mute mudam o som; medidores seguem. O som audível não foi ouvido em teste, só os medidores.
 - [ ] **H6. Acabamento visual** (feito em parte, 2026-12-05): gráfico do compressor, EQ com degradê e curvas por banda, medidor com zonas (verde/âmbar/vermelho) e risquinhos em −12 e 0 dB, temas Oceano e Ametista com teste de contraste AA, prévia ao vivo no seletor de tema. Também feitos: RTA ao fundo no EQ da saída (só lê o RTA ligado na Medição) e página "Catálogo visual" (Sistema > Ajuda). Fonte Inter embutida (licença OFL em src/estilos/fontes) e padrão visual com tokens de espaço, canto, letra e sombra (docs/DESIGN_SISTEMA.md); seletor de tema refeito (botão igual aos vizinhos da barra, lista com bolinha de contorno e tema atual destacado, não conferido no celular). Não feito: piso de tamanho de letra (várias telas de celular usam 0,55 a 0,68 rem de propósito para caber sem rolagem).
-- [ ] **H7. Modos de console e densidade** (Normal, Palco, Analógico; Compacta, Toque, Ampla; manter tela acesa).
-- [ ] **H8. Visões personalizadas de faders** ("+ Visão").
-- [ ] **H9. Nomes, cores e ícones de instrumento por canal** (ícones desenhados por nós).
+- [x] **H7. Modos de console e densidade** (feito 2026-12-05): Sistema > Aparência do mixer: Normal/Analógico/Palco e Automática/Compacta/Toque/Ampla, salvos por aparelho. "Manter tela acesa" já existe nas opções do app (outra frente). Falta: conferir no celular e o "Modo desempenho".
+- [x] **H8. Visões personalizadas de faders** (feito 2026-12-05): "+ Visão" no Mixer, até 12 por aparelho, canais na ordem marcada, nunca mostra canal não liberado. Ficam só neste aparelho (não no servidor nem no backup) e só de canais (sem AUX/DCA); não tem arrastar para ordenar.
+- [x] **H9. Nomes, cores e ícones de instrumento por canal** (feito 2026-12-05): 16 ícones próprios, cor automática por família ou escolhida; só o administrador muda (Canal > Renomear); `canais_visual.json`. Aparece na faixa do mixer e no cabeçalho do canal; falta no seletor de canais e no Monitor Pessoal.
 
 **Onda 3: maiores ou dependentes de hardware**
 - [ ] **H10. Operadores: "seguir operador" e QR Code.**

@@ -2,6 +2,7 @@ import { restaurarTelaAcesa } from "./estado/telaAcesa";
 import { render } from "preact";
 import { App } from "./App";
 import { ouvirInstalacao } from "./estado/pwa";
+import { iniciarInterface } from "./estado/interface";
 import { iniciarTema } from "./estado/tema";
 import "./estilos/tokens.css";
 import "./estilos/base.css";
@@ -10,6 +11,7 @@ import "./estilos/telas.css";
 import "./estilos/mixer.css";
 
 iniciarTema();
+iniciarInterface();
 ouvirInstalacao();
 render(<App />, document.getElementById("app")!);
 restaurarTelaAcesa();

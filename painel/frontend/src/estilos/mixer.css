@@ -623,3 +623,22 @@
 .cor-opcao[style*="--amostra"] { background: var(--amostra); border: 2px solid var(--borda-suave); }
 .cor-opcao[style*="--amostra"][aria-pressed="true"] { outline: 3px solid var(--texto-principal, #fff); outline-offset: 1px; }
 .visao-pos { opacity: 0.8; }
+
+/* Densidade (H7): "auto" não muda nada. As letras usam rem, então o tamanho da raiz escala quase tudo. */
+:root[data-densidade="compacta"] { font-size: 93.75%; }
+:root[data-densidade="ampla"] { font-size: 112.5%; }
+:root[data-densidade="toque"] .botao,
+:root[data-densidade="toque"] .aba,
+:root[data-densidade="toque"] .botao-ms,
+:root[data-densidade="toque"] .faixa-cabecalho,
+:root[data-densidade="toque"] .simples-passo,
+:root[data-densidade="toque"] select,
+:root[data-densidade="toque"] input[type="text"] { min-height: 44px; min-width: 44px; }
+
+/* Modos do mixer (H7): analógico tira os mini gráficos; palco tira também pan, 48 V e deixa M/S grandes. */
+:root[data-modo="analogico"] .faixa-dinamica,
+:root[data-modo="palco"] .faixa-dinamica,
+:root[data-modo="palco"] .faixa-info,
+:root[data-modo="palco"] .det-meio .ajuste-mini { display: none; }
+:root[data-modo="palco"] .faixa-botoes .botao-ms { min-height: 48px; min-width: 48px; font-size: 1.05rem; }
+:root[data-modo="palco"] .faixa-nome { font-size: 1rem; }
