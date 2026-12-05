@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { ehAdmin, perfilPodeVer, telaInicialDoPerfil } from "../dominio/permissoes";
 import {
   adicionarPerfil,
   definirPinDoPerfil,
@@ -85,5 +86,33 @@ describe("perfis do app", () => {
     const bruto = localStorage.getItem("perfis_app_direto")!;
     expect(bruto).toContain("Rita");
     expect(bruto).not.toContain("9999");
+  });
+});
+
+describe("perfis do app e as telas que cada um vê", () => {
+  const de = (papel: "admin" | "operador" | "basico" | "leitura") => {
+    const u = usuarioDoPerfil({ id: "x", nome: "x", papel });
+    return { perms: u.permissoes, admin: ehAdmin(u.papel, u.permissoes) };
+  };
+
+  it("voluntário abre direto no Modo Simples e não vê Configurações nem Mídia", () => {
+    const { perms, admin } = de("basico");
+    expect(telaInicialDoPerfil(perms, admin)).toBe("simples");
+    expect(perfilPodeVer("config", perms, admin)).toBe(false);
+    expect(perfilPodeVer("media", perms, admin)).toBe(false);
+    expect(perfilPodeVer("pads", perms, admin)).toBe(false);
+  });
+
+  it("administrador vê Configurações; operador não", () => {
+    const a = de("admin");
+    const o = de("operador");
+    expect(perfilPodeVer("config", a.perms, a.admin)).toBe(true);
+    expect(perfilPodeVer("config", o.perms, o.admin)).toBe(false);
+    expect(perfilPodeVer("pads", o.perms, o.admin)).toBe(true);
+  });
+
+  it("só olhar não cai no Modo Simples (não pode mexer em nada)", () => {
+    const { perms, admin } = de("leitura");
+    expect(telaInicialDoPerfil(perms, admin)).not.toBe("simples");
   });
 });
