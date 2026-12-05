@@ -657,3 +657,9 @@
   .abas-segmento { display: flex; width: 100%; }
   .abas-segmento .aba { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; line-height: 1.15; }
 }
+
+/* Defeitos do tablet (2026-12-05): visão com poucos canais não estica o canal pela tela toda; leituras L e R do Master não se encostam. */
+.faixas > .faixa:not(.faixa-master) { max-width: 200px; }
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa-master .master-lado .fader-vertical .fader-valor { font-size: 0.5rem; letter-spacing: -0.04em; }
+}

@@ -180,15 +180,17 @@ export function App() {
           <SomDemo />
           <ChipSeguindo />
           <ChipPedidos />
-          <button
-            type="button"
-            class="botao botao-fantasma topo-cena"
-            title="Ver ou trocar a cena"
-            disabled={!podeAbrir("cenas")}
-            onClick={() => irPara("cenas")}
-          >
-            Cena: {cenaAtiva.value || "nenhuma"}
-          </button>
+          {!modoDireto.value && (
+            <button
+              type="button"
+              class="botao botao-fantasma topo-cena"
+              title="Ver ou trocar a cena"
+              disabled={!podeAbrir("cenas")}
+              onClick={() => irPara("cenas")}
+            >
+              Cena: {cenaAtiva.value || "nenhuma"}
+            </button>
+          )}
           <SeletorTema />
           <BotaoTelaCheia />
           <Botao variante="fantasma" onClick={() => sair()}>

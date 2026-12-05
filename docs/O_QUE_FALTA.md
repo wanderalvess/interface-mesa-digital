@@ -167,7 +167,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [x] Conferido no tablet (APK 1.8.0-dev1, demonstração, 2026-12-05). **Funcionam no app:** "+ Visão" (cria e mostra a aba, guarda no aparelho); copiar EQ/gate/compressor para vários canais, com Desfazer ("Copiado do CH 1 para 1 canal"); o Modo Simples (menu "Volume e mute").
 - [x] Cor e ícone de instrumento por canal agora são guardados no aparelho no app direto (APK 1.8.0-dev2, conferido no tablet); também dá para salvar só o ícone, sem digitar nome.
 - [ ] **Não existem no app direto (dependem do servidor do PC):** canais protegidos nas cenas e Cenas (não existem no app); QR Code do painel e "seguir outro aparelho" (ficam em Sistema, que não existe no app); presets de canal (usam o servidor).
-- [ ] Defeitos vistos: visão com um canal só estica o canal pela largura toda (tablet em pé); no Master as duas leituras "−35,0 dB" voltam a encostar; botão invisível "topo-cena" ainda no DOM do cabeçalho. Não conferidos: aparência Normal/Analógico/Palco e densidade, catálogo visual e RTA ao fundo no EQ Saída, no celular.
+- [x] Defeitos do mixer corrigidos e conferidos no tablet (2026-12-05): visão com um canal não estica mais (largura máxima de 200 px por canal), leituras L e R do Master separadas, botão invisível "topo-cena" não existe mais no app direto. Não conferidos: aparência Normal/Analógico/Palco e densidade, catálogo visual e RTA ao fundo no EQ Saída, e o celular.
 
 **Tablet Xiaomi, 1600×2560 (2026-12-05)**
 Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura): Mixer, Retornos, EQ Saída, Canal (Entrada, EQ e Dinâmica). Deitado (cerca de 1138 px): Mixer, DIGI e FX, EQ Saída e Grupos.
