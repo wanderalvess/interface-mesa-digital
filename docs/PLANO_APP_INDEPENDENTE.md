@@ -9,12 +9,12 @@ Começou em 2026-12-04. Objetivo: um app Android (APK instalado direto, sem loja
 
 ## Etapas
 1. **Núcleo do protocolo em TypeScript** — FEITO (2026-12-04). `painel/frontend/src/mesaDireta/quadros.ts`: CRC, quadros de escrita/leitura/batimento, decodificação, leitura de fluxo de bytes e a mesma validação de escrita do servidor. Os testes comparam byte a byte com quadros gerados pelo Python (`vetores-protocolo.json`, 1071 casos de validação, gerado por `npm run gerar`; o IDs permitidos vêm de `parametros-protocolo.json`).
-2. **Cliente da mesa no navegador** — falta: WebSocket em `ws://IP:8088`, batimento, leitura inicial do estado, reconexão, fila com limite de 20 mensagens por segundo (como o servidor). Testar de um navegador na rede da mesa (precisa da mesa ligada, à noite).
+2. **Cliente da mesa no navegador** — escrito e testado com socket falso (2026-12-04): `src/mesaDireta/cliente.ts` (`ClienteMesaDireta`). Batimento de 1 s, medidores a 10 Hz, leitura inicial em lotes de 30 com repetição, reconexão com espera dobrando (1, 2, 4… até 10 s), no máximo 20 escritas por segundo por ID, bit 15 preservado (PRE/POS e filtro do EQ), recusa sem conexão, e nunca escreve ao conectar. **Falta testar com a mesa de verdade** (à noite, amplificadores desligados): abrir uma página de teste na rede da mesa e conferir leitura, fader no canal 24 e reconexão.
 3. **Trocar o transporte do front** — falta: hoje o front fala com `api/ws.ts` e `api/rest.ts` (JSON). Criar um transporte "direto" que entregue os mesmos eventos a partir dos quadros. Funções que dependem do servidor (usuários, cenas, presets, monitor, medição, atualizador) ficam escondidas nesse modo ou guardadas no próprio aparelho.
 4. **Capacitor e APK** — falta: projeto Android, ícone, assinatura, instalação direta.
 
 ## Decisões suas, antes da etapa 3
-- **Perfis:** sem servidor, nada impede o aparelho de escrever tudo. Aceitar que o app direto é só do operador/administrador (recomendado), ou travar por PIN guardado no aparelho (só aparência de segurança).
+- **Perfis (decidido em 2026-12-04):** o app direto é só do operador/administrador. Sem login, sem perfis, sem PIN no aparelho. Músicos e voluntários continuam usando o painel do PC.
 - **Convivência com o PC:** só um dos dois fica conectado. Mostrar um aviso claro ("o painel do PC vai desconectar") antes de conectar.
 - **48 V e outras sequências de segurança** (silenciar, esperar, ligar, reabrir): precisam ser portadas junto, com o mesmo teste do servidor. Sem isso, o app direto não liga 48 V.
 

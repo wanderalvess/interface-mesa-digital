@@ -62,6 +62,24 @@ export const COMP_RATIO_INFINITY = 6000;
 export const EQ_CANAL_FREQ_MIN = 20;
 export const EQ_CANAL_FREQ_MAX = 20000;
 
+export interface InfoParametro {
+  tipo: string;
+  min: number;
+  max: number;
+  somenteLeitura: boolean;
+  freqEqCanal: boolean;
+}
+
+export function infoDe(id: number): InfoParametro | undefined {
+  const i = PERMITIDOS[String(id)];
+  return i ? { tipo: i[0], min: i[1], max: i[2], somenteLeitura: i[3] === 1, freqEqCanal: i[4] === 1 } : undefined;
+}
+
+/** Todos os IDs permitidos, em ordem (os que a leitura inicial pede à mesa). */
+export function todosOsIds(): number[] {
+  return Object.keys(PERMITIDOS).map(Number).sort((a, b) => a - b);
+}
+
 export function idPermitido(id: number): boolean {
   return String(id) in PERMITIDOS;
 }

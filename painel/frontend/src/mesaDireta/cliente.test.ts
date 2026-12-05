@@ -1,0 +1,242 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ids from "../api/gerado/ids-protocolo.json";
+import { ClienteMesaDireta, IDS_MEDIDORES, MesaDesconectadaError, type SocketMesa } from "./cliente";
+import { calcularCrc, decodificarQuadro, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, todosOsIds } from "./quadros";
+
+class SocketFalso implements SocketMesa {
+  binaryType = "blob";
+  readyState = 0;
+  onopen: ((e: unknown) => void) | null = null;
+  onmessage: ((e: { data: ArrayBuffer | string }) => void) | null = null;
+  onclose: ((e: unknown) => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
+  enviados: Uint8Array[] = [];
+  fechado = false;
+  constructor(readonly url: string) {}
+  send(d: Uint8Array) {
+    this.enviados.push(d);
+  }
+  close() {
+    this.fechado = true;
+    this.readyState = 3;
+  }
+  abrir() {
+    this.readyState = 1;
+    this.onopen?.({});
+  }
+  cair() {
+    this.readyState = 3;
+    this.onclose?.({});
+  }
+  receber(bytes: Uint8Array) {
+    this.onmessage?.({ data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
+  }
+}
+
+function quadro(tipo: number, pares: Array<[number, number]>): Uint8Array {
+  const corpo = [0x80, 3 + 4 * pares.length, tipo, ...pares.flatMap(([i, v]) => [i >> 8, i & 0xff, v >> 8, v & 0xff])];
+  const crc = calcularCrc(Uint8Array.from(corpo));
+  return Uint8Array.from([...corpo, crc >> 8, crc & 0xff]);
+}
+
+const fader1 = (ids.canal as Record<string, number[]>).fader![0]!;
+const ganho1 = (ids.canal as Record<string, number[]>).ganho![0]!;
+
+let sockets: SocketFalso[];
+function criar(extra: Partial<ConstructorParameters<typeof ClienteMesaDireta>[0]> = {}) {
+  const mudancas: Array<[number, number]> = [];
+  const conexoes: boolean[] = [];
+  const c = new ClienteMesaDireta({
+    ip: "172.14.45.1",
+    criarSocket: (url) => {
+      const s = new SocketFalso(url);
+      sockets.push(s);
+      return s;
+    },
+    aoMudanca: (i, v) => mudancas.push([i, v]),
+    aoConexao: (x) => conexoes.push(x),
+    ...extra,
+  });
+  return { c, mudancas, conexoes };
+}
+const ultimo = () => sockets[sockets.length - 1]!;
+const decodificados = (s: SocketFalso) => s.enviados.map(decodificarQuadro);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  sockets = [];
+});
+afterEach(() => vi.useRealTimers());
+
+describe("conexão", () => {
+  it("abre em ws://IP:8088 e, ao conectar, só lê: nunca escreve", async () => {
+    const { c, conexoes } = criar();
+    c.iniciar();
+    expect(ultimo().url).toBe("ws://172.14.45.1:8088/");
+    expect(ultimo().binaryType).toBe("arraybuffer");
+    ultimo().abrir();
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(conexoes).toEqual([true]);
+    const q = decodificados(ultimo());
+    expect(q.some((x) => x.tipo === TIPO_ESCRITA)).toBe(false);
+    expect(q.every((x) => x.tipo === TIPO_CONSULTA)).toBe(true);
+    // leitura inicial: todos os IDs, em lotes de até 30
+    const pedidos = new Set(q.flatMap((x) => x.ids));
+    expect(todosOsIds().every((id) => pedidos.has(id))).toBe(true);
+    expect(q.every((x) => x.ids.length <= 30)).toBe(true);
+    c.parar();
+  });
+
+  it("manda batimento a cada 1 s e pede os medidores a cada 100 ms", async () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().enviados.length = 0;
+    await vi.advanceTimersByTimeAsync(1000);
+    const q = decodificados(ultimo());
+    expect(q.filter((x) => x.dados.length === 4 && x.dados.every((b) => b === 0))).toHaveLength(1);
+    expect(q.filter((x) => x.ids.length === IDS_MEDIDORES.length && x.ids[0] === 2)).toHaveLength(10);
+    c.parar();
+  });
+
+  it("cair limpa o que sabia e reconecta com espera dobrando (1, 2, 4 s)", async () => {
+    const { c, conexoes } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[fader1, 1200]]));
+    expect(c.conhecidos.has(fader1)).toBe(true);
+    ultimo().cair();
+    expect(c.conectado).toBe(false);
+    expect(c.conhecidos.size).toBe(0);
+    expect(conexoes).toEqual([true, false]);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(sockets).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1); // 1 s
+    expect(sockets).toHaveLength(2);
+    ultimo().cair(); // falhou sem nem abrir
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(sockets).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1); // 2 s
+    expect(sockets).toHaveLength(3);
+    c.parar();
+  });
+
+  it("parar não reconecta", async () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    c.parar();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(sockets).toHaveLength(1);
+    expect(sockets[0]!.fechado).toBe(true);
+  });
+});
+
+describe("leitura do estado", () => {
+  it("guarda valores, avisa só quando muda e separa os medidores", async () => {
+    const { c, mudancas } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_CONSULTA, [[fader1, 1200], [3, 0xb5b5]]));
+    ultimo().receber(quadro(TIPO_MUDANCA, [[fader1, 1200]])); // igual: sem aviso
+    ultimo().receber(quadro(TIPO_MUDANCA, [[fader1, 1000]]));
+    expect(c.obter(fader1)).toBe(1000);
+    expect(mudancas).toEqual([[fader1, 1200], [fader1, 1000]]);
+    expect(c.medidores.get(3)).toBe(0xb5b5);
+    expect(c.estado.has(3)).toBe(false);
+    c.parar();
+  });
+
+  it("repete só o que não chegou e para quando leu tudo", async () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    const todos = todosOsIds();
+    const faltam = todos.slice(0, 5);
+    const chegou = todos.filter((i) => !faltam.includes(i));
+    for (let i = 0; i < chegou.length; i += 60) {
+      ultimo().receber(quadro(TIPO_CONSULTA, chegou.slice(i, i + 60).map((id) => [id, 1] as [number, number])));
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    ultimo().enviados.length = 0;
+    await vi.advanceTimersByTimeAsync(2500);
+    const pedidos = new Set(decodificados(ultimo()).flatMap((x) => x.ids).filter((i) => i > 14));
+    expect([...pedidos].sort((a, b) => a - b)).toEqual(faltam);
+    // chegou o resto: a leitura para de pedir
+    ultimo().receber(quadro(TIPO_CONSULTA, faltam.map((id) => [id, 1] as [number, number])));
+    await vi.advanceTimersByTimeAsync(2500);
+    ultimo().enviados.length = 0;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(decodificados(ultimo()).flatMap((x) => x.ids).filter((i) => i > 14)).toEqual([]);
+    c.parar();
+  });
+
+  it("estadoLido só vale com fader e mute dos 24 canais e do Master lidos", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    expect(c.estadoLido()).toBe(false);
+    const canal = ids.canal as Record<string, number[]>;
+    const essenciais = [...canal.fader!, ...canal.mute!, ids.master.fader_l, ids.master.fader_r, ids.master.mute_l, ids.master.mute_r];
+    ultimo().receber(quadro(TIPO_MUDANCA, essenciais.slice(0, 20).map((i) => [i, 1] as [number, number])));
+    ultimo().receber(quadro(TIPO_MUDANCA, essenciais.slice(20).map((i) => [i, 1] as [number, number])));
+    expect(c.idsNaoLidos()).toEqual([]);
+    expect(c.estadoLido()).toBe(true);
+    c.parar();
+  });
+});
+
+describe("escrita", () => {
+  it("recusa sem conexão, ID desconhecido e valor fora da faixa", () => {
+    const { c } = criar();
+    expect(() => c.definir(fader1, 1000)).toThrow(MesaDesconectadaError);
+    c.iniciar();
+    ultimo().abrir();
+    expect(() => c.definir(0x7fff, 0)).toThrow();
+    expect(() => c.definir(fader1, 5000)).toThrow();
+    expect(ultimo().enviados.filter((e) => e[2] === TIPO_ESCRITA)).toHaveLength(0);
+    c.parar();
+  });
+
+  it("manda o quadro de escrita certo e não atualiza o estado antes do eco", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    c.definir(fader1, 1000);
+    const w = decodificados(ultimo()).filter((x) => x.tipo === TIPO_ESCRITA);
+    expect(w).toHaveLength(1);
+    expect(w[0]!.pares).toEqual([[fader1, 1000]]);
+    expect(c.obter(fader1)).toBeUndefined();
+    ultimo().receber(quadro(TIPO_ESCRITA, [[fader1, 1000]])); // eco da mesa
+    expect(c.obter(fader1)).toBe(1000);
+    c.parar();
+  });
+
+  it("limita a 20 por segundo por ID e manda o último valor", async () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    for (const v of [100, 200, 300, 400]) c.definir(fader1, v);
+    let w = decodificados(ultimo()).filter((x) => x.tipo === TIPO_ESCRITA);
+    expect(w).toHaveLength(1); // só o primeiro saiu na hora
+    await vi.advanceTimersByTimeAsync(60);
+    w = decodificados(ultimo()).filter((x) => x.tipo === TIPO_ESCRITA);
+    expect(w.map((x) => x.pares[0]![1])).toEqual([100, 400]);
+    c.definir(ganho1, 5); // outro ID não espera
+    w = decodificados(ultimo()).filter((x) => x.tipo === TIPO_ESCRITA);
+    expect(w).toHaveLength(3);
+    c.parar();
+  });
+
+  it("preserva o bit 15 do envio AUX (PRE/POS) e da frequência do EQ", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    const aux1 = (ids.canal as Record<string, number[]>).aux1![0]!;
+    ultimo().receber(quadro(TIPO_MUDANCA, [[aux1, 0x8000 | 600]]));
+    c.definir(aux1, 700);
+    const w = decodificados(ultimo()).filter((x) => x.tipo === TIPO_ESCRITA);
+    expect(w[0]!.pares[0]).toEqual([aux1, 0x8000 | 700]);
+    c.parar();
+  });
+});
