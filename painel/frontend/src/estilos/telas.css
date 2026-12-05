@@ -208,3 +208,10 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .curva-comp-limiar { stroke: var(--cor-aviso); stroke-width: 1; stroke-dasharray: 1 3; }
 .curva-comp-linha { fill: none; stroke: var(--cor-eq-curva); stroke-width: 2.2; stroke-linejoin: round; }
 .curva-comp-off .curva-comp-linha { stroke: var(--desab-texto); stroke-dasharray: 5 3; }
+
+/* Catálogo visual */
+.catalogo-niveis { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
+.catalogo-niveis li { display: grid; grid-template-columns: 1fr 9rem; align-items: center; gap: 0.5rem; }
+.medidor-amostra { display: block; height: 8px; border-radius: 2px; background: var(--cor-nivel); }
+.medidor-amostra[data-zona="atencao"] { background: var(--cor-aviso); }
+.medidor-amostra[data-zona="perigo"] { background: var(--cor-perigo); }

@@ -84,7 +84,7 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 
 **Onda 2: beleza, legibilidade e demonstração (o que o usuário mais elogiou)**
 - [x] **H5. Demonstração com som e medidores vivos** (feito 2026-12-05): música sintetizada, fader/mute mudam o som; medidores seguem. O som audível não foi ouvido em teste, só os medidores.
-- [ ] **H6. Acabamento visual** (feito em parte, 2026-12-05): gráfico do compressor, EQ com degradê e curvas por banda, medidor com zonas (verde/âmbar/vermelho) e risquinhos em −12 e 0 dB, temas Oceano e Ametista com teste de contraste AA, prévia ao vivo no seletor de tema. Não feitos: RTA no EQ; fonte Inter embutida (feita, licença OFL em src/estilos/fontes); piso de tamanho de letra (várias telas de celular usam 0,55 a 0,68 rem de propósito para caber sem rolagem); página "Catálogo".
+- [ ] **H6. Acabamento visual** (feito em parte, 2026-12-05): gráfico do compressor, EQ com degradê e curvas por banda, medidor com zonas (verde/âmbar/vermelho) e risquinhos em −12 e 0 dB, temas Oceano e Ametista com teste de contraste AA, prévia ao vivo no seletor de tema. Também feitos: RTA ao fundo no EQ da saída (só lê o RTA ligado na Medição) e página "Catálogo visual" (Sistema > Ajuda). Não feitos: fonte Inter embutida (feita, licença OFL em src/estilos/fontes); piso de tamanho de letra (várias telas de celular usam 0,55 a 0,68 rem de propósito para caber sem rolagem).
 - [ ] **H7. Modos de console e densidade** (Normal, Palco, Analógico; Compacta, Toque, Ampla; manter tela acesa).
 - [ ] **H8. Visões personalizadas de faders** ("+ Visão").
 - [ ] **H9. Nomes, cores e ícones de instrumento por canal** (ícones desenhados por nós).

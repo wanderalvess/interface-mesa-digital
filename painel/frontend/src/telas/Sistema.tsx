@@ -16,6 +16,7 @@ import { instalado, instalar, origemSegura, podeInstalar } from "../estado/pwa";
 import { admin, usuario } from "../estado/sessao";
 import { rotuloPapel } from "../dominio/perfis";
 import { ModalBackup } from "./sistema/Backup";
+import { ModalCatalogo } from "./sistema/Catalogo";
 import { ModalPerfis } from "./sistema/Perfis";
 import {
   ModalConectados,
@@ -33,6 +34,7 @@ type Aberto =
   | "perfis"
   | "usuarios"
   | "backup"
+  | "catalogo"
   | "novidades"
   | "reconectar"
   | "como_conectar"
@@ -505,6 +507,11 @@ export function Sistema() {
                 href="/ajuda/rede.html"
               />
               <Item
+                titulo="Catálogo visual"
+                sub="Cores, botões e medidor de cada tema"
+                aoClicar={() => setAberto("catalogo")}
+              />
+              <Item
                 titulo="Novidades"
                 sub="O que mudou em cada versão do painel"
                 aoClicar={() => setAberto("novidades")}
@@ -525,6 +532,7 @@ export function Sistema() {
       {aberto === "perfis" && <ModalPerfis aoFechar={fechar} />}
       {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
       {aberto === "backup" && <ModalBackup aoFechar={fechar} />}
+      {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
       {aberto === "como_conectar" && (
         <Modal aberto titulo="Como conectar outros aparelhos" aoFechar={fechar} acoes={<Botao onClick={fechar}>Fechar</Botao>}>
