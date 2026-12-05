@@ -43,14 +43,16 @@ export function ligarTelaCheia(): () => void {
 }
 
 /**
- * Celular deitado (pouca altura): o cabeçalho e o menu comuns comem metade da tela, então o app usa sozinho o
+ * Celular (em pé ou deitado): o cabeçalho e o menu comuns comem metade da tela, então o app usa sozinho o
  * layout de tela cheia (uma barra fina) e o mixer na visão geral, com tudo à mostra.
  */
+/** Celular em pé (estreito) ou deitado (baixo). */
+export const MEDIA_COMPACTA = "(max-width: 699px), (orientation: landscape) and (max-height: 520px)";
 export const telaBaixa = signal(false);
 
 export function ligarTelaBaixa(): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
-  const mq = window.matchMedia("(orientation: landscape) and (max-height: 520px)");
+  const mq = window.matchMedia(MEDIA_COMPACTA);
   const ao = () => (telaBaixa.value = mq.matches);
   ao();
   mq.addEventListener("change", ao);

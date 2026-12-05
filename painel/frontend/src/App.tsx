@@ -201,6 +201,14 @@ export function App() {
             <ChipPedidos />
             <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
             {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}
+            {telaBaixa.value && !telaCheia.value && (
+              <>
+                <SeletorTema />
+                <Botao variante="fantasma" onClick={() => sair()}>
+                  Sair
+                </Botao>
+              </>
+            )}
           </span>
         </div>
       ) : (

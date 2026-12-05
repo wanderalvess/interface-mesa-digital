@@ -6,6 +6,7 @@ import { ClienteWs, type EstadoWs } from "../api/ws";
 import { estadoDeConexao } from "../dominio/conexao";
 import { TransporteDireto } from "../mesaDireta/transporte";
 import { mostrarAviso } from "./avisos";
+import { somDemoTocando } from "./demoSom";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
@@ -56,7 +57,8 @@ function aoMensagem(msg: MensagemServidor): void {
       pedidosPendentes.value = msg.pendentes;
       break;
     case "medidores":
-      publicarMedidores(msg);
+      if (!somDemoTocando.value) publicarMedidores(msg); // com a música da demo tocando, valem os medidores do som
+
       break;
     case "comando_media_executado":
       comandoDeMidiaExecutado(msg.comando);
