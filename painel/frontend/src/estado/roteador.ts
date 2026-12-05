@@ -14,6 +14,7 @@ export const TELAS_MENU: ReadonlyArray<{ id: Tela; rotulo: string }> = [
   { id: "grupos", rotulo: "Grupos" },
   { id: "cenas", rotulo: "Cenas" },
   { id: "media", rotulo: "Mídia" },
+  { id: "pads", rotulo: "Pads" },
   { id: "medicao", rotulo: "Medição" },
   { id: "sistema", rotulo: "Sistema" },
 ];

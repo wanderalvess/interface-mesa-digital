@@ -11,6 +11,7 @@ import { MeuRetorno } from "./MeuRetorno";
 import { Medicao } from "./Medicao";
 import { Midia } from "./Midia";
 import { Mixer } from "./Mixer";
+import { Pads } from "./Pads";
 import { Retornos } from "./Retornos";
 import { Sistema } from "./Sistema";
 
@@ -24,6 +25,7 @@ const MIGRADAS: Partial<Record<Tela, () => JSX.Element>> = {
   meu_retorno: MeuRetorno,
   digifx: DigiFx,
   media: Midia,
+  pads: Pads,
   mixer: Mixer,
   canal: Canal,
   eq_canal: EqCanal,

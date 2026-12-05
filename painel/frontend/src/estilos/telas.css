@@ -218,3 +218,12 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .catalogo-escala { display: flex; align-items: flex-end; gap: var(--esp-2); margin-bottom: var(--esp-3); }
 .catalogo-espaco { display: block; background: var(--cor-destaque); border-radius: 2px; }
 .catalogo-canto { display: grid; place-items: center; width: 3.2rem; height: 2.4rem; background: var(--bg-card); border: 1px solid var(--borda-controle); font-size: var(--txt-xs); }
+
+/* ---------- Pads ---------- */
+.pads-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.6rem; margin: 0.6rem 0; }
+.pad { min-height: 72px; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-principal); font: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+.pad:hover { background: var(--bg-card-hover); }
+.pad[aria-pressed="true"] { background: var(--cor-destaque); color: var(--on-destaque); border-color: var(--cor-destaque); }
+.pads-parar { margin-top: 0.2rem; }
+.pads-dicas { margin: 0.4rem 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+@media (orientation: landscape) and (max-height: 520px) { .pad { min-height: 56px; } }

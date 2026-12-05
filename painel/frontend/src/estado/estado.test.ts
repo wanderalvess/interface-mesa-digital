@@ -127,7 +127,7 @@ describe("sessão e roteador", () => {
     aplicarUsuario(como("musico"));
     expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "retornos", "meu_retorno", "sistema"]);
     aplicarUsuario(como("admin"));
-    expect(telasVisiveis.value).toHaveLength(11);
+    expect(telasVisiveis.value).toHaveLength(12);
   });
 
   it("tela proibida cai na tela inicial do perfil", () => {

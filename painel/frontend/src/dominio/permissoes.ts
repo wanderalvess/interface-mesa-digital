@@ -25,6 +25,7 @@ export type Tela =
   | "meu_retorno"
   | "digifx"
   | "media"
+  | "pads"
   | "cenas"
   | "sistema"
   | "eq_saida"
@@ -72,6 +73,7 @@ export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boo
     case "grupos": return perms.master === true || perms.mute_groups === true;
     case "cenas": return perms.cenas_carregar === true || perms.cenas_salvar === true;
     case "media": return perms.master === true;
+    case "pads": return perms.master === true;
     case "medicao": return false; // só o administrador, que já passou pelo "if (admin)" acima
     default: return true;
   }
