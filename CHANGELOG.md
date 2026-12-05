@@ -1,10 +1,8 @@
 # Histórico de versões
 
-## Não lançado - APK 1.8.0-dev2 (2026-12-05)
+## 1.8.0 - 2026-12-05
 
-Na dev2: cor e ícone de instrumento por canal passam a ser guardados no aparelho no app direto (antes não salvavam).
-
-Pré-versão da 1.8.0, gerada para teste em tablet e celular. Ainda não foi testada na mesa de verdade; ainda sem tag nem Release.
+Primeira versão com o app Android (APK) na Release. Conferida em tablet e celular no modo demonstração; **ainda não foi testada na mesa de verdade** (os códigos dos botões de Mídia não foram calibrados na mesa).
 
 ### App Android (modo direto, sem o PC do painel)
 - **Primeiro APK**: o app fala direto com a mesa (porta 8088), com demonstração em mesa simulada, nomes de canais e retornos guardados no aparelho, 48 V, DCA, grupos de mute e EQ do canal. Ícone próprio, tela de carregamento animada, barra de status na cor do tema.
