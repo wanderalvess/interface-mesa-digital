@@ -429,3 +429,28 @@
   .faixa-aux-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
   .faixa-aux-acoes .botao { min-height: 32px; font-size: 0.65rem; padding-inline: 0.1rem; }
 }
+
+/* Celular deitado: DIGI, FX1 e FX2 lado a lado, sem rolagem. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .digifx-fixo { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; min-height: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .faixa-digifx { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); }
+  .faixa-digifx .det-nome strong { font-size: 0.75rem; }
+  .faixa-digifx .det-sem-envios { font-size: 0.7rem; min-width: 0; overflow-wrap: anywhere; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .faixa-grupo-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
+  .faixa-grupo-acoes .botao { min-height: 34px; font-size: 0.8rem; }
+  .faixa-grupo .faixa-num { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .grupos-fixo { min-height: 0; grid-template-rows: minmax(0, 1fr); overflow-y: auto; }
+  .faixa-grupo .faixa-fader .fader-vertical .fader-trilho { min-height: 40px; }
+  .faixa-grupo .faixa-fader .fader-vertical .fader { height: 100%; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .grupos-fixo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; }
+  .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem; }
+  .grupos-fixo .canal-grupo { min-height: 34px; font-size: 0.75rem; padding: 0; }
+}
