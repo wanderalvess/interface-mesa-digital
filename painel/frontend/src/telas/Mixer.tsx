@@ -1,4 +1,7 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+import { canaisDaVisao } from "../dominio/visoes";
+import { podeCriarVisao, visoes } from "../estado/visoes";
+import { EditorDeVisao } from "./EditorDeVisao";
 import { carregarVisualCanais } from "../estado/visualCanais";
 import { useLargura } from "../componentes/useLargura";
 import { telaBaixa } from "../estado/telaCheia";
@@ -216,6 +219,7 @@ function ResumoCanal() {
 }
 
 export function Mixer() {
+  const [editorVisao, setEditorVisao] = useState<"nova" | "editar" | null>(null);
   useEffect(() => void carregarVisualCanais(), []);
   const refFaixas = useRolagemHorizontal<HTMLDivElement>();
   const largura = useLargura();
@@ -234,11 +238,13 @@ export function Mixer() {
   if (atual === "dca" && !podeMaster) atual = "b0";
   if (atual === "aux" && auxPermitidos(perms, eAdmin).length === 0) atual = "b0";
   const indice = /^b(\d+)$/.exec(atual) ? Number(atual.slice(1)) : -1;
-  if (atual !== "dca" && atual !== "aux" && (indice < 0 || indice >= bancos.length)) atual = "b0";
+  const visaoSel = atual.startsWith("v:") ? visoes.value.find((v) => v.id === atual.slice(2)) : undefined;
+  if (atual.startsWith("v:") && !visaoSel) atual = "b0";
+  if (atual !== "dca" && atual !== "aux" && !visaoSel && (indice < 0 || indice >= bancos.length)) atual = "b0";
   const auxs = auxPermitidos(perms, eAdmin);
   const emAux = atual === "aux" && auxs.length > 0;
-  const todos = todosLargos && !emAux;
-  const mostrados = todos ? visiveis : atual === "dca" || atual === "aux" ? [] : (bancos[Number(atual.slice(1))] ?? []);
+  const todos = todosLargos && !emAux && !visaoSel;
+  const mostrados = visaoSel ? canaisDaVisao(visaoSel, visiveis) : todos ? visiveis : atual === "dca" || atual === "aux" ? [] : (bancos[Number(atual.slice(1))] ?? []);
   const ultimoBanco = atual === `b${bancos.length - 1}`;
 
   const silenciar = async () => {
@@ -272,6 +278,8 @@ export function Mixer() {
           </div>
         )}
         <span class="mixer-topo-acoes">
+          {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
+          {visiveis.length > 0 && podeCriarVisao() && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
           {podeSilenciar && silenciouTudo.value && (
             <Botao
               onClick={() => {
@@ -289,16 +297,21 @@ export function Mixer() {
         </span>
       </header>
 
-      {(!todos || auxs.length > 0) && (
+      {(!todos || auxs.length > 0 || visoes.value.length > 0) && (
         <div class="abas" role="tablist" aria-label="Grupo de canais">
           {todosLargos && (
-            <button type="button" role="tab" class="aba" aria-selected={!emAux} onClick={() => (banco.value = "b0")}>
+            <button type="button" role="tab" class="aba" aria-selected={!emAux && !visaoSel} onClick={() => (banco.value = "b0")}>
               Canais 1–24
             </button>
           )}
           {!todosLargos && bancos.map((lista, i) => (
             <button key={i} type="button" role="tab" class="aba" aria-selected={atual === `b${i}`} onClick={() => (banco.value = `b${i}`)}>
               {i === 0 && lista.length > 1 ? `Canais ${rotuloBanco(lista)}` : rotuloBanco(lista)}
+            </button>
+          ))}
+          {visoes.value.map((v) => (
+            <button key={v.id} type="button" role="tab" class="aba" aria-selected={atual === `v:${v.id}`} onClick={() => (banco.value = `v:${v.id}`)}>
+              {v.nome}
             </button>
           ))}
           {auxs.length > 0 && (
@@ -326,6 +339,17 @@ export function Mixer() {
         </div>
         {(podeMaster || somenteLeitura.value) && <FaixaMaster />}
       </div>
+      {editorVisao && (
+        <EditorDeVisao
+          visao={editorVisao === "editar" ? visaoSel : undefined}
+          canaisLiberados={visiveis}
+          aoFechar={() => setEditorVisao(null)}
+          aoSalvar={(id) => {
+            banco.value = `v:${id}`;
+            setEditorVisao(null);
+          }}
+        />
+      )}
       {detalhada && visiveis.length > 0 && <FaixaMedidores canais={visiveis} comDigi={podeMaster} />}
     </section>
   );

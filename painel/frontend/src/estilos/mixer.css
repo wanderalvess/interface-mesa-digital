@@ -622,3 +622,4 @@
 .cor-opcao { min-width: 2.4rem; min-height: 2.4rem; }
 .cor-opcao[style*="--amostra"] { background: var(--amostra); border: 2px solid var(--borda-suave); }
 .cor-opcao[style*="--amostra"][aria-pressed="true"] { outline: 3px solid var(--texto-principal, #fff); outline-offset: 1px; }
+.visao-pos { opacity: 0.8; }
