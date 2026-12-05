@@ -10,7 +10,8 @@ import { somDemoTocando } from "./demoSom";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
-import { esquecerSessao } from "../mesaDireta/perfis";
+import { registrar } from "../mesaDireta/auditoria";
+import { esquecerSessao, perfilAtivo } from "../mesaDireta/perfis";
 import { demoDireto, ipDireto, modoDireto } from "./modoDireto";
 import { pedidosPendentes } from "./monitor";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
@@ -210,7 +211,10 @@ export async function sair(): Promise<void> {
   } catch {
     /* sem rede ou sessão já expirada: sai do mesmo jeito */
   }
-  if (modoDireto.peek()) esquecerSessao(); // "Sair" de verdade: da próxima vez pede o perfil e o PIN
+  if (modoDireto.peek()) {
+    registrar("Saiu do app", perfilAtivo.peek().nome);
+    esquecerSessao(); // "Sair" de verdade: da próxima vez pede o perfil e o PIN
+  }
   encerrarSessaoLocal();
 }
 

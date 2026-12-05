@@ -178,3 +178,22 @@ describe("sessão lembrada", () => {
 
   void vi;
 });
+
+import { registros as registrosDaAuditoria, reiniciarAuditoria as zerarAuditoria } from "./auditoria";
+
+describe("o que fica no registro de alterações", () => {
+  it("criar e remover perfil, trocar PIN e mudar a sessão ficam registrados, sem nunca guardar o PIN", () => {
+    zerarAuditoria();
+    const p = adicionarPerfil("Lia", "basico", "7777");
+    definirPinDoPerfil(p.id, "8888");
+    mudarPoliticaPin("12h");
+    removerPerfil(p.id);
+    const textos = registrosDaAuditoria.value.map((r) => r.acao).join(" | ");
+    expect(textos).toContain('Perfil "Lia" criado');
+    expect(textos).toContain('PIN de "Lia"');
+    expect(textos).toContain("Depois de 12 horas");
+    expect(textos).toContain('Perfil "Lia" removido');
+    expect(textos).not.toContain("7777");
+    expect(textos).not.toContain("8888");
+  });
+});

@@ -1,6 +1,7 @@
 // Perfis do app direto (sem servidor): ficam guardados neste aparelho, cada um com PIN opcional.
 // Atenção: o PIN protege contra mexida casual (um voluntário abrindo o app do operador), não contra quem tem acesso técnico ao aparelho.
 import { signal } from "@preact/signals";
+import { registrar } from "./auditoria";
 import perfisPadrao from "../api/gerado/perfis-padrao.json";
 import type { Usuario } from "../api/tipos";
 import type { Permissoes } from "../dominio/permissoes";
@@ -164,6 +165,7 @@ export function adicionarPerfil(nome: string, papel: PapelLocal, pin?: string): 
   if (pin && !pinValido(pin)) throw new Error("O PIN precisa ter de 4 a 8 números.");
   const perfil: PerfilLocal = { id: `p-${Date.now().toString(36)}${novoSal().slice(0, 4)}`, nome: n, papel, ...(pin ? { pin: fazerPin(pin) } : {}) };
   atualizar([...perfis.value, perfil]);
+  registrar(`Perfil "${n}" criado (${PAPEIS_LOCAIS.find((x) => x.id === papel)?.rotulo ?? papel}${pin ? ", com PIN" : ""})`, perfilAtivo.value.nome);
   return perfil;
 }
 
@@ -173,6 +175,7 @@ export function removerPerfil(id: string): void {
   const restantes = perfis.value.filter((p) => p.id !== id);
   if (!restantes.some((p) => p.papel === "admin")) throw new Error("É preciso manter pelo menos um administrador.");
   atualizar(restantes);
+  registrar(`Perfil "${alvo.nome}" removido`, perfilAtivo.value.nome);
   if (perfilAtivo.value.id === id) perfilAtivo.value = restantes.find((p) => p.papel === "admin")!;
 }
 
@@ -187,6 +190,8 @@ export function definirPinDoPerfil(id: string, pin: string | null): void {
       return pin === null ? resto : { ...resto, pin: fazerPin(pin) };
     }),
   );
+  const dono = perfis.value.find((p) => p.id === id);
+  if (dono) registrar(`PIN de "${dono.nome}" ${pin === null ? "retirado" : "definido ou trocado"}`, perfilAtivo.value.nome);
 }
 
 /** Administrador sem PIN (caso de quem já usava o app antes): precisa criar o PIN antes de entrar. */
@@ -228,6 +233,7 @@ export const politicaPin = signal<PoliticaPin>(lerPolitica());
 
 export function mudarPoliticaPin(p: PoliticaPin): void {
   politicaPin.value = p;
+  registrar(`Pedir o PIN de novo: ${POLITICAS_PIN.find((x) => x.id === p)?.rotulo ?? p}`, perfilAtivo.value.nome);
   try {
     localStorage.setItem(CHAVE_POLITICA, p);
   } catch {

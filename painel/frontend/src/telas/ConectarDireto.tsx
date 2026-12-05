@@ -4,6 +4,7 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { IlustracaoMesa, Marca } from "./Ilustracao";
 import { EscolherPerfil } from "./EscolherPerfil";
 import { LateralMarca } from "./Login";
+import { registrar } from "../mesaDireta/auditoria";
 import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
@@ -18,6 +19,7 @@ function comPerfil(acao: () => void): void {
   const lembrado = perfilDaSessao();
   if (lembrado) {
     escolherPerfil(lembrado);
+    registrar("Entrou no app (sessão lembrada)", lembrado.nome);
     acao();
     return;
   }

@@ -1,5 +1,6 @@
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
+import { registrar } from "../mesaDireta/auditoria";
 import {
   definirPinDoPerfil,
   escolherPerfil,
@@ -43,6 +44,7 @@ function limpar(): void {
 function entrar(p: PerfilLocal, aoPronto: () => void): void {
   escolherPerfil(p);
   lembrarSessao(p);
+  registrar("Entrou no app", p.nome);
   limpar();
   aoPronto();
 }

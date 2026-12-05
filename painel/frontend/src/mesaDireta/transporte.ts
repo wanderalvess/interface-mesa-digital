@@ -7,6 +7,7 @@ import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal } from "./nomes";
 import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
+import { auditarMensagem } from "./auditoria";
 import { perfilAtivo, usuarioDoPerfil } from "./perfis";
 
 const BYTE_SEM_SINAL = 181;
@@ -101,8 +102,14 @@ export class TransporteDireto {
     this.cliente.reconectarEm(this.cliente.ip, this.cliente.porta);
   }
 
-  /** Manda um comando à mesa. Devolve false se não deu (mesa fora ou comando que o modo direto não faz). */
+  /** Manda um comando à mesa e anota no registro de alterações. Devolve false se não deu (mesa fora ou comando que o modo direto não faz). */
   enviar(msg: MensagemCliente): boolean {
+    const ok = this.enviarSemRegistro(msg);
+    if (ok) auditarMensagem(msg, perfilAtivo.peek().nome, Boolean(this.op.demo));
+    return ok;
+  }
+
+  private enviarSemRegistro(msg: MensagemCliente): boolean {
     if (!this.cliente.conectado) return false;
     try {
       switch (msg.tipo) {
