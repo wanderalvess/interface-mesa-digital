@@ -475,3 +475,6 @@
   .app-cheia .tema-amostra { width: 16px; height: 16px; }
   .app-cheia .som-demo-volume { width: 4rem; }
 }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .faixa-aux-acoes .botao, .app-cheia .faixa-aux-acoes > * { min-width: 0; font-size: 0.65rem; padding-inline: 0.1rem; line-height: 1.1; min-height: 32px; }
+}
