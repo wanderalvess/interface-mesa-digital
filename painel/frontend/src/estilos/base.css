@@ -243,27 +243,25 @@ input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outlin
 
 /* seletor de tema: botão com amostra de cor e menu (nada de lista nativa do navegador) */
 .tema { position: relative; display: inline-block; }
-.tema-botao { display: inline-flex; align-items: center; gap: 0.55rem; min-height: var(--altura-min-toque); padding: 0 0.75rem 0 0.6rem; background: transparent; color: var(--texto-principal); border: 1px solid var(--borda-controle); border-radius: 999px; font: inherit; font-size: 0.9rem; cursor: pointer; }
-.tema-botao:hover, .tema-botao[aria-expanded="true"] { background: var(--bg-card); border-color: var(--borda-foco); }
-.tema-seta { color: var(--texto-secundario); transition: transform 0.15s; }
+.tema-botao { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-min-toque); padding: 0 var(--esp-3) 0 var(--esp-2); background: var(--bg-card); color: var(--texto-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-md); font: inherit; font-size: var(--txt-sm); font-weight: 600; cursor: pointer; transition: border-color var(--mov-rapido), background var(--mov-rapido); }
+.tema-botao:hover { background: var(--bg-card-hover); border-color: var(--borda-controle); }
+.tema-botao[aria-expanded="true"] { border-color: var(--borda-foco); }
+.tema-botao:focus-visible { outline: none; box-shadow: var(--anel-foco); }
+.tema-seta { color: var(--texto-secundario); transition: transform var(--mov-rapido); }
 .tema-botao[aria-expanded="true"] .tema-seta { transform: rotate(180deg); }
-.tema-amostra { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, 0.55); background: linear-gradient(135deg, var(--amostra-fundo) 0 50%, var(--amostra-destaque) 50% 100%); }
-.tema-menu { position: absolute; right: 0; top: calc(100% + var(--esp-2)); z-index: var(--z-menu); width: min(26rem, calc(100vw - 1.5rem)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); padding: var(--esp-2); background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: var(--raio-lg); box-shadow: var(--sombra-2); }
-.tema-opcao { position: relative; display: grid; gap: var(--esp-2); align-content: start; padding: var(--esp-2); background: var(--bg-card); color: var(--texto-principal); border: 2px solid var(--borda-suave); border-radius: var(--raio-md); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--mov-rapido), transform var(--mov-rapido); }
-.tema-opcao:hover, .tema-opcao:focus-visible { border-color: var(--borda-controle); transform: translateY(-1px); }
-.tema-opcao:focus-visible { outline: none; box-shadow: var(--anel-foco); }
-.tema-opcao[aria-checked="true"] { border-color: var(--cor-destaque); }
-.tema-mini { display: grid; gap: 4px; padding: 6px; height: 4.2rem; background: var(--p-fundo); border-radius: var(--raio-sm); border: 1px solid rgba(128, 128, 128, 0.35); }
-.tema-mini-topo { height: 5px; border-radius: 2px; background: var(--p-texto); opacity: 0.45; width: 40%; }
-.tema-mini-card { display: grid; gap: 4px; align-content: center; padding: 6px; background: var(--p-card); border-radius: 4px; }
-.tema-mini-linha { height: 4px; border-radius: 2px; background: var(--p-texto); opacity: 0.8; }
-.tema-mini-linha.curta { width: 55%; opacity: 0.45; }
-.tema-mini-botao { height: 6px; width: 38%; border-radius: 3px; background: var(--p-destaque); }
-.tema-opcao-texto { display: grid; line-height: 1.2; }
-.tema-opcao-texto strong { font-size: var(--txt-sm); }
-.tema-opcao-texto small { color: var(--texto-secundario); font-size: var(--txt-xs); }
-.tema-ok { position: absolute; top: var(--esp-3); right: var(--esp-3); width: 18px; height: 18px; padding: 2px; border-radius: 50%; background: var(--cor-destaque); color: var(--on-destaque); }
-@media (max-width: 520px) { .tema-nome { display: none; } .tema-botao { padding: 0 0.6rem; } .tema-menu { right: -0.5rem; } }
+/* miniatura do tema: quadradinho com o fundo do tema e o destaque dentro; a borda clara aparece em qualquer fundo */
+.tema-pilha { display: block; flex: none; position: relative; width: 22px; height: 22px; border-radius: var(--raio-sm); background: var(--c1); border: 2px solid var(--texto-secundario); box-sizing: border-box; }
+.tema-pilha::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 3px; height: 6px; border-radius: 2px; background: var(--c3); }
+.tema-pilha i { position: absolute; left: 3px; right: 3px; top: 3px; height: 4px; border-radius: 2px; background: var(--c2); }
+.tema-amostra { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, 0.55); background: linear-gradient(135deg, var(--amostra-fundo) 0 50%, var(--amostra-destaque) 50% 100%); }
+.tema-menu { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: var(--z-menu); min-width: 250px; display: grid; gap: 2px; padding: 0.35rem; background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: var(--raio-lg); box-shadow: var(--sombra-2); }
+.tema-opcao { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: var(--altura-min-toque); padding: 0.35rem 0.6rem; background: transparent; color: var(--texto-principal); border: 0; border-radius: var(--raio-md); font: inherit; text-align: left; cursor: pointer; }
+.tema-opcao:hover, .tema-opcao:focus-visible { background: var(--bg-card-hover); }
+.tema-opcao[aria-checked="true"] { background: var(--bg-card); }
+.tema-opcao-texto { display: grid; flex: 1; line-height: 1.2; }
+.tema-opcao-texto small { color: var(--texto-secundario); }
+.tema-ok { color: var(--cor-destaque); }
+@media (max-width: 520px) { .tema-nome { display: none; } .tema-botao { padding: 0 0.6rem; } }
 
 /* tela cheia (modo palco): sem cabeçalho; uma barra fina com as telas, a conexão e a cena; o conteúdo usa o máximo */
 .botao-tela-cheia { display: inline-flex; align-items: center; gap: 0.4rem; }

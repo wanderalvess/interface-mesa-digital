@@ -481,7 +481,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .app-cheia .tema-botao { min-height: 30px; font-size: 0.8rem; gap: 0.35rem; padding: 0 0.5rem; }
-  .app-cheia .tema-amostra { width: 16px; height: 16px; }
+  .app-cheia .tema-pilha { width: 18px; height: 18px; }
   .app-cheia .som-demo-volume { width: 4rem; }
 }
 @media (orientation: landscape) and (max-height: 520px) {

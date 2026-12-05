@@ -1,24 +1,15 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { TEMAS, aplicarTema, previaTema, tema } from "../estado/tema";
 
-type Cores = { fundo: string; card: string; texto: string; destaque: string };
-const vars = (c: Cores) => ({ "--p-fundo": c.fundo, "--p-card": c.card, "--p-texto": c.texto, "--p-destaque": c.destaque });
-
-/** Bolinha de duas cores (botão fechado). */
 function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
   return <span class="tema-amostra" style={{ "--amostra-fundo": fundo, "--amostra-destaque": destaque }} aria-hidden="true" />;
 }
 
-/** Miniatura de uma tela com as cores do tema: fundo, cartão, texto e destaque. */
-function Miniatura({ cores }: { cores: Cores }) {
+/** Miniatura no botão: fundo do tema, uma linha de texto e a barra de destaque. */
+function Pilha({ t }: { t: { fundo: string; texto: string; destaque: string } }) {
   return (
-    <span class="tema-mini" style={vars(cores)} aria-hidden="true">
-      <span class="tema-mini-topo" />
-      <span class="tema-mini-card">
-        <span class="tema-mini-linha" />
-        <span class="tema-mini-linha curta" />
-        <span class="tema-mini-botao" />
-      </span>
+    <span class="tema-pilha" style={{ "--c1": t.fundo, "--c2": t.texto, "--c3": t.destaque }} aria-hidden="true">
+      <i />
     </span>
   );
 }
@@ -52,7 +43,7 @@ export function SeletorTema({ class: classe }: { class?: string }) {
   return (
     <span class={`tema ${classe ?? ""}`} ref={raiz}>
       <button type="button" class="tema-botao" aria-haspopup="menu" aria-expanded={aberto} aria-label={`Tema: ${atual.rotulo}. Trocar`} onClick={() => setAberto(!aberto)}>
-        <Amostra fundo={atual.fundo} destaque={atual.destaque} />
+        <Pilha t={atual} />
         <span class="tema-nome">{atual.rotulo}</span>
         <svg class="tema-seta" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
           <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -74,7 +65,7 @@ export function SeletorTema({ class: classe }: { class?: string }) {
                 setAberto(false);
               }}
             >
-              <Miniatura cores={t} />
+              <Amostra fundo={t.fundo} destaque={t.destaque} />
               <span class="tema-opcao-texto">
                 <strong>{t.rotulo}</strong>
                 <small>{t.detalhe}</small>
