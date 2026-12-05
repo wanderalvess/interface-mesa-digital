@@ -244,7 +244,7 @@ export function LateralMarca({ direto = false }: { direto?: boolean } = {}) {
             </>
           )}
         </ul>
-        <IlustracaoMesa animada={direto} />
+        <IlustracaoMesa animada />
       </div>
       <small class="login-marca-rodape">Duonn AXIOS 24S{versaoPainel.value ? ` · painel ${versaoPainel.value}` : ""}</small>
     </aside>

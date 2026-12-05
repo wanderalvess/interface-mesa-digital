@@ -43,7 +43,10 @@ declare global {
 /** No app Android, a barra do sistema e a faixa atrás dela ficam da cor do cabeçalho do tema, como nos outros apps. */
 function pintarBarraDoSistema(): void {
   const hex = getComputedStyle(document.documentElement).getPropertyValue("--bg-header").trim();
-  if (/^#[0-9a-f]{6}$/i.test(hex)) window.AndroidBarras?.cor(hex);
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+  window.AndroidBarras?.cor(hex);
+  // no navegador (Chrome e Safari no celular) a barra de endereço segue a mesma cor
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", hex);
 }
 
 export function aplicarTema(nome: string): void {
