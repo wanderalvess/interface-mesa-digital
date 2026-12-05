@@ -43,10 +43,6 @@ export function ConectarDireto() {
           </div>
           <h1>Conectar à mesa</h1>
           <p class="suave">Modo direto: este aparelho fala com a mesa sem precisar do PC do painel.</p>
-          <p class="login-erro" role="note">
-            A mesa aceita um controlador por vez. Ao conectar, o painel do PC e o app original desconectam. Feche-os antes se
-            quiser evitar a queda.
-          </p>
           <form class="login-campos" onSubmit={conectar}>
             <CampoTexto
               rotulo="Endereço da mesa"
@@ -71,6 +67,15 @@ export function ConectarDireto() {
               </Botao>
             )}
           </form>
+          <div class="nota-controle" role="note">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="10" cy="10" r="8" />
+              <path d="M10 9v5M10 6.2v.1" />
+            </svg>
+            <p>
+              <strong>Um controle por vez.</strong> Ao conectar, o painel do PC e o app original desconectam.
+            </p>
+          </div>
           {!tentando && (
             <button type="button" class="link" onClick={verDemonstracao}>
               Ver o app sem a mesa (demonstração)
