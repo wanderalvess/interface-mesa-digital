@@ -1,11 +1,14 @@
 package br.igreja.mesadigital;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -20,5 +23,23 @@ public class MainActivity extends BridgeActivity {
             v.setPadding(barras.left, barras.top, barras.right, barras.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
+        ajustarBarras();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration novaConfig) {
+        super.onConfigurationChanged(novaConfig);
+        ajustarBarras();
+    }
+
+    /** Deitado, a altura é preciosa: esconde as barras do sistema (aparecem ao deslizar da borda). Em pé, mostra. */
+    private void ajustarBarras() {
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            c.hide(WindowInsetsCompat.Type.systemBars());
+        } else {
+            c.show(WindowInsetsCompat.Type.systemBars());
+        }
     }
 }
