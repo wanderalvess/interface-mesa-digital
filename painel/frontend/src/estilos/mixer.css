@@ -52,8 +52,11 @@
   .faixas { gap: 0.25rem; overflow-x: visible; }
   .mixer-area { gap: 0.25rem; }
   .faixa { min-width: 0; padding: 0.3rem 0.1rem; }
-  .faixa-master { flex: 0 0 64px; }
+  .faixa-master { flex: 0 0 76px; }
   .faixa-fader { gap: 0.15rem; }
+  /* o valor em dB fica no topo, centrado no fader: o medidor começa abaixo dele, senão corta o "dB" */
+  .faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
+  .faixa-master .fader-valor { font-size: 0.56rem; letter-spacing: -0.02em; }
   .faixa-fader .fader-vertical .fader { width: 28px; }
   .faixa .fader-valor { font-size: 0.68rem; }
   .botao-ms { min-width: 28px; padding: 0; }
