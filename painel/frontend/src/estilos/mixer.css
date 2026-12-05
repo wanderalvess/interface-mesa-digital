@@ -379,3 +379,16 @@
   .canal-fixo > .canal-volume { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
   .canal-volume .faixa-fader { min-height: 200px; }
 }
+
+/* celular deitado: o valor em dB não é cortado pelo medidor, o Master cabe e a cena não aparece duas vezes */
+@media (max-height: 520px) {
+  .faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
+  .faixa-master .fader-valor { font-size: 0.56rem; letter-spacing: -0.02em; }
+  .faixa-master { flex-basis: 76px; }
+  .app-cheia .tela-mixer > .mixer-topo .etiqueta { display: none; }
+  /* Retornos: o escolher-retorno e os bancos de canais ficam na mesma linha */
+  .tela-retornos > .barra-fixa { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; }
+  .tela-retornos > .barra-fixa .abas { flex: none; flex-wrap: nowrap; }
+  .tela-retornos > .barra-fixa .aba { padding-inline: 0.55rem; }
+  .retornos-fixo { min-height: 230px; }
+}

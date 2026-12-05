@@ -1,4 +1,5 @@
 import { useLargura } from "../componentes/useLargura";
+import { telaBaixa } from "../estado/telaCheia";
 import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
@@ -214,7 +215,8 @@ export function Mixer() {
   const podeMaster = eAdmin || perms.master === true;
   const podeSilenciar = eAdmin || perms.mute_groups === true;
   // visão detalhada (como a mesa): 8 canais por tela, cada um com ganho, 48 V, pan e envios; só em tela larga
-  const detalhada = visaoMixer.value === "detalhada" && largura >= 900;
+  const baixa = telaBaixa.value; // celular deitado: só a visão geral cabe
+  const detalhada = visaoMixer.value === "detalhada" && largura >= 900 && !baixa;
   const tam = detalhada ? 8 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
@@ -250,7 +252,7 @@ export function Mixer() {
         <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
         {somenteLeitura.value && <span class="etiqueta">Só leitura: seu perfil não mexe na mesa</span>}
         {visiveis.length > 0 && <ResumoCanal />}
-        {largura >= 900 && (
+        {largura >= 900 && !baixa && (
           <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
             <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
               Detalhada

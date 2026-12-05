@@ -25,7 +25,7 @@ import {
   telasVisiveis,
   TELAS_MENU,
 } from "./estado/roteador";
-import { ligarTelaCheia, telaCheia } from "./estado/telaCheia";
+import { ligarTelaBaixa, ligarTelaCheia, telaBaixa, telaCheia } from "./estado/telaCheia";
 import {
   nomeDaPrevia,
   admin,
@@ -85,9 +85,11 @@ export function App() {
     }
     const desligarHash = ligarHash();
     const desligarCheia = ligarTelaCheia();
+    const desligarBaixa = ligarTelaBaixa();
     return () => {
       desligarHash();
       desligarCheia();
+      desligarBaixa();
     };
   }, []);
 
@@ -134,7 +136,7 @@ export function App() {
     return iniciarProcuraAutomatica();
   }, [logado]);
 
-  const cheia = telaCheia.value;
+  const cheia = telaCheia.value || telaBaixa.value;
   const rotuloTela =
     TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? telaAtual.value;
 
@@ -198,7 +200,7 @@ export function App() {
             <SeloConexao />
             <ChipPedidos />
             <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
-            <BotaoTelaCheia comTexto={false} />
+            {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}
           </span>
         </div>
       ) : (

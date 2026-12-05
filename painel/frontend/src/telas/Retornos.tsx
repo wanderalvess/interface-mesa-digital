@@ -27,6 +27,7 @@ import {
 import { auxSelecionado as auxAtivo } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
+import { modoDireto } from "../estado/modoDireto";
 import { admin, permissoes } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
 
@@ -154,7 +155,7 @@ export function Retornos() {
         )}
       </header>
 
-      {(admin.value || permissoes.value.master === true) && (
+      {!modoDireto.value && (admin.value || permissoes.value.master === true) && (
         <details class="monitor-detalhe">
           <summary>Monitor pessoal (músicos pedem o próprio retorno)</summary>
           <MonitorPessoal />
