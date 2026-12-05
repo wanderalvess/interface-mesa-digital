@@ -92,15 +92,18 @@ function Perfis() {
             </span>
             {editando?.id === p.id ? (
               <span class="perfil-acoes">
-                <input
-                  class="campo-entrada"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={8}
-                  aria-label={`Novo PIN de ${p.nome}`}
-                  value={editando.pin}
-                  onInput={(e) => (pinEditando.value = { id: p.id, pin: (e.target as HTMLInputElement).value.replace(/\D/g, "") })}
-                />
+                <span class="campo-caixa">
+                  <input
+                    class="campo-entrada"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={8}
+                    aria-label={`Novo PIN de ${p.nome}`}
+                    value={editando.pin}
+                    ref={(el) => el?.focus()}
+                    onInput={(e) => (pinEditando.value = { id: p.id, pin: (e.target as HTMLInputElement).value.replace(/\D/g, "") })}
+                  />
+                </span>
                 <Botao
                   variante="primario"
                   disabled={!pinValido(editando.pin)}
@@ -147,6 +150,7 @@ function Perfis() {
         <CampoTexto rotulo="Nome" value={novoNome.value} maxLength={24} autocomplete="off" onInput={(e) => (novoNome.value = (e.target as HTMLInputElement).value)} />
         <label class="campo">
           <span class="campo-rotulo">Tipo</span>
+          <span class="campo-caixa">
           <select class="campo-entrada" value={novoPapel.value} onChange={(e) => (novoPapel.value = (e.target as HTMLSelectElement).value as PapelLocal)}>
             {PAPEIS_LOCAIS.map((p) => (
               <option key={p.id} value={p.id}>
@@ -154,6 +158,7 @@ function Perfis() {
               </option>
             ))}
           </select>
+          </span>
         </label>
         <CampoTexto
           rotulo="PIN (opcional, 4 a 8 números)"

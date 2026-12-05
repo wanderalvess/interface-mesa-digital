@@ -46,10 +46,17 @@ function urlWs(): string {
   return `${protocolo}//${window.location.host}/ws${consulta}`;
 }
 
+/** No modo direto o perfil só é conhecido quando a mesa responde: a tela inicial (a do perfil) é escolhida nesse momento. */
+let abrirTelaInicialAoConhecerPerfil = false;
+
 function aoMensagem(msg: MensagemServidor): void {
   switch (msg.tipo) {
     case "estado_inicial":
       if (msg.usuario) aplicarUsuario(msg.usuario);
+      if (abrirTelaInicialAoConhecerPerfil && msg.usuario) {
+        abrirTelaInicialAoConhecerPerfil = false;
+        irPara(telaInicial());
+      }
       if (msg.monitor_pendentes !== undefined) pedidosPendentes.value = msg.monitor_pendentes;
       aplicarMensagemMesa(msg);
       break;
@@ -96,6 +103,7 @@ export function encerrarSessaoLocal(): void {
  * `nova`: acabou de entrar, então vai para a tela inicial do perfil; senão mantém a tela do endereço.
  */
 export function iniciarSessao(nova: boolean): void {
+  abrirTelaInicialAoConhecerPerfil = nova && modoDireto.peek();
   irPara(nova ? telaInicial() : (telaPedidaPeloEndereco() ?? telaAtual.value));
   iniciarTempoReal();
 }

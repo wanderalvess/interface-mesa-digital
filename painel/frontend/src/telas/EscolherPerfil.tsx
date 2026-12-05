@@ -57,21 +57,25 @@ export function EscolherPerfil({ aoPronto, aoVoltar }: { aoPronto: () => void; a
         }}
       >
         <h2>PIN de {p.nome}</h2>
-        <label class="campo">
-          <span class="campo-rotulo">PIN</span>
-          <input
-            class="campo-entrada"
-            type="password"
-            inputMode="numeric"
-            autocomplete="off"
-            maxLength={8}
-            value={pin.value}
-            aria-label={`PIN de ${p.nome}`}
-            onInput={(e) => (pin.value = (e.target as HTMLInputElement).value.replace(/\D/g, ""))}
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-          />
-        </label>
+        <div class="campo">
+          <label class="campo-rotulo" for="campo-pin-perfil">
+            PIN
+          </label>
+          <div class="campo-caixa">
+            <input
+              id="campo-pin-perfil"
+              class="campo-entrada"
+              type="password"
+              inputMode="numeric"
+              autocomplete="off"
+              maxLength={8}
+              value={pin.value}
+              aria-label={`PIN de ${p.nome}`}
+              ref={(el) => el?.focus()}
+              onInput={(e) => (pin.value = (e.target as HTMLInputElement).value.replace(/\D/g, ""))}
+            />
+          </div>
+        </div>
         {erro.value && (
           <p class="suave" role="alert">
             {erro.value}
