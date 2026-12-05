@@ -496,3 +496,12 @@
   .app-cheia .faixa-master .botao-ms, .app-cheia .faixa-master .botao { flex: 0 0 auto; height: 44px; min-height: 44px; }
   .app-cheia .faixa-master .botao-ms { width: 34px; min-width: 34px; padding-inline: 0; }
 }
+/* Celular deitado: sem barra superior. Só o botão de telas flutua no canto, na mesma linha das abas; selo, som, tema e Sair vão para dentro dele. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia { position: relative; }
+  .app-cheia .barra-cheia { position: absolute; top: 4px; left: 0; z-index: 50; width: auto; background: none; border: 0; padding: 0; }
+  .app-cheia .barra-cheia .menu-compacto { flex: none; padding-left: 0.4rem; }
+  .app-cheia .barra-cheia-acoes { display: none; }
+  .app-cheia .conteudo > *:not(.tela-mixer) > :first-child, .app-cheia .tela-mixer > .abas { margin-left: 8rem; }
+  .app-cheia .menu-compacto-extras { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--borda-suave); }
+}

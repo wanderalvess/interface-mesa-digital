@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
 import { irPara, telaAtual, telasVisiveis } from "../estado/roteador";
 
 /**
  * Menu de telas para o celular na tela cheia: um botão com o nome da tela atual que abre a lista de todas as telas,
  * em vez de uma fileira de abas que precisa rolar para o lado.
  */
-export function MenuTelasCompacto() {
+export function MenuTelasCompacto({ extras }: { extras?: ComponentChildren } = {}) {
   const [aberto, setAberto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const atual = telasVisiveis.value.find((t) => t.id === telaAtual.value);
@@ -51,6 +52,7 @@ export function MenuTelasCompacto() {
               {t.rotulo}
             </button>
           ))}
+          {extras && <div class="menu-compacto-extras">{extras}</div>}
         </div>
       )}
     </div>

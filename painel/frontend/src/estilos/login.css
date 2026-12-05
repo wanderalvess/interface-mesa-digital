@@ -142,3 +142,11 @@
   .login-erro { font-size: 0.8rem; padding: 0.4rem 0.6rem; }
   .login-campos { gap: 0.5rem; }
 }
+/* Celular deitado: a coluna da marca fica enxuta (sem lista e sem desenho) para o formulário caber. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .login { grid-template-columns: minmax(12rem, 4fr) 6fr; }
+  .login-marca { padding: 0.8rem 1.2rem; gap: 0.5rem; }
+  .login-marca-meio ul, .login-marca-meio svg { display: none; }
+  .login-marca-meio h2 { font-size: 1.15rem; }
+  .login-marca-rodape { display: none; }
+}

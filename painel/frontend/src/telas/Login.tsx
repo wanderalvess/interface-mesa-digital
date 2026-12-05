@@ -221,7 +221,7 @@ function FormMusico() {
 }
 
 /** Coluna da marca (some no celular), compartilhada com a tela de primeiro acesso. */
-export function LateralMarca() {
+export function LateralMarca({ direto = false }: { direto?: boolean } = {}) {
   return (
     <aside class="login-marca">
       <div class="login-marca-topo">
@@ -229,11 +229,20 @@ export function LateralMarca() {
         <span class="login-marca-nome">Painel Mesa AXIOS 24S</span>
       </div>
       <div class="login-marca-meio">
-        <h2>Controle a mesa do culto de qualquer aparelho.</h2>
+        <h2>{direto ? "Controle a mesa do culto direto do celular." : "Controle a mesa do culto de qualquer aparelho."}</h2>
         <ul>
-          <li>Mixer, retornos, cenas e grupos</li>
-          <li>Celular, tablet ou notebook, na mesma rede</li>
-          <li>Cada pessoa vê só o que pode mexer</li>
+          <li>Mixer, retornos, EQ e grupos</li>
+          {direto ? (
+            <>
+              <li>Sem precisar do PC do painel</li>
+              <li>Celular na mesma rede da mesa</li>
+            </>
+          ) : (
+            <>
+              <li>Celular, tablet ou notebook, na mesma rede</li>
+              <li>Cada pessoa vê só o que pode mexer</li>
+            </>
+          )}
         </ul>
         <IlustracaoMesa />
       </div>

@@ -1,6 +1,8 @@
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
+import { Marca } from "./Ilustracao";
+import { LateralMarca } from "./Login";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
 import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
@@ -28,9 +30,14 @@ export function ConectarDireto() {
   const valido = ipValido(texto.value);
   return (
     <div class="login">
+      <LateralMarca direto />
       <main class="login-lado">
         <SeletorTema class="login-tema" />
         <div class="login-caixa">
+          <div class="login-marca-celular">
+            <Marca tamanho={30} />
+            <span>Painel Mesa AXIOS 24S</span>
+          </div>
           <h1>Conectar à mesa</h1>
           <p class="suave">Modo direto: este aparelho fala com a mesa sem precisar do PC do painel.</p>
           <p class="login-erro" role="note">

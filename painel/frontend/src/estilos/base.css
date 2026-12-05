@@ -286,3 +286,4 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
   .barra-cheia-acoes .som-demo-botao { padding: 0 0.5rem; font-size: 0.8rem; }
   .barra-cheia-acoes .som-demo-volume { width: 3.5rem; }
 }
+.menu-compacto-extras { display: none; }

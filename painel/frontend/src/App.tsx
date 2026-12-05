@@ -197,7 +197,24 @@ export function App() {
 
       {cheia ? (
         <div class="barra-cheia">
-          {largura < 1280 ? <MenuTelasCompacto /> : <MenuTelas />}
+          {largura < 1280 ? (
+            <MenuTelasCompacto
+              extras={
+                telaBaixa.value && !telaCheia.value ? (
+                  <>
+                    <SeloConexao />
+                    <SomDemo />
+                    <SeletorTema />
+                    <Botao variante="fantasma" onClick={() => sair()}>
+                      Sair
+                    </Botao>
+                  </>
+                ) : undefined
+              }
+            />
+          ) : (
+            <MenuTelas />
+          )}
           <span class="barra-cheia-acoes">
             <SeloConexao />
             <SomDemo />
