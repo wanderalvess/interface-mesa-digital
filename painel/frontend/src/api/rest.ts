@@ -11,6 +11,7 @@ import type {
   CredenciaisLogin,
   RespostaAutostart,
   RespostaConectados,
+  RespostaOperadores,
   RespostaLogin,
   RespostaMe,
   RespostaPerfis,
@@ -210,6 +211,7 @@ export const api = {
 
   // Sistema
   novidades: () => chamar<{ versao_painel: string; texto: string }>("GET", "/api/novidades"),
+  operadores: () => chamar<RespostaOperadores>("GET", "/api/operadores"),
   conectados: () => chamar<RespostaConectados>("GET", "/api/conectados"),
   autostart: () => chamar<RespostaAutostart>("GET", "/api/sistema/autostart"),
   definirAutostart: (ativar: boolean) => chamar<RespostaAutostart>("POST", "/api/sistema/autostart", { ativar }),

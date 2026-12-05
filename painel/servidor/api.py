@@ -20,6 +20,7 @@ import os
 import socket
 import sys
 import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from datetime import datetime
@@ -159,6 +160,8 @@ class GerenciadorWebSockets:
         self.info_conexoes: Dict[WebSocket, dict] = {}
         # Token da sessão de cada conexão (fica fora de info_conexoes, que é mostrado na tela).
         self.token_de: Dict[WebSocket, str] = {}
+        # Aparelhos que estão só olhando (seguindo outro operador): não podem mandar comando de escrita.
+        self.espelhos: Set[WebSocket] = set()
         self._lock = asyncio.Lock()
 
     async def conectar(self, websocket: WebSocket, no_mixer: bool = True, info: Optional[dict] = None, token: Optional[str] = None) -> None:
@@ -169,7 +172,7 @@ class GerenciadorWebSockets:
             self.conexoes.add(websocket)
             if no_mixer:
                 self.ouvintes_mixer.add(websocket)
-            registro = {"usuario": "", "papel": "", "ip": "", "tela": "mixer", "desde": datetime.now().isoformat(timespec="seconds")}
+            registro = {"id": uuid.uuid4().hex[:8], "usuario": "", "papel": "", "ip": "", "tela": "mixer", "canal": 1, "desde": datetime.now().isoformat(timespec="seconds")}
             registro.update(info or {})
             self.info_conexoes[websocket] = registro
 
@@ -179,6 +182,7 @@ class GerenciadorWebSockets:
             self.ouvintes_mixer.discard(websocket)
             self.info_conexoes.pop(websocket, None)
             self.token_de.pop(websocket, None)
+            self.espelhos.discard(websocket)
 
     async def fechar_sessao(self, token: str, motivo: str = "Acesso encerrado") -> int:
         """Fecha as conexões abertas com este token (ex.: o operador encerrou o acesso de um músico)."""
@@ -191,6 +195,19 @@ class GerenciadorWebSockets:
                 pass
             await self.desconectar(ws)
         return len(alvos)
+
+    def operadores(self) -> list:
+        """Quem pode ser seguido: id, nome, perfil e tela de cada aparelho (sem IP)."""
+        return [
+            {"id": v["id"], "usuario": v.get("usuario", ""), "papel": v.get("papel", ""), "tela": v.get("tela", ""), "canal": v.get("canal", 1)}
+            for v in self.info_conexoes.values()
+        ]
+
+    def conexao_por_id(self, conexao_id: str) -> Optional[WebSocket]:
+        for ws, v in self.info_conexoes.items():
+            if v.get("id") == conexao_id:
+                return ws
+        return None
 
     def listar_conectados(self) -> list:
         """Aparelhos conectados agora (sem dados sensíveis: só nome, perfil, IP e tela)."""
@@ -982,6 +999,12 @@ async def obter_novidades():
 async def obter_conectados(_token: str = Depends(exigir_admin)):
     """Aparelhos conectados ao painel agora (somente administrador)."""
     return {"total": len(manager.info_conexoes), "limite": 15, "aparelhos": manager.listar_conectados()}
+
+
+@app.get("/api/operadores")
+async def obter_operadores(_token: str = Depends(exigir_autenticacao)):
+    """Aparelhos que podem ser seguidos (nome e tela; nunca o IP)."""
+    return {"operadores": manager.operadores()}
 
 
 @app.get("/api/sistema/autostart")
@@ -2096,6 +2119,10 @@ async def definir_modo_demo(cmd: ComandoModoDemo, _token: str = Depends(exigir_a
 # WebSocket para Celulares e Tablets (Protegido por Token)
 # ---------------------------------------------------------------------------
 
+# Mensagens que um aparelho "seguindo" ainda pode mandar (só olham ou dizem onde estão).
+TIPOS_DE_LEITURA = frozenset({"mixer_ativo", "escutar_medidores", "tela_ativa", "posicao", "espelhar"})
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     """Canal WebSocket bidirecional em tempo real para os navegadores."""
@@ -2143,6 +2170,7 @@ async def websocket_endpoint(websocket: WebSocket):
             "modo_demo": gerenciador_modo_demo.ativo,
             "usuario": usuario_info,
             "monitor_pendentes": gerenciador_monitor.pendentes(),
+            "conexao_id": manager.info_conexoes.get(websocket, {}).get("id", ""),
         }, ensure_ascii=False))
 
     try:
@@ -2155,10 +2183,46 @@ async def websocket_endpoint(websocket: WebSocket):
 
             tipo_msg = msg.get("tipo")
 
+            # Quem está só seguindo outro operador não escreve: tudo que não for olhar é recusado aqui no servidor.
+            if websocket in manager.espelhos and tipo_msg not in TIPOS_DE_LEITURA:
+                await websocket.send_text(json.dumps({
+                    "tipo": "erro_permissao",
+                    "mensagem": "Você está seguindo outro aparelho: só dá para olhar. Pare de seguir para mexer.",
+                }, ensure_ascii=False))
+                continue
+
             # Ação: tela/view ativa para controle de medidores
             if tipo_msg in ("mixer_ativo", "escutar_medidores"):
                 ativo = bool(msg.get("ativo", True))
                 manager.definir_ouvinte_mixer(websocket, ativo)
+            elif tipo_msg == "posicao":
+                # O aparelho diz em que tela e canal está; quem o segue recebe e navega junto.
+                info = manager.info_conexoes.get(websocket)
+                if info is not None:
+                    info["tela"] = str(msg.get("tela", ""))[:30].lower()
+                    try:
+                        canal = int(msg.get("canal", 1))
+                    except (TypeError, ValueError):
+                        canal = 1
+                    info["canal"] = canal if 1 <= canal <= TOTAL_CANAIS else 1
+                    await manager.broadcast({
+                        "tipo": "posicao_operador", "id": info["id"], "usuario": info.get("usuario", ""),
+                        "tela": info["tela"], "canal": info["canal"],
+                    })
+            elif tipo_msg == "espelhar":
+                if bool(msg.get("ativo", False)):
+                    alvo = manager.conexao_por_id(str(msg.get("id", "")))
+                    if alvo is None or alvo is websocket:
+                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": "Esse aparelho não está mais conectado."}, ensure_ascii=False))
+                    else:
+                        manager.espelhos.add(websocket)
+                        alvo_info = manager.info_conexoes[alvo]
+                        await websocket.send_text(json.dumps({
+                            "tipo": "posicao_operador", "id": alvo_info["id"], "usuario": alvo_info.get("usuario", ""),
+                            "tela": alvo_info.get("tela", ""), "canal": alvo_info.get("canal", 1),
+                        }, ensure_ascii=False))
+                else:
+                    manager.espelhos.discard(websocket)
             elif tipo_msg == "tela_ativa":
                 tela = str(msg.get("tela", "")).lower()
                 manager.definir_ouvinte_mixer(websocket, tela == "mixer")
@@ -2482,10 +2546,16 @@ async def websocket_endpoint(websocket: WebSocket):
                         await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": str(e)}, ensure_ascii=False))
 
     except WebSocketDisconnect:
+        saiu = manager.info_conexoes.get(websocket, {}).get("id")
         await manager.desconectar(websocket)
+        if saiu:
+            await manager.broadcast({"tipo": "operador_saiu", "id": saiu})
     except Exception as e:
         logger.error(f"Erro na conexão WebSocket: {e}")
+        saiu = manager.info_conexoes.get(websocket, {}).get("id")
         await manager.desconectar(websocket)
+        if saiu:
+            await manager.broadcast({"tipo": "operador_saiu", "id": saiu})
 
 
 # ---------------------------------------------------------------------------

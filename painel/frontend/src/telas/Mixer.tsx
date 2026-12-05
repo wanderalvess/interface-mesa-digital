@@ -26,6 +26,7 @@ import { enviar } from "../estado/controlador";
 import { masterLigado } from "../estado/linkMaster";
 import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
+import { seguindo } from "../estado/espelho";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { FaixaDetalhada, FaixaMedidores } from "./MixerDetalhado";
 
@@ -265,7 +266,7 @@ export function Mixer() {
           Mixer
         </h1>
         <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
-        {somenteLeitura.value && <span class="etiqueta">Só leitura: seu perfil não mexe na mesa</span>}
+        {somenteLeitura.value && <span class="etiqueta">{seguindo.value ? "Só olhando: você está seguindo outro aparelho" : "Só leitura: seu perfil não mexe na mesa"}</span>}
         {visiveis.length > 0 && <ResumoCanal />}
         {largura >= LARGURA_DETALHADA && !baixa && (
           <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">

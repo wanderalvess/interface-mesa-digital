@@ -3,6 +3,7 @@ import { api } from "../api/rest";
 import type { RespostaAutostart } from "../api/tipos";
 import { mostrarAviso } from "../estado/avisos";
 import { Botao } from "./Botao";
+import { QrCode } from "./QrCode";
 
 /** Copia o texto. Em http (endereço da rede) a API moderna não existe; cai para o método antigo. */
 async function copiar(texto: string): Promise<void> {
@@ -69,6 +70,12 @@ export function ComoConectar() {
           </div>
         ) : (
           <p class="msg-erro">{falhou ? "Não foi possível descobrir o endereço agora." : "Nenhuma rede encontrada neste computador. Conecte o computador ao Wi-Fi ou ao cabo de rede."}</p>
+        )}
+        {rede[0] && (
+          <div class="como-qr">
+            <QrCode texto={rede[0]} rotulo={`QR Code do endereço ${rede[0]}`} />
+            <p class="suave">Ou aponte a câmera do celular para este QR Code: ele abre o painel sem digitar nada ({rede[0]}).</p>
+          </div>
         )}
         <p class="suave">Dica: no menu do navegador, use “Adicionar à tela inicial” para abrir como um aplicativo. Músicos entram pela opção “Pedir acesso ao meu retorno”.</p>
       </section>

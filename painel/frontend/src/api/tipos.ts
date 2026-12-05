@@ -111,6 +111,10 @@ export interface Aparelho {
   desde?: string;
 }
 
+export interface RespostaOperadores {
+  operadores: Array<{ id: string; usuario: string; papel: string; tela: string; canal: number }>;
+}
+
 export interface RespostaConectados {
   total: number;
   limite: number;
@@ -158,6 +162,19 @@ export interface MsgEstadoInicial {
   estado?: ValoresMesa;
   /** Pedidos de músicos esperando aprovação (monitor pessoal). */
   monitor_pendentes?: number;
+  /** Identificação deste aparelho no servidor (para não aparecer na lista de "seguir"). */
+  conexao_id?: string;
+}
+export interface MsgPosicaoOperador {
+  tipo: "posicao_operador";
+  id: string;
+  usuario: string;
+  tela: string;
+  canal: number;
+}
+export interface MsgOperadorSaiu {
+  tipo: "operador_saiu";
+  id: string;
 }
 export interface MsgMudanca {
   tipo: "mudanca";
@@ -228,6 +245,8 @@ export type MensagemServidor =
   | MsgComandoMedia
   | MsgMedidores
   | MsgModoDemo
+  | MsgPosicaoOperador
+  | MsgOperadorSaiu
   | MsgMonitorAtualizado;
 
 // --- WebSocket: front → servidor -------------------------------------------------------------
@@ -243,7 +262,9 @@ export type MensagemCliente =
   | { tipo: "renomear_canal"; canal: number; nome: string }
   | { tipo: "eq_canal_zerar_ganhos"; canal: number }
   | { tipo: "mixer_ativo"; ativo: boolean }
-  | { tipo: "tela_ativa"; tela: string };
+  | { tipo: "tela_ativa"; tela: string }
+  | { tipo: "posicao"; tela: string; canal: number }
+  | { tipo: "espelhar"; ativo: boolean; id?: string };
 
 // --- Presets de canal (formato vindo do servidor: painel/servidor/presets.py) -----------------
 import type { components } from "./gerado/schema";

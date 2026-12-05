@@ -17,6 +17,7 @@ import { admin, usuario } from "../estado/sessao";
 import { rotuloPapel } from "../dominio/perfis";
 import { ModalBackup } from "./sistema/Backup";
 import { ModalInterface } from "./sistema/Interface";
+import { ModalSeguir } from "./sistema/Seguir";
 import { ModalCatalogo } from "./sistema/Catalogo";
 import { ModalPerfis } from "./sistema/Perfis";
 import {
@@ -36,6 +37,7 @@ type Aberto =
   | "usuarios"
   | "backup"
   | "interface"
+  | "seguir"
   | "catalogo"
   | "novidades"
   | "reconectar"
@@ -399,6 +401,8 @@ export function Sistema() {
                 <BotaoTelaCheia />
               </div>
               <InstalarApp />
+              <Item titulo="Seguir outro aparelho" sub="Acompanhar a tela de outro operador, só olhando" aoClicar={() => setAberto("seguir")} />
+              <Item titulo="Aparência do mixer" sub="Modo Normal, Analógico ou Palco e tamanho dos botões e das letras" aoClicar={() => setAberto("interface")} />
               <Item
                 titulo="Encerrar sessão (sair)"
                 sub="Bloqueia o painel e volta para a tela de entrada"
@@ -435,7 +439,6 @@ export function Sistema() {
               </div>
               <Autostart parte="inicio" />
               <Autostart parte="enderecos" />
-              <Item titulo="Aparência do mixer" sub="Modo Normal, Analógico ou Palco e tamanho dos botões e das letras" aoClicar={() => setAberto("interface")} />
               <Item
                 titulo="Como conectar celular, tablet e outros computadores"
                 sub="Endereços e passo a passo para cada tipo de aparelho"
@@ -536,6 +539,7 @@ export function Sistema() {
       {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
       {aberto === "backup" && <ModalBackup aoFechar={fechar} />}
       {aberto === "interface" && <ModalInterface aoFechar={fechar} />}
+      {aberto === "seguir" && <ModalSeguir aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
       {aberto === "como_conectar" && (

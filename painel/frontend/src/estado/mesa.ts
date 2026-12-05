@@ -28,6 +28,12 @@ export const ipMesa = signal("192.168.1.1");
 export const nomes = signal<Record<string, string>>({});
 export const cenas = signal<Cena[]>([]);
 export const cenaAtiva = signal("");
+/** Identificação deste aparelho no servidor (vem no estado inicial). */
+export const minhaConexao = signal("");
+/** Última posição (tela e canal) que um aparelho avisou; quem o segue navega junto. `n` muda a cada aviso. */
+export const posicaoRecebida = signal<{ id: string; tela: string; canal: number; n: number } | null>(null);
+/** Id do último aparelho que saiu (para quem o seguia voltar ao normal). */
+export const operadorSaiu = signal<{ id: string; n: number } | null>(null);
 
 /** Nome do canal (o que o operador escreveu), ou o padrão "CH n". */
 export function nomeDoCanal(canal: number): string {
@@ -53,6 +59,7 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
         if (msg.modo_demo !== undefined) modoDemo.value = Boolean(msg.modo_demo);
         definirStatus(msg.conectado, msg.estado_lido);
         if (msg.ip_mesa) ipMesa.value = msg.ip_mesa;
+        if (msg.conexao_id) minhaConexao.value = msg.conexao_id;
         if (msg.nomes) nomes.value = msg.nomes;
         if (msg.cenas) cenas.value = msg.cenas;
         if (msg.cena_ativa) cenaAtiva.value = msg.cena_ativa;
@@ -95,6 +102,12 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
       break;
     case "modo_demo":
       modoDemo.value = Boolean(msg.ativo);
+      break;
+    case "posicao_operador":
+      posicaoRecebida.value = { id: msg.id, tela: msg.tela, canal: msg.canal, n: (posicaoRecebida.value?.n ?? 0) + 1 };
+      break;
+    case "operador_saiu":
+      operadorSaiu.value = { id: msg.id, n: (operadorSaiu.value?.n ?? 0) + 1 };
       break;
     default:
       break;

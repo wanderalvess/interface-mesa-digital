@@ -4,6 +4,7 @@ import { Botao } from "./componentes/Botao";
 import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
 import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
 import { ChipPedidos } from "./componentes/ChipPedidos";
+import { ChipSeguindo } from "./componentes/ChipSeguindo";
 import { SeloConexao } from "./componentes/SeloConexao";
 import { SomDemo } from "./componentes/SomDemo";
 import { FaixaAtualizacao } from "./componentes/FaixaAtualizacao";
@@ -177,6 +178,7 @@ export function App() {
           </button>
           <SeloConexao />
           <SomDemo />
+          <ChipSeguindo />
           <ChipPedidos />
           <button
             type="button"
@@ -218,7 +220,8 @@ export function App() {
           <span class="barra-cheia-acoes">
             <SeloConexao />
             <SomDemo />
-            <ChipPedidos />
+            <ChipSeguindo />
+          <ChipPedidos />
             <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
             {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}
             {telaBaixa.value && !telaCheia.value && (

@@ -18,7 +18,8 @@
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
-    "preact": "^11.2.0"
+    "preact": "^11.2.0",
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

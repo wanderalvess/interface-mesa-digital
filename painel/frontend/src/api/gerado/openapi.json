@@ -3256,6 +3256,23 @@
         "summary": "Obter Novidades"
       }
     },
+    "/api/operadores": {
+      "get": {
+        "description": "Aparelhos que podem ser seguidos (nome e tela; nunca o IP).",
+        "operationId": "obter_operadores_api_operadores_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obter Operadores"
+      }
+    },
     "/api/presets": {
       "get": {
         "description": "Presets de fábrica e os salvos pelo usuário.",
