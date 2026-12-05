@@ -139,3 +139,10 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 
 **Só você pode fazer**
 - [ ] Teste do app direto na mesa de verdade, à noite, amplificadores desligados (leitura, fader do canal 24, reconexão).
+
+**Pedidos novos (2026-12-05, depois do fechamento da seção acima)**
+- [ ] **Painel do PC no Safari (iPhone e iPad):** abrir o painel pelo Safari e arrumar o que quebrar (layout, tela cheia, WebSocket, instalação na tela de início, toque nos faders). Não há aparelho Apple para testar aqui; precisa de um iPhone da igreja.
+- [ ] **Revisar todos os temas** (Forge, Clássico, Palco, Oceano, Ametista, Claro, Alto contraste) em todas as telas do app e do painel, em pé e deitado: contraste, botões, medidores, a nota de aviso, a barra de status do celular e a tela de carregamento.
+- [ ] **Bug: no celular deitado o seletor de tema não abre.** No deitado ele fica dentro do menu de telas; a suspeita é que o menu fecha ao tocar fora dele (a lista de temas abre fora do menu), mas não foi investigado.
+- [ ] **Refazer a tela Início** (hoje estranha, e no modo direto mostra "Cena: nenhuma"): desenhar uma tela útil para quem opera, por exemplo estado da mesa (conectada, IP), atalhos para o que mais se usa (silenciar tudo, retornos, mixer) e cena ou macros quando houver.
+- [ ] **Tela de Configurações no app (mobile):** hoje não existe. O que há: IP da mesa só na tela de conexão (para trocar é preciso Sair), tema e som da demonstração dentro do menu de telas no deitado, e no em pé na barra do topo. Reunir numa tela só: endereço da mesa, tema, nomes dos canais e retornos (guardados no aparelho), manter tela acesa, versão do app e como sair.
