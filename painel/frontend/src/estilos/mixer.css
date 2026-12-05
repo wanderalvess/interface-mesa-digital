@@ -510,3 +510,15 @@
   .app-cheia .tela-digifx > .digifx-fixo { margin-top: 3.1rem; }
   .app-cheia .tela-digifx > :first-child:not(.digifx-fixo) { margin-left: 8rem; }
 }
+
+/* Celular em pé, telas de EQ: gráfico mais baixo (antes ocupava mais da metade da tela), bandas numa linha só e leituras sem passar da borda. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .curva-eq { height: clamp(170px, 24vh, 250px); }
+  .tela-eq-saida > .abas:not(.abas-segmento) { flex-wrap: nowrap; gap: 0.25rem; }
+  .tela-eq-saida > .abas:not(.abas-segmento) .aba { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 0.72rem; }
+  .tela-eq-saida .leituras:not(.leituras-linha) { grid-template-columns: minmax(0, 1fr); }
+  .tela-eq-saida .leitura { flex-wrap: wrap; gap: 0.1rem 0.6rem; }
+  .tela-eq-saida .leitura dd { text-align: right; overflow-wrap: anywhere; }
+  .tela-eq-saida .leituras-linha { gap: 0.3rem 1rem; }
+  .tela-eq-saida .cartao { padding: 0.7rem 0.8rem; }
+}
