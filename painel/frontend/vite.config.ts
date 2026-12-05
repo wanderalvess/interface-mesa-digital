@@ -6,12 +6,14 @@ import preact from "@preact/preset-vite";
 // (painel/scripts/servidor_de_teste.py, porta 8010), sem tocar na mesa real.
 export default defineConfig(({ mode }) => {
   const servidor = mode === "teste" ? "http://localhost:8010" : "http://localhost:8000";
+  // `--mode app`: versão do aplicativo Android (modo direto, sem o PC), servida de dentro do próprio app.
+  const app = mode === "app";
   return {
-    base: "/novo/",
+    base: app ? "./" : "/novo/",
     plugins: [preact()],
     build: {
       // Durante a migração o front novo convive com o antigo: /novo/ (novo) e / (antigo).
-      outDir: "../web/novo",
+      outDir: app ? "../app-android/www" : "../web/novo",
       emptyOutDir: true,
       sourcemap: false,
       target: "es2022",

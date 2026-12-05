@@ -1,0 +1,16 @@
+{
+  "name": "painel-mesa-app-android",
+  "private": true,
+  "version": "0.1.0",
+  "description": "App Android (Capacitor) do modo direto: fala com a mesa sem o PC. O front vem de ../frontend.",
+  "scripts": {
+    "front": "npm --prefix ../frontend run build:app",
+    "sync": "npm run front && npx cap sync android",
+    "apk": "npm run sync && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
+  }
+}
