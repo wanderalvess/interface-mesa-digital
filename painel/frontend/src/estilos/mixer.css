@@ -571,3 +571,9 @@
   .faixa-master .fader-valor { font-size: 0.56rem; letter-spacing: -0.02em; }
   .faixa-master { flex-basis: 76px; }
 }
+
+/* Tablet em pé (600 a 899 px): 8 canais e o Master precisam caber sem rolar para o lado. */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa { min-width: 54px; }
+  .faixas { gap: 0.3rem; }
+}
