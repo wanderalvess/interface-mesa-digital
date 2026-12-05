@@ -577,3 +577,8 @@
   .faixa { min-width: 54px; }
   .faixas { gap: 0.3rem; }
 }
+
+/* Canal em pé (tela estreita): a regra "correções de altura" lá em cima apagava a linha fixa do cartão do fader e ele era espremido por cima das abas. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .canal-fixo { grid-template-rows: clamp(220px, 30vh, 360px) minmax(0, 1fr); }
+}
