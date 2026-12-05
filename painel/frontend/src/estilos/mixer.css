@@ -559,3 +559,8 @@
   .faixa-grupo-acoes .botao { min-height: 44px; }
   .grupos-fixo .grade-canais { gap: 6px; }
 }
+
+/* Celular deitado: o seletor de tema fica no fim do menu de telas e abria para baixo, fora da tela. Abre para cima, com rolagem. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .menu-compacto-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 5rem); overflow-y: auto; }
+}
