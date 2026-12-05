@@ -454,3 +454,24 @@
   .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem; }
   .grupos-fixo .canal-grupo { min-height: 34px; font-size: 0.75rem; padding: 0; }
 }
+
+/* Celular deitado: botões e abas em tamanho de celular (antes ocupavam quase um terço da altura). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .botao, .app-cheia .aba, .app-cheia .menu-compacto-botao { min-height: 30px; padding-block: 0; padding-inline: 0.6rem; font-size: 0.8rem; }
+  .app-cheia .barra-cheia { padding-block: 0.1rem; }
+  .app-cheia .som-demo-botao { min-height: 30px; font-size: 0.75rem; }
+  .app-cheia .chip-pedidos, .app-cheia .selo { min-height: 26px; font-size: 0.75rem; }
+  .app-cheia .abas-canais .aba { min-width: 32px; padding: 0 0.3rem; }
+  .app-cheia .barra-canal { gap: 0.3rem 0.5rem; flex-wrap: nowrap; }
+  .app-cheia .barra-canal h1 { font-size: 0.95rem; white-space: nowrap; }
+  .app-cheia .canal-fixo { min-height: 0; grid-template-columns: 150px minmax(0, 1fr); gap: 0.5rem; }
+  .app-cheia .canal-volume .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem; }
+  .app-cheia .cartao { padding: 0.5rem 0.7rem; }
+  .app-cheia .cartao h2, .app-cheia .cartao-cabecalho h2 { font-size: 0.95rem; }
+  .app-cheia .tela-canal .abas { gap: 0.25rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .tema-botao { min-height: 30px; font-size: 0.8rem; gap: 0.35rem; padding: 0 0.5rem; }
+  .app-cheia .tema-amostra { width: 16px; height: 16px; }
+  .app-cheia .som-demo-volume { width: 4rem; }
+}
