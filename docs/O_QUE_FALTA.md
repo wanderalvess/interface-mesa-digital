@@ -83,7 +83,7 @@ Protocolo decifrado e calibrado (fader, ganho, mute, envios, EQ, DCA, grupos de 
 - Conferir a aba "AUX 1–8" do mixer: fader e mute de cada retorno batem com a mesa.
 - Pendente: EQ da saída ainda escreve L e R juntos (falta seletor L | R | L+R); escrita do LINK pelo painel não confirmada.
 
-## Ideia para depois: app independente do PC
+## App independente do PC (em andamento, ver docs/PLANO_APP_INDEPENDENTE.md)
 App Android (Capacitor, reaproveitando o front) falando direto com a mesa por WebSocket 8088, sem PC ligado. Passos: 1) portar `protocolo.py` para TypeScript e testar `ws://172.14.45.1:8088` direto do navegador; 2) adaptar o front ao protocolo local; 3) gerar o APK. A decidir: perfis sem servidor; só um controlador por vez.
 
 ## Revisão de layout em vários tamanhos (2026-12-04)

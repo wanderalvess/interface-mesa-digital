@@ -118,6 +118,54 @@ def ids_protocolo() -> dict:
     }
 
 
+def parametros_protocolo() -> dict:
+    """Lista permitida de parâmetros (id -> [tipo, mínimo, máximo, somente_leitura, é_freq_eq_canal]).
+
+    É o que o app direto (sem PC) usa para validar escritas, igual ao servidor.
+    """
+    from painel.servidor import protocolo as P
+
+    return {
+        str(pid): [i.tipo, i.min_val, i.max_val, 1 if i.somente_leitura else 0, 1 if pid in P.IDS_EQ_CANAL_FREQ else 0]
+        for pid, i in sorted(P.PARAMETROS_PERMITIDOS.items())
+    }
+
+
+def vetores_protocolo() -> dict:
+    """Quadros e validações calculados pelo Python: o TypeScript precisa dar exatamente os mesmos bytes."""
+    from painel.servidor import protocolo as P
+
+    quadros = []
+    for pid, valor in [(P.obter_id(1, "fader"), 1200), (P.obter_id(24, "mute"), 0), (P.obter_id(5, "pan"), 100), (P.ID_MASTER_FADER_L, 1300)]:
+        quadros.append({"tipo": "set", "id": pid, "valor": valor, "hex": P.quadro_set(pid, valor).hex()})
+    ids_leitura = [P.obter_id(1, "fader"), P.obter_id(1, "ganho"), P.obter_id(1, "mute")]
+    quadros.append({"tipo": "leitura", "ids": ids_leitura, "hex": P.quadro_leitura(ids_leitura).hex()})
+    quadros.append({"tipo": "batimento", "hex": P.quadro_batimento().hex()})
+    pares = [(P.obter_id(1, "fader"), 1200), (P.obter_id(1, "mute"), 1), (P.obter_id(2, "ganho"), 345)]
+    quadros.append({"tipo": "mudanca", "pares": pares, "hex": P.quadro_mudanca(pares).hex()})
+    quadros.append({"tipo": "resposta_leitura", "pares": pares, "hex": P.quadro_resposta_leitura(pares).hex()})
+
+    validacoes = []
+    vistos = set()
+    for pid, info in sorted(P.PARAMETROS_PERMITIDOS.items()):
+        chave = (info.tipo, info.min_val, info.max_val, info.somente_leitura, pid in P.IDS_EQ_CANAL_FREQ)
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        for valor in sorted({info.min_val, info.max_val, info.min_val - 1, info.max_val + 1, (info.min_val + info.max_val) // 2, 0, 1200, 2025, 6000, 0x8001, 0x8258, 0x8259}):
+            if not 0 <= valor <= 0xFFFF:
+                continue
+            try:
+                P.validar_parametro(pid, valor)
+                ok = True
+            except ValueError:
+                ok = False
+            validacoes.append([pid, valor, 1 if ok else 0])
+    # Um ID que não existe nunca pode ser escrito.
+    validacoes.append([0x7FFF, 0, 0])
+    return {"quadros": quadros, "validacoes": validacoes}
+
+
 def conteudos() -> dict:
     from painel.servidor.api import app
     from painel.servidor.auth import PERMISSOES_PADRAO
@@ -126,6 +174,8 @@ def conteudos() -> dict:
         "openapi.json": _json(app.openapi()),
         "perfis-padrao.json": _json(PERMISSOES_PADRAO),
         "ids-protocolo.json": _json(ids_protocolo()),
+        "parametros-protocolo.json": _json(parametros_protocolo()),
+        "vetores-protocolo.json": _json(vetores_protocolo()),
     }
 
 

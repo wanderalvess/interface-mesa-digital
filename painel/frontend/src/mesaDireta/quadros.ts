@@ -1,0 +1,160 @@
+// Protocolo binário da mesa AXIOS 24S, versão TypeScript (para o app que fala direto com a mesa, sem o PC).
+// Espelha painel/servidor/protocolo.py; os testes comparam byte a byte com quadros gerados pelo Python
+// (src/api/gerado/vetores-protocolo.json). Mudou o Python? Rode `npm run gerar`.
+import parametros from "../api/gerado/parametros-protocolo.json";
+
+export const CABECALHO = 0x80;
+export const TIPO_ESCRITA = 0x03;
+export const TIPO_CONSULTA = 0x06;
+export const TIPO_MUDANCA = 0x25;
+export const TIPO_METERS = 0x71;
+export const TIPO_MEDIA = 0xf2;
+
+export type Par = [id: number, valor: number];
+
+export interface Quadro {
+  tipo: number;
+  dados: Uint8Array;
+  bruto: Uint8Array;
+  /** Pares (ID, valor) de escritas, mudanças e respostas de leitura. */
+  pares: Par[];
+  /** IDs pedidos, num pedido de leitura. */
+  ids: number[];
+}
+
+/** CRC-16/MODBUS (polinômio 0xA001, início 0xFFFF). */
+export function calcularCrc(dados: Uint8Array): number {
+  let crc = 0xffff;
+  for (const byte of dados) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = crc & 1 ? (crc >> 1) ^ 0xa001 : crc >> 1;
+  }
+  return crc;
+}
+
+export function validarCrc(quadro: Uint8Array): boolean {
+  if (quadro.length < 5 || quadro[0] !== CABECALHO || quadro[1] !== quadro.length - 2) return false;
+  const crc = calcularCrc(quadro.subarray(0, quadro.length - 2));
+  return quadro[quadro.length - 2] === crc >> 8 && quadro[quadro.length - 1] === (crc & 0xff);
+}
+
+function comCrc(corpo: number[]): Uint8Array {
+  const crc = calcularCrc(Uint8Array.from(corpo));
+  return Uint8Array.from([...corpo, crc >> 8, crc & 0xff]);
+}
+
+export function paraHex(b: Uint8Array): string {
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+export function deHex(hex: string): Uint8Array {
+  const saida = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < saida.length; i++) saida[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return saida;
+}
+
+type Info = [tipo: string, min: number, max: number, somenteLeitura: number, freqEqCanal: number];
+const PERMITIDOS = parametros as unknown as Record<string, Info>;
+
+export const COMP_RATIO_MIN = 100;
+export const COMP_RATIO_MAX_NUMERICO = 2024;
+export const COMP_RATIO_INFINITY = 6000;
+export const EQ_CANAL_FREQ_MIN = 20;
+export const EQ_CANAL_FREQ_MAX = 20000;
+
+export function idPermitido(id: number): boolean {
+  return String(id) in PERMITIDOS;
+}
+
+/** Mesma regra de segurança do servidor: só ID conhecido, que não seja só de leitura, com valor na faixa. */
+export function validarParametro(id: number, valor: number): void {
+  const info = PERMITIDOS[String(id)];
+  if (!info) throw new Error(`ID 0x${id.toString(16).padStart(4, "0")} não está na lista permitida. Operação rejeitada por segurança.`);
+  const [tipo, min, max, somenteLeitura, freqEq] = info;
+  if (!Number.isInteger(valor) || valor < 0 || valor > 0xffff) throw new Error(`Valor ${valor} não cabe em 16 bits.`);
+  if (somenteLeitura) throw new Error(`O parâmetro ${id} é somente leitura.`);
+  if (freqEq) {
+    const hz = valor & 0x7fff;
+    if (hz < EQ_CANAL_FREQ_MIN || hz > EQ_CANAL_FREQ_MAX) throw new Error(`Frequência ${hz} Hz fora da faixa permitida.`);
+    return;
+  }
+  if (tipo === "solo") {
+    if (valor !== 0 && valor !== 1200) throw new Error("Solo aceita apenas 0 ou 1200.");
+  } else if (tipo === "comp_ratio") {
+    if (!((valor >= COMP_RATIO_MIN && valor <= COMP_RATIO_MAX_NUMERICO) || valor === COMP_RATIO_INFINITY)) throw new Error(`Ratio ${valor} fora da faixa.`);
+  } else if (tipo === "comp_threshold") {
+    if (valor !== 0 && !((valor & 0x8000) !== 0 && (valor & 0x7fff) >= 1 && (valor & 0x7fff) <= 600)) throw new Error(`Threshold 0x${valor.toString(16)} inválido.`);
+  } else if (valor < min || valor > max) {
+    throw new Error(`Valor ${valor} fora da faixa permitida (${min} a ${max}).`);
+  }
+}
+
+const dois = (n: number) => [(n >> 8) & 0xff, n & 0xff];
+
+/** Escrita de 1 parâmetro: 80 07 03 ID VALOR CRC. */
+export function quadroSet(id: number, valor: number, validar = true): Uint8Array {
+  if (validar) validarParametro(id, valor);
+  return comCrc([CABECALHO, 0x07, TIPO_ESCRITA, ...dois(id), ...dois(valor)]);
+}
+
+/** Pedido de leitura de vários parâmetros: 80 LEN 06 ID1 ID2 ... CRC. */
+export function quadroLeitura(ids: number[]): Uint8Array {
+  if (ids.length === 0) throw new Error("A lista de IDs para leitura não pode estar vazia.");
+  const len = 3 + 2 * ids.length;
+  if (len > 255) throw new Error("Lista de IDs grande demais para um quadro.");
+  return comCrc([CABECALHO, len, TIPO_CONSULTA, ...ids.flatMap(dois)]);
+}
+
+/** Batimento (keep-alive): 80 07 06 00 00 00 00 7f 13. */
+export function quadroBatimento(): Uint8Array {
+  return deHex("800706000000007f13");
+}
+
+export function decodificarQuadro(bruto: Uint8Array): Quadro {
+  const tipo = bruto[2]!;
+  const dados = bruto.subarray(3, bruto.length - 2);
+  const q: Quadro = { tipo, dados, bruto, pares: [], ids: [] };
+  const par = (i: number): Par => [(dados[i]! << 8) | dados[i + 1]!, (dados[i + 2]! << 8) | dados[i + 3]!];
+  if (tipo === TIPO_ESCRITA || tipo === TIPO_MUDANCA) {
+    for (let i = 0; i + 3 < dados.length; i += 4) q.pares.push(par(i));
+  } else if (tipo === TIPO_CONSULTA) {
+    for (let i = 0; i + 1 < dados.length; i += 2) q.ids.push((dados[i]! << 8) | dados[i + 1]!);
+    // Resposta da mesa a um pedido de leitura: mesmo tipo, mas com pares (ID, valor).
+    if (dados.length >= 4 && dados.length % 4 === 0) for (let i = 0; i + 3 < dados.length; i += 4) q.pares.push(par(i));
+  }
+  return q;
+}
+
+export function ehBatimento(q: Quadro): boolean {
+  return q.tipo === TIPO_CONSULTA && q.dados.length === 4 && q.dados.every((b) => b === 0);
+}
+
+/** Tira o primeiro quadro válido do buffer; descarta lixo antes do cabeçalho e CRC inválido. */
+export function lerUmQuadro(buffer: Uint8Array): { quadro: Quadro | null; resto: Uint8Array } {
+  let i = 0;
+  while (i < buffer.length) {
+    if (buffer[i] !== CABECALHO) {
+      i += 1;
+      continue;
+    }
+    if (buffer.length < i + 2) return { quadro: null, resto: buffer.subarray(i) };
+    const total = buffer[i + 1]! + 2;
+    if (buffer.length < i + total) return { quadro: null, resto: buffer.subarray(i) };
+    const candidato = buffer.subarray(i, i + total);
+    if (validarCrc(candidato)) return { quadro: decodificarQuadro(candidato), resto: buffer.subarray(i + total) };
+    i += 1;
+  }
+  return { quadro: null, resto: new Uint8Array(0) };
+}
+
+export function lerQuadros(dados: Uint8Array): Quadro[] {
+  const saida: Quadro[] = [];
+  let resto = dados;
+  while (resto.length) {
+    const r = lerUmQuadro(resto);
+    if (!r.quadro) break;
+    saida.push(r.quadro);
+    resto = r.resto;
+  }
+  return saida;
+}
