@@ -150,3 +150,7 @@
   .login-marca-meio h2 { font-size: 1.15rem; }
   .login-marca-rodape { display: none; }
 }
+/* Celular em pé: o formulário sobe, perto do topo, em vez de ficar no meio de uma tela vazia. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .login-caixa { align-self: start; padding-top: 1.5rem; }
+}
