@@ -505,3 +505,8 @@
   .app-cheia .conteudo > *:not(.tela-mixer) > :first-child, .app-cheia .tela-mixer > .abas { margin-left: 8rem; }
   .app-cheia .menu-compacto-extras { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--borda-suave); }
 }
+/* Celular deitado, DIGI e FX: não tem linha de título, então desce um pouco para não ficar sob o botão de telas. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .tela-digifx > .digifx-fixo { margin-top: 3.1rem; }
+  .app-cheia .tela-digifx > :first-child:not(.digifx-fixo) { margin-left: 8rem; }
+}
