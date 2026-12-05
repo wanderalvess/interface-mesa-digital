@@ -478,3 +478,21 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .app-cheia .faixa-aux-acoes .botao, .app-cheia .faixa-aux-acoes > * { min-width: 0; font-size: 0.65rem; padding-inline: 0.1rem; line-height: 1.1; min-height: 32px; }
 }
+
+/* Celular deitado - toque: controles de operação 44px, espaço entre alvos 6px, navegação 36px (guia de UX Android). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .botao-ms, .app-cheia .botao-alternar, .app-cheia .canal-volume .botao { min-height: 44px; min-width: 44px; }
+  .app-cheia .barra-cheia .botao, .app-cheia .aba, .app-cheia .tema-botao, .app-cheia .menu-compacto-botao { min-height: 36px; }
+  .app-cheia .faixa-aux-acoes, .app-cheia .faixa-grupo-acoes, .app-cheia .canal-volume .linha { gap: 6px; }
+  .app-cheia .faixa-aux-acoes .botao, .app-cheia .faixa-aux-acoes > * { min-height: 36px; }
+  .app-cheia .faixa-grupo-acoes .botao { min-height: 44px; }
+  .app-cheia .grupos-fixo .grade-canais { gap: 6px; }
+  .app-cheia .faixa-aux-acoes .etiqueta { color: var(--texto-suave); border-color: var(--borda-controle); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .faixa .botao-ms, .app-cheia .faixa .botao-alternar { min-width: 34px; flex: 1 1 34px; padding-inline: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .faixa-master .botao-ms, .app-cheia .faixa-master .botao { flex: 0 0 auto; height: 44px; min-height: 44px; }
+  .app-cheia .faixa-master .botao-ms { width: 34px; min-width: 34px; padding-inline: 0; }
+}
