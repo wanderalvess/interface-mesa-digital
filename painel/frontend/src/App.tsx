@@ -5,6 +5,7 @@ import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
 import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
 import { ChipPedidos } from "./componentes/ChipPedidos";
 import { SeloConexao } from "./componentes/SeloConexao";
+import { SomDemo } from "./componentes/SomDemo";
 import { FaixaAtualizacao } from "./componentes/FaixaAtualizacao";
 import { MenuTelasCompacto } from "./componentes/MenuTelasCompacto";
 import { SeletorTema } from "./componentes/SeletorTema";
@@ -175,6 +176,7 @@ export function App() {
             Painel Mesa AXIOS 24S
           </button>
           <SeloConexao />
+          <SomDemo />
           <ChipPedidos />
           <button
             type="button"
@@ -198,6 +200,7 @@ export function App() {
           {largura < 1280 ? <MenuTelasCompacto /> : <MenuTelas />}
           <span class="barra-cheia-acoes">
             <SeloConexao />
+            <SomDemo />
             <ChipPedidos />
             <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
             {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}

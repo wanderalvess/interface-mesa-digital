@@ -5,6 +5,8 @@ export const TEMAS = [
   { id: "forge", rotulo: "Forge", detalhe: "escuro e âmbar", fundo: "#0C0E12", destaque: "#E09E3A" },
   { id: "classico", rotulo: "Clássico", detalhe: "azul-marinho", fundo: "#0B2236", destaque: "#1A74BC" },
   { id: "palco", rotulo: "Palco", detalhe: "preto e azul-claro", fundo: "#0E131A", destaque: "#38BDF8" },
+  { id: "oceano", rotulo: "Oceano", detalhe: "verde-azulado", fundo: "#09161A", destaque: "#2DD4BF" },
+  { id: "ametista", rotulo: "Ametista", detalhe: "roxo suave", fundo: "#120F1C", destaque: "#A78BFA" },
   { id: "claro", rotulo: "Claro", detalhe: "sol e eventos externos", fundo: "#F2F5F8", destaque: "#0B6BCB" },
   { id: "contraste", rotulo: "Alto contraste", detalhe: "preto e amarelo", fundo: "#000000", destaque: "#FFD400" },
 ] as const;

@@ -23,6 +23,7 @@ function montar() {
 
 const rotas = (extra: Record<string, (c: unknown) => Response> = {}) => ({
   "GET /api/cenas": () => json({ cena_ativa: "Culto", cenas: LISTA }),
+  "GET /api/macros": () => json({ macros: [], desfazer: null }),
   ...extra,
 });
 

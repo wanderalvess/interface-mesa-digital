@@ -22,6 +22,8 @@ interface Canal {
   nivel: GainNode;
   analisador: AnalyserNode;
   amostras: Float32Array<ArrayBuffer>;
+  /** Último nível mostrado (0..1): o medidor sobe na hora e desce devagar, como o de uma mesa. */
+  mostrado: number;
 }
 
 interface Motor {
@@ -38,6 +40,10 @@ interface Motor {
 }
 
 let motor: Motor | null = null;
+
+/** Medidores a 20 Hz; cada leitura mantém 80% do nível anterior (cai em ~0,5 s). */
+const INTERVALO_MEDIDOR_MS = 50;
+const QUEDA_DO_MEDIDOR = 0.8;
 
 export const somDemoDisponivel = (): boolean =>
   typeof window !== "undefined" && (typeof AudioContext !== "undefined" || "webkitAudioContext" in window);
@@ -100,12 +106,12 @@ function tocarVoz(m: Motor, c: Canal, t: number, compasso: number, passo: number
   const pulso = SEGUNDOS_POR_PASSO;
   switch (c.voz) {
     case "bumbo": tom(m.ctx, d, t, "sine", 150, 45, 0.9, 0.22); break;
-    case "caixa": rajada(m, d, t, "bandpass", 1800, 0.7, 0.16); tom(m.ctx, d, t, "triangle", 190, 140, 0.4, 0.1); break;
-    case "tom": tom(m.ctx, d, t, "sine", 180, 100, 0.7, 0.3); break;
-    case "tom_chao": tom(m.ctx, d, t, "sine", 120, 65, 0.8, 0.4); break;
+    case "caixa": rajada(m, d, t, "bandpass", 1800, 2.2, 0.18); tom(m.ctx, d, t, "triangle", 190, 140, 0.4, 0.1); break;
+    case "tom": tom(m.ctx, d, t, "sine", 180, 100, 1.6, 0.3); break;
+    case "tom_chao": tom(m.ctx, d, t, "sine", 120, 65, 1.8, 0.4); break;
     case "prato_e":
-    case "prato_d": rajada(m, d, t, "highpass", 6500, 0.45, 1.2); break;
-    case "chimbal": rajada(m, d, t, "highpass", 8500, passo % 4 === 0 ? 0.35 : 0.2, 0.06); break;
+    case "prato_d": rajada(m, d, t, "highpass", 6500, 1.0, 1.2); break;
+    case "chimbal": rajada(m, d, t, "highpass", 8500, passo % 4 === 0 ? 1.0 : 0.6, 0.07); break;
     case "baixo_di": nota(m, d, t, acorde.raiz, "sawtooth", 0.55, pulso * 3, 500); break;
     case "baixo_amp": nota(m, d, t, acorde.raiz, "square", 0.4, pulso * 3, 280); break;
     case "violao": acorde.acorde.forEach((n, i) => nota(m, d, t + i * 0.012, n, "triangle", 0.22, pulso * 3.5, 2500)); break;
@@ -134,7 +140,9 @@ function lerMedidores(m: Motor): void {
   const canais: Record<string, number> = {};
   for (const c of m.canais) {
     c.analisador.getFloatTimeDomainData(c.amostras);
-    canais[String(c.numero)] = posicaoDoMedidor(rmsDe(c.amostras));
+    c.mostrado = Math.max(posicaoDoMedidor(rmsDe(c.amostras)), c.mostrado * QUEDA_DO_MEDIDOR);
+    if (c.mostrado < 0.01) c.mostrado = 0;
+    canais[String(c.numero)] = c.mostrado;
   }
   publicarMedidores({ tipo: "medidores", canais, digi: [0, 0] });
 }
@@ -159,13 +167,13 @@ function criarMotor(): Motor {
     entrada.connect(nivel);
     nivel.connect(analisador); // o medidor lê depois do fader e do mute
     nivel.connect(mestre);
-    canais.push({ numero: n, voz, entrada, nivel, analisador, amostras: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)) });
+    canais.push({ numero: n, voz, entrada, nivel, analisador, amostras: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)), mostrado: 0 });
   }
 
   const m: Motor = {
     ctx, saida, mestre, canais, ruido: criarRuido(ctx), passo: 0, proximoPasso: ctx.currentTime + 0.1,
     relogio: setInterval(() => agendar(m), 25),
-    medidor: setInterval(() => lerMedidores(m), 100),
+    medidor: setInterval(() => lerMedidores(m), INTERVALO_MEDIDOR_MS),
     pararEfeito: () => undefined,
   };
 

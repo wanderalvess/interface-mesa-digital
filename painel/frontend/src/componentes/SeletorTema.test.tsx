@@ -16,7 +16,7 @@ describe("SeletorTema", () => {
     render(<SeletorTema />);
     expect(screen.queryByRole("menu")).toBeNull();
     await u.click(screen.getByRole("button", { name: /Tema: Forge/ }));
-    expect(screen.getAllByRole("menuitemradio")).toHaveLength(5);
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(7);
     expect(screen.getByRole("menuitemradio", { name: /Forge/ }).getAttribute("aria-checked")).toBe("true");
 
     await u.click(screen.getByRole("menuitemradio", { name: /Claro/ }));

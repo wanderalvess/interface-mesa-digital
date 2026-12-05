@@ -10,6 +10,7 @@ import { canais48vDoErro, motivoMesaNaoPronta, podeCarregarCena, podeSalvarCena,
 import { mostrarAviso } from "../estado/avisos";
 import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
+import { Macros } from "./Macros";
 
 type Dialogo = { tipo: "carregar" | "renomear"; cena: string } | { tipo: "nova" } | { tipo: "48v"; cena: string; canais: number[] } | null;
 
@@ -262,6 +263,8 @@ export function Cenas() {
       {dialogo?.tipo === "renomear" && (
         <NomeDaCena titulo="Renomear cena" rotuloBotao="Salvar nome" inicial={dialogo.cena} aoFechar={() => setDialogo(null)} aoConfirmar={(n) => renomear((dialogo as { cena: string }).cena, n)} />
       )}
+
+      <Macros />
     </section>
   );
 }

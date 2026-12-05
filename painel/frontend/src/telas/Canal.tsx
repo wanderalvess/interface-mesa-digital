@@ -2,6 +2,8 @@ import { AbasCanais } from "../componentes/AbasCanais";
 import { useState } from "preact/hooks";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
+import { CurvaCompressor } from "../componentes/CurvaCompressor";
+import { ratioDaMesa } from "../dominio/compressor";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
@@ -224,6 +226,12 @@ function Dinamica({ c }: { c: number }) {
           <h2>Compressor</h2>
           <Interruptor ids={[idCanal(c, "compressor")]} rotulo="Ligar o compressor" desabilitado={!lido} />
         </header>
+        <CurvaCompressor
+          limiarDb={compThresholdParaDb(valorDe(idCanal(c, "comp_threshold")).value ?? 0)}
+          ratio={ratioDaMesa(valorDe(idCanal(c, "comp_ratio")).value ?? 100)}
+          ganhoDb={compGanhoParaDb(valorDe(idCanal(c, "comp_ganho")).value)}
+          ligado={Boolean(valorDe(idCanal(c, "compressor")).value)}
+        />
         <Ajuste id={idCanal(c, "comp_threshold")} rotulo="Limiar" min={-60} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={dbParaCompThreshold} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
         <Ajuste
           id={idCanal(c, "comp_ratio")}

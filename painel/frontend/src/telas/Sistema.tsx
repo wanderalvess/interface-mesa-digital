@@ -15,6 +15,7 @@ import { ipMesa, modoDemo } from "../estado/mesa";
 import { instalado, instalar, origemSegura, podeInstalar } from "../estado/pwa";
 import { admin, usuario } from "../estado/sessao";
 import { rotuloPapel } from "../dominio/perfis";
+import { ModalBackup } from "./sistema/Backup";
 import { ModalPerfis } from "./sistema/Perfis";
 import {
   ModalConectados,
@@ -31,6 +32,7 @@ type Aberto =
   | "conectados"
   | "perfis"
   | "usuarios"
+  | "backup"
   | "novidades"
   | "reconectar"
   | "como_conectar"
@@ -436,6 +438,13 @@ export function Sistema() {
               />
               {eAdmin && (
                 <Item
+                  titulo="Backup e restauração"
+                  sub="Guardar cenas, presets, nomes e perfis em um arquivo, ou restaurar de um"
+                  aoClicar={() => setAberto("backup")}
+                />
+              )}
+              {eAdmin && (
+                <Item
                   titulo="Refazer a configuração inicial"
                   sub="Abre de novo o passo a passo: achar a mesa e conectar aparelhos"
                   aoClicar={() => abrirOnboarding()}
@@ -515,6 +524,7 @@ export function Sistema() {
       {aberto === "conectados" && <ModalConectados aoFechar={fechar} />}
       {aberto === "perfis" && <ModalPerfis aoFechar={fechar} />}
       {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
+      {aberto === "backup" && <ModalBackup aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
       {aberto === "como_conectar" && (
         <Modal aberto titulo="Como conectar outros aparelhos" aoFechar={fechar} acoes={<Botao onClick={fechar}>Fechar</Botao>}>

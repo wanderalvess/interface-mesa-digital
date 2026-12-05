@@ -791,6 +791,125 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "MacroNova": {
+        "properties": {
+          "cor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cor"
+          },
+          "descricao": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Descricao",
+            "type": "string"
+          },
+          "nome": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "passos": {
+            "items": {
+              "$ref": "#/components/schemas/Passo"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Passos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nome",
+          "passos"
+        ],
+        "title": "MacroNova",
+        "type": "object"
+      },
+      "Passo": {
+        "properties": {
+          "aux": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aux"
+          },
+          "canal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canal"
+          },
+          "grupo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo"
+          },
+          "ligado": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mute: True = mutar; mute_group: True = ativar",
+            "title": "Ligado"
+          },
+          "tipo": {
+            "enum": [
+              "mute",
+              "fader",
+              "envio",
+              "mute_group",
+              "silenciar_tudo"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "fader e envio: valor da mesa",
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "Passo",
+        "type": "object"
+      },
       "PresetNovo": {
         "properties": {
           "ajustes": {
@@ -1098,6 +1217,79 @@
           }
         },
         "summary": "Renomear Aux"
+      }
+    },
+    "/api/backup/exportar": {
+      "get": {
+        "description": "Baixa um .zip com cenas, presets, nomes e perfis. Nunca leva PIN nem senhas.",
+        "operationId": "exportar_backup_api_backup_exportar_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Exportar Backup"
+      }
+    },
+    "/api/backup/previa": {
+      "post": {
+        "description": "Mostra o que há no arquivo (e o que há hoje no painel) sem gravar nada.",
+        "operationId": "previa_backup_api_backup_previa_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Previa Backup"
+      }
+    },
+    "/api/backup/restaurar": {
+      "post": {
+        "description": "Restaura os itens escolhidos. `itens` = lista `id:modo` separada por vírgula (modo: substituir ou somar).",
+        "operationId": "restaurar_backup_api_backup_restaurar_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "itens",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Itens",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restaurar Backup"
       }
     },
     "/api/canais": {
@@ -2046,6 +2238,194 @@
           }
         },
         "summary": "Logout Endpoint"
+      }
+    },
+    "/api/macros": {
+      "get": {
+        "description": "Macros guardadas e se há uma execução que pode ser desfeita.",
+        "operationId": "listar_macros_api_macros_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Macros"
+      },
+      "post": {
+        "operationId": "criar_macro_api_macros_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MacroNova"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Criar Macro"
+      }
+    },
+    "/api/macros/desfazer": {
+      "post": {
+        "description": "Devolve a mesa ao que era antes da última macro executada.",
+        "operationId": "desfazer_macro_api_macros_desfazer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Desfazer Macro"
+      }
+    },
+    "/api/macros/{macro_id}": {
+      "delete": {
+        "operationId": "excluir_macro_api_macros__macro_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "macro_id",
+            "required": true,
+            "schema": {
+              "title": "Macro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Excluir Macro"
+      },
+      "put": {
+        "operationId": "editar_macro_api_macros__macro_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "macro_id",
+            "required": true,
+            "schema": {
+              "title": "Macro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MacroNova"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Macro"
+      }
+    },
+    "/api/macros/{macro_id}/executar": {
+      "post": {
+        "description": "Executa a macro com as permissões de quem pediu. Um passo recusado cancela tudo antes de mexer na mesa.",
+        "operationId": "executar_macro_api_macros__macro_id__executar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "macro_id",
+            "required": true,
+            "schema": {
+              "title": "Macro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Executar Macro"
       }
     },
     "/api/media/comando": {

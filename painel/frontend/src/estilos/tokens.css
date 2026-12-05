@@ -129,6 +129,88 @@
   --desab-texto: #94A3B8;
 }
 
+/* Tema Oceano (verde-azulado) */
+[data-tema="oceano"] {
+  --bg-principal: #09161A;
+  --bg-card: #102228;
+  --bg-card-hover: #162D35;
+  --bg-header: #061013;
+  --bg-nav: #061013;
+  --bg-modal: #0F2127;
+  --borda-suave: #1F3A43;
+  --borda-foco: #2DD4BF;
+  --texto-principal: #ECF8F6;
+  --texto-secundario: #8DB0B0;
+  --texto-suave: #C2DCDA;
+  --cor-destaque: #2DD4BF;
+  --cor-destaque-bg: #0A2B2A;
+  --cor-destaque-borda: #0F9488;
+  --cor-destaque-texto: #CCFBF1;
+  --cor-aviso: #F59E0B;
+  --on-aviso: #09161A;
+  --cor-aviso-bg: #2B1E05;
+  --cor-aviso-borda: #D97706;
+  --cor-aviso-texto: #FEF3C7;
+  --cor-nivel: #10B981;
+  --cor-nivel-bg: #0B251B;
+  --cor-nivel-borda: #1E6548;
+  --cor-perigo: #DC2626;
+  --cor-perigo-suave: #FCA5A5;
+  --cor-perigo-borda: #B91C1C;
+  --cor-perigo-bg: #351518;
+  --trilha-fader: #14292F;
+  --thumb-fader: #DDF0EE;
+  --cor-eq-curva: #2DD4BF;
+  --cor-destaque-fg: #2DD4BF;
+  --cor-nivel-fg: #10B981;
+  --on-destaque: #042F2A;
+  --borda-controle: #56797B;
+  --trilha-slider: #56797B;
+  --desab-bg: #0C1B20;
+  --desab-texto: #8DB0B0;
+}
+
+/* Tema Ametista (roxo) */
+[data-tema="ametista"] {
+  --bg-principal: #120F1C;
+  --bg-card: #1B1629;
+  --bg-card-hover: #241D37;
+  --bg-header: #0C0A14;
+  --bg-nav: #0C0A14;
+  --bg-modal: #1A1527;
+  --borda-suave: #352B4E;
+  --borda-foco: #A78BFA;
+  --texto-principal: #F3EFFC;
+  --texto-secundario: #A59BC0;
+  --texto-suave: #D4CCE8;
+  --cor-destaque: #A78BFA;
+  --cor-destaque-bg: #241A45;
+  --cor-destaque-borda: #7C5CD6;
+  --cor-destaque-texto: #EDE9FE;
+  --cor-aviso: #F59E0B;
+  --on-aviso: #120F1C;
+  --cor-aviso-bg: #2B1E05;
+  --cor-aviso-borda: #D97706;
+  --cor-aviso-texto: #FEF3C7;
+  --cor-nivel: #10B981;
+  --cor-nivel-bg: #0B251B;
+  --cor-nivel-borda: #1E6548;
+  --cor-perigo: #DC2626;
+  --cor-perigo-suave: #FCA5A5;
+  --cor-perigo-borda: #B91C1C;
+  --cor-perigo-bg: #351518;
+  --trilha-fader: #20192F;
+  --thumb-fader: #E6E0F5;
+  --cor-eq-curva: #A78BFA;
+  --cor-destaque-fg: #A78BFA;
+  --cor-nivel-fg: #10B981;
+  --on-destaque: #1B0F3A;
+  --borda-controle: #7A6C9C;
+  --trilha-slider: #7A6C9C;
+  --desab-bg: #17122A;
+  --desab-texto: #A59BC0;
+}
+
 
 /* Tema Claro (sala iluminada) */
 [data-tema="claro"] {

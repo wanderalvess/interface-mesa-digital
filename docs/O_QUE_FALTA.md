@@ -78,13 +78,13 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 
 **Onda 1: valor imediato no culto**
 - [ ] **H1. Canais protegidos nas cenas** (cadeado: canal não muda ao carregar cena). Servidor + tela Cenas. Teste no canal 24 antes da mesa.
-- [ ] **H2. Macros** (um toque, vários comandos, com Desfazer; passo de 48 V sempre pede confirmação).
-- [ ] **H3. Backup completo em um arquivo** (exportar tudo, restaurar escolhendo o que, substituir ou somar).
+- [x] **H2. Macros** (feito 2026-12-05, testado no simulador): cartão na tela Cenas, executar/desfazer um nível, modelos, importar/exportar. Decisão: não existe passo de 48 V nem de ganho (mais seguro que pedir confirmação). Falta: passo "carregar cena".
+- [x] **H3. Backup completo em um arquivo** (feito 2026-12-05): Sistema > O painel no computador. Leva cenas, presets, nomes, perfis e macros; nunca PIN, senhas nem usuários.
 - [ ] **H4. Copiar processamento entre canais** (EQ, gate, compressor; ganho e 48 V nunca por padrão).
 
 **Onda 2: beleza, legibilidade e demonstração (o que o usuário mais elogiou)**
-- [ ] **H5. Demonstração com som e medidores vivos** (música sintetizada nossa, Web Audio; resolve também o item A5).
-- [ ] **H6. Acabamento visual**: gráficos do EQ e compressor mais ricos, fonte embutida e piso de tamanho, 2 a 3 temas novos com prévia ao vivo, página interna "Catálogo".
+- [x] **H5. Demonstração com som e medidores vivos** (feito 2026-12-05): música sintetizada, fader/mute mudam o som; medidores seguem. O som audível não foi ouvido em teste, só os medidores.
+- [ ] **H6. Acabamento visual** (parcial 2026-12-05: feitos gráfico do compressor e temas Oceano e Ametista, com teste de contraste AA; faltam EQ com bandas/RTA, cores de pico do medidor, fonte embutida, piso de tamanho e Catálogo): gráficos do EQ e compressor mais ricos, fonte embutida e piso de tamanho, 2 a 3 temas novos com prévia ao vivo, página interna "Catálogo".
 - [ ] **H7. Modos de console e densidade** (Normal, Palco, Analógico; Compacta, Toque, Ampla; manter tela acesa).
 - [ ] **H8. Visões personalizadas de faders** ("+ Visão").
 - [ ] **H9. Nomes, cores e ícones de instrumento por canal** (ícones desenhados por nós).
@@ -94,6 +94,11 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 - [ ] **H11. Controlador MIDI físico** (Web MIDI, desligado por padrão, nunca controla 48 V).
 - [ ] **H12. Multitrack pela USB** (primeiro o driver da mesa, item A9).
 - [ ] **H13. Ganho, Auto Gain, delay e Ducker no canal** (depois de mapear na mesa, F1, F4, F5).
+
+**Firmware (pedido de 2026-12-05)** — plano em [PLANO_GERENCIAMENTO_FIRMWARE.md](PLANO_GERENCIAMENTO_FIRMWARE.md)
+- [ ] **H14a. Fase 0 (sem escrever na mesa):** descobrir a versão atual do firmware, comparar o app 26.09.03 com o protocolo mapeado, observar como o DFUTool fala com a mesa e pedir à Duonn o procedimento de recuperação.
+- [ ] **H14b. Fase 1: Sistema → Firmware** (biblioteca com SHA-256, catálogo, assistente passo a passo, teste pós-atualização, cartão do driver USB). Não grava nada na mesa.
+- [ ] **H14c. Fase 2: atualizar pelo painel.** Bloqueada até a Fase 0 entender o DFU e existir forma de recuperação; nunca testar a primeira gravação na única mesa da igreja.
 
 ---
 

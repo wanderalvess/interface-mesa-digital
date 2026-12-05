@@ -157,7 +157,7 @@ describe("tema", () => {
     expect(normalizarTema("titanio")).toBe("classico");
     expect(normalizarTema("xyz")).toBe("forge");
     expect(normalizarTema(null)).toBe("forge");
-    expect(TEMAS).toHaveLength(5);
+    expect(TEMAS).toHaveLength(7);
   });
   it("aplica no documento e guarda no aparelho", () => {
     aplicarTema("claro");

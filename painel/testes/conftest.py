@@ -47,6 +47,9 @@ def isolar_painel(tmp_path, monkeypatch):
     api_mod.gerenciador_cenas.cena_ativa = None
     # Presets do usuário em arquivo temporário.
     monkeypatch.setattr(api_mod.gerenciador_presets, "arquivo", tmp_path / "presets.json")
+    # Macros em arquivo temporário e sem "desfazer" herdado de outro teste.
+    monkeypatch.setattr(api_mod.gerenciador_macros, "arquivo", tmp_path / "macros.json")
+    api_mod.gerenciador_macros.ultimo_desfazer = None
     # Monitor pessoal começa vazio em cada teste (código, pedidos e músicos ficam em memória).
     from painel.servidor.monitor import GerenciadorMonitor
     monkeypatch.setattr(api_mod, "gerenciador_monitor", GerenciadorMonitor(api_mod.gerenciador_auth))

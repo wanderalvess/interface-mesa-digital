@@ -53,6 +53,8 @@ from painel.servidor.presets import (
     para_parametros,
     validar_parametros,
 )
+from painel.servidor import backup as backup_mod
+from painel.servidor import macros as macros_mod
 from painel.servidor import medicao
 from painel.servidor import atualizador
 from painel.servidor.versao import VERSAO
@@ -60,6 +62,8 @@ from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
     COMANDOS_MEDIA,
     ID_MASTER_FADER_L,
+    ID_MASTER_MUTE_L,
+    ID_MASTER_MUTE_R,
     ID_MASTER_FADER_R,
     NUM_AUX,
     NUM_DCAS,
@@ -328,6 +332,32 @@ class ComandoModoDemo(BaseModel):
     ativo: bool
 
 
+def niveis_demo(t: float) -> Dict[int, int]:
+    """Nível (0..240) dos canais 1 a 16 no instante `t` (s), no ritmo da música de treino (96 BPM).
+
+    Bumbo, caixa, chimbal e baixo batem no tempo; teclado e vozes ficam mais constantes.
+    Serve para os medidores da demonstração andarem sem o som do navegador ligado.
+    """
+    import math
+    passo = int(t / (60 / 96 / 4)) % 16
+    frac = (t / (60 / 96 / 4)) % 1.0
+    queda = math.exp(-3.0 * frac)  # cada batida cai depressa
+
+    def batida(passos: tuple, base: int = 40, topo: int = 190) -> int:
+        return int(base + (topo - base) * queda) if passo in passos else base
+
+    suave = lambda f, fase=0.0, base=90, amp=40: int(base + amp * math.sin(t * f + fase))
+    n = {
+        1: batida((0, 6, 10)), 2: batida((4, 12), 40, 200), 3: batida((13,), 30, 170), 4: batida((14, 15), 30, 170),
+        5: batida((0,), 30, 150), 6: batida((0,), 30, 150), 7: batida((0, 2, 4, 6, 8, 10, 12, 14), 30, 140),
+        8: batida((0, 3, 6, 10), 50, 170), 9: batida((0, 3, 6, 10), 50, 160),
+        10: batida((0, 4, 8, 12), 50, 150), 11: batida((2, 6, 10, 14), 40, 140), 12: batida((0, 8), 50, 140),
+        13: suave(1.1, 0.0, 100, 25), 14: suave(1.1, 0.7, 95, 25),
+        15: suave(2.3, 1.0, 110, 45), 16: suave(1.7, 2.0, 85, 30),
+    }
+    return {c: max(0, min(240, v)) for c, v in n.items()}
+
+
 class GerenciadorModoDemo:
     """Gerencia a ativação do Modo Demonstração com simulador embutido."""
 
@@ -395,9 +425,15 @@ class GerenciadorModoDemo:
         for ch in range(1, 25):
             fid = obter_id(ch, "fader")
             if fid:
-                self.simulador.estado[fid] = 800 if ch <= 6 else 0
-        self.simulador.estado[ID_MASTER_FADER_L] = 850
-        self.simulador.estado[ID_MASTER_FADER_R] = 850
+                # Canais 1 a 16 tocam na demonstração com som (-10 dB); o resto fica em -inf.
+                self.simulador.estado[fid] = 1100 if ch <= 16 else 0
+            mid = obter_id(ch, "mute")
+            if mid and ch <= 16:
+                self.simulador.estado[mid] = 1  # na mesa, mute 1 = com som (0 = mutado)
+        self.simulador.estado[ID_MASTER_FADER_L] = 1200
+        self.simulador.estado[ID_MASTER_FADER_R] = 1200
+        self.simulador.estado[ID_MASTER_MUTE_L] = 1
+        self.simulador.estado[ID_MASTER_MUTE_R] = 1
 
     async def _loop_animacao_medidores(self) -> None:
         import math
@@ -406,16 +442,10 @@ class GerenciadorModoDemo:
             while self.ativo and self.simulador:
                 await asyncio.sleep(0.1)
                 t += 0.1
-                v1 = int(70 + 40 * math.sin(t * 2.5) + 20 * math.sin(t * 5.1))
-                v2 = int(90 + 35 * math.sin(t * 3.7 + 1.0))
-                v3 = int(60 + 30 * math.sin(t * 1.2))
-                v4 = int(110 + 50 * abs(math.sin(t * 4.0)))
-                vm = min(230, max(40, int((v1 + v2 + v3 + v4) / 3.0)))
-
-                self.simulador.definir_nivel_canal(1, max(0, min(240, v1)))
-                self.simulador.definir_nivel_canal(2, max(0, min(240, v2)))
-                self.simulador.definir_nivel_canal(3, max(0, min(240, v3)))
-                self.simulador.definir_nivel_canal(4, max(0, min(240, v4)))
+                niveis = niveis_demo(t)
+                for canal, valor in niveis.items():
+                    self.simulador.definir_nivel_canal(canal, valor)
+                vm = min(230, max(40, int(sum(niveis.values()) / max(1, len(niveis)))))
                 self.simulador.definir_nivel_digi(vm, vm)
         except asyncio.CancelledError:
             pass
@@ -465,6 +495,18 @@ gerenciador_cenas = GerenciadorCenas()
 gerenciador_presets = GerenciadorPresets(DIR_PAINEL / "presets.json")
 gerenciador_auth = GerenciadorAutenticacao(arq_config=ARQ_CONFIG)
 gerenciador_monitor = GerenciadorMonitor(gerenciador_auth, DIR_PAINEL / "monitor_sessoes.json")
+gerenciador_macros = macros_mod.GerenciadorMacros(DIR_PAINEL / "macros.json")
+# Backup: lê os gerenciadores pelo nome na hora de usar (os testes trocam os arquivos por pastas temporárias).
+gerenciador_backup = backup_mod.GerenciadorBackup(
+    [
+        backup_mod.ItemCenas(lambda: gerenciador_cenas.dir_cenas),
+        backup_mod.ItemPresets(gerenciador_presets),
+        backup_mod.ItemNomes(lambda: nomes_canais, lambda n: salvar_nomes_canais(n)),
+        backup_mod.ItemPerfis(gerenciador_auth),
+        backup_mod.ItemMacros(lambda: gerenciador_macros),
+    ],
+    versao_painel=VERSAO,
+)
 gerenciador_modo_demo = GerenciadorModoDemo()
 nomes_canais: Dict[str, str] = {}
 
@@ -1179,6 +1221,140 @@ def _ajustes_lidos(canal: int) -> bool:
 
 def _pode_mexer_em_presets(token: str) -> bool:
     return gerenciador_auth.verificar_permissao(token, "equalizador") and gerenciador_auth.verificar_permissao(token, "dinamica")
+
+
+# --- Macros (H2) -------------------------------------------------------------------------------------
+
+def _pode_mute_groups(token: str) -> bool:
+    return gerenciador_auth.verificar_permissao(token, "mute_groups")
+
+
+def _erro_de_macro(e: "macros_mod.ErroMacro") -> HTTPException:
+    return HTTPException(status_code=403 if e.permissao else 400, detail=str(e))
+
+
+def _macro_para_dict(m: "macros_mod.Macro") -> dict:
+    return m.model_dump(exclude_none=True)
+
+
+@app.get("/api/macros")
+async def listar_macros(_token: str = Depends(exigir_autenticacao)):
+    """Macros guardadas e se há uma execução que pode ser desfeita."""
+    ultimo = gerenciador_macros.ultimo_desfazer
+    return {
+        "macros": [_macro_para_dict(m) for m in gerenciador_macros.listar()],
+        "desfazer": ultimo["nome"] if ultimo else None,
+    }
+
+
+@app.post("/api/macros")
+async def criar_macro(nova: macros_mod.MacroNova, _token: str = Depends(exigir_admin)):
+    try:
+        return {"sucesso": True, "macro": _macro_para_dict(gerenciador_macros.salvar(nova))}
+    except macros_mod.ErroMacro as e:
+        raise _erro_de_macro(e)
+
+
+@app.put("/api/macros/{macro_id}")
+async def editar_macro(macro_id: str, nova: macros_mod.MacroNova, _token: str = Depends(exigir_admin)):
+    try:
+        macro = gerenciador_macros.atualizar(macro_id, nova)
+    except macros_mod.ErroMacro as e:
+        raise _erro_de_macro(e)
+    if macro is None:
+        raise HTTPException(status_code=404, detail="Macro não encontrada.")
+    return {"sucesso": True, "macro": _macro_para_dict(macro)}
+
+
+@app.delete("/api/macros/{macro_id}")
+async def excluir_macro(macro_id: str, _token: str = Depends(exigir_admin)):
+    if not gerenciador_macros.excluir(macro_id):
+        raise HTTPException(status_code=404, detail="Macro não encontrada.")
+    return {"sucesso": True}
+
+
+def _exigir_mesa_para_macro() -> "ClienteMesa":
+    if mesa_cliente is None:
+        raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
+    if not (mesa_cliente.conectado or mesa_cliente.permitir_estado_local):
+        raise HTTPException(status_code=503, detail="A mesa está desconectada.")
+    return mesa_cliente
+
+
+@app.post("/api/macros/desfazer")
+async def desfazer_macro(_token: str = Depends(exigir_autenticacao)):
+    """Devolve a mesa ao que era antes da última macro executada."""
+    mesa = _exigir_mesa_para_macro()
+    try:
+        return {"sucesso": True, **await gerenciador_macros.desfazer(mesa, _token, validar_permissao_parametro, _pode_mute_groups)}
+    except macros_mod.ErroMacro as e:
+        raise _erro_de_macro(e)
+    except MesaDesconectadaError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+@app.post("/api/macros/{macro_id}/executar")
+async def executar_macro(macro_id: str, _token: str = Depends(exigir_autenticacao)):
+    """Executa a macro com as permissões de quem pediu. Um passo recusado cancela tudo antes de mexer na mesa."""
+    macro = gerenciador_macros.obter(macro_id)
+    if macro is None:
+        raise HTTPException(status_code=404, detail="Macro não encontrada.")
+    mesa = _exigir_mesa_para_macro()
+    try:
+        resultado = await gerenciador_macros.executar(macro, mesa, _token, validar_permissao_parametro, _pode_mute_groups)
+    except macros_mod.ErroMacro as e:
+        raise _erro_de_macro(e)
+    except MesaDesconectadaError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    logger.info("Macro '%s' executada (%s comandos).", macro.nome, resultado["comandos"])
+    return {"sucesso": True, **resultado}
+
+
+# --- Backup completo (H3) ---------------------------------------------------------------------------
+
+async def _corpo_do_backup(request: Request) -> backup_mod.Pacote:
+    """Lê o .zip enviado no corpo da requisição (limite de tamanho antes de carregar na memória)."""
+    tamanho = request.headers.get("content-length")
+    if tamanho and tamanho.isdigit() and int(tamanho) > backup_mod.MAX_ZIP_BYTES:
+        raise HTTPException(status_code=413, detail="O arquivo é grande demais para ser um backup do painel.")
+    corpo = await request.body()
+    try:
+        return gerenciador_backup.ler_zip(corpo)
+    except backup_mod.ErroBackup as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/backup/exportar")
+async def exportar_backup(_token: str = Depends(exigir_admin)):
+    """Baixa um .zip com cenas, presets, nomes e perfis. Nunca leva PIN nem senhas."""
+    return Response(
+        content=gerenciador_backup.exportar_zip(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{backup_mod.nome_do_arquivo()}"'},
+    )
+
+
+@app.post("/api/backup/previa")
+async def previa_backup(request: Request, _token: str = Depends(exigir_admin)):
+    """Mostra o que há no arquivo (e o que há hoje no painel) sem gravar nada."""
+    return gerenciador_backup.previa(await _corpo_do_backup(request))
+
+
+@app.post("/api/backup/restaurar")
+async def restaurar_backup(request: Request, itens: str = "", _token: str = Depends(exigir_admin)):
+    """Restaura os itens escolhidos. `itens` = lista `id:modo` separada por vírgula (modo: substituir ou somar)."""
+    escolhas: Dict[str, str] = {}
+    for parte in itens.split(","):
+        if parte.strip():
+            id_item, _, modo = parte.partition(":")
+            escolhas[id_item.strip()] = (modo or "somar").strip()
+    pacote = await _corpo_do_backup(request)
+    try:
+        feito = gerenciador_backup.restaurar(pacote, escolhas)
+    except backup_mod.ErroBackup as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    logger.info("Backup restaurado: %s", feito)
+    return {"sucesso": True, "restaurados": feito}
 
 
 @app.get("/api/presets")

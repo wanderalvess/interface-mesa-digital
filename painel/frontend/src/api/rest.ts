@@ -24,6 +24,8 @@ import type {
   UsuarioLista,
 } from "./tipos";
 import type { Permissoes } from "../dominio/permissoes";
+import type { PreviaBackup } from "../dominio/backup";
+import type { Macro, MacroNova, RespostaMacros } from "../dominio/macros";
 
 /** Erro de chamada à API, já com texto em português para mostrar ao usuário. */
 export class ErroApi extends Error {
@@ -58,18 +60,18 @@ function mensagemDoErro(status: number, corpo: unknown): string {
   return `Erro ${status} no painel.`;
 }
 
-export async function chamar<T>(metodo: Metodo, caminho: string, corpo?: unknown): Promise<T> {
+export async function chamar<T>(metodo: Metodo, caminho: string, corpo?: unknown | Blob): Promise<T> {
   const cabecalhos: Record<string, string> = {};
   const token = tokenAtual();
   if (token) cabecalhos.Authorization = `Bearer ${token}`;
-  if (corpo !== undefined) cabecalhos["Content-Type"] = "application/json";
+  if (corpo !== undefined) cabecalhos["Content-Type"] = corpo instanceof Blob ? "application/zip" : "application/json";
 
   let resp: Response;
   try {
     resp = await fetch(caminho, {
       method: metodo,
       headers: cabecalhos,
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      body: corpo === undefined ? undefined : corpo instanceof Blob ? corpo : JSON.stringify(corpo),
       credentials: "same-origin",
     });
   } catch {
@@ -95,6 +97,30 @@ export async function chamar<T>(metodo: Metodo, caminho: string, corpo?: unknown
     throw new ErroApi(resp.status, mensagemDoErro(resp.status, dados), dados);
   }
   return dados as T;
+}
+
+/** Baixa um arquivo da API (com a sessão). Devolve o conteúdo e o nome sugerido pelo servidor. */
+export async function baixarArquivo(caminho: string): Promise<{ blob: Blob; nome: string }> {
+  const cabecalhos: Record<string, string> = {};
+  const token = tokenAtual();
+  if (token) cabecalhos.Authorization = `Bearer ${token}`;
+  let resp: Response;
+  try {
+    resp = await fetch(caminho, { headers: cabecalhos, credentials: "same-origin" });
+  } catch {
+    throw new ErroApi(0, "Sem conexão com o painel. Confira a rede e tente de novo.");
+  }
+  if (!resp.ok) {
+    let dados: unknown = null;
+    try {
+      dados = await resp.json();
+    } catch {
+      dados = null;
+    }
+    throw new ErroApi(resp.status, mensagemDoErro(resp.status, dados), dados);
+  }
+  const nome = /filename="?([^";]+)"?/.exec(resp.headers.get("content-disposition") ?? "")?.[1] ?? "painel-backup.zip";
+  return { blob: await resp.blob(), nome };
 }
 
 // Chamadas usadas desde já; as outras entram junto com cada tela.
@@ -164,6 +190,19 @@ export const api = {
   renomearCena: (nome: string, novoNome: string) =>
     chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/renomear`, { novo_nome: novoNome }),
   excluirCena: (nome: string) => chamar<unknown>("DELETE", `/api/cenas/${encodeURIComponent(nome)}`),
+
+  // Backup completo (só administrador)
+  backupPrevia: (arquivo: Blob) => chamar<PreviaBackup>("POST", "/api/backup/previa", arquivo),
+  backupRestaurar: (arquivo: Blob, itens: string) =>
+    chamar<{ sucesso: boolean; restaurados: Record<string, number> }>("POST", `/api/backup/restaurar?itens=${encodeURIComponent(itens)}`, arquivo),
+
+  // Macros
+  macros: () => chamar<RespostaMacros>("GET", "/api/macros"),
+  criarMacro: (m: MacroNova) => chamar<{ macro: Macro }>("POST", "/api/macros", m),
+  editarMacro: (id: string, m: MacroNova) => chamar<{ macro: Macro }>("PUT", `/api/macros/${encodeURIComponent(id)}`, m),
+  excluirMacro: (id: string) => chamar<unknown>("DELETE", `/api/macros/${encodeURIComponent(id)}`),
+  executarMacro: (id: string) => chamar<{ executada: string; comandos: number }>("POST", `/api/macros/${encodeURIComponent(id)}/executar`, {}),
+  desfazerMacro: () => chamar<{ desfeita: string }>("POST", "/api/macros/desfazer", {}),
 
   // Sistema
   novidades: () => chamar<{ versao_painel: string; texto: string }>("GET", "/api/novidades"),
