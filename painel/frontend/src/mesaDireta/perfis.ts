@@ -186,8 +186,10 @@ export function definirPinDoPerfil(id: string, pin: string | null): void {
   atualizar(
     perfis.value.map((p) => {
       if (p.id !== id) return p;
-      const { pin: _antigo, ...resto } = p;
-      return pin === null ? resto : { ...resto, pin: fazerPin(pin) };
+      if (pin !== null) return { ...p, pin: fazerPin(pin) };
+      const resto = { ...p };
+      delete resto.pin;
+      return resto;
     }),
   );
   const dono = perfis.value.find((p) => p.id === id);
