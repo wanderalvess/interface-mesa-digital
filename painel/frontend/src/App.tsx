@@ -222,7 +222,7 @@ export function App() {
             <SomDemo />
             <ChipSeguindo />
           <ChipPedidos />
-            <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
+            {!modoDireto.value && <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>}
             {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}
             {telaBaixa.value && !telaCheia.value && (
               <>

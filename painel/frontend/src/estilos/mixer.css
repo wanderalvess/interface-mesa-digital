@@ -642,3 +642,18 @@
 :root[data-modo="palco"] .det-meio .ajuste-mini { display: none; }
 :root[data-modo="palco"] .faixa-botoes .botao-ms { min-height: 48px; min-width: 48px; font-size: 1.05rem; }
 :root[data-modo="palco"] .faixa-nome { font-size: 1rem; }
+
+/* celular em pé: a faixa do canal ocupa menos altura para sobrar espaço às seções (EQ, dinâmica, envios) */
+@media (max-width: 520px) and (min-height: 521px) {
+  .canal-fixo { grid-template-rows: 150px minmax(0, 1fr); min-height: 0; }
+  .canal-volume { padding: 0.4rem 0.6rem; }
+}
+/* celular em pé: a fileira de bancos rola (AUX e DCA ficam além da borda); o esmaecer à direita avisa que há mais */
+@media (max-width: 520px) and (min-height: 521px) {
+  .tela-mixer > .abas { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+}
+/* celular: o seletor em segmentos ocupa a largura e deixa o texto quebrar em vez de um botão cobrir o outro */
+@media (max-width: 520px) {
+  .abas-segmento { display: flex; width: 100%; }
+  .abas-segmento .aba { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; line-height: 1.15; }
+}

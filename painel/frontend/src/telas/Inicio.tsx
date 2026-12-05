@@ -3,6 +3,7 @@ import { SeloConexao } from "../componentes/SeloConexao";
 import { ATALHOS_DE_AJUDA, avisosDoInicio, cartoesDoInicio, saudacao } from "../dominio/inicio";
 import { conexao } from "../estado/controlador";
 import { cenaAtiva, estadoLido, ipMesa } from "../estado/mesa";
+import { modoDireto } from "../estado/modoDireto";
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
 import { admin, permissoes, usuario } from "../estado/sessao";
@@ -28,7 +29,7 @@ export function Inicio() {
 
       <section class="cartao inicio-estado" aria-label="Como está a mesa">
         <SeloConexao detalhe={estado === "conectado" || estado === "mesa_fora" ? ipMesa.value : undefined} />
-        <span class="etiqueta">Cena: {cena || "nenhuma"}</span>
+        {!modoDireto.value && <span class="etiqueta">Cena: {cena || "nenhuma"}</span>}
       </section>
 
       {avisos.length > 0 && (

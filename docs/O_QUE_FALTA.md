@@ -121,9 +121,9 @@ Percorridas as 13 telas em 1920×1080, 1366×768, 768×1024, 390×844 e 360×640
 Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstração). Feito e commitado: telas deitadas (Mixer, Retornos, DIGI e FX, EQ Saída, Grupos), botões de 44 px, barra superior única no celular deitado, tela de conexão com a identidade do painel, aviso de "um controle por vez" mais calmo, tela de carregamento animada, barra de status na cor do tema.
 
 **Telas ainda sem revisão no celular**
-- [~] Canal, em pé e deitado, em todas as abas (Entrada, EQ, Dinâmica, Envios, Grupos e cópia). Tablet em pé: Entrada, EQ e Dinâmica vistas e corrigidas (2026-12-05). Envios e Grupos e cópia em pé também vistas, sem defeito. Falta: o Canal todo deitado e o Canal no celular.
-- [ ] Mixer: bancos AUX 1–8 e DCA; Grupos de mute; editor de bandas do EQ da saída (arrastar ponto).
-- [ ] Início no modo direto ("Cena: nenhuma" não faz sentido sem servidor).
+- [x] Canal em 390x844 e 844x390, todas as abas: o seletor "Entrada analógica | Retorno USB" sobrepunha o texto (corrigido, quebra de linha) e a faixa do fader em pé ficou menor (150 px). Visto no navegador emulado, não em aparelho real (2026-12-05).
+- [x] Mixer: AUX 1–8, DCA, Grupos (DCA e mute) e EQ da saída vistos em 390 px, sem rolagem lateral. A fileira de bancos rola (AUX e DCA ficam além da borda): agora esmaece à direita para avisar. Não testei arrastar um ponto do EQ da saída. Nomes dos 8 AUX ficam cortados ("A…") na faixa estreita.
+- [x] Início e topo no modo direto não mostram mais "Cena: nenhuma".
 - [ ] Tela de conexão: estados "Procurando a mesa…" e erro de conexão (só vi o estado parado).
 
 **Decisões e ajustes pedidos**
