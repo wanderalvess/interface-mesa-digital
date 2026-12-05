@@ -68,6 +68,12 @@
 .medidor-trilha { position: relative; display: block; width: 6px; height: 100%; min-height: 60px; background: var(--trilha-fader); border-radius: 2px; overflow: hidden; }
 .canal-volume .medidor-trilha { height: 260px; }
 .medidor-barra { position: absolute; inset: 0; background: var(--cor-nivel); transform-origin: bottom; transform: scaleY(0); will-change: transform; }
+.medidor-barra[data-zona="atencao"] { background: var(--cor-aviso); }
+.medidor-barra[data-zona="perigo"] { background: var(--cor-perigo); }
+/* risquinhos fixos em −12 dB e 0 dB: marcam os limites sem depender da cor */
+.medidor-trilha::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, transparent calc(40.9% - 1px), var(--texto-secundario) calc(40.9% - 1px), var(--texto-secundario) 40.9%, transparent 40.9%, transparent calc(68.2% - 1px), var(--texto-principal) calc(68.2% - 1px), var(--texto-principal) 68.2%, transparent 68.2%); opacity: 0.7; }
+.medidor-deitado .medidor-trilha::after { background: linear-gradient(to right, transparent calc(40.9% - 1px), var(--texto-secundario) calc(40.9% - 1px), var(--texto-secundario) 40.9%, transparent 40.9%, transparent calc(68.2% - 1px), var(--texto-principal) calc(68.2% - 1px), var(--texto-principal) 68.2%, transparent 68.2%); }
 .medidor-pico { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--texto-principal); opacity: 0; }
 .medidor-clip { display: block; width: 8px; height: 6px; border-radius: 1px; background: var(--trilha-fader); }
 .medidor-estourou { background: var(--cor-perigo); }
@@ -104,6 +110,9 @@
 .eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
 .eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1; }
 .eq-rotulo { fill: var(--texto-secundario); font-size: 10px; }
+.eq-area { stroke: none; pointer-events: none; }
+.eq-curva-banda { fill: none; stroke: var(--cor-banda, var(--cor-eq-curva)); stroke-width: 1; opacity: 0.35; pointer-events: none; }
+.eq-curva-banda.ativa { opacity: 0.9; stroke-width: 1.6; }
 .eq-curva { fill: none; stroke: var(--cor-eq-curva); stroke-width: 2.5; }
 .curva-eq-bypass .eq-curva { stroke: var(--texto-secundario); stroke-dasharray: 6 4; }
 .eq-ponto { cursor: grab; }

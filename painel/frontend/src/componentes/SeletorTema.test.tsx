@@ -16,7 +16,7 @@ describe("SeletorTema", () => {
     render(<SeletorTema />);
     expect(screen.queryByRole("menu")).toBeNull();
     await u.click(screen.getByRole("button", { name: /Tema: Forge/ }));
-    expect(screen.getAllByRole("menuitemradio")).toHaveLength(7);
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(6);
     expect(screen.getByRole("menuitemradio", { name: /Forge/ }).getAttribute("aria-checked")).toBe("true");
 
     await u.click(screen.getByRole("menuitemradio", { name: /Claro/ }));
@@ -42,5 +42,19 @@ describe("SeletorTema", () => {
     await u.click(screen.getByText("fora"));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(tema.value).toBe("forge");
+  });
+});
+
+describe("SeletorTema: prévia ao vivo", () => {
+  it("passar por uma opção pinta a página sem salvar, e fechar volta ao tema escolhido", async () => {
+    const u = userEvent.setup();
+    render(<SeletorTema />);
+    await u.click(screen.getByRole("button", { name: /Tema:/ }));
+    const antes = document.documentElement.getAttribute("data-tema");
+    await u.hover(screen.getByRole("menuitemradio", { name: /Oceano/ }));
+    expect(document.documentElement.getAttribute("data-tema")).toBe("oceano");
+    expect(localStorage.getItem("tema_painel")).not.toBe("oceano");
+    await u.keyboard("{Escape}");
+    expect(document.documentElement.getAttribute("data-tema")).toBe(antes ?? "forge");
   });
 });

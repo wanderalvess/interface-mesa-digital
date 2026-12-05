@@ -1,5 +1,5 @@
 import type { MsgMedidores } from "../api/tipos";
-import { atualizarMedidor, estourou, medidorVazio, nivelDaFonte, nivelTexto, type EstadoMedidor } from "../dominio/medidores";
+import { atualizarMedidor, estourou, medidorVazio, nivelDaFonte, nivelTexto, zonaDoNivel, type EstadoMedidor } from "../dominio/medidores";
 
 // Medidores chegam ~10 vezes por segundo. Ficam FORA dos signals de propósito: cada medidor
 // na tela se registra aqui e um único laço de requestAnimationFrame escreve direto no DOM
@@ -96,6 +96,7 @@ export function aplicar(v: Vivo | (Registro & { estado: EstadoMedidor; ultimoTex
   const { nivel, pico } = v.estado;
   const eixo = v.deitado ? "X" : "Y";
   if (v.barra) v.barra.style.transform = `scale${eixo}(${nivel.toFixed(3)})`;
+  if (v.barra) v.barra.dataset.zona = zonaDoNivel(nivel);
   if (v.pico) {
     v.pico.style.opacity = pico > 0 ? "1" : "0";
     const pos = `${(Math.min(0.99, pico) * 100).toFixed(1)}%`;

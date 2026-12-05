@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { TEMAS, aplicarTema, tema } from "../estado/tema";
+import { TEMAS, aplicarTema, previaTema, tema } from "../estado/tema";
 
 function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
   return <span class="tema-amostra" style={{ "--amostra-fundo": fundo, "--amostra-destaque": destaque }} aria-hidden="true" />;
@@ -27,6 +27,7 @@ export function SeletorTema({ class: classe }: { class?: string }) {
     return () => {
       document.removeEventListener("pointerdown", fora);
       document.removeEventListener("keydown", tecla);
+      previaTema(null); // fechou o menu: volta ao tema escolhido
     };
   }, [aberto]);
 
@@ -40,7 +41,7 @@ export function SeletorTema({ class: classe }: { class?: string }) {
         </svg>
       </button>
       {aberto && (
-        <div class="tema-menu" role="menu" aria-label="Escolher tema">
+        <div class="tema-menu" role="menu" aria-label="Escolher tema" onPointerLeave={() => previaTema(null)}>
           {TEMAS.map((t) => (
             <button
               key={t.id}
@@ -48,6 +49,8 @@ export function SeletorTema({ class: classe }: { class?: string }) {
               role="menuitemradio"
               aria-checked={t.id === tema.value}
               class="tema-opcao"
+              onPointerEnter={() => previaTema(t.id)}
+              onFocus={() => previaTema(t.id)}
               onClick={() => {
                 aplicarTema(t.id);
                 setAberto(false);

@@ -37,6 +37,15 @@ export function atualizarMedidor(m: EstadoMedidor, valor: number, agora: number)
   return { nivel, pico, tempoPico, clipAte };
 }
 
+/** Zonas do medidor: normal até −12 dB, atenção até 0 dB, perigo acima. Além da cor, a tela marca os dois limites com risquinhos. */
+export type Zona = "normal" | "atencao" | "perigo";
+export function zonaDoNivel(pos: number): Zona {
+  const db = DB_MIN + limitar01(pos) * (DB_MAX - DB_MIN);
+  return db > 0 ? "perigo" : db > -12 ? "atencao" : "normal";
+}
+/** Posição (0..1) de um nível em dB na escala do medidor. */
+export const posDoDb = (db: number): number => (db - DB_MIN) / (DB_MAX - DB_MIN);
+
 export const estourou = (m: EstadoMedidor, agora: number): boolean => agora < m.clipAte;
 
 /** Lê o nível de uma fonte na mensagem "medidores": "1".."24", "digi" (maior entre L e R), "digi_l", "digi_r". */

@@ -105,6 +105,25 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
           </g>
         );
       })}
+      <defs>
+        <linearGradient id="eq-degrade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--cor-eq-curva)" stop-opacity="0.35" />
+          <stop offset="0.5" stop-color="var(--cor-eq-curva)" stop-opacity="0.04" />
+          <stop offset="1" stop-color="var(--cor-eq-curva)" stop-opacity="0.35" />
+        </linearGradient>
+      </defs>
+      {!bypass && <path d={`${d} L${largura} ${zero} L0 ${zero} Z`} class="eq-area" fill="url(#eq-degrade)" />}
+      {!bypass &&
+        bandas
+          .filter((b) => !b.desligada)
+          .map((b) => (
+            <path
+              key={`c${b.b}`}
+              d={caminhoCurva([b], largura, TOPO, base, 20, 20000, Math.max(60, Math.round(largura / 6)))}
+              class={`eq-curva-banda${ativa === String(b.b) ? " ativa" : ""}`}
+              style={{ "--cor-banda": corDaBanda(b.b) }}
+            />
+          ))}
       <path d={d} class="eq-curva" />
       {hp > 20 && (
         <g class={`eq-ponto eq-ponto-filtro${ativa === "H" ? " ativa" : ""}`} onClick={() => aoEscolher("H")}>

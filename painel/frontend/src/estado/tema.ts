@@ -66,3 +66,8 @@ export function iniciarTema(): void {
   document.documentElement.setAttribute("data-tema", tema.value);
   pintarBarraDoSistema();
 }
+
+/** Prévia: pinta a página com o tema sem salvar. `previaTema(null)` volta ao tema escolhido. */
+export function previaTema(nome: string | null): void {
+  document.documentElement.setAttribute("data-tema", nome ? normalizarTema(nome) : tema.value);
+}
