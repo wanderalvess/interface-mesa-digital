@@ -163,6 +163,9 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [ ] Limite conhecido: o PIN é guardado só como resumo no aparelho. Protege de mexida casual, não de quem tem acesso técnico. Não há "esqueci o PIN": hoje a saída é limpar os dados do app.
 - [ ] Ainda sem Configurações: nomes de canais e retornos em lista única (hoje se renomeia na tela do canal ou do retorno), e exportar/importar perfis para outro aparelho.
 
+**Conferir no APK (pedido em 2026-12-05, quando a outra sessão terminar)**
+- [ ] A outra sessão (DS Mixer análise competitiva) está entregando vários itens no front. Depois que ela avisar que terminou: gerar o APK, instalar no tablet e no celular e conferir que aparecem e funcionam no app: Modo Simples do voluntário, visões personalizadas do mixer ("+ Visão"), aparência do mixer (Normal/Analógico/Palco e densidade), cor e ícone de instrumento por canal, copiar EQ/gate/compressor entre canais (com Desfazer), canais protegidos nas cenas, catálogo visual e RTA ao fundo no EQ da saída, QR Code do painel e "seguir outro aparelho". Itens que só fazem sentido com o servidor do PC (cenas, QR Code, seguir aparelho) provavelmente não existem no app direto: anotar quais.
+
 **Tablet Xiaomi, 1600×2560 (2026-12-05)**
 Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura): Mixer, Retornos, EQ Saída, Canal (Entrada, EQ e Dinâmica). Deitado (cerca de 1138 px): Mixer, DIGI e FX, EQ Saída e Grupos.
 - [x] Leitura em dB cortada e Master sobreposto no Mixer: regra do celular deitado estendida a telas com menos de 1280 px.
