@@ -1300,7 +1300,7 @@ window.DADOS_AJUDA.guia = {
       "cat": "sistema",
       "nome": "Tema visual",
       "o_que_e": "Só mexe no próprio retorno (um AUX). Não vê os canais nem o Mixer.",
-      "serve": "Sala escura: Palco. Sol: Claro ou Alto contraste.",
+      "serve": "Sala escura: Palco. Sol: Claro.",
       "faixa": "Padrão: só o AUX 1. O Administrador escolhe outro AUX (ou vários) por usuário.",
       "cuidado": "Não consegue mexer no som da igreja.",
       "painel": "O painel controla",

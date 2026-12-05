@@ -8,7 +8,6 @@ export const TEMAS = [
   { id: "oceano", rotulo: "Oceano", detalhe: "verde-azulado", fundo: "#09161A", destaque: "#2DD4BF" },
   { id: "ametista", rotulo: "Ametista", detalhe: "roxo suave", fundo: "#120F1C", destaque: "#A78BFA" },
   { id: "claro", rotulo: "Claro", detalhe: "sol e eventos externos", fundo: "#F2F5F8", destaque: "#0B6BCB" },
-  { id: "contraste", rotulo: "Alto contraste", detalhe: "preto e amarelo", fundo: "#000000", destaque: "#FFD400" },
 ] as const;
 
 export type IdTema = (typeof TEMAS)[number]["id"];
