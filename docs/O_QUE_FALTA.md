@@ -165,7 +165,8 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 
 **Conferir no APK (pedido em 2026-12-05, quando a outra sessão terminar)**
 - [x] Conferido no tablet (APK 1.8.0-dev1, demonstração, 2026-12-05). **Funcionam no app:** "+ Visão" (cria e mostra a aba, guarda no aparelho); copiar EQ/gate/compressor para vários canais, com Desfazer ("Copiado do CH 1 para 1 canal"); o Modo Simples (menu "Volume e mute").
-- [ ] **Não funcionam no app direto (dependem do servidor do PC):** cor e ícone de instrumento por canal (o modal "Renomear" mostra os ícones, mas salvar chama o servidor e nada é guardado; falta guardar no aparelho); canais protegidos nas cenas e Cenas (não existem no app); QR Code do painel e "seguir outro aparelho" (ficam em Sistema, que não existe no app); presets de canal (usam o servidor).
+- [x] Cor e ícone de instrumento por canal agora são guardados no aparelho no app direto (APK 1.8.0-dev2, conferido no tablet); também dá para salvar só o ícone, sem digitar nome.
+- [ ] **Não existem no app direto (dependem do servidor do PC):** canais protegidos nas cenas e Cenas (não existem no app); QR Code do painel e "seguir outro aparelho" (ficam em Sistema, que não existe no app); presets de canal (usam o servidor).
 - [ ] Defeitos vistos: visão com um canal só estica o canal pela largura toda (tablet em pé); no Master as duas leituras "−35,0 dB" voltam a encostar; botão invisível "topo-cena" ainda no DOM do cabeçalho. Não conferidos: aparência Normal/Analógico/Palco e densidade, catálogo visual e RTA ao fundo no EQ Saída, no celular.
 
 **Tablet Xiaomi, 1600×2560 (2026-12-05)**

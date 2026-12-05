@@ -96,10 +96,12 @@ function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
   const salvar = (e: Event) => {
     e.preventDefault();
     const limpo = nome.trim();
-    if (!limpo) return;
-    if (!enviar({ tipo: "renomear_canal", canal: c, nome: limpo })) return;
+    const mudouVisual = icone !== atual?.icone || cor !== atual?.cor;
+    // Sem nome digitado, ainda dá para salvar só o ícone e a cor.
+    if (!limpo && !mudouVisual) return;
+    if (limpo && !enviar({ tipo: "renomear_canal", canal: c, nome: limpo })) return;
     // Ícone e cor são só do painel e só o administrador muda (este modal só abre para ele).
-    if (icone !== atual?.icone || cor !== atual?.cor) {
+    if (mudouVisual) {
       salvarVisualDoCanal(c, { icone, cor }).then(
         () => undefined,
         (err) => mostrarAviso(mensagemDe(err, "Não foi possível salvar o ícone e a cor."), "erro"),
@@ -117,8 +119,8 @@ function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
           <Botao variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Botao>
-          <Botao variante="primario" disabled={!nome.trim()} onClick={salvar}>
-            Salvar nome
+          <Botao variante="primario" disabled={!nome.trim() && icone === atual?.icone && cor === atual?.cor} onClick={salvar}>
+            {nome.trim() || (icone === atual?.icone && cor === atual?.cor) ? "Salvar nome" : "Salvar ícone e cor"}
           </Botao>
         </>
       }

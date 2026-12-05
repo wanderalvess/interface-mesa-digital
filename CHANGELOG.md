@@ -1,6 +1,8 @@
 # Histórico de versões
 
-## Não lançado - APK 1.8.0-dev1 (2026-12-05)
+## Não lançado - APK 1.8.0-dev2 (2026-12-05)
+
+Na dev2: cor e ícone de instrumento por canal passam a ser guardados no aparelho no app direto (antes não salvavam).
 
 Pré-versão da 1.8.0, gerada para teste em tablet e celular. Ainda não foi testada na mesa de verdade; ainda sem tag nem Release.
 
