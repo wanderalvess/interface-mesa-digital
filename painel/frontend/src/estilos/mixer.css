@@ -481,7 +481,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .app-cheia .tema-botao { min-height: 30px; font-size: 0.8rem; gap: 0.35rem; padding: 0 0.5rem; }
-  .app-cheia .tema-botao .tema-amostra { width: 14px; height: 14px; }
+  .app-cheia .tema-botao .tema-amostra { width: 16px; height: 16px; }
   .app-cheia .som-demo-volume { width: 4rem; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -591,3 +591,10 @@
 @media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
   .faixa .botao-ms, .faixa .botao-alternar { min-width: 0; flex: 1 1 0; padding-inline: 0; }
 }
+
+/* No Master (coluna) os botões M não podem crescer com a regra acima: voltam ao tamanho de toque normal. */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa-master .botao-ms, .faixa-master .botao-alternar { flex: 0 0 auto; min-width: 34px; }
+}
+/* Seletor L+R | L | R só do tamanho dos botões, não da largura toda. */
+.tela-eq-saida > .abas-segmento { align-self: flex-start; }
