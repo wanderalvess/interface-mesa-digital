@@ -22,6 +22,11 @@ Se o Gradle reclamar do SDK, crie `android/local.properties` com `sdk.dir=C:/Use
 Copie o `app-debug.apk` para o aparelho e abra. O Android pede para permitir "fontes desconhecidas" uma vez.
 O celular precisa estar na mesma rede da mesa (Wi-Fi do roteador da mesa); digite o IP da mesa (padrão 172.14.45.1).
 
+## Ver o app sem a mesa
+Na tela "Conectar à mesa" há o link "Ver o app sem a mesa (demonstração)": o app usa uma mesa simulada dentro dele
+(canais 1 a 6 abertos com medidores animados, o resto fechado; escritas são aceitas e ecoadas como na mesa real).
+Não grava nada em mesa nenhuma e não derruba o painel do PC. Código: `painel/frontend/src/mesaDireta/simulador.ts`.
+
 ## Detalhes que importam
 - `androidScheme: "http"` e `usesCleartextTraffic="true"`: sem isso o Android bloqueia `ws://` (a mesa não tem HTTPS).
 - O APK é assinado com a chave de depuração: serve para instalar direto, não para a Play Store.

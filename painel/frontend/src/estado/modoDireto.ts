@@ -47,3 +47,6 @@ export function desativarModoDireto(): void {
   gravar(CHAVE_MODO, null);
   modoDireto.value = false;
 }
+
+/** Demonstração: o app usa uma mesa simulada dentro dele (não grava nada e não vale depois de fechar). */
+export const demoDireto = signal(false);

@@ -9,7 +9,7 @@ import { mostrarAviso } from "./avisos";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
-import { ipDireto, modoDireto } from "./modoDireto";
+import { demoDireto, ipDireto, modoDireto } from "./modoDireto";
 import { pedidosPendentes } from "./monitor";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
 import { aplicarUsuario, limparSessao, usuario } from "./sessao";
@@ -136,7 +136,7 @@ export function iniciarTempoReal(): void {
     proximaTentativaEm.value = c.proximaTentativaEm;
   };
   const c: TempoReal = modoDireto.peek()
-    ? new TransporteDireto({ ip: ipDireto.peek(), aoMensagem, aoEstado })
+    ? new TransporteDireto({ ip: ipDireto.peek(), aoMensagem, aoEstado, demo: demoDireto.peek() })
     : criarClienteWs(aoEstado);
   cliente = c;
   // O servidor só manda medidores a quem está no mixer; avisa sempre que a tela muda

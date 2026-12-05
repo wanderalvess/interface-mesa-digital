@@ -3,14 +3,22 @@ import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
-import { desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
+import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
 
 const texto = signal(ipDireto.peek());
 
 function conectar(e: Event): void {
   e.preventDefault();
   if (!ipValido(texto.value)) return;
+  demoDireto.value = false;
   ativarModoDireto(texto.value);
+  iniciarSessao(true);
+}
+
+/** Abre o app com uma mesa simulada: dá para ver todas as telas sem a mesa e sem derrubar o painel do PC. */
+function verDemonstracao(): void {
+  demoDireto.value = true;
+  ativarModoDireto(texto.value && ipValido(texto.value) ? texto.value : ipDireto.value);
   iniciarSessao(true);
 }
 
@@ -53,6 +61,11 @@ export function ConectarDireto() {
               </Botao>
             )}
           </form>
+          {!tentando && (
+            <button type="button" class="link" onClick={verDemonstracao}>
+              Ver o app sem a mesa (demonstração)
+            </button>
+          )}
           {!SO_DIRETO && !tentando && (
             <button type="button" class="link" onClick={() => desativarModoDireto()}>
               Voltar ao login do painel do PC

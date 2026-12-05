@@ -3,6 +3,7 @@
 // medidores). Assim as telas não sabem a diferença.
 import type { EstadoWs } from "../api/ws";
 import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } from "../api/tipos";
+import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal } from "./nomes";
 import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import perfis from "../api/gerado/perfis-padrao.json";
@@ -49,6 +50,8 @@ export interface OpcoesTransporte {
   criarCliente?: (op: OpcoesClienteMesa) => ClienteMesaDireta;
   clienteOpcoes?: Partial<OpcoesClienteMesa>;
   intervaloMedidoresMs?: number;
+  /** Mesa simulada dentro do app (sem mesa real): para ver e testar o app. */
+  demo?: boolean;
 }
 
 const OPERADOR: Usuario = {
@@ -72,6 +75,7 @@ export class TransporteDireto {
     const opcoes: OpcoesClienteMesa = {
       ip: op.ip,
       porta: op.porta,
+      ...(op.demo ? { criarSocket: () => new SocketSimulado() } : {}),
       ...op.clienteOpcoes,
       aoMudanca: (id, valor) => {
         this.op.aoMensagem({ tipo: "mudanca", id, valor });
@@ -182,7 +186,7 @@ export class TransporteDireto {
     this.op.aoMensagem({
       tipo: "estado_inicial",
       usuario: OPERADOR,
-      modo_demo: false,
+      modo_demo: Boolean(this.op.demo),
       conectado: true,
       estado_lido: this.cliente.estadoLido(),
       ip_mesa: this.cliente.ip,
