@@ -17,6 +17,18 @@ import {
 } from "./quadros";
 
 export const PORTA_MESA = 8088;
+export const MUTE_MUTADO = 0; // na mesa real: 0 = mutado, 1 = aberto
+export const MUTE_ABERTO = 1;
+const OFFSET_MASTER_R = 0x6d;
+const EQ_GANHO_ZERO = 500;
+const LIMIAR_RAMPA_FADER = 325; // 25% de 1300
+
+const canais = ids.canal as Record<string, number[]>;
+const eqL = ids.eq_master.l;
+const eqR = ids.eq_master.r;
+/** EQ da saída: o que se escreve em L vale também em R (e vice-versa), sempre juntos. */
+const ESPELHADOS_L = new Set<number>([eqL.bypass, ...eqL.ganho]);
+const ESPELHADOS_R = new Set<number>([eqR.bypass, ...eqR.ganho]);
 export const IDS_MEDIDORES = Array.from({ length: 13 }, (_, i) => 2 + i); // 0x0002..0x000E
 const ABERTO = 1;
 
@@ -50,6 +62,8 @@ export interface OpcoesClienteMesa {
   reconexaoInicialMs?: number;
   reconexaoMaxMs?: number;
   taxaMaxPorSegundo?: number;
+  /** Espera das sequências (48 V, rampa). Nos testes, troque por uma espera instantânea. */
+  esperar?: (ms: number) => Promise<void>;
 }
 
 const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -143,7 +157,7 @@ export class ClienteMesaDireta {
    * Escreve um parâmetro, com as mesmas proteções do servidor: ID permitido, valor na faixa, bit 15 preservado
    * (filtro do EQ e PRE/POS dos envios) e no máximo 20 envios por segundo por ID (junta os valores intermediários).
    */
-  definir(id: number, valor: number): void {
+  definir(id: number, valor: number, espelhar = true): void {
     const info = infoDe(id);
     let v = valor;
     if (info?.freqEqCanal) v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
@@ -151,6 +165,11 @@ export class ClienteMesaDireta {
     if (ehEnvio) v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
     validarParametro(id, ehEnvio ? v & 0x7fff : v);
     if (!this.conectado) throw new MesaDesconectadaError();
+
+    if (espelhar) {
+      if (ESPELHADOS_L.has(id)) this.definir(id + OFFSET_MASTER_R, valor, false);
+      else if (ESPELHADOS_R.has(id)) this.definir(id - OFFSET_MASTER_R, valor, false);
+    }
 
     const agora = Date.now();
     const decorrido = agora - (this.ultimoEnvio.get(id) ?? 0);
@@ -175,6 +194,73 @@ export class ClienteMesaDireta {
         }, espera),
       );
     }
+  }
+
+  // --- sequências de segurança (iguais às do servidor) -------------------------------------------
+
+  private mutesAntesDeSilenciar: Map<number, number> | null = null;
+
+  private esperar(ms: number): Promise<void> {
+    return (this.op.esperar ?? dormir)(ms);
+  }
+
+  /** "Silenciar tudo": muta os 24 canais e o Master, guardando o mute de antes para o "desfazer". */
+  silenciarTudo(): void {
+    if (!this.conectado) throw new MesaDesconectadaError();
+    const idsMute = [...canais.mute!, ids.master.mute_l, ids.master.mute_r];
+    // Sem leitura real do canal, o "antes" vale como mutado (o mais seguro).
+    this.mutesAntesDeSilenciar ??= new Map(idsMute.map((id) => [id, this.conhecidos.has(id) ? (this.estado.get(id) ?? MUTE_MUTADO) : MUTE_MUTADO]));
+    for (const id of idsMute) this.definir(id, MUTE_MUTADO);
+  }
+
+  /** Desfaz o "Silenciar tudo". Sem um "Silenciar tudo" antes, não faz nada (abrir tudo de uma vez pode causar microfonia). */
+  desmutarTudo(): boolean {
+    const antes = this.mutesAntesDeSilenciar;
+    if (!antes) return false;
+    for (const [id, valor] of antes) this.definir(id, valor);
+    this.mutesAntesDeSilenciar = null;
+    return true;
+  }
+
+  /**
+   * 48 V: muta o canal, espera 1 s, troca o 48 V, (ao ligar) espera 3 s e só reabre o canal se estava aberto.
+   * Ligar exige confirmação. Se a mesa cair no meio, o canal fica MUTADO.
+   */
+  async alternar48v(canal: number, ligar: boolean, confirmacao = false): Promise<void> {
+    if (!Number.isInteger(canal) || canal < 1 || canal > 24) throw new Error(`Canal ${canal} inválido (1 a 24).`);
+    if (ligar && !confirmacao) throw new Error("Confirmação obrigatória: marque a caixa confirmando microfone condensador.");
+    if (!this.conectado) throw new MesaDesconectadaError();
+    const idMute = canais.mute![canal - 1]!;
+    const id48 = canais["48v"]![canal - 1]!;
+    const estavaAberto = this.estado.get(idMute) === MUTE_ABERTO;
+    this.definir(idMute, MUTE_MUTADO);
+    await this.esperar(1000);
+    if (!this.conectado) throw new MesaDesconectadaError();
+    this.definir(id48, ligar ? 1 : 0);
+    if (ligar) {
+      await this.esperar(3000);
+      if (!this.conectado) throw new MesaDesconectadaError();
+    }
+    if (estavaAberto) this.definir(idMute, MUTE_ABERTO);
+  }
+
+  /** Fader que salta mais de 25% sobe em rampa (10 passos em 500 ms), nunca de uma vez. */
+  async definirSuave(id: number, alvo: number, duracaoMs = 500, passos = 10): Promise<void> {
+    validarParametro(id, alvo);
+    const atual = this.estado.get(id) ?? 0;
+    if (infoDe(id)?.tipo === "fader" && Math.abs(alvo - atual) > LIMIAR_RAMPA_FADER) {
+      for (let i = 1; i <= passos; i++) {
+        this.definir(id, Math.round(atual + ((alvo - atual) * i) / passos));
+        await this.esperar(duracaoMs / Math.max(1, passos));
+      }
+    } else {
+      this.definir(id, alvo);
+    }
+  }
+
+  /** Zera o ganho das 7 bandas do EQ da saída (L e R juntos). */
+  zerarGanhosEqMaster(): void {
+    for (const id of eqL.ganho) this.definir(id, EQ_GANHO_ZERO);
   }
 
   // --- conexão -------------------------------------------------------------------------------

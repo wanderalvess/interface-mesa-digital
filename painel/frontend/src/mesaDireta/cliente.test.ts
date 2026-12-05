@@ -240,3 +240,131 @@ describe("escrita", () => {
     c.parar();
   });
 });
+
+const canais = ids.canal as Record<string, number[]>;
+const escritas = (s: SocketFalso) => decodificados(s).filter((x) => x.tipo === TIPO_ESCRITA).map((x) => x.pares[0]!);
+const esperaDoRelogio = async (ms: number) => {
+  await vi.advanceTimersByTimeAsync(ms);
+};
+
+describe("sequência do 48 V", () => {
+  const mute5 = canais.mute![4]!;
+  const v48_5 = canais["48v"]![4]!;
+
+  async function pronto(abertoAntes: boolean) {
+    const r = criar({ esperar: esperaDoRelogio });
+    r.c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[mute5, abertoAntes ? 1 : 0]]));
+    ultimo().enviados.length = 0;
+    return r;
+  }
+
+  it("ligar: muta, liga o 48 V e só então reabre o canal que estava aberto", async () => {
+    const { c } = await pronto(true);
+    await c.alternar48v(5, true, true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(escritas(ultimo())).toEqual([[mute5, 0], [v48_5, 1], [mute5, 1]]);
+    c.parar();
+  });
+
+  it("canal que já estava mutado continua mutado no fim", async () => {
+    const { c } = await pronto(false);
+    await c.alternar48v(5, false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(escritas(ultimo())).toEqual([[mute5, 0], [v48_5, 0]]);
+    c.parar();
+  });
+
+  it("espera 1 s antes de mexer no 48 V e 3 s antes de reabrir ao ligar", async () => {
+    const esperas: number[] = [];
+    const r = criar({ esperar: async (ms) => { esperas.push(ms); await vi.advanceTimersByTimeAsync(ms); } });
+    r.c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[mute5, 1]]));
+    await r.c.alternar48v(5, true, true);
+    expect(esperas).toEqual([1000, 3000]);
+    r.c.parar();
+  });
+
+  it("ligar exige confirmação e canal válido", async () => {
+    const { c } = await pronto(true);
+    await expect(c.alternar48v(5, true)).rejects.toThrow(/Confirmação/);
+    await expect(c.alternar48v(25, false)).rejects.toThrow(/inválido/);
+    expect(escritas(ultimo())).toEqual([]);
+    c.parar();
+  });
+
+  it("se a mesa cair no meio, o canal fica mutado: o 48 V nem é tocado", async () => {
+    const { c } = await pronto(true);
+    const original = ultimo();
+    const seq = c.alternar48v(5, true, true);
+    const rejeitada = expect(seq).rejects.toBeInstanceOf(MesaDesconectadaError);
+    await vi.advanceTimersByTimeAsync(10);
+    original.cair();
+    await vi.advanceTimersByTimeAsync(1500);
+    await rejeitada;
+    expect(escritas(original)).toEqual([[mute5, 0]]);
+    expect(sockets.slice(1).flatMap(escritas)).toEqual([]); // nada foi escrito depois da queda
+    c.parar();
+  });
+});
+
+describe("silenciar tudo e desfazer", () => {
+  it("devolve exatamente o mute de antes; canal nunca lido volta mutado", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[canais.mute![0]!, 1], [canais.mute![1]!, 0]])); // canal 1 aberto, 2 já mutado
+    expect(c.desmutarTudo()).toBe(false); // sem "silenciar" antes não faz nada
+    c.silenciarTudo();
+    let w = escritas(ultimo());
+    expect(w).toHaveLength(26);
+    expect(w.every(([, v]) => v === 0)).toBe(true);
+    ultimo().enviados.length = 0;
+    vi.advanceTimersByTime(100);
+    expect(c.desmutarTudo()).toBe(true);
+    vi.advanceTimersByTime(100);
+    w = escritas(ultimo());
+    const por = new Map(w);
+    expect(por.get(canais.mute![0]!)).toBe(1);
+    expect(por.get(canais.mute![1]!)).toBe(0);
+    expect(por.get(canais.mute![2]!)).toBe(0); // nunca lido
+    expect(c.desmutarTudo()).toBe(false);
+    c.parar();
+  });
+});
+
+describe("rampa do fader e EQ da saída", () => {
+  it("salto grande de fader sobe em 10 passos; salto pequeno vai direto", async () => {
+    const { c } = criar({ esperar: esperaDoRelogio });
+    c.iniciar();
+    ultimo().abrir();
+    const f = canais.fader![0]!;
+    ultimo().receber(quadro(TIPO_MUDANCA, [[f, 0]]));
+    await c.definirSuave(f, 1200);
+    await vi.advanceTimersByTimeAsync(100);
+    const valores = escritas(ultimo()).map(([, v]) => v);
+    expect(valores).toHaveLength(10);
+    expect(valores[0]).toBe(120);
+    expect(valores[9]).toBe(1200);
+    expect(valores).toEqual([...valores].sort((a, b) => a - b));
+    ultimo().enviados.length = 0;
+    ultimo().receber(quadro(TIPO_MUDANCA, [[f, 1200]]));
+    await c.definirSuave(f, 1100);
+    expect(escritas(ultimo())).toEqual([[f, 1100]]);
+    c.parar();
+  });
+
+  it("ganho de banda do EQ da saída vai para L e R juntos", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    c.definir(ids.eq_master.l.ganho[2]!, 560);
+    const w = escritas(ultimo());
+    expect(w).toContainEqual([ids.eq_master.l.ganho[2]!, 560]);
+    expect(w).toContainEqual([ids.eq_master.r.ganho[2]!, 560]);
+    expect(w).toHaveLength(2);
+    c.parar();
+  });
+});
