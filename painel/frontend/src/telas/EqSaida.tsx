@@ -15,6 +15,7 @@ import { api } from "../api/rest";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
+import { modoDireto } from "../estado/modoDireto";
 import { irPara } from "../estado/roteador";
 
 const BANDAS = [1, 2, 3, 4, 5, 6, 7];
@@ -170,9 +171,11 @@ export function EqSaida() {
           <Botao disabled={travado} onClick={() => void zerar()}>
             Zerar ganhos
           </Botao>
-          <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
-            {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
-          </button>
+          {!modoDireto.value && (
+            <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
+              {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
+            </button>
+          )}
         </div>
       </header>
 
