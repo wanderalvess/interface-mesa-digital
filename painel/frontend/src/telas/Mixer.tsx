@@ -24,6 +24,9 @@ import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { FaixaDetalhada, FaixaMedidores } from "./MixerDetalhado";
 
 /** Banco escolhido: "b0", "b1"… ou "dca". Fica guardado ao trocar de tela. */
+/** A visão detalhada (4 canais por linha, 2 linhas) só cabe de verdade em tela larga; no tablet ela se sobrepõe. */
+const LARGURA_DETALHADA = 1280;
+
 const banco = signal("b0");
 
 /** Só para os testes: volta ao primeiro grupo de canais. */
@@ -216,7 +219,7 @@ export function Mixer() {
   const podeSilenciar = eAdmin || perms.mute_groups === true;
   // visão detalhada (como a mesa): 8 canais por tela, cada um com ganho, 48 V, pan e envios; só em tela larga
   const baixa = telaBaixa.value; // celular deitado: só a visão geral cabe
-  const detalhada = visaoMixer.value === "detalhada" && largura >= 900 && !baixa;
+  const detalhada = visaoMixer.value === "detalhada" && largura >= LARGURA_DETALHADA && !baixa;
   const tam = detalhada ? 8 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
@@ -252,7 +255,7 @@ export function Mixer() {
         <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
         {somenteLeitura.value && <span class="etiqueta">Só leitura: seu perfil não mexe na mesa</span>}
         {visiveis.length > 0 && <ResumoCanal />}
-        {largura >= 900 && !baixa && (
+        {largura >= LARGURA_DETALHADA && !baixa && (
           <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
             <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
               Detalhada

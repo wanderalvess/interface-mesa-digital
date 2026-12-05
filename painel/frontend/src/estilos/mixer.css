@@ -564,3 +564,10 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .app-cheia .menu-compacto-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 5rem); overflow-y: auto; }
 }
+
+/* Tablet (e qualquer tela estreita e alta): a mesma proteção do celular deitado, o medidor começa abaixo do valor em dB e o Master cabe. */
+@media (max-width: 1279px) {
+  .faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
+  .faixa-master .fader-valor { font-size: 0.56rem; letter-spacing: -0.02em; }
+  .faixa-master { flex-basis: 76px; }
+}
