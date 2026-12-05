@@ -129,7 +129,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [ ] **Fader Master** do mixer deitado e em pé: "ficou ruim", repensar o desenho (não mexer antes de conversar).
 - [ ] **Cor única do app**: o ícone do launcher é âmbar sobre preto (Forge); o logotipo dentro do app segue o tema escolhido. Decidir se o app abre sempre na mesma identidade.
 - [ ] **iOS**: decidir o caminho (ver conversa: Capacitor iOS exige Mac, Xcode e conta Apple; sem isso, usar o painel do PC no Safari).
-- [ ] Aplicar no desktop o que servir do celular (alvos de toque de 44 px, espaçamento, nota de aviso), hoje só valem em tela estreita.
+- [~] Aplicar no desktop o que servir do celular: botões de 44 px e espaço de 6 px feitos em 2026-12-05 (mixer.css, a partir de 900 px, sem conferir no navegador); falta conferir visualmente e levar a nota de aviso e o restante.
 
 **Código**
 - [ ] Dividir `painel/frontend/src/estilos/mixer.css` por tela (mixer, retornos, EQ, grupos, DIGI e FX, canal) e juntar as regras de celular e de celular deitado numa condição única (aprovado, ainda não feito).

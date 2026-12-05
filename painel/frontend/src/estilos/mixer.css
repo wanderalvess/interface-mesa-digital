@@ -542,3 +542,11 @@
   .tela-eq-saida > .abas-segmento .aba { min-height: 32px; min-width: 64px; }
   .tela-eq-saida > .abas-segmento { min-height: 34px; }
 }
+
+/* Desktop e tablet: o mesmo toque do celular (botões de operação com 44px de altura, 6px entre alvos). A largura não muda para as 24 faixas caberem. */
+@media (min-width: 900px) {
+  .faixa .botao-ms, .faixa .botao-alternar, .canal-volume .botao { min-height: 44px; }
+  .faixa-aux-acoes, .faixa-grupo-acoes, .canal-volume .linha { gap: 6px; }
+  .faixa-grupo-acoes .botao { min-height: 44px; }
+  .grupos-fixo .grade-canais { gap: 6px; }
+}
