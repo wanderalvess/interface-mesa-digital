@@ -114,7 +114,10 @@
 
 /* ---------- músico (monitor pessoal) ---------- */
 .login-link-musico { justify-self: start; }
-.login-esperando { margin: 0; padding: 0.75rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
+.login-esperando { margin: 0; padding: 0.75rem; display: flex; align-items: flex-start; gap: 0.6rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
+.login-esperando small { display: block; margin-top: 0.3rem; color: var(--texto-suave); }
+.login-pulsa { flex: none; width: 0.7rem; height: 0.7rem; margin-top: 0.4rem; border-radius: 50%; background: var(--cor-destaque); animation: pulsa 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .login-pulsa { animation: none; } }
 
 /* ---------- passo a passo inicial (onboarding) e "como conectar" ---------- */
 .onb { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(3px); }

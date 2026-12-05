@@ -124,7 +124,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [x] Canal em 390x844 e 844x390, todas as abas: o seletor "Entrada analógica | Retorno USB" sobrepunha o texto (corrigido, quebra de linha) e a faixa do fader em pé ficou menor (150 px). Visto no navegador emulado, não em aparelho real (2026-12-05).
 - [x] Mixer: AUX 1–8, DCA, Grupos (DCA e mute) e EQ da saída vistos em 390 px, sem rolagem lateral. A fileira de bancos rola (AUX e DCA ficam além da borda): agora esmaece à direita para avisar. Não testei arrastar um ponto do EQ da saída. Nomes dos 8 AUX ficam cortados ("A…") na faixa estreita.
 - [x] Início e topo no modo direto não mostram mais "Cena: nenhuma".
-- [ ] Tela de conexão: estados "Procurando a mesa…" e erro de conexão (só vi o estado parado).
+- [x] Tela de conexão (modo direto) vista em 390 px: parada e "Procurando a mesa…". A espera agora tem um ponto pulsando (antes parecia um campo de texto) e, a partir da 2ª tentativa, mostra o número e a dica de conferir o Wi-Fi da mesa. Não vi o aviso de tentativa: o navegador não consegue tentar a mesa de verdade, só o APK (2026-12-05).
 
 **Decisões e ajustes pedidos**
 - [ ] **Fader Master** do mixer deitado e em pé: "ficou ruim", repensar o desenho (não mexer antes de conversar).

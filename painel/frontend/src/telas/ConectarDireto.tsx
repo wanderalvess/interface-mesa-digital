@@ -7,7 +7,7 @@ import { LateralMarca } from "./Login";
 import { registrar } from "../mesaDireta/auditoria";
 import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
-import { estadoWs, iniciarSessao, pararTempoReal } from "../estado/controlador";
+import { estadoWs, iniciarSessao, pararTempoReal, tentativaWs } from "../estado/controlador";
 import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
 
 const texto = signal(ipDireto.peek());
@@ -89,7 +89,11 @@ export function ConectarDireto() {
             {tentando ? (
               <>
                 <p class="login-esperando" role="status">
-                  Procurando a mesa em {ipDireto.value}…
+                  <span class="login-pulsa" aria-hidden="true" />
+                  <span>
+                    Procurando a mesa em {ipDireto.value}…
+                    {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se o celular está no Wi-Fi da mesa e se o endereço está certo.</small>}
+                  </span>
                 </p>
                 <Botao onClick={() => pararTempoReal()}>Cancelar</Botao>
               </>
