@@ -1,13 +1,13 @@
 import { signal } from "@preact/signals";
 
-/** `fundo` e `destaque` só alimentam as amostras de cor do seletor; as cores reais ficam em estilos/tokens.css. */
+/** `fundo`, `card`, `texto` e `destaque` só alimentam a miniatura de cada tema no seletor; as cores reais ficam em estilos/tokens.css. */
 export const TEMAS = [
-  { id: "forge", rotulo: "Forge", detalhe: "escuro e âmbar", fundo: "#0C0E12", destaque: "#E09E3A" },
-  { id: "classico", rotulo: "Clássico", detalhe: "azul-marinho", fundo: "#0B2236", destaque: "#1A74BC" },
-  { id: "palco", rotulo: "Palco", detalhe: "preto e azul-claro", fundo: "#0E131A", destaque: "#38BDF8" },
-  { id: "oceano", rotulo: "Oceano", detalhe: "verde-azulado", fundo: "#09161A", destaque: "#2DD4BF" },
-  { id: "ametista", rotulo: "Ametista", detalhe: "roxo suave", fundo: "#120F1C", destaque: "#A78BFA" },
-  { id: "claro", rotulo: "Claro", detalhe: "sol e eventos externos", fundo: "#F2F5F8", destaque: "#0B6BCB" },
+  { id: "forge", rotulo: "Forge", detalhe: "escuro e âmbar", fundo: "#0C0E12", destaque: "#E09E3A", card: "#15181E", texto: "#DFE3E8" },
+  { id: "classico", rotulo: "Clássico", detalhe: "azul-marinho", fundo: "#0B2236", destaque: "#1A74BC", card: "#11304A", texto: "#E6F1FA" },
+  { id: "palco", rotulo: "Palco", detalhe: "preto e azul-claro", fundo: "#0E131A", destaque: "#38BDF8", card: "#161D26", texto: "#F1F5F9" },
+  { id: "oceano", rotulo: "Oceano", detalhe: "verde-azulado", fundo: "#09161A", destaque: "#2DD4BF", card: "#102228", texto: "#ECF8F6" },
+  { id: "ametista", rotulo: "Ametista", detalhe: "roxo suave", fundo: "#120F1C", destaque: "#A78BFA", card: "#1B1629", texto: "#F3EFFC" },
+  { id: "claro", rotulo: "Claro", detalhe: "sol e eventos externos", fundo: "#F2F5F8", destaque: "#0B6BCB", card: "#FFFFFF", texto: "#121A23" },
 ] as const;
 
 export type IdTema = (typeof TEMAS)[number]["id"];

@@ -24,6 +24,24 @@ export function ModalCatalogo({ aoFechar }: { aoFechar: () => void }) {
         </div>
       </section>
 
+      <section aria-labelledby="cat-padrao">
+        <h3 id="cat-padrao">Padrão: espaços, cantos e letras</h3>
+        <div class="catalogo-escala" aria-label="Escala de espaços">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <span key={n} class="catalogo-espaco" style={{ width: `var(--esp-${n})`, height: `var(--esp-${n})` }} title={`--esp-${n}`} />
+          ))}
+        </div>
+        <div class="catalogo-escala" aria-label="Escala de cantos">
+          {["sm", "md", "lg", "pill"].map((n) => (
+            <span key={n} class="catalogo-canto" style={{ borderRadius: `var(--raio-${n})` }}>{n}</span>
+          ))}
+        </div>
+        <p style={{ fontSize: "var(--txt-xs)" }}>Letra xs (menor tamanho padrão)</p>
+        <p style={{ fontSize: "var(--txt-sm)" }}>Letra sm</p>
+        <p style={{ fontSize: "var(--txt-md)" }}>Letra md (texto corrido)</p>
+        <p style={{ fontSize: "var(--txt-lg)" }}>Letra lg</p>
+      </section>
+
       <section aria-labelledby="cat-botoes">
         <h3 id="cat-botoes">Botões e avisos</h3>
         <div class="linha">

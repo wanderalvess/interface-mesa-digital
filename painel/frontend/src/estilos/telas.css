@@ -215,3 +215,6 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .medidor-amostra { display: block; height: 8px; border-radius: 2px; background: var(--cor-nivel); }
 .medidor-amostra[data-zona="atencao"] { background: var(--cor-aviso); }
 .medidor-amostra[data-zona="perigo"] { background: var(--cor-perigo); }
+.catalogo-escala { display: flex; align-items: flex-end; gap: var(--esp-2); margin-bottom: var(--esp-3); }
+.catalogo-espaco { display: block; background: var(--cor-destaque); border-radius: 2px; }
+.catalogo-canto { display: grid; place-items: center; width: 3.2rem; height: 2.4rem; background: var(--bg-card); border: 1px solid var(--borda-controle); font-size: var(--txt-xs); }

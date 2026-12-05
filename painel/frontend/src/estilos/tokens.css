@@ -1,6 +1,20 @@
 /* Temas do painel. Variáveis copiadas do estilo.css antigo para as telas novas usarem os mesmos nomes. */
 
 :root {
+  /* ---- Padrão visual (iguais em todos os temas; só as cores mudam por tema) ---- */
+  /* espaços: escala de 4 px */
+  --esp-1: 0.25rem; --esp-2: 0.5rem; --esp-3: 0.75rem; --esp-4: 1rem; --esp-5: 1.5rem; --esp-6: 2rem;
+  /* cantos */
+  --raio-sm: 6px; --raio-md: 10px; --raio-lg: 14px; --raio-pill: 999px;
+  /* tamanhos de letra: nada abaixo de --txt-xs fora das telas de mixer apertadas */
+  --txt-xs: 0.75rem; --txt-sm: 0.875rem; --txt-md: 1rem; --txt-lg: 1.25rem; --txt-xl: 1.5rem;
+  /* elevação (menus, janelas) e movimento */
+  --sombra-1: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --sombra-2: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --mov-rapido: 0.15s ease;
+  --anel-foco: 0 0 0 2px var(--bg-principal), 0 0 0 4px var(--borda-foco);
+  --z-menu: 50; --z-modal: 100;
+
   /* Tema padrão: Studio Forge (Ambiente de áudio profissional, acabamento titânio escuro e âmbar operacional) */
   --bg-principal: #0C0E12;
   --bg-card: #15181E;

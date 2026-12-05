@@ -1,8 +1,26 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { TEMAS, aplicarTema, previaTema, tema } from "../estado/tema";
 
+type Cores = { fundo: string; card: string; texto: string; destaque: string };
+const vars = (c: Cores) => ({ "--p-fundo": c.fundo, "--p-card": c.card, "--p-texto": c.texto, "--p-destaque": c.destaque });
+
+/** Bolinha de duas cores (botão fechado). */
 function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
   return <span class="tema-amostra" style={{ "--amostra-fundo": fundo, "--amostra-destaque": destaque }} aria-hidden="true" />;
+}
+
+/** Miniatura de uma tela com as cores do tema: fundo, cartão, texto e destaque. */
+function Miniatura({ cores }: { cores: Cores }) {
+  return (
+    <span class="tema-mini" style={vars(cores)} aria-hidden="true">
+      <span class="tema-mini-topo" />
+      <span class="tema-mini-card">
+        <span class="tema-mini-linha" />
+        <span class="tema-mini-linha curta" />
+        <span class="tema-mini-botao" />
+      </span>
+    </span>
+  );
 }
 
 /** Escolha do tema visual: botão com a cor atual que abre um menu de amostras. Vale para o aparelho todo e fica salvo nele. */
@@ -56,7 +74,7 @@ export function SeletorTema({ class: classe }: { class?: string }) {
                 setAberto(false);
               }}
             >
-              <Amostra fundo={t.fundo} destaque={t.destaque} />
+              <Miniatura cores={t} />
               <span class="tema-opcao-texto">
                 <strong>{t.rotulo}</strong>
                 <small>{t.detalhe}</small>
