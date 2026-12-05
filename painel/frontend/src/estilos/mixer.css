@@ -583,3 +583,11 @@
   .canal-fixo { grid-template-rows: clamp(220px, 30vh, 360px) minmax(0, 1fr); }
 }
 .eq-rta { fill: var(--cor-nivel); opacity: 0.22; pointer-events: none; }
+
+/* O seletor L+R | L | R tem overflow oculto e encolhia até sumir quando a tela é baixa/estreita. */
+.tela-eq-saida > .abas-segmento { flex: none; }
+
+/* Tablet em pé: M e S dividem a largura da faixa em vez de passar da borda (o S do CH 8 ficava cortado). */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa .botao-ms, .faixa .botao-alternar { min-width: 0; flex: 1 1 0; padding-inline: 0; }
+}
