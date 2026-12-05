@@ -43,6 +43,7 @@ else:
 
 DIR_CENAS = DIR_PAINEL / "cenas"
 ARQ_ESTADO_CENA_ATIVA = DIR_PAINEL / "cena_ativa.txt"
+ARQ_PROTECAO = DIR_PAINEL / "cenas_protegidas.json"
 
 
 def sanitizar_nome_arquivo(nome: str) -> str:
@@ -62,8 +63,12 @@ class Cena48vConfirmacaoError(Exception):
 class GerenciadorCenas:
     """Gerencia a persistência e aplicação de cenas da mesa de som."""
 
-    def __init__(self, dir_cenas: Optional[Path] = None):
+    def __init__(self, dir_cenas: Optional[Path] = None, arquivo_protecao: Optional[Path] = None):
         self.dir_cenas = dir_cenas or DIR_CENAS
+        # Com `dir_cenas` próprio (testes) a proteção fica ao lado dele; senão, o arquivo padrão do painel.
+        self.arquivo_protecao = arquivo_protecao or (
+            self.dir_cenas.parent / "cenas_protegidas.json" if dir_cenas else ARQ_PROTECAO
+        )
         self.dir_cenas.mkdir(parents=True, exist_ok=True)
         self.cena_ativa: Optional[str] = self._ler_cena_ativa()
         self._inicializar_cenas_padrao()
@@ -205,6 +210,30 @@ class GerenciadorCenas:
             "atualizado_em": agora_iso,
         }
 
+    def protegidos(self) -> List[int]:
+        """Canais com cadeado: carregar uma cena não mexe neles. Lido do arquivo a cada uso, nunca vem do cliente."""
+        try:
+            dados = json.loads(self.arquivo_protecao.read_text(encoding="utf-8"))
+            lista = dados.get("canais", []) if isinstance(dados, dict) else []
+            return sorted({int(c) for c in lista if isinstance(c, int) and 1 <= c <= TOTAL_CANAIS})
+        except (OSError, ValueError):
+            return []
+
+    def definir_protegidos(self, canais: List[int]) -> List[int]:
+        """Grava a lista de canais protegidos (1 a 24, sem repetir). Valor inválido: ValueError."""
+        if not isinstance(canais, list) or any(isinstance(c, bool) or not isinstance(c, int) or not 1 <= c <= TOTAL_CANAIS for c in canais):
+            raise ValueError(f"Canais protegidos: use números de 1 a {TOTAL_CANAIS}.")
+        unicos = sorted(set(canais))
+        from painel.servidor.auth import _gravar_json_atomico
+
+        _gravar_json_atomico(self.arquivo_protecao, {"canais": unicos})
+        return unicos
+
+    @staticmethod
+    def _canal_do_parametro(pid: int) -> Optional[int]:
+        pinfo = obter_parametro(pid)
+        return pinfo.canal if pinfo is not None and isinstance(pinfo.canal, int) else None
+
     def canais_48v_a_ligar(self, nome: str, mesa: ClienteMesa) -> List[int]:
         """Canais cujo 48 V passaria de desligado para ligado ao carregar a cena.
         Só leitura: não escreve nada na mesa. Cena inexistente: FileNotFoundError."""
@@ -212,13 +241,14 @@ class GerenciadorCenas:
         if not dados:
             raise FileNotFoundError(f"Cena '{nome}' não encontrada.")
         canais = set()
+        protegidos = set(self.protegidos())
         for k, v in dados.get("valores", {}).items():
             try:
                 pid, valor = int(k), int(v)
             except (TypeError, ValueError):
                 continue
             pinfo = obter_parametro(pid)
-            if pinfo is not None and pinfo.tipo == "48v" and valor and mesa.estado.get(pid) != 1:
+            if pinfo is not None and pinfo.tipo == "48v" and valor and mesa.estado.get(pid) != 1 and pinfo.canal not in protegidos:
                 canais.add(int(pinfo.canal))
         return sorted(canais)
 
@@ -250,6 +280,17 @@ class GerenciadorCenas:
         valores_brutos = dados.get("valores", {})
         valores: Dict[int, int] = {int(k): int(v) for k, v in valores_brutos.items()}
         nomes_canais = dados.get("nomes_canais", {})
+
+        # Canais com cadeado ficam como estão: nenhum parâmetro deles é aplicado (a cena continua guardando os valores).
+        protegidos = set(self.protegidos())
+        preservados: set = set()
+        if protegidos:
+            for pid in list(valores):
+                ch = self._canal_do_parametro(pid)
+                if ch in protegidos:
+                    preservados.add(ch)
+                    del valores[pid]
+            nomes_canais = {k: v for k, v in nomes_canais.items() if not (str(k).isdigit() and int(k) in protegidos)}
 
         logger.info(f"Carregando cena '{nome}' com rampa de faders em {duracao_fader_ms} ms...")
 
@@ -323,6 +364,7 @@ class GerenciadorCenas:
             "nome": nome,
             "meta": dados.get("meta", ""),
             "nomes_canais": nomes_canais,
+            "canais_preservados": sorted(preservados),
         }
 
     def renomear_cena(self, nome_antigo: str, novo_nome: str) -> Dict[str, Any]:

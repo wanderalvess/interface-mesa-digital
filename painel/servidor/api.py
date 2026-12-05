@@ -1773,6 +1773,24 @@ async def listar_cenas(_token: str = Depends(exigir_autenticacao)):
     }
 
 
+@app.get("/api/cenas/protecao")
+async def obter_protecao_cenas(_token: str = Depends(exigir_autenticacao)):
+    """Canais com cadeado: carregar cena não mexe neles."""
+    return {"canais": gerenciador_cenas.protegidos()}
+
+
+class ComandoProtecaoCenas(BaseModel):
+    canais: List[int]
+
+
+@app.put("/api/cenas/protecao")
+async def definir_protecao_cenas(cmd: ComandoProtecaoCenas, _token: str = Depends(exigir_admin)):
+    try:
+        return {"sucesso": True, "canais": gerenciador_cenas.definir_protegidos(cmd.canais)}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @app.get("/api/cenas/{nome}")
 async def obter_detalhes_cena(nome: str, _token: str = Depends(exigir_autenticacao)):
     """Retorna os dados completos de uma cena salva."""
@@ -1881,6 +1899,7 @@ async def carregar_cena_endpoint(
         "cena_ativa": gerenciador_cenas.cena_ativa,
         "cenas": gerenciador_cenas.listar_cenas(),
         "nomes": nomes_canais,
+        "canais_preservados": res.get("canais_preservados", []),
     })
     return res
 
@@ -2378,6 +2397,7 @@ async def websocket_endpoint(websocket: WebSocket):
                             "cena_ativa": gerenciador_cenas.cena_ativa,
                             "cenas": gerenciador_cenas.listar_cenas(),
                             "nomes": nomes_canais,
+                            "canais_preservados": res.get("canais_preservados", []),
                         })
                     except Cena48vConfirmacaoError as e:
                         await websocket.send_text(json.dumps({

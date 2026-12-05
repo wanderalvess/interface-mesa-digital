@@ -51,3 +51,4 @@ ACESSO_INICIAL.txt
 
 # material do fabricante (instaladores, firmware, app web da mesa): fica so no PC, nao vai para o repositorio
 software-original/
+painel/cenas_protegidas.json

@@ -383,3 +383,73 @@ class TestCena48vConfirmacaoApi:
         r = client.post("/api/cenas/Liga48c/carregar", json={"confirmar_48v": True})
         assert r.status_code == 403
         assert api_mod.mesa_cliente.estado == antes
+
+
+class TestCanaisProtegidos:
+    """H1: canal com cadeado não muda ao carregar cena."""
+
+    def _mesa(self, monkeypatch, eventos):
+        mesa = ClienteMesa(ip="127.0.0.1", porta=1)
+        mesa.permitir_estado_local = True
+
+        async def definir(pid, valor, espelhar=True):
+            eventos.append((pid, valor))
+            mesa.estado[pid] = valor
+
+        async def definir_suave(pid, valor_alvo, duracao_ms=0, passos=1):
+            eventos.append((pid, valor_alvo))
+            mesa.estado[pid] = valor_alvo
+
+        monkeypatch.setattr(mesa, "definir", definir)
+        monkeypatch.setattr(mesa, "definir_suave", definir_suave)
+        return mesa
+
+    def test_protecao_persiste_e_valida(self, dir_cenas_temporario):
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        assert g.protegidos() == []
+        assert g.definir_protegidos([5, 3, 3]) == [3, 5]
+        assert GerenciadorCenas(dir_cenas=dir_cenas_temporario).protegidos() == [3, 5]
+        for ruim in ([0], [25], ["1"], [True]):
+            with pytest.raises(ValueError):
+                g.definir_protegidos(ruim)
+        assert g.protegidos() == [3, 5]
+
+    @pytest.mark.asyncio
+    async def test_canal_protegido_nao_recebe_nenhuma_escrita(self, dir_cenas_temporario, monkeypatch):
+        eventos: list = []
+        mesa = self._mesa(monkeypatch, eventos)
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        valores = {}
+        for canal in (1, 2):
+            for tipo, v in (("fader", 900), ("mute", 0), ("pan", 50), ("eq_ganho_1", 520), ("aux1", 700), ("48v", 1)):
+                valores[obter_id(canal, tipo)] = v
+        g.salvar_cena("X", valores, {"1": "Pastor", "2": "Louvor"})
+        g.definir_protegidos([1])
+        res = await g.carregar_cena("X", mesa, duracao_fader_ms=10, passos_rampa=2, confirmar_48v=True)
+        escritos = {pid for pid, _ in eventos}
+        assert not escritos & {pid for pid in valores if pid in {obter_id(1, t) for t in ("fader", "mute", "pan", "eq_ganho_1", "aux1", "48v")}}
+        assert obter_id(2, "fader") in escritos
+        assert res["canais_preservados"] == [1]
+        assert "1" not in res["nomes_canais"] and res["nomes_canais"]["2"] == "Louvor"
+        # a cena continua guardando o valor do canal protegido
+        assert g.obter_cena("X")["valores"][str(obter_id(1, "fader"))] == 900
+
+    def test_48v_de_canal_protegido_nao_pede_confirmacao(self, dir_cenas_temporario):
+        mesa = ClienteMesa(ip="127.0.0.1", porta=1)
+        g = GerenciadorCenas(dir_cenas=dir_cenas_temporario)
+        g.salvar_cena("Y", {obter_id(1, "48v"): 1, obter_id(2, "48v"): 1}, {})
+        g.definir_protegidos([1])
+        assert g.canais_48v_a_ligar("Y", mesa) == [2]
+
+    def test_api_protecao(self):
+        with TestClient(app) as c:
+            assert c.post("/api/login", json={"pin": "123456"}).status_code == 200
+            antes = c.get("/api/cenas/protecao").json()["canais"]
+            try:
+                r = c.put("/api/cenas/protecao", json={"canais": [24, 2]})
+                assert r.status_code == 200 and r.json()["canais"] == [2, 24]
+                assert c.get("/api/cenas/protecao").json()["canais"] == [2, 24]
+                assert c.put("/api/cenas/protecao", json={"canais": [99]}).status_code == 400
+            finally:
+                c.put("/api/cenas/protecao", json={"canais": antes})
+        assert c is not None

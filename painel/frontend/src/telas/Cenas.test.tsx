@@ -182,3 +182,33 @@ describe("Cenas: salvar, renomear e excluir", () => {
     expect(confirmNativo).not.toHaveBeenCalled();
   });
 });
+
+describe("Cenas: canais protegidos", () => {
+  it("o administrador liga o cadeado e a lista vai para o servidor", async () => {
+    const chamadas = simularRest(
+      rotas({
+        "GET /api/cenas/protecao": () => json({ canais: [2] }),
+        "PUT /api/cenas/protecao": (c) => json({ canais: (c as { canais: number[] }).canais }),
+      }),
+    );
+    logarComo("admin");
+    montar();
+    const u = userEvent.setup();
+    const botao = await screen.findByRole("button", { name: /Canal 1 .*livre/ });
+    await u.click(botao);
+    await waitFor(() => expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({ canais: [1, 2] }));
+    await screen.findByRole("button", { name: /Canal 1 .*protegido/ });
+  });
+
+  it("quem não é administrador só vê, e a confirmação avisa dos canais protegidos", async () => {
+    simularRest(rotas({ "GET /api/cenas/protecao": () => json({ canais: [2, 5] }) }));
+    logarComo("operador");
+    montar();
+    const u = userEvent.setup();
+    const preso = await screen.findByRole("button", { name: /Canal 2 .*protegido/ });
+    expect((preso as HTMLButtonElement).disabled).toBe(true);
+    await u.click(screen.getByRole("button", { name: "Carregar" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Carregar: Ensaio?" });
+    expect(within(dialogo).getByText(/2 canais protegidos ficam como estão/)).toBeTruthy();
+  });
+});
