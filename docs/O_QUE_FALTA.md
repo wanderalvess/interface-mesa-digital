@@ -120,7 +120,7 @@ Percorridas as 13 telas em 1920×1080, 1366×768, 768×1024, 390×844 e 360×640
 Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstração). Feito e commitado: telas deitadas (Mixer, Retornos, DIGI e FX, EQ Saída, Grupos), botões de 44 px, barra superior única no celular deitado, tela de conexão com a identidade do painel, aviso de "um controle por vez" mais calmo, tela de carregamento animada, barra de status na cor do tema.
 
 **Telas ainda sem revisão no celular**
-- [~] Canal, em pé e deitado, em todas as abas (Entrada, EQ, Dinâmica, Envios, Grupos e cópia). Tablet em pé: Entrada, EQ e Dinâmica vistas e corrigidas (2026-12-05). Falta: Envios e Grupos e cópia em pé; o Canal todo deitado; o Canal no celular.
+- [~] Canal, em pé e deitado, em todas as abas (Entrada, EQ, Dinâmica, Envios, Grupos e cópia). Tablet em pé: Entrada, EQ e Dinâmica vistas e corrigidas (2026-12-05). Envios e Grupos e cópia em pé também vistas, sem defeito. Falta: o Canal todo deitado e o Canal no celular.
 - [ ] Mixer: bancos AUX 1–8 e DCA; Grupos de mute; editor de bandas do EQ da saída (arrastar ponto).
 - [ ] Início no modo direto ("Cena: nenhuma" não faz sentido sem servidor).
 - [ ] Tela de conexão: estados "Procurando a mesa…" e erro de conexão (só vi o estado parado).
@@ -155,6 +155,7 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - [x] Canal em pé: o cartão do fader era espremido por cima das abas (a regra "correções de altura" apagava a linha fixa em telas estreitas); d350608.
 - [x] Mixer em pé: 8 canais e Master cabem, M e S dividem a faixa, M do Master no tamanho normal.
 - [ ] A conferir no aparelho: seletor L+R / L / R do EQ da saída do tamanho dos botões (hoje se estica pela largura toda) e a tela de conexão em pé, que fica encostada no topo com muito espaço vazio embaixo.
-- [ ] Não conferido no tablet: Envios e Grupos e cópia do Canal; Canal deitado; Retornos deitado; DIGI e FX, EQ Saída e Grupos em pé; Início.
+- [x] Vistas em pé no tablet, sem defeito: Envios, Grupos e cópia (Canal) e DIGI e FX (2026-12-05).
+- [ ] Não conferido no tablet: Canal deitado; Retornos deitado; Grupos em pé; Início.
 - [ ] Master: as duas leituras (L e R) ficam coladas, mas legíveis; entra na conversa do desenho do Master.
 - [ ] Texto da tela de conexão diz "celular" também no tablet.
