@@ -308,3 +308,8 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 /* Canais protegidos nas cenas */
 .protecao-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: 0.35rem; }
 .protecao-canal { justify-content: center; }
+
+/* Copiar para vários canais */
+.copia-grupo { border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 0.5rem 0.75rem; margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }
+.copia-grupo legend { font-weight: 600; padding: 0 0.3rem; }
+.copia-opcao { display: flex; gap: 0.5rem; align-items: flex-start; min-height: 2rem; }

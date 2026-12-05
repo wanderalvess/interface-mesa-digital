@@ -31,6 +31,7 @@ import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mes
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
 import { CurvaEqDoCanal } from "./EqCanal";
+import { CopiarParaCanais, desfazerUltimaCopia, ultimaCopia } from "./CopiarParaCanais";
 import { PresetsCanal } from "./PresetsCanal";
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
@@ -375,6 +376,7 @@ export function Canal() {
   const pode = podeNoCanalTela(perms, eAdmin, c);
   const lido = estadoLido.value;
   const [renomear, setRenomear] = useState(false);
+  const [copiandoVarios, setCopiandoVarios] = useState(false);
   const mute = valorDe(idCanal(c, "mute")).value;
   const solo = valorDe(idCanal(c, "solo")).value;
 
@@ -473,6 +475,10 @@ export function Canal() {
                     <Botao disabled={!ajustesCopiados.value || ajustesCopiados.value.de === c || !lido} onClick={() => colar(c, pode)}>
                       {ajustesCopiados.value ? `Colar do CH ${ajustesCopiados.value.de}` : "Colar"}
                     </Botao>
+                    <Botao disabled={!lido || visiveis.length < 2} onClick={() => setCopiandoVarios(true)}>
+                      Copiar para vários canais…
+                    </Botao>
+                    {ultimaCopia.value && <Botao onClick={desfazerUltimaCopia}>Desfazer a cópia do CH {ultimaCopia.value.de}</Botao>}
                   </div>
                 </section>
               )}
@@ -481,6 +487,7 @@ export function Canal() {
         </div>
       </div>
       {renomear && <Renomear c={c} aoFechar={() => setRenomear(false)} />}
+      {copiandoVarios && <CopiarParaCanais origem={c} aoFechar={() => setCopiandoVarios(false)} />}
     </section>
   );
 }
