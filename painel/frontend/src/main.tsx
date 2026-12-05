@@ -12,10 +12,10 @@ iniciarTema();
 ouvirInstalacao();
 render(<App />, document.getElementById("app")!);
 
-// Tela de carregamento (em index.html): no app fica um instante a mais para a animação aparecer; no painel some na hora.
+// Tela de carregamento (em index.html): no app fica um instante a mais para a animação aparecer; no painel fica menos (700 ms).
 const splash = document.getElementById("splash");
 if (splash) {
-  const espera = import.meta.env.VITE_MODO_DIRETO === "1" ? 1400 : 0;
+  const espera = import.meta.env.VITE_MODO_DIRETO === "1" ? 1400 : 700;
   setTimeout(() => {
     splash.classList.add("some");
     setTimeout(() => splash.remove(), 400);
