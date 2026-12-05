@@ -1,5 +1,36 @@
 # Histórico de versões
 
+## Não lançado - APK 1.8.0-dev1 (2026-12-05)
+
+Pré-versão da 1.8.0, gerada para teste em tablet e celular. Ainda não foi testada na mesa de verdade; ainda sem tag nem Release.
+
+### App Android (modo direto, sem o PC do painel)
+- **Primeiro APK**: o app fala direto com a mesa (porta 8088), com demonstração em mesa simulada, nomes de canais e retornos guardados no aparelho, 48 V, DCA, grupos de mute e EQ do canal. Ícone próprio, tela de carregamento animada, barra de status na cor do tema.
+- **Telas**: Mixer, Retornos, DIGI e FX, EQ Saída, Grupos, Canal, **Mídia** (player USB, gravador, Bluetooth, coaxial, com os comandos da mesa montados no próprio app), **Pads** (12 tons sintetizados no aparelho, volume e troca suave) e **Configurações**.
+- **Contas no aparelho**: perfis (Administrador, Operador, Voluntário no Modo Simples, Só olhar). PIN opcional, **obrigatório só para o administrador**. A sessão fica lembrada até tocar em Sair (ou 12 h, ou ao abrir o app, à escolha). O PIN fica guardado só como resumo e protege contra mexida casual, não contra acesso técnico ao aparelho.
+- **Configurações** (só administrador): endereço da mesa com reconexão, tema, manter a tela acesa, sessão, perfis e PIN, **registro de alterações** (quem mexeu em quê e quando; guarda os últimos 500, só no aparelho) e a versão do app.
+- **Celular e tablet**: layouts em pé e deitado revisados no Xiaomi (celular e tablet): faders, M/S, Master, EQ em duas colunas, seletor de tema, tela de conexão com espera animada e dica de Wi-Fi.
+
+### Painel (PC e navegador)
+- **Modo Simples** para voluntários (mutar e volume em botões grandes, teto de +6 dB, só na tela).
+- **Mixer**: visões personalizadas (+ Visão), aparência (Normal, Analógico, Palco) e densidade, cor e ícone de instrumento por canal, copiar EQ, gate e compressor entre canais (com Desfazer).
+- **Cenas**: canais protegidos com cadeado (só o administrador altera).
+- **Medição**: alinhamento de duas caixas, tempo de chegada no sweep, aviso de possível microfonia; RTA ao fundo no EQ da saída.
+- **Visual**: fonte Inter embutida, tokens de espaço e cantos, 6 temas (Alto contraste removido), seletor de tema com miniaturas, medidor com zonas, catálogo visual.
+- **Rede**: QR Code do endereço do painel e "seguir outro aparelho" (só olhando).
+- Demo com som, backup completo, macros, gráfico do compressor.
+- Barra do navegador na cor do tema e tela de carregamento também no painel.
+
+### Bastidores
+- GitHub Actions passa a gerar o APK de teste e anexá-lo na Release (job `android`).
+- Roteiros guiados novos: placa de som USB (gravar no PC e mandar áudio à mesa) e teste total na mesa (11 fases).
+- 580 testes automáticos passando no front (tipos, telas e protocolo).
+
+### Limites conhecidos
+- Nada disto foi testado na mesa de verdade (teste noturno é da igreja); os comandos de mídia ainda não foram calibrados com a mesa.
+- Sem versão para iPhone: no iPhone, usar o painel do PC no Safari (ainda sem teste).
+- Itens que dependem do servidor do PC (cenas, medição, QR Code, seguir aparelho) não existem no app direto.
+
 ## 1.7.0 - 2026-11-29
 
 - feat: instalador Windows, primeiro acesso com PIN, onboarding e modos de abertura
