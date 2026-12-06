@@ -2,6 +2,11 @@
 
 ## 1.9.5 - 2026-12-06
 
+- build: front novo atualizado
+- fix(front): glossário da Ajuda legível; notas da 1.9.5
+
+## 1.9.5 - 2026-12-06
+
 - **Ajuda**: as explicações do glossário agora aparecem em texto normal, sem passar da tela.
 
 ## 1.9.4 - 2026-12-06
