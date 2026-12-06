@@ -257,11 +257,11 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .chip-evolucao-proximo { color: var(--texto-suave, inherit); }
 
 /* Ajuda: glossário */
-.glossario { display: grid; gap: var(--esp-3); margin: 0; }
+.cartao .glossario { display: grid; grid-template-columns: 1fr; gap: var(--esp-3); margin: 0; }
 .glossario-item { display: grid; gap: 0.15rem; padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borda-suave); }
 .glossario-item:last-child { border-bottom: 0; padding-bottom: 0; }
-.glossario dt { font-weight: 700; }
-.glossario dd { margin: 0; color: var(--texto-secundario); line-height: 1.45; }
+.cartao .glossario dt { color: var(--texto-principal); font-weight: 700; }
+.cartao .glossario dd { margin: 0; font-family: inherit; color: var(--texto-suave); line-height: 1.45; }
 
 /* Configurações: as quatro abas ficam sempre numa fileira só, também no celular. */
 .config-abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }

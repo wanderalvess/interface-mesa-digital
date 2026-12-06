@@ -23,6 +23,12 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.9.5",
+    data: "2026-12-06",
+    titulo: "Ajuda legível",
+    itens: [{ estado: "disponivel", texto: "A tela Ajuda mostra as explicações do glossário em texto normal, sem passar da tela." }],
+  },
+  {
     versao: "1.9.4",
     data: "2026-12-06",
     titulo: "Configurações em abas, RTA no tablet e presets no app",
