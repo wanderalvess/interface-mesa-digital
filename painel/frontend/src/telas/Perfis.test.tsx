@@ -120,23 +120,14 @@ describe("Configurações", () => {
 
 import { PERFIL_INICIAL, perfilAtivo as perfilAtivoSinal, perfilDaSessao as sessaoDoPerfil, perfis as perfisSinal } from "../mesaDireta/perfis";
 
-describe("administrador cria o PIN ao entrar", () => {
-  it("sem PIN, pede para criar (obrigatório), confere os dois e entra; depois a sessão fica lembrada", async () => {
+describe("administrador sem PIN entra direto", () => {
+  it("sem PIN, não pede nada, entra e a sessão fica lembrada", async () => {
     const pronto = vi.fn();
     const u = userEvent.setup();
     render(<EscolherPerfil aoPronto={pronto} aoVoltar={() => undefined} />);
     await u.click(screen.getByRole("button", { name: /Operador/ }));
-    expect(screen.getByText(/Crie o PIN do administrador/)).toBeTruthy();
-    await u.type(screen.getByLabelText("Novo PIN"), "1234");
-    await u.type(screen.getByLabelText("Repita o PIN"), "9999");
-    await u.click(screen.getByRole("button", { name: "Salvar e entrar" }));
-    expect(screen.getByRole("alert").textContent).toMatch(/não são iguais/i);
-    expect(pronto).not.toHaveBeenCalled();
-    await u.clear(screen.getByLabelText("Repita o PIN"));
-    await u.type(screen.getByLabelText("Repita o PIN"), "1234");
-    await u.click(screen.getByRole("button", { name: "Salvar e entrar" }));
     expect(pronto).toHaveBeenCalledTimes(1);
-    expect(perfisSinal.value.find((p) => p.id === PERFIL_INICIAL.id)!.pin).toBeDefined();
+    expect(perfisSinal.value.find((p) => p.id === PERFIL_INICIAL.id)!.pin).toBeUndefined();
     expect(perfilAtivoSinal.value.id).toBe(PERFIL_INICIAL.id);
     expect(sessaoDoPerfil()?.id).toBe(PERFIL_INICIAL.id);
   });

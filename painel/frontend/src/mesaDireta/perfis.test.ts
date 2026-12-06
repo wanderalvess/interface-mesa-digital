@@ -118,20 +118,16 @@ describe("perfis do app e as telas que cada um vê", () => {
 });
 
 import { vi } from "vitest";
-import { esquecerSessao, lembrarSessao, mudarPoliticaPin, perfilDaSessao, politicaPin, precisaCriarPin } from "./perfis";
+import { esquecerSessao, lembrarSessao, mudarPoliticaPin, perfilDaSessao, politicaPin } from "./perfis";
 
-describe("administrador com PIN obrigatório", () => {
-  it("o administrador de antes do PIN precisa criar o PIN; outros perfis não", () => {
-    expect(precisaCriarPin(PERFIL_INICIAL)).toBe(true);
-    expect(precisaCriarPin(adicionarPerfil("Ana", "basico"))).toBe(false);
-  });
-
-  it("não cria administrador sem PIN e não deixa tirar o PIN do administrador", () => {
-    expect(() => adicionarPerfil("Chefe", "admin")).toThrow(/PIN/);
-    const novo = adicionarPerfil("Chefe", "admin", "5555");
+describe("PIN opcional para o administrador", () => {
+  it("cria administrador sem PIN e permite tirar o PIN do administrador", () => {
+    const sem = adicionarPerfil("Chefe", "admin");
+    expect(sem.pin).toBeUndefined();
+    const novo = adicionarPerfil("Chefe2", "admin", "5555");
     expect(novo.pin).toBeDefined();
-    expect(() => definirPinDoPerfil(novo.id, null)).toThrow(/administrador/i);
-    expect(() => definirPinDoPerfil(PERFIL_INICIAL.id, null)).toThrow();
+    definirPinDoPerfil(novo.id, null);
+    expect(perfis.value.find((p) => p.id === novo.id)!.pin).toBeUndefined();
   });
 });
 
@@ -164,9 +160,9 @@ describe("sessão lembrada", () => {
     expect(localStorage.getItem("sessao_perfil_app_direto")).toBeNull(); // mas não sobrevive ao fechar
   });
 
-  it("a sessão do administrador sem PIN não vale (tem que criar o PIN primeiro)", () => {
+  it("a sessão do administrador sem PIN vale", () => {
     lembrarSessao(PERFIL_INICIAL);
-    expect(perfilDaSessao()).toBeNull();
+    expect(perfilDaSessao()?.id).toBe(PERFIL_INICIAL.id);
   });
 
   it("perfil removido não continua com sessão", () => {

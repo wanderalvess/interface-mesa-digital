@@ -130,7 +130,7 @@ function Perfis() {
                 <Botao aria-label={`${p.pin ? "Trocar" : "Definir"} PIN de ${p.nome}`} onClick={() => (pinEditando.value = { id: p.id, pin: "" })}>
                   {p.pin ? "Trocar PIN" : "Definir PIN"}
                 </Botao>
-                {p.pin && p.papel !== "admin" && (
+                {p.pin && (
                   <Botao aria-label={`Tirar PIN de ${p.nome}`} onClick={() => tentar(() => definirPinDoPerfil(p.id, null), "PIN retirado.")}>
                     Tirar PIN
                   </Botao>
@@ -170,7 +170,7 @@ function Perfis() {
           </span>
         </label>
         <CampoTexto
-          rotulo={novoPapel.value === "admin" ? "PIN (obrigatório, 4 a 8 números)" : "PIN (opcional, 4 a 8 números)"}
+          rotulo="PIN (opcional, 4 a 8 números)"
           type="password"
           inputMode="numeric"
           maxLength={8}
@@ -180,7 +180,7 @@ function Perfis() {
         />
         <Botao
           type="submit"
-          disabled={!novoNome.value.trim() || (novoPin.value !== "" && !pinValido(novoPin.value)) || (novoPapel.value === "admin" && !pinValido(novoPin.value))}
+          disabled={!novoNome.value.trim() || (novoPin.value !== "" && !pinValido(novoPin.value))}
         >
           Criar perfil
         </Botao>

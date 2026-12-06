@@ -25,7 +25,7 @@ export interface PerfilLocal {
 const CHAVE = "perfis_app_direto";
 const NOME_MAX = 24;
 
-/** Perfil de quem já usava o app antes dos perfis existirem: administrador sem PIN. */
+/** Perfil de quem já usava o app antes dos perfis existirem: administrador sem PIN (o PIN é opcional para todos os perfis). */
 export const PERFIL_INICIAL: PerfilLocal = { id: "app-direto", nome: "Operador", papel: "admin" };
 
 // ---------- SHA-256 (próprio: funciona também fora de contexto seguro e nos testes) ----------
@@ -156,7 +156,6 @@ export function escolherPerfil(p: PerfilLocal): void {
 }
 
 export function adicionarPerfil(nome: string, papel: PapelLocal, pin?: string): PerfilLocal {
-  if (papel === "admin" && !pin) throw new Error("O administrador precisa ter PIN.");
   const n = nome.trim();
   if (!n) throw new Error("Escreva um nome para o perfil.");
   if (n.length > NOME_MAX) throw new Error(`O nome pode ter no máximo ${NOME_MAX} letras.`);
@@ -182,7 +181,6 @@ export function removerPerfil(id: string): void {
 /** `null` tira o PIN. */
 export function definirPinDoPerfil(id: string, pin: string | null): void {
   if (pin !== null && !pinValido(pin)) throw new Error("O PIN precisa ter de 4 a 8 números.");
-  if (pin === null && perfis.value.find((p) => p.id === id)?.papel === "admin") throw new Error("O administrador precisa ter PIN.");
   atualizar(
     perfis.value.map((p) => {
       if (p.id !== id) return p;
@@ -194,11 +192,6 @@ export function definirPinDoPerfil(id: string, pin: string | null): void {
   );
   const dono = perfis.value.find((p) => p.id === id);
   if (dono) registrar(`PIN de "${dono.nome}" ${pin === null ? "retirado" : "definido ou trocado"}`, perfilAtivo.value.nome);
-}
-
-/** Administrador sem PIN (caso de quem já usava o app antes): precisa criar o PIN antes de entrar. */
-export function precisaCriarPin(p: PerfilLocal): boolean {
-  return p.papel === "admin" && !p.pin;
 }
 
 // ---------- Sessão lembrada: a pessoa não digita o PIN a cada vez, só quando ela escolher ----------
@@ -280,8 +273,7 @@ export function perfilDaSessao(agora: number = Date.now()): PerfilLocal | null {
   if (!s) return null;
   if (politicaPin.value === "12h" && agora - s.quando > DOZE_HORAS_MS) return null;
   const p = perfis.value.find((x) => x.id === s.id);
-  if (!p || precisaCriarPin(p)) return null;
-  return p;
+  return p ?? null;
 }
 
 /** "Sair": esquece a sessão; da próxima vez pergunta quem é e pede o PIN. */
