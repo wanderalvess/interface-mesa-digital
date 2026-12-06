@@ -23,6 +23,12 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.9.3",
+    data: "2026-12-06",
+    titulo: "Histórico atualizado",
+    itens: [{ estado: "disponivel", texto: "Esta seção e o histórico de versões passaram a descrever também a 1.9.1 e a 1.9.2." }],
+  },
+  {
     versao: "1.9.2",
     data: "2026-12-06",
     titulo: "Escritas conferidas na mesa e faixas corretas",

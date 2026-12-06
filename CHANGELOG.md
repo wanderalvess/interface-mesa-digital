@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.9.3 - 2026-12-06
+
+Só texto: o histórico de versões e a seção Evolução do app agora descrevem a 1.9.1 e a 1.9.2 em linguagem simples. Nada mudou no funcionamento.
+
 ## 1.9.2 - 2026-12-06
 
 Conferimos na mesa real as escritas da 1.9.0 e medimos até onde cada controle vai no app original; o painel agora usa essas faixas.
