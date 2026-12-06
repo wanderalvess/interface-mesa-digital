@@ -4,6 +4,9 @@ import type { DispositivosMedicao, LeituraRta, ResultadoAlinhamento, ResultadoSw
 import { Botao } from "../componentes/Botao";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
+import { modoDireto } from "../estado/modoDireto";
+import { CapturaMicrofone } from "../estado/microfone";
+import { DetectorMicrofonia, espectroTercoOitava, FS_PADRAO } from "../dominio/rta";
 
 // Medição da sala (só administrador): espectro ao vivo (RTA) e teste com sweep (resposta, RT60).
 // Os gráficos são canvas desenhados à mão, com as cores do tema.
@@ -126,17 +129,26 @@ export function Medicao() {
   const canvasIr = useRef<HTMLCanvasElement>(null);
   const rtaVivo = useRef(false);
   const secaoResultado = useRef<HTMLElement>(null);
+  // No modo direto o RTA usa o microfone do próprio aparelho (sem o computador).
+  const capturaLocal = useRef<CapturaMicrofone | null>(null);
+  const detectorLocal = useRef<DetectorMicrofonia | null>(null);
 
   useEffect(() => {
-    api.medicaoDispositivos().then(
-      (d) => {
-        setDisp(d);
-        if (!d.disponivel) setSimulado(true);
-      },
-      (e) => setErroDisp(mensagemDe(e, "Não foi possível listar os dispositivos de áudio.")),
-    );
-    // Ao sair da tela, o RTA para (a entrada de áudio do computador fica livre).
+    if (!modoDireto.peek()) {
+      api.medicaoDispositivos().then(
+        (d) => {
+          setDisp(d);
+          if (!d.disponivel) setSimulado(true);
+        },
+        (e) => setErroDisp(mensagemDe(e, "Não foi possível listar os dispositivos de áudio.")),
+      );
+    }
+    // Ao sair da tela, o RTA para (a entrada de áudio fica livre).
     return () => {
+      if (capturaLocal.current) {
+        void capturaLocal.current.parar();
+        capturaLocal.current = null;
+      }
       if (rtaVivo.current) {
         rtaVivo.current = false;
         void api.rtaParar().catch(() => undefined);
@@ -148,13 +160,27 @@ export function Medicao() {
     if (!rtaLigado) return;
     let parado = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const local = modoDireto.peek() && capturaLocal.current !== null;
     const ler = async () => {
       try {
-        const d = await api.rtaLer();
-        if (parado) return;
-        desenharRta(canvasRta.current, d);
-        setRtaInfo(`${d.simulado ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`);
-        setMicrofonia(d.microfonia ?? []);
+        if (local) {
+          const cap = capturaLocal.current;
+          if (!cap || !detectorLocal.current) throw new Error("O microfone não está ligado.");
+          const bloco = cap.ler();
+          const e = espectroTercoOitava(bloco, FS_PADRAO);
+          const avisos = detectorLocal.current.atualizar(bloco, FS_PADRAO);
+          if (parado) return;
+          const d = { centros: e.centros, db: e.db, pico_dbfs: e.pico_dbfs, microfonia: avisos };
+          desenharRta(canvasRta.current, d);
+          setRtaInfo(`Pico: ${d.pico_dbfs} dBFS`);
+          setMicrofonia(avisos);
+        } else {
+          const d = await api.rtaLer();
+          if (parado) return;
+          desenharRta(canvasRta.current, d);
+          setRtaInfo(`${d.simulado ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`);
+          setMicrofonia(d.microfonia ?? []);
+        }
       } catch (e) {
         setRtaInfo(mensagemDe(e, "Falha ao ler o RTA."));
       }
@@ -181,6 +207,12 @@ export function Medicao() {
     rtaVivo.current = false;
     setRtaLigado(false);
     setMicrofonia([]);
+    if (capturaLocal.current) {
+      const cap = capturaLocal.current;
+      capturaLocal.current = null;
+      await cap.parar();
+      return;
+    }
     try {
       await api.rtaParar();
     } catch {
@@ -190,6 +222,18 @@ export function Medicao() {
 
   const alternarRta = async () => {
     if (rtaLigado) return pararRta();
+    if (modoDireto.peek()) {
+      try {
+        const cap = new CapturaMicrofone();
+        await cap.iniciar();
+        capturaLocal.current = cap;
+        detectorLocal.current = new DetectorMicrofonia();
+        setRtaLigado(true);
+      } catch (e) {
+        mostrarAviso(mensagemDe(e, "Não foi possível ligar o microfone do aparelho."), "erro", 8000);
+      }
+      return;
+    }
     try {
       await api.rtaIniciar(dispositivo(entrada), simulado);
       rtaVivo.current = true;
@@ -249,9 +293,14 @@ export function Medicao() {
     <section class="tela tela-fixa tela-medicao" aria-labelledby="titulo-medicao">
       <header class="tela-cabecalho">
         <h1 id="titulo-medicao">Medição da sala</h1>
-        <p class="suave">Mede o som da igreja com um microfone ligado ao computador do painel. Só o administrador vê esta tela.</p>
+        <p class="suave">
+          {modoDireto.value
+            ? "Espectro ao vivo (RTA) pelo microfone deste aparelho. O teste com sweep precisa do computador do painel."
+            : "Mede o som da igreja com um microfone ligado ao computador do painel. Só o administrador vê esta tela."}
+        </p>
       </header>
 
+      {!modoDireto.value && (
       <section class="cartao">
         <h2>1. Entrada e saída de áudio</h2>
         <label class="campo-rotulo">
@@ -286,6 +335,7 @@ export function Medicao() {
               : "Dica: para medir pela mesa, escolha a saída USB da mesa e o microfone de medição na entrada.")}
         </p>
       </section>
+      )}
 
       <section class="cartao">
         <header class="cartao-cabecalho">
@@ -306,6 +356,7 @@ export function Medicao() {
         ))}
       </section>
 
+      {!modoDireto.value && (
       <section class="cartao">
         <h2>3. Teste da sala (sweep)</h2>
         <p class="suave">O teste toca um chiado que sobe de grave a agudo por cerca de 6 segundos, pelas caixas. Fique em silêncio durante o teste.</p>
@@ -329,6 +380,7 @@ export function Medicao() {
           <span role="status">{status}</span>
         </div>
       </section>
+      )}
 
       {resultado && (
         <section class="cartao" aria-label="Resultado" ref={secaoResultado}>

@@ -200,12 +200,25 @@ def test_tom_curto_nao_acusa_e_tom_firme_longo_sim():
     assert avisos and avisos[0]["subindo"] is False
 
 
-def test_tom_que_some_zera_a_contagem():
+def test_tom_que_some_por_varias_leituras_zera_a_contagem():
     d = medicao.DetectorMicrofonia()
     for i in range(4):
         d.atualizar(_ruido_com_tom(800, 0.1 * 2 ** i, semente=i))
-    d.atualizar(_ruido_com_tom(800, 0.0, semente=9))
+    for i in range(4):  # mais que LEITURAS_SEM_TOM sem o tom: a trilha cai
+        d.atualizar(_ruido_com_tom(800, 0.0, semente=20 + i))
     assert d.atualizar(_ruido_com_tom(800, 0.8, semente=10)) == []
+
+
+def test_falha_curta_nao_zera_o_tom_firme():
+    d = medicao.DetectorMicrofonia()
+    for i in range(3):
+        d.atualizar(_ruido_com_tom(800, 0.1, semente=i))
+    d.atualizar(_ruido_com_tom(800, 0.0, semente=9))  # uma leitura sem o tom
+    avisos = []
+    for i in range(10, 19):  # 9 leituras com o tom: 3 + 9 = 12 presentes
+        avisos = d.atualizar(_ruido_com_tom(800, 0.1, semente=i))
+    assert avisos and avisos[0]["banda_eq"] == 800
+    assert avisos[0]["subindo"] is False
 
 
 def test_rta_simulado_traz_lista_de_microfonia(admin):

@@ -79,6 +79,7 @@ PISO_MICROFONIA_DBFS = -65.0     # abaixo disso é ruído, não microfonia
 LEITURAS_PARA_AVISAR = 5         # o mesmo tom precisa persistir (≈ 1 s a 4 leituras por segundo)
 TOLERANCIA_FREQ = 0.03           # 3 % (menos de 1/20 de oitava): é o mesmo tom
 LEITURAS_TOM_FIRME = 12          # tom estável por ≈ 3 s também é suspeito (mesmo sem subir)
+LEITURAS_SEM_TOM = 3             # um tom pode sumir por até 3 leituras (alto-falante e sala oscilam) sem perder a contagem
 
 
 def _centro_terco_mais_proximo(freq: float) -> float:
@@ -118,18 +119,34 @@ class DetectorMicrofonia:
 
     def atualizar(self, sinal: np.ndarray, fs: int = FS_PADRAO) -> List[Dict[str, Any]]:
         novas: List[Dict[str, float]] = []
+        usadas: set = set()
         for pico in picos_tonais(sinal, fs):
-            trilha = next((t for t in self._trilhas if abs(pico["freq"] / t["freq"] - 1) <= TOLERANCIA_FREQ), None)
+            trilha = next(
+                (t for t in self._trilhas
+                 if id(t) not in usadas and abs(pico["freq"] / t["freq"] - 1) <= TOLERANCIA_FREQ),
+                None,
+            )
             if trilha is None:
-                novas.append({"freq": pico["freq"], "db": pico["db"], "db_inicio": pico["db"], "leituras": 1})
+                novas.append({"freq": pico["freq"], "db": pico["db"], "db_inicio": pico["db"],
+                              "leituras": 1, "faltas": 0})
             else:
+                usadas.add(id(trilha))
                 trilha["freq"], trilha["db"] = pico["freq"], pico["db"]
                 trilha["leituras"] += 1
+                trilha["faltas"] = 0
                 novas.append(trilha)
-        # Quem não apareceu nesta leitura some: o tom precisa ser contínuo.
+        # Tom que sumiu nesta leitura continua por até LEITURAS_SEM_TOM leituras; depois disso, cai.
+        for t in self._trilhas:
+            if id(t) in usadas:
+                continue
+            t["faltas"] += 1
+            if t["faltas"] <= LEITURAS_SEM_TOM:
+                novas.append(t)
         self._trilhas = novas[:20]
         avisos: List[Dict[str, Any]] = []
         for t in self._trilhas:
+            if t["faltas"] > 0:  # só avisa o que está presente nesta leitura
+                continue
             subindo = t["db"] - t["db_inicio"] >= 3.0
             if (t["leituras"] >= LEITURAS_PARA_AVISAR and subindo) or t["leituras"] >= LEITURAS_TOM_FIRME:
                 centro = _centro_terco_mais_proximo(t["freq"])

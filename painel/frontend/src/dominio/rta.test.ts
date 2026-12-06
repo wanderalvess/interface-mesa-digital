@@ -59,6 +59,24 @@ describe("detector de microfonia acompanha o tom ao longo das leituras", () => {
     expect(contagens).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
   });
 
+  it("uma falha curta (alto-falante oscila) não zera a contagem", () => {
+    const d = new DetectorMicrofonia();
+    for (let k = 0; k < 3; k++) d.atualizar(tons([[0.1, 800]]), FS);
+    d.atualizar(tons([]), FS); // silêncio nesta leitura
+    let ultimo: ReturnType<DetectorMicrofonia["atualizar"]> = [];
+    for (let k = 0; k < 9; k++) ultimo = d.atualizar(tons([[0.1, 800]]), FS); // 3 + 9 = 12 presentes
+    expect(ultimo).toHaveLength(1);
+    expect(ultimo[0]?.banda_eq).toBe(800);
+    expect(ultimo[0]?.subindo).toBe(false);
+  });
+
+  it("um tom que some por mais de 3 leituras cai e começa a contar de novo", () => {
+    const d = new DetectorMicrofonia();
+    for (let k = 0; k < 4; k++) d.atualizar(tons([[0.1 * 2 ** k, 800]]), FS);
+    for (let k = 0; k < 4; k++) d.atualizar(tons([]), FS);
+    expect(d.atualizar(tons([[0.8, 800]]), FS)).toEqual([]);
+  });
+
   it("um tom que sobe avisa logo, com a banda do EQ", () => {
     const d = new DetectorMicrofonia();
     const contagens: number[] = [];

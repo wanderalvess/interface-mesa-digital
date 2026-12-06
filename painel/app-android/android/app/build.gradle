@@ -5,6 +5,10 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "br.igreja.mesadigital"
+        // Build de teste (gradlew assembleDebug -Pteste=true): instala ao lado do app de produção, com outro nome de pacote.
+        if (project.hasProperty('teste')) {
+            applicationIdSuffix ".teste"
+        }
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 7

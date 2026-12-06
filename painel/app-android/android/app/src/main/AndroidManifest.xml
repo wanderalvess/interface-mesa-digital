@@ -39,4 +39,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Microfone para o RTA da medição da sala (pedido ao usuário na primeira vez) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- O Capacitor pede esta junto com o microfone; sem ela o WebView nega o áudio. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 </manifest>

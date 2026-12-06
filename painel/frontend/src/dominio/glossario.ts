@@ -234,6 +234,112 @@ export const GLOSSARIO: GrupoDeTermos[] = [
       },
     ],
   },
+  {
+    titulo: "Como medir a sala (passo a passo)",
+    termos: [
+      {
+        termo: "1. Preparar a igreja",
+        explicacao:
+          "Avise quem está no lugar que o som vai tocar alto por alguns segundos. Peça silêncio total durante o teste. Ar-condicionado e ventiladores ligados atrapalham: desligue se der.",
+      },
+      {
+        termo: "2. Baixar o volume geral",
+        explicacao:
+          "Antes de tocar qualquer teste, baixe o Master. O teste sai pelas caixas da igreja, então comece baixo: o próprio painel avisa e pede confirmação.",
+      },
+      {
+        termo: "3. Posicionar o microfone",
+        explicacao:
+          "Use o mesmo lugar em todas as medições, na altura do ouvido de quem assiste, longe da parede e das caixas. Mudar o microfone de lugar muda o resultado.",
+      },
+      {
+        termo: "4. Ligar o RTA e olhar o espectro",
+        explicacao:
+          "Antes do teste, ligue o RTA: as barras devem subir e descer com a sala em silêncio e com música. Se estiverem sempre no topo, o microfone está saturando: afaste-o ou baixe o ganho de entrada.",
+      },
+      {
+        termo: "5. Medir e ler o resultado",
+        explicacao:
+          "Toque \"Medir a sala\" (no computador do painel). Depois leia o RT60 médio, a clareza (C50) e o diagnóstico. Guarde cada caixa com um nome para comparar atrasos depois.",
+      },
+    ],
+  },
+  {
+    titulo: "Microfonia: o que fazer",
+    termos: [
+      {
+        termo: "O aviso de microfonia",
+        explicacao:
+          "O RTA avisa quando um tom aparece na mesma frequência por vários segundos ou quando ele vai ficando mais forte. É o sinal de que o som das caixas está voltando para o microfone e sendo amplificado de novo.",
+      },
+      {
+        termo: "Passo 1: baixar o ganho",
+        explicacao:
+          "Diminua o ganho do microfone ou do canal. Esse é o ajuste que mais resolve, sem perder o volume da caixa.",
+      },
+      {
+        termo: "Passo 2: afastar o microfone",
+        explicacao: "Afaste o microfone das caixas e fique com ele apontado para o público, não para as caixas.",
+      },
+      {
+        termo: "Passo 3: cortar a faixa no EQ",
+        explicacao:
+          "Se o aviso mostrar a faixa (ex.: 2,5 kHz), abaixe um pouco essa faixa no EQ do canal. Corte pouco, uns 3 dB, e ouça de novo.",
+      },
+      {
+        termo: "Aviso falso",
+        explicacao:
+          "Um tom de música sustentado (um órgão, por exemplo) também pode disparar o aviso. Se o som das caixas não estiver voltando para o microfone, é só um tom da música.",
+      },
+    ],
+  },
+  {
+    titulo: "Mesa e aparelho",
+    termos: [
+      {
+        termo: "Hi-Z",
+        tambem: ["alta impedância", "instrumento passivo", "guitarra"],
+        explicacao:
+          "Entrada para instrumentos passivos, como guitarra e baixo sem pré-amplificador. Ligue só quando o instrumento pedir; microfone não usa.",
+      },
+      {
+        termo: "DCA (grupo de volume)",
+        tambem: ["dca", "grupo de volume", "vca"],
+        explicacao:
+          "Um fader que controla o volume de vários canais de uma vez, sem perder o ajuste individual de cada um. Útil para a bateria ou o coral.",
+      },
+      {
+        termo: "Solo",
+        tambem: ["pfl", "escutar"],
+        explicacao:
+          "Manda o canal para o fone de quem está operando, sem mudar o que sai para o público. Serve para conferir um canal sozinho.",
+      },
+      {
+        termo: "Fase (invertida)",
+        tambem: ["polaridade", "fase"],
+        explicacao:
+          "Inverte a onda do sinal. Se duas caixas ou dois microfones estiverem invertidos, o som fica fraco ou some em algumas frequências. Quando algo soa oco ou sumido, teste a fase.",
+      },
+      {
+        termo: "Link L&R",
+        tambem: ["link", "estéreo", "master l r"],
+        explicacao:
+          "Liga os faders da esquerda e da direita do Master, para mexer nos dois juntos. Desligue para ajustar cada lado sozinho.",
+      },
+      {
+        termo: "Modo direto",
+        tambem: ["sem o pc", "celular", "tablet"],
+        explicacao:
+          "O aparelho fala com a mesa direto pela rede, sem o computador do painel. O RTA usa o microfone do próprio aparelho. O teste com sweep ainda precisa do computador.",
+      },
+      {
+        termo: "Modo demonstração",
+        tambem: ["simulado", "sem a mesa"],
+        explicacao:
+          "Mostra o app com uma mesa de mentira, para conhecer as telas. Nada do que você faz aqui chega à mesa de verdade.",
+      },
+    ],
+  },
 ];
 
 function simplificar(s: string): string {

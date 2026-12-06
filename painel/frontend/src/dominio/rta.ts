@@ -16,6 +16,7 @@ export const PISO_MICROFONIA_DBFS = -65.0; // abaixo disso é ruído, não micro
 export const LEITURAS_PARA_AVISAR = 5; // o mesmo tom precisa persistir
 export const TOLERANCIA_FREQ = 0.03; // 3 %: é o mesmo tom
 export const LEITURAS_TOM_FIRME = 12; // tom estável por ≈ 3 s também é suspeito
+export const LEITURAS_SEM_TOM = 3; // um tom pode sumir por até 3 leituras (alto-falante e sala oscilam) sem perder a contagem
 
 /** Lê uma posição que já sabemos existir (os índices são calculados dentro do próprio array). */
 function at(a: ArrayLike<number>, i: number): number {
@@ -213,6 +214,8 @@ interface Trilha {
   db: number;
   db_inicio: number;
   leituras: number;
+  /** Leituras seguidas em que o tom não apareceu. */
+  faltas: number;
 }
 
 /** Acompanha os tons ao longo das leituras: um tom que fica e cresce é microfonia. */
@@ -225,21 +228,30 @@ export class DetectorMicrofonia {
 
   atualizar(sinal: ArrayLike<number>, fs = FS_PADRAO): AvisoMicrofonia[] {
     const novas: Trilha[] = [];
+    const usadas = new Set<Trilha>();
     for (const pico of tonsDestacados(sinal, fs)) {
-      const trilha = this.trilhas.find((t) => Math.abs(pico.freq / t.freq - 1) <= TOLERANCIA_FREQ);
+      const trilha = this.trilhas.find((t) => !usadas.has(t) && Math.abs(pico.freq / t.freq - 1) <= TOLERANCIA_FREQ);
       if (!trilha) {
-        novas.push({ freq: pico.freq, db: pico.db, db_inicio: pico.db, leituras: 1 });
+        novas.push({ freq: pico.freq, db: pico.db, db_inicio: pico.db, leituras: 1, faltas: 0 });
       } else {
+        usadas.add(trilha);
         trilha.freq = pico.freq;
         trilha.db = pico.db;
         trilha.leituras += 1;
+        trilha.faltas = 0;
         novas.push(trilha);
       }
     }
-    // Quem não apareceu nesta leitura some: o tom precisa ser contínuo.
+    // Tom que sumiu nesta leitura continua por até LEITURAS_SEM_TOM leituras; depois disso, cai.
+    for (const t of this.trilhas) {
+      if (usadas.has(t)) continue;
+      t.faltas += 1;
+      if (t.faltas <= LEITURAS_SEM_TOM) novas.push(t);
+    }
     this.trilhas = novas.slice(0, 20);
     const avisos: AvisoMicrofonia[] = [];
     for (const t of this.trilhas) {
+      if (t.faltas > 0) continue; // só avisa o que está presente nesta leitura
       const subindo = t.db - t.db_inicio >= 3.0;
       if ((t.leituras >= LEITURAS_PARA_AVISAR && subindo) || t.leituras >= LEITURAS_TOM_FIRME) {
         avisos.push({

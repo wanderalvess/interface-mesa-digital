@@ -79,4 +79,12 @@ describe("modo direto", () => {
     expect(podeAbrir("mixer")).toBe(true);
     expect(podeAbrir("retornos")).toBe(true);
   });
+
+  it("no modo direto a Medição abre para o administrador (RTA no aparelho)", () => {
+    logarComo("admin");
+    modoDireto.value = true;
+    expect(podeAbrir("medicao")).toBe(true);
+    logarComo("basico");
+    expect(podeAbrir("medicao")).toBe(false);
+  });
 });
