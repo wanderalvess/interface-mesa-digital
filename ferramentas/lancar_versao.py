@@ -68,6 +68,27 @@ def conferir_front():
         sys.exit("O build do front mudou ao refazer (estava desatualizado no git). Faça o commit de painel/web/novo e rode de novo:\n" + mudou)
 
 
+def atualizar_versao_do_app(atual, nova):
+    """Mantém iguais à versão do painel: o versionName do APK (versionCode sobe 1) e o package.json do front e do app."""
+    gradle = RAIZ / "painel" / "app-android" / "android" / "app" / "build.gradle"
+    if gradle.exists():
+        t = gradle.read_text(encoding="utf-8")
+        t = re.sub(r'versionName "[^"]*"', f'versionName "{nova}"', t, count=1)
+        t = re.sub(r"versionCode (\d+)", lambda m: f"versionCode {int(m.group(1)) + 1}", t, count=1)
+        gradle.write_text(t, encoding="utf-8")
+    arquivos = []
+    for pasta in ("frontend", "app-android"):
+        for nome in ("package.json", "package-lock.json"):
+            f = RAIZ / "painel" / pasta / nome
+            if f.exists():
+                # no package.json só a 1ª ocorrência é a do projeto; no lock são as duas primeiras
+                n = 1 if nome == "package.json" else 2
+                t = f.read_text(encoding="utf-8")
+                f.write_text(t.replace(f'"version": "{atual}"', f'"version": "{nova}"', n), encoding="utf-8")
+                arquivos.append(str(f.relative_to(RAIZ)))
+    return arquivos
+
+
 def main():
     args =[a for a in sys.argv[1:] if not a.startswith("--")]
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
@@ -98,6 +119,7 @@ def main():
             sys.exit("Testes falharam: versão NÃO lançada.")
         conferir_front()
     ARQ_VERSAO.write_text(ARQ_VERSAO.read_text(encoding="utf-8").replace(f'"{atual}"', f'"{nova}"'), encoding="utf-8")
+    extras = atualizar_versao_do_app(atual, nova)
     cab = f"## {nova} - {date.today().isoformat()}\n\n{texto}\n\n"
     antigo = ARQ_CHANGELOG.read_text(encoding="utf-8") if ARQ_CHANGELOG.exists() else CABECALHO
     if antigo.startswith(CABECALHO):
@@ -105,7 +127,7 @@ def main():
     else:
         novo = CABECALHO + cab + antigo
     ARQ_CHANGELOG.write_text(novo, encoding="utf-8")
-    sh("git", "add", "painel/servidor/versao.py", "CHANGELOG.md")
+    sh("git", "add", "painel/servidor/versao.py", "CHANGELOG.md", "painel/app-android/android/app/build.gradle", *extras)
     sh("git", "commit", "-m", f"Versão {nova}")
     sh("git", "tag", "-a", tag, "-m", f"Versão {nova}")
     if "--sem-push" in flags:

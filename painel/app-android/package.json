@@ -1,7 +1,7 @@
 {
   "name": "painel-mesa-app-android",
   "private": true,
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "App Android (Capacitor) do modo direto: fala com a mesa sem o PC. O front vem de ../frontend.",
   "scripts": {
     "front": "npm --prefix ../frontend run build:app",
