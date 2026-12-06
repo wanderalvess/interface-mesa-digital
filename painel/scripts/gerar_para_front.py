@@ -33,7 +33,7 @@ def ids_protocolo() -> dict:
     canais = range(1, P.TOTAL_CANAIS + 1)
     tipos_canal = (
         "fader", "mute", "pan", "ganho", "fase", "48v", "main_l", "main_r", "fx1", "fx2", "atraso", "solo",
-        "gate", "gate_threshold", "compressor", "comp_ratio", "comp_attack", "comp_release", "comp_threshold",
+        "gate", "gate_threshold", "gate_attack", "gate_decay", "gate_hold", "compressor", "comp_ratio", "comp_attack", "comp_release", "comp_threshold",
         "comp_ganho", "hp_freq",
     )
     canal = {t: [P.obter_id(c, t) for c in canais] for t in tipos_canal}

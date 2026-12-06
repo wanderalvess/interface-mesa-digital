@@ -1,5 +1,31 @@
 # Histórico de versões
 
+## 1.9.0 - 2026-12-06
+
+Medimos com a mesa de verdade o atraso e o compressor da saída principal, o gate do canal e os medidores do DIGI, e o painel passou a usar o que descobrimos. A mesa voltou ao estado original depois de cada medição.
+
+### Novo no painel e no app
+- **Atraso da saída principal** na tela EQ Saída: de 0 a 10,0 ms, em botões −1, −0,1, +0,1, +1 e Zerar, valendo para L e R juntos ou para um lado só. Serve para alinhar as caixas de apoio do fundo.
+- **Compressor da saída**: limiar, ataque, liberação e ganho agora se ajustam na tela EQ Saída (a razão continua só de leitura).
+- **Gate do canal completo**: ataque, espera (hold) e decaimento (decay) na tela do canal, em Dinâmica, além do limiar que já existia.
+- **Seção Evolução** (Sistema > Ajuda, e Configurações no app): o que ficou disponível em cada versão, o que falta conferir na mesa e o que vem a seguir.
+
+### Descobertas do protocolo (medidas na mesa)
+- Atraso da saída: unidade de 0,1 ms, máximo de 10,0 ms.
+- Compressor da saída: ataque, liberação, limiar e ganho (os IDs que o painel já supunha estavam certos).
+- Gate: ataque, decay e hold do canal. O limiar já era conhecido.
+- DIGI: o lado esquerdo é o byte baixo do medidor e o direito é o byte alto.
+- A faixa do GEQ da saída (±12 dB) foi reconfirmada.
+
+### Limites conhecidos
+- Os novos controles foram conferidos no simulador e a leitura na mesa real, mas **ainda não foram usados escrevendo na mesa pelo painel**: teste primeiro no canal 24 e com o atraso em 0, com os amplificadores desligados.
+- As faixas do gate (ataque 1 a 200 ms, espera 0 a 2000 ms, decaimento ×1 a ×10) e do compressor da saída são supostas dentro do que vimos; os extremos reais ainda não foram medidos.
+- O atraso do MAIN R é deduzido do MAIN L (mesmo deslocamento dos demais IDs da saída).
+- Falta calibrar os medidores acima de −11 dB.
+
+### Bastidores
+- A mesa só aceita um controle por vez: dois clientes ao mesmo tempo, ou conexões muito seguidas, podem travar a porta de controle até reiniciar a mesa.
+
 ## 1.8.0 - 2026-12-05
 
 Primeira versão com o app Android (APK) na Release. Conferida em tablet e celular no modo demonstração; **ainda não foi testada na mesa de verdade** (os códigos dos botões de Mídia não foram calibrados na mesa).

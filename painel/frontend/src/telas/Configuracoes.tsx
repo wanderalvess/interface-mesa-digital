@@ -1,6 +1,7 @@
 import { signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
+import { Evolucao } from "../componentes/Evolucao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { mostrarAviso } from "../estado/avisos";
@@ -292,6 +293,14 @@ export function Configuracoes() {
       <Sessao />
       <Perfis />
       <RegistroDeAlteracoes />
+      <section class="cartao">
+        <h2>Evolução</h2>
+        <p class="suave">O que já está disponível em cada versão e o que vem a seguir.</p>
+        <details>
+          <summary>Ver a evolução</summary>
+          <Evolucao />
+        </details>
+      </section>
       <section class="cartao">
         <h2>Sobre</h2>
         <p>

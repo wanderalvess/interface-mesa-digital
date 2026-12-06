@@ -19,7 +19,7 @@ function pegar(lista: number[] | undefined, n: number, nome: string): number {
 
 /**
  * `tipo` do canal: fader, mute, pan, ganho, fase, 48v, main_l, main_r, fx1, fx2, atraso, solo, gate,
- * gate_threshold, compressor, comp_ratio, comp_attack, comp_release, comp_threshold, comp_ganho,
+ * gate_threshold, gate_attack, gate_decay, gate_hold, compressor, comp_ratio, comp_attack, comp_release, comp_threshold, comp_ganho,
  * hp_freq, aux1..aux8 ou eq_{tipo,freq,ganho,q}_{1..5}.
  */
 export const idCanal = (c: number, tipo: string): number => pegar(canal[tipo], c, `canal.${tipo}`);

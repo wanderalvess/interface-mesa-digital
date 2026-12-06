@@ -34,6 +34,15 @@ BASE_GATE = 0x0042      # CONFIRMADO na mesa real (2026-11-12): 1 = LIGADO, 0 = 
 BASE_GATE_THRESHOLD = 0x0043 # CONFIRMADO na mesa real (2026-11-12): Threshold do gate, unidade 1 dB, valor = -threshold (80 = -80 dB, 0 = 0 dB)
 GATE_THRESHOLD_MIN = 0   # 0 dB (# TODO-CONFIRMAR)
 GATE_THRESHOLD_MAX = 80  # -80 dB (# TODO-CONFIRMAR)
+# Attack, decay e hold do gate: IDs CONFIRMADOS na mesa real (2026-12-05, medidos no CH24: 0x05D7..0x05D9).
+# As faixas abaixo são SUPOSTAS (só vimos attack 3..61 ms, decay x2..x4, hold 0..590 ms): TODO-CONFIRMAR os extremos.
+BASE_GATE_ATTACK = 0x0045  # ms inteiros (padrão 3)
+BASE_GATE_DECAY = 0x0046   # multiplicador inteiro (padrão 2 = "x2")
+BASE_GATE_HOLD = 0x0047    # ms inteiros (padrão 0)
+GATE_ATTACK_MIN, GATE_ATTACK_MAX = 1, 200
+GATE_DECAY_MIN, GATE_DECAY_MAX = 1, 10
+GATE_HOLD_MIN, GATE_HOLD_MAX = 0, 2000
+ATRASO_SAIDA_MAX = 100     # atraso da saída MAIN: 0,1 ms por passo, máximo 10,0 ms (CONFIRMADO 2026-12-05)
 
 BASE_GANHO = 0x0048
 BASE_FASE = 0x0049      # CONFIRMADO na mesa real (2026-11-12): 1 = normal ("+"), 0 = invertida ("-")
@@ -434,6 +443,24 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
+        # Attack (ms), decay (multiplicador) e hold (ms) do gate: IDs confirmados em 2026-12-05
+        for base_g, tipo_g, rot_g, mn_g, mx_g, unid in (
+            (BASE_GATE_ATTACK, "gate_attack", "ATTACK", GATE_ATTACK_MIN, GATE_ATTACK_MAX, "ms"),
+            (BASE_GATE_DECAY, "gate_decay", "DECAY", GATE_DECAY_MIN, GATE_DECAY_MAX, "multiplicador (x2 = 2)"),
+            (BASE_GATE_HOLD, "gate_hold", "HOLD", GATE_HOLD_MIN, GATE_HOLD_MAX, "ms"),
+        ):
+            id_g = base_g + offset
+            mapa[id_g] = ParametroInfo(
+                id=id_g,
+                canal=canal,
+                tipo=tipo_g,
+                min_val=mn_g,
+                max_val=mx_g,
+                nome=f"CH{canal}_GATE_{rot_g}",
+                descricao=f"{rot_g.capitalize()} do Gate do Canal {canal} ({unid}; faixa suposta {mn_g}..{mx_g})",
+                somente_leitura=False,
+            )
+
         # Ganho (0..63)
         id_ganho = BASE_GANHO + offset
         mapa[id_ganho] = ParametroInfo(
@@ -786,17 +813,18 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
 
     # Equalizador da Saída MAIN L e MAIN R (confirmados na mesa real, 2026-11-12)
     for lado, off_lado, sufixo in (("master_l", 0, "L"), ("master_r", OFFSET_MASTER_R, "R")):
-        # Atraso (somente leitura: unidade desconhecida)
+        # Atraso da saída (0,1 ms por passo, 0..100 = 0,0..10,0 ms; CONFIRMADO na mesa real em 2026-12-05 no MAIN L;
+        # o MAIN R usa o mesmo deslocamento 0x6D dos demais IDs da saída)
         id_delay = ID_MASTER_EQ_L_DELAY + off_lado
         mapa[id_delay] = ParametroInfo(
             id=id_delay,
             canal=lado,
             tipo="eq_delay",
             min_val=0,
-            max_val=65535,
+            max_val=ATRASO_SAIDA_MAX,
             nome=f"MASTER_EQ_DELAY_{sufixo}",
-            descricao=f"Atraso da saída Master {sufixo} (somente leitura)",
-            somente_leitura=True,
+            descricao=f"Atraso da saída Master {sufixo} (0,1 ms por passo, 0..100 = 0,0..10,0 ms)",
+            somente_leitura=False,
         )
 
         # Bypass do EQ (0 = ativo, 1 = bypass)
@@ -1049,12 +1077,14 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         nome="LINK_CANAIS", descricao="Mascara de pares de canais ligados (bit = par)", somente_leitura=True,
     )
 
+    # attack, release, threshold e gain CONFIRMADOS em 2026-12-05 (ver PROTOCOLO.md); o ratio continua só leitura.
+    # Faixas gravadas: as vistas na mesa (attack até 452,6 ms, release até 2260 ms, threshold -80..0 dB, ganho 0..+12 dB).
     nomes_comp = (("on", 0, 0, 1, "Compressor da saída ligado (1 = ligado)", False),
                   ("ratio", 1, 100, 6000, "Ratio do compressor da saída (100 = 1:1)", True),
-                  ("attack", 2, 30, 2532, "Attack do compressor da saída (0,1 ms)", True),
-                  ("release", 3, 0, 65535, "Release do compressor da saída (0,1 ms)", True),
-                  ("threshold", 4, 0, 65535, "Threshold do compressor da saída (0,1 dB, bit 15 = negativo)", True),
-                  ("gain", 5, 0, 65535, "Ganho do compressor da saída (1200 = 0 dB)", True))
+                  ("attack", 2, 10, 5000, "Attack do compressor da saída (0,1 ms)", False),
+                  ("release", 3, 100, 30000, "Release do compressor da saída (0,1 ms)", False),
+                  ("threshold", 4, 0, 0x8320, "Threshold do compressor da saída (0,1 dB, bit 15 = negativo, -80,0..0,0 dB)", False),
+                  ("gain", 5, COMP_GANHO_ZERO, COMP_GANHO_MAX, "Ganho do compressor da saída (1200 = 0 dB, até +12 dB)", False))
     for lado, off in (("L", 0), ("R", OFFSET_COMP_SAIDA_R)):
         for nome, d, mn, mx, desc, ro in nomes_comp:
             pid = ID_COMP_SAIDA_L_ON + d + off
@@ -1223,6 +1253,12 @@ def obter_id(canal: int | str, tipo: str) -> int:
             return BASE_GATE + offset
         elif tipo_norm in ("gate_threshold", "gate_thresh"):
             return BASE_GATE_THRESHOLD + offset
+        elif tipo_norm == "gate_attack":
+            return BASE_GATE_ATTACK + offset
+        elif tipo_norm == "gate_decay":
+            return BASE_GATE_DECAY + offset
+        elif tipo_norm == "gate_hold":
+            return BASE_GATE_HOLD + offset
         elif tipo_norm in ("fase", "phase"):
             return BASE_FASE + offset
         elif tipo_norm in ("compressor", "comp"):

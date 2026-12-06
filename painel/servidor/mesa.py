@@ -205,6 +205,10 @@ class ClienteMesa:
                 self.estado[pid] = 1  # 1 = EQ ativo (0 = bypass ligado)
             elif pinfo.tipo == "gate_threshold":
                 self.estado[pid] = 80  # -80 dB
+            elif pinfo.tipo == "gate_attack":
+                self.estado[pid] = 3
+            elif pinfo.tipo == "gate_decay":
+                self.estado[pid] = 2
             elif pinfo.tipo == "comp_ratio":
                 self.estado[pid] = 100  # 1:1
             elif pinfo.tipo == "comp_attack":

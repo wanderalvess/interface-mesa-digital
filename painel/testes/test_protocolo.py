@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1611  # +6: DIGI pan, atraso e fase (L e R)
+        assert len(todos) == 1683  # 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -686,11 +686,11 @@ def test_eq_master_ids_e_somente_leitura():
     with pytest.raises(ValueError):
         validar_parametro(ID_MASTER_EQ_L_BYPASS, 2)
 
-    # Delay, HP, LP são SOMENTE LEITURA
-    with pytest.raises(ValueError, match="somente leitura"):
-        validar_parametro(ID_MASTER_EQ_L_DELAY, 10)
-    with pytest.raises(ValueError, match="somente leitura"):
-        validar_parametro(ID_MASTER_EQ_R_DELAY, 10)
+    # Atraso da saída: gravável de 0 a 100 (0,1 ms por passo; confirmado em 2026-12-05). HP e LP seguem SOMENTE LEITURA
+    validar_parametro(ID_MASTER_EQ_L_DELAY, 100)
+    validar_parametro(ID_MASTER_EQ_R_DELAY, 0)
+    with pytest.raises(ValueError):
+        validar_parametro(ID_MASTER_EQ_L_DELAY, 101)
     with pytest.raises(ValueError, match="somente leitura"):
         validar_parametro(ID_MASTER_EQ_L_HP, 80)
     with pytest.raises(ValueError, match="somente leitura"):

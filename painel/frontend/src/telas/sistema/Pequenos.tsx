@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api } from "../../api/rest";
 import type { RespostaProcuraMesa, RespostaTesteMesa } from "../../api/tipos";
 import { Botao } from "../../componentes/Botao";
+import { Evolucao } from "../../componentes/Evolucao";
 import { CampoTexto } from "../../componentes/CampoTexto";
 import { Modal } from "../../componentes/Modal";
 import { mensagemDe, useCarga } from "../../componentes/useCarga";
@@ -31,6 +32,15 @@ export function ModalConectados({ aoFechar }: { aoFechar: () => void }) {
           </li>
         ))}
       </ul>
+    </Modal>
+  );
+}
+
+/** Evolução do painel: o que ficou disponível em cada versão e o que vem a seguir. */
+export function ModalEvolucao({ aoFechar }: { aoFechar: () => void }) {
+  return (
+    <Modal aberto titulo="Evolução" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+      <Evolucao />
     </Modal>
   );
 }

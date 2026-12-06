@@ -62,7 +62,9 @@ def test_novos_ids_existem_e_tipos():
     assert PARAMETROS_PERMITIDOS[F(8) + 2].tipo == "mute"
     assert PARAMETROS_PERMITIDOS[F(3) + 12].somente_leitura is True
     assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON].somente_leitura is False
-    assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON + 1].somente_leitura is True
+    assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON + 1].somente_leitura is True  # ratio
+    for d in (2, 3, 4, 5):  # attack, release, threshold e gain da saída foram confirmados em 2026-12-05
+        assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON + d].somente_leitura is False
     assert ID_ORIGEM_CANAL == {1: 0x0B1F, 2: 0x0B20}
 
 
@@ -150,8 +152,7 @@ def test_valores_fora_da_faixa_dao_400(pid, valor):
     F(1) + 12, F(1) + 13,          # solo do AUX
     F(1) + 0xF,                    # bypass do EQ do AUX
     0x0B5F, 0x0B60,                # solo do FX1
-    ID_COMP_SAIDA_L_ON + 1, ID_COMP_SAIDA_L_ON + 2, ID_COMP_SAIDA_L_ON + 3,
-    ID_COMP_SAIDA_L_ON + 4, ID_COMP_SAIDA_L_ON + 5,
+    ID_COMP_SAIDA_L_ON + 1,        # ratio do compressor da saída
     ID_COMP_SAIDA_L_ON + OFFSET_COMP_SAIDA_R + 1,
 ])
 def test_somente_leitura_recusado(pid):
@@ -180,3 +181,19 @@ def test_envio_do_fx_preserva_pre():
         assert cliente.estado[ID_FX1_AUX1] == 650
 
     asyncio.run(cenario())
+
+
+def test_atraso_da_saida_comp_e_gate_aceitam_valores_medidos_e_recusam_fora_da_faixa():
+    from painel.servidor.protocolo import ID_MASTER_EQ_L_DELAY, ID_MASTER_EQ_R_DELAY, obter_id
+    com_faixa = [
+        (ID_MASTER_EQ_L_DELAY, 100, 101), (ID_MASTER_EQ_R_DELAY, 0, 101),   # atraso da saída até 10,0 ms
+        (ID_COMP_SAIDA_L_ON + 2, 4526, 5001), (ID_COMP_SAIDA_L_ON + 3, 22604, 30001),
+        (ID_COMP_SAIDA_L_ON + 4, 33208, 0x8321), (ID_COMP_SAIDA_L_ON + 5, 1259, 1199),
+        (obter_id(24, "gate_attack"), 61, 201), (obter_id(24, "gate_decay"), 4, 11), (obter_id(24, "gate_hold"), 590, 2001),
+    ]
+    assert obter_id(24, "gate_attack") == 0x05D7 and obter_id(24, "gate_decay") == 0x05D8 and obter_id(24, "gate_hold") == 0x05D9
+    with TestClient(app) as c:
+        adm = _login(c, "admin", "senha-de-teste")
+        for pid, bom, ruim in com_faixa:
+            assert _definir(c, adm, pid, bom).status_code == 200, hex(pid)
+            assert _definir(c, adm, pid, ruim).status_code == 400, hex(pid)

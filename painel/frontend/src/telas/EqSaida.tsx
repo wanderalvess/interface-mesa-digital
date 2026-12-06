@@ -7,7 +7,7 @@ import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
 import { Geq } from "../componentes/Geq";
 import { mensagemDe } from "../componentes/useCarga";
-import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
+import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import { EQ_GANHO_ZERO, FREQ_PADRAO_MASTER, dbParaGanho, ganhoParaDb, hzTexto, type BandaEq } from "../dominio/eq";
 import { IDS_GEQ_MASTER_ON, idEqMaster, idEqMasterBanda, idGeqMaster, idsCompSaida } from "../dominio/ids";
 import { textoGanhoComp, textoLigado, textoMs, textoRatio, textoThreshold } from "../dominio/retornos";
@@ -74,19 +74,15 @@ function bandasMaster(): BandaEq[] {
 
 function CompSaida({ travado }: { travado: boolean }) {
   const on = valorDe(idsCompSaida("on")[0]!).value;
-  const linhas: Array<[string, number, (v: number) => string]> = [
-    ["Ratio", idsCompSaida("ratio")[0]!, textoRatio],
-    ["Attack", idsCompSaida("attack")[0]!, textoMs],
-    ["Release", idsCompSaida("release")[0]!, textoMs],
-    ["Threshold", idsCompSaida("threshold")[0]!, textoThreshold],
-    ["Ganho", idsCompSaida("gain")[0]!, textoGanhoComp],
-  ];
+  const ratio = valorDe(idsCompSaida("ratio")[0]!).value;
+  // L e R recebem o mesmo valor (o primeiro ID é o L, o segundo o R).
+  const par = (campo: "attack" | "release" | "threshold" | "gain") => ({ id: idsCompSaida(campo)[0]!, tambem: idsCompSaida(campo).slice(1) });
   return (
     <section class="cartao">
       <header class="cartao-cabecalho">
         <div>
           <h2>Compressor da saída</h2>
-          <span class="suave">Liga e desliga L e R juntos. Os demais valores só são mostrados.</span>
+          <span class="suave">Vale para L e R juntos. A razão (ratio) só é mostrada; o resto pode ser ajustado aqui.</span>
         </div>
         <button
           type="button"
@@ -99,18 +95,17 @@ function CompSaida({ travado }: { travado: boolean }) {
         </button>
       </header>
       <dl class="leituras">
-        {linhas.map(([rotulo, id, fmt]) => {
-          const v = valorDe(id).value;
-          return (
-            <div key={rotulo} class="leitura">
-              <dt>{rotulo}</dt>
-              <dd>
-                {v === undefined ? "—" : fmt(v)} <small class="suave">somente leitura</small>
-              </dd>
-            </div>
-          );
-        })}
+        <div class="leitura">
+          <dt>Ratio</dt>
+          <dd>
+            {ratio === undefined ? "—" : textoRatio(ratio)} <small class="suave">somente leitura</small>
+          </dd>
+        </div>
       </dl>
+      <Ajuste {...par("threshold")} rotulo="Limiar (threshold)" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={textoThreshold} desabilitado={travado} />
+      <Ajuste {...par("attack")} rotulo="Ataque (attack)" min={10} max={5000} step={10} texto={textoMs} desabilitado={travado} />
+      <Ajuste {...par("release")} rotulo="Liberação (release)" min={100} max={30000} step={100} texto={textoMs} desabilitado={travado} />
+      <Ajuste {...par("gain")} rotulo="Ganho de saída" min={1200} max={1320} texto={textoGanhoComp} desabilitado={travado} />
     </section>
   );
 }
@@ -131,6 +126,12 @@ export function EqSaida() {
   const bandas = bandasMaster();
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
+
+  const passoAtraso = (delta: number) => {
+    if (atraso === undefined) return;
+    const novo = Math.max(0, Math.min(ATRASO_CANAL_MAX, atraso + delta));
+    for (const l of ladosEscrita()) definir(idEqMaster(l, "delay"), novo);
+  };
 
   const alternarBypass = () => {
     const novo = eqAtivo ? 0 : 1;
@@ -218,10 +219,22 @@ export function EqSaida() {
             <dd>{lp >= 20000 ? "Desligado" : hzTexto(lp)}</dd>
           </div>
           <div class="leitura">
-            <dt>Atraso da saída</dt>
-            <dd>{atraso === undefined ? "não informado" : atraso === 0 ? "Sem atraso" : `Com atraso (valor ${atraso} na mesa)`}</dd>
+            <dt>Atraso da saída ({textoLado()})</dt>
+            <dd>{atraso === undefined ? "não informado" : atraso === 0 ? "Sem atraso" : atrasoParaMsTexto(atraso)}</dd>
           </div>
         </dl>
+        <div class="linha-passos" role="group" aria-label="Atraso da saída">
+          <span>Atraso</span>
+          {([[-10, "−1", "Diminuir 1 ms"], [-1, "−0,1", "Diminuir 0,1 ms"], [1, "+0,1", "Aumentar 0,1 ms"], [10, "+1", "Aumentar 1 ms"]] as const).map(([d, txt, rot]) => (
+            <Botao key={rot} aria-label={rot} disabled={travado || atraso === undefined} onClick={() => passoAtraso(d)}>
+              {txt}
+            </Botao>
+          ))}
+          <Botao aria-label="Zerar o atraso" disabled={travado || atraso === undefined || atraso === 0} onClick={() => ladosEscrita().forEach((l) => definir(idEqMaster(l, "delay"), 0))}>
+            Zerar
+          </Botao>
+        </div>
+        <p class="suave">O atraso vai de 0 a 10,0 ms e muda o som das caixas na hora (serve para alinhar caixas de apoio). Mude devagar.</p>
         <p class="suave">Arraste um ponto para cima ou para baixo para mudar o ganho. Frequência, largura e filtros são ajustados na própria mesa.</p>
       </section>
 

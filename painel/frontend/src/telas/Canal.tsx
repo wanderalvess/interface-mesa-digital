@@ -257,6 +257,9 @@ function Dinamica({ c }: { c: number }) {
           texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
           desabilitado={!lido}
         />
+        <Ajuste id={idCanal(c, "gate_attack")} rotulo="Ataque (attack)" min={1} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
+        <Ajuste id={idCanal(c, "gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={!lido} />
+        <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={1} max={10} texto={(v) => `×${v}`} desabilitado={!lido} />
       </section>
       <section class="cartao">
         <header class="cartao-cabecalho">

@@ -23,6 +23,7 @@ import { ModalPerfis } from "./sistema/Perfis";
 import {
   ModalConectados,
   ModalConectarMesa,
+  ModalEvolucao,
   ModalNovidades,
 } from "./sistema/Pequenos";
 import { ModalUsuarios } from "./sistema/Usuarios";
@@ -40,6 +41,7 @@ type Aberto =
   | "seguir"
   | "catalogo"
   | "novidades"
+  | "evolucao"
   | "reconectar"
   | "como_conectar"
   | null;
@@ -518,6 +520,11 @@ export function Sistema() {
                 aoClicar={() => setAberto("catalogo")}
               />
               <Item
+                titulo="Evolução"
+                sub="O que já está disponível e o que vem a seguir"
+                aoClicar={() => setAberto("evolucao")}
+              />
+              <Item
                 titulo="Novidades"
                 sub="O que mudou em cada versão do painel"
                 aoClicar={() => setAberto("novidades")}
@@ -542,6 +549,7 @@ export function Sistema() {
       {aberto === "seguir" && <ModalSeguir aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
+      {aberto === "evolucao" && <ModalEvolucao aoFechar={fechar} />}
       {aberto === "como_conectar" && (
         <Modal aberto titulo="Como conectar outros aparelhos" aoFechar={fechar} acoes={<Botao onClick={fechar}>Fechar</Botao>}>
           <ComoConectar />

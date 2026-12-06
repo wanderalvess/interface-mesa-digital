@@ -44,6 +44,8 @@ export function estadoInicialSimulado(): Map<number, number> {
     else if (t === "eq_hp") v = 20;
     else if (t === "eq_lp") v = 20000;
     else if (t === "gate_threshold") v = 80;
+    else if (t === "gate_attack") v = 3;
+    else if (t === "gate_decay") v = 2;
     else if (t === "comp_ratio") v = 100;
     else if (t === "comp_attack") v = 100;
     else if (t === "comp_release") v = 5000;

@@ -76,10 +76,11 @@ export function compThresholdParaDb(valor: unknown): number {
   return Math.round(v) / 10;
 }
 
-export function dbParaCompThreshold(db: unknown): number {
+/** `limiteDb`: piso aceito (60 nos canais; a saída principal chega a 80). */
+export function dbParaCompThreshold(db: unknown, limiteDb = 60): number {
   const v = num(db);
   if (v >= 0) return 0;
-  const mag = Math.max(0, Math.min(600, Math.round(Math.abs(v) * 10)));
+  const mag = Math.max(0, Math.min(limiteDb * 10, Math.round(Math.abs(v) * 10)));
   return mag === 0 ? 0 : BIT_PRE | mag;
 }
 
