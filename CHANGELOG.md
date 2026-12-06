@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.9.1 - 2026-12-06
+
+- feat: melhorias das outras sessoes (mixer, primeiro acesso, autenticacao)
+- build(front): atualiza o front compilado
+- feat(front): Inicio mostra o estado do Master com atalho de mute e ajuda recolhida
+
 ## 1.9.0 - 2026-12-06
 
 - feat: atraso da saida, compressor da saida e gate completo editaveis; secao Evolucao (1.9.0)
