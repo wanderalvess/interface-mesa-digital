@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.9.2 - 2026-12-06
+
+- feat: faixas do gate e do compressor da saida medidas no app original; GEQ cabe no celular
+- fix(release): script atualiza versionName do APK e os package.json; alinha 1.9.1
+
 ## 1.9.1 - 2026-12-06
 
 - feat: melhorias das outras sessoes (mixer, primeiro acesso, autenticacao)
