@@ -23,13 +23,33 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.9.2",
+    data: "2026-12-06",
+    titulo: "Escritas conferidas na mesa e faixas corretas",
+    itens: [
+      { estado: "disponivel", texto: "Atraso da saída, compressor da saída e gate do canal 24 conferidos escrevendo na mesa pelo painel: a mesa guardou exatamente o esperado." },
+      { estado: "disponivel", texto: "Faixas corrigidas conforme o app original: gate com ataque de 3 a 200 ms e decaimento de ×2 a ×32; compressor da saída com ataque até 1000 ms, liberação até 5000 ms e ganho de 0 a +20 dB." },
+      { estado: "disponivel", texto: "GEQ da saída no celular em pé: as 15 bandas cabem na tela, sem rolar para o lado." },
+      { estado: "proximo", texto: "Calibrar os medidores acima de −11 dB e medir os degraus do decaimento do gate." },
+    ],
+  },
+  {
+    versao: "1.9.1",
+    data: "2026-12-06",
+    titulo: "Tela Início renovada",
+    itens: [
+      { estado: "disponivel", texto: "O Início mostra se a saída principal (Master) está aberta ou mutada, com botão Mutar/Desmutar para quem tem permissão." },
+      { estado: "disponivel", texto: "A ajuda ficou recolhida no fim da tela Início." },
+    ],
+  },
+  {
     versao: "1.9.0",
     data: "2026-12-06",
     titulo: "Atraso da saída, compressor da saída e gate completo",
     itens: [
-      { estado: "conferir", texto: "Atraso da saída principal (0 a 10,0 ms) com botões −1, −0,1, +0,1, +1 e Zerar, em L e R juntos ou separados." },
-      { estado: "conferir", texto: "Compressor da saída: limiar, ataque, liberação e ganho agora se ajustam na tela EQ Saída (a razão continua só de leitura)." },
-      { estado: "conferir", texto: "Gate do canal: ataque, espera (hold) e decaimento (decay) na tela do canal, em Dinâmica." },
+      { estado: "disponivel", texto: "Atraso da saída principal (0 a 10,0 ms) com botões −1, −0,1, +0,1, +1 e Zerar, em L e R juntos ou separados." },
+      { estado: "disponivel", texto: "Compressor da saída: limiar, ataque, liberação e ganho agora se ajustam na tela EQ Saída (a razão continua só de leitura)." },
+      { estado: "disponivel", texto: "Gate do canal: ataque, espera (hold) e decaimento (decay) na tela do canal, em Dinâmica." },
       { estado: "disponivel", texto: "DIGI esquerdo e direito conferidos na mesa: cada lado do medidor mostra o seu próprio nível." },
       { estado: "disponivel", texto: "Seção Evolução (esta tela): o que mudou em cada versão e o que vem a seguir." },
     ],

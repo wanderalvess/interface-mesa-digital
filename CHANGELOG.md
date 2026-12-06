@@ -2,21 +2,28 @@
 
 ## 1.9.2 - 2026-12-06
 
-- feat: faixas do gate e do compressor da saida medidas no app original; GEQ cabe no celular
-- fix(release): script atualiza versionName do APK e os package.json; alinha 1.9.1
+Conferimos na mesa real as escritas da 1.9.0 e medimos até onde cada controle vai no app original; o painel agora usa essas faixas.
+
+### Novo no painel e no app
+- **Escritas conferidas na mesa**: atraso da saída, compressor da saída e gate do canal 24 foram mudados pelo painel e a mesa guardou exatamente o esperado (foto completa antes e depois). O atraso do MAIN R acompanha o do MAIN L, como supúnhamos. A mesa voltou ao estado original.
+- **Faixas corrigidas**: gate com ataque de 3 a 200 ms, espera de 0 a 2000 ms e decaimento de ×2 a ×32; compressor da saída com ataque de 3 a 1000 ms, liberação de 10 a 5000 ms, ganho de 0 a +20 dB e limiar de −80 a 0 dB. Antes o painel parava cedo demais (ex.: ganho só até +12 dB) ou deixava passar valores que o app original não aceita.
+- **GEQ da saída no celular em pé**: as 15 bandas agora cabem na tela, sem rolar para o lado (antes só 7 apareciam).
+
+### Bastidores
+- O número de versão do app Android (versionName) agora acompanha o do painel automaticamente a cada lançamento.
+- A mesa não limita nenhum valor escrito: quem impõe as faixas é só o painel e o app original.
+
+### Limites conhecidos
+- Falta calibrar os medidores acima de −11 dB.
+- Os degraus intermediários do decaimento do gate (entre ×2 e ×32) não foram medidos.
+- O APK continua assinado com uma chave nova a cada versão: para atualizar é preciso desinstalar o app antes (isso apaga os dados locais dele).
 
 ## 1.9.1 - 2026-12-06
 
-- feat: melhorias das outras sessoes (mixer, primeiro acesso, autenticacao)
-- build(front): atualiza o front compilado
-- feat(front): Inicio mostra o estado do Master com atalho de mute e ajuda recolhida
-
-## 1.9.0 - 2026-12-06
-
-- feat: atraso da saida, compressor da saida e gate completo editaveis; secao Evolucao (1.9.0)
-- docs(protocolo): atraso e compressor da saida, gate do canal e DIGI L/R medidos na mesa
-- feat(app): PIN opcional para todos os perfis, inclusive o administrador
-- fix(front): pontos HP e LP da curva EQ voltam para a linha de 0 dB
+### Novo no painel e no app
+- **Tela Início renovada**: mostra o estado da saída principal (Master) logo no topo — aberto, mutado ou com um lado só mutado — com o botão Mutar/Desmutar saída para quem tem permissão. A ajuda ficou recolhida no fim da tela.
+- **Primeiro acesso e login**: ajustes no fluxo de primeiro acesso e na autenticação, feitos junto com os testes de PIN opcional.
+- **Mixer**: ajustes de estilo na tela do mixer.
 
 ## 1.9.0 - 2026-12-06
 
@@ -36,7 +43,7 @@ Medimos com a mesa de verdade o atraso e o compressor da saída principal, o gat
 - A faixa do GEQ da saída (±12 dB) foi reconfirmada.
 
 ### Limites conhecidos
-- Os novos controles foram conferidos no simulador e a leitura na mesa real, mas **ainda não foram usados escrevendo na mesa pelo painel**: teste primeiro no canal 24 e com o atraso em 0, com os amplificadores desligados.
+- Os novos controles foram conferidos no simulador e a leitura na mesa real; a escrita pelo painel foi conferida na 1.9.2.
 - As faixas do gate (ataque 1 a 200 ms, espera 0 a 2000 ms, decaimento ×1 a ×10) e do compressor da saída são supostas dentro do que vimos; os extremos reais ainda não foram medidos.
 - O atraso do MAIN R é deduzido do MAIN L (mesmo deslocamento dos demais IDs da saída).
 - Falta calibrar os medidores acima de −11 dB.
