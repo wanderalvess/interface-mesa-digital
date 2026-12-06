@@ -2,6 +2,13 @@
 
 ## 1.9.0 - 2026-12-06
 
+- feat: atraso da saida, compressor da saida e gate completo editaveis; secao Evolucao (1.9.0)
+- docs(protocolo): atraso e compressor da saida, gate do canal e DIGI L/R medidos na mesa
+- feat(app): PIN opcional para todos os perfis, inclusive o administrador
+- fix(front): pontos HP e LP da curva EQ voltam para a linha de 0 dB
+
+## 1.9.0 - 2026-12-06
+
 Medimos com a mesa de verdade o atraso e o compressor da saída principal, o gate do canal e os medidores do DIGI, e o painel passou a usar o que descobrimos. A mesa voltou ao estado original depois de cada medição.
 
 ### Novo no painel e no app
