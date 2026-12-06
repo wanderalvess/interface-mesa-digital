@@ -23,6 +23,18 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.9.4",
+    data: "2026-12-06",
+    titulo: "Configurações em abas, RTA no tablet e presets no app",
+    itens: [
+      { estado: "disponivel", texto: "Configurações organizadas em abas (Mesa, Acesso, Registro, Sobre) e com a explicação de como outros aparelhos se conectam." },
+      { estado: "disponivel", texto: "O teclado do celular não cobre mais os campos do editor de Visão." },
+      { estado: "disponivel", texto: "Medição: RTA no próprio aparelho (tablet) usando o microfone dele." },
+      { estado: "disponivel", texto: "Tela Ajuda com glossário e busca dos termos." },
+      { estado: "disponivel", texto: "Presets de canal funcionam também no app direto, sem o painel." },
+    ],
+  },
+  {
     versao: "1.9.3",
     data: "2026-12-06",
     titulo: "Histórico atualizado",

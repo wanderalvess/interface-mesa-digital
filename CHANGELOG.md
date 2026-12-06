@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.9.4 - 2026-12-06
+
+- **Configurações em abas** (Mesa, Acesso, Registro, Sobre), com a explicação de como outros aparelhos conectam.
+- **Teclado** não cobre mais os campos do editor de Visão.
+- **Medição**: RTA no próprio aparelho (tablet), com o microfone dele.
+- **Ajuda**: glossário com busca.
+- **Presets de canal** no app direto.
+
 ## 1.9.3 - 2026-12-06
 
 - docs: changelog e Evolucao da 1.9.3
