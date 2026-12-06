@@ -33,6 +33,7 @@ export type Tela =
   | "eq_saida"
   | "eq_canal"
   | "medicao"
+  | "ajuda"
   | "grupos";
 
 /** Ordem em que a tela inicial do perfil é escolhida. */
