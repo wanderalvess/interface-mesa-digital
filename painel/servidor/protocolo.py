@@ -99,7 +99,7 @@ IDS_MASTER_SOLO = (0x0A00, 0x0A01, 0x0A6D, 0x0A6E)  # TODO-CONFIRMAR: IDs de sol
 OFFSET_MASTER_R = 0x006D
 
 # MAIN L
-ID_MASTER_EQ_L_DELAY = 0x09F9   # Atraso da saída MAIN L (somente leitura)
+ID_MASTER_EQ_L_DELAY = 0x09F9   # Atraso da saída MAIN L (somente leitura). CONFIRMADO 2026-12-05: unidade 0,1 ms, máximo 100 (= 10,0 ms)
 ID_MASTER_EQ_L_BYPASS = 0x0A03  # Bypass do EQ MAIN L. CONFIRMADO na mesa real (2026-11-12): 0 = bypass LIGADO, 1 = EQ ativo
 ID_MASTER_EQ_L_HP = 0x0A06      # Filtro corta-graves (HP) frequência (somente leitura)
 ID_MASTER_EQ_L_LP = 0x0A08      # Filtro corta-agudos (LP) frequência (somente leitura)
@@ -160,7 +160,9 @@ CANAIS_COM_HIZ = (1, 2)  # Hi-Z so nas entradas 1 e 2 (confirmado: CH1 = 0x0040,
 ID_LINK_MAIN = 0x0BF0          # LINK L&R do master (16 = ligado, confirmado pela varredura; somente leitura)
 # Compressor da saída MAIN L (CONFIRMADO na mesa real em 2026-11-13; R = L + 0x6D):
 # ON=0x09FA (1 = ligado), ratio=+1 (100 = 1:1), attack=+2 (0,1 ms; faixa vista 30..2532), release=+3 (0,1 ms; 5000 = 500 ms),
-# threshold=+4 (0,1 dB, bit 15 = negativo), gain=+5 (1200 = 0 dB). Só o ON foi alterado e lido; os demais só leitura até medir as faixas.
+# threshold=+4 (0,1 dB, bit 15 = negativo), gain=+5 (1200 = 0 dB). IDs de attack, release, threshold e gain CONFIRMADOS
+# movendo cada controle no app original (2026-12-05: 10,0 ms=100, 452,6 ms=4526; 500 ms=5000, 2260 ms=22604; -44,0 dB=33208; 5,9 dB=1259).
+# Seguem somente leitura no painel (falta medir os extremos de cada faixa).
 ID_COMP_SAIDA_L_ON = 0x09FA
 OFFSET_COMP_SAIDA_R = 0x006D
 # Origem do canal 1 e 2 (CONFIRMADO em 2026-11-13): 1 = entrada analógica (INPUT), 0 = retorno USB (REC PLAY). CH1 = 0x0B1F, CH2 = 0x0B20.
@@ -270,8 +272,8 @@ def extrair_byte_canal(valor_16bit: Optional[int], canal: int) -> int:
     return (valor_16bit >> 8) & 0xFF
 
 
-# TODO-CONFIRMAR (Claude): qual byte do ID 0x000E é o DIGI esquerdo e qual é o direito. Nas capturas
-# os dois bytes tinham níveis iguais (música estéreo), então a ordem alto=L / baixo=R é só suposição.
+# CONFIRMADO na mesa real (2026-12-05) com um vídeo de teste esquerdo/direito tocado pelo Bluetooth:
+# DIGI esquerdo = byte BAIXO e DIGI direito = byte ALTO do ID 0x000E (só o lado tocado saiu do piso de 181).
 def extrair_bytes_digi(valor_16bit: Optional[int]) -> Tuple[int, int]:
     """Extrai os bytes (L, R) do canal digital DIGI (ID 0x000E).
     

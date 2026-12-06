@@ -304,3 +304,12 @@ Quatro corridas de IDs consecutivos, todas em "identidade" (1, 2, 3…), com o t
 - `0x0B49`..`0x0B52`: 10 entradas (AUX1..AUX8 + MAIN L/R), provável **SYSTEM > OUTPUT**. O ID seguinte, `0x0B53`, é o fader do FX1 (consistente com a ordem dos blocos).
 - `0x0ADF`..`0x0AEE` e `0x0AEF`..`0x0AFE`: 16 + 16 entradas, prováveis **placa de som USB (entrada e saída)**.
 Nada disso está em `protocolo.py`: o painel não lê nem escreve esses IDs.
+
+## Medições de 2026-12-05 (atraso e compressor da saída, gate do canal)
+Feitas movendo cada controle no app original e comparando duas leituras completas da mesa (só o ID do controle mudou). Valores originais restaurados e conferidos depois de cada bloco.
+- **Atraso da saída MAIN L `0x09F9`:** unidade 0,1 ms; máximo aceito 100 (= 10,0 ms). Persiste depois de reiniciar a mesa.
+- **Compressor da saída MAIN L (R = L + 0x6D):** attack `0x09FC` (0,1 ms; 10,0 ms = 100, 452,6 ms = 4526), release `0x09FD` (0,1 ms; 500 ms = 5000, 2260 ms = 22604), threshold `0x09FE` (0,1 dB, bit 15 = negativo; -44,0 dB = 33208), gain `0x09FF` (1200 = 0 dB; 5,9 dB = 1259). O botão RESET restaura os valores e **liga** o compressor.
+- **Gate do canal** (medido no CH24; mesmo passo de 62 IDs por canal): threshold `0x0043` (80 = -80 dB, 57 = -57 dB), **attack `0x0045`** (ms inteiros; 3 -> 61), **decay `0x0046`** (x2 = 2, x4 = 4), **hold `0x0047`** (ms; 590 = 590 ms). O RESET do gate não muda o ON. Extremos de attack, decay e hold ainda não medidos.
+- **GEQ da saída:** banda de 25 Hz `0x0A27`, 380 = -12 dB, 500 = 0 dB, 620 = +12 dB (confirma a faixa já adotada).
+- **Cuidado de operação:** o app original (ou um script) e outro cliente conectados juntos, ou conexões muito seguidas, fizeram a porta 8088 da mesa recusar conexão duas vezes; só desligar e ligar a mesa resolveu.
+- **DIGI esquerdo/direito (medidores `0x000E`), 2026-12-05:** com um vídeo de teste (esquerdo, direito, estéreo, repete) tocado pelo Bluetooth, só o **byte baixo** saiu do silêncio (181) durante o trecho esquerdo e só o **byte alto** durante o direito. Esquerdo = byte baixo, direito = byte alto. Picos de música chegaram a 253.
