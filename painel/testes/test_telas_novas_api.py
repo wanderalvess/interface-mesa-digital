@@ -186,10 +186,10 @@ def test_envio_do_fx_preserva_pre():
 def test_atraso_da_saida_comp_e_gate_aceitam_valores_medidos_e_recusam_fora_da_faixa():
     from painel.servidor.protocolo import ID_MASTER_EQ_L_DELAY, ID_MASTER_EQ_R_DELAY, obter_id
     com_faixa = [
-        (ID_MASTER_EQ_L_DELAY, 100, 101), (ID_MASTER_EQ_R_DELAY, 0, 101),   # atraso da saída até 10,0 ms
-        (ID_COMP_SAIDA_L_ON + 2, 4526, 5001), (ID_COMP_SAIDA_L_ON + 3, 22604, 30001),
-        (ID_COMP_SAIDA_L_ON + 4, 33208, 0x8321), (ID_COMP_SAIDA_L_ON + 5, 1259, 1199),
-        (obter_id(24, "gate_attack"), 61, 201), (obter_id(24, "gate_decay"), 4, 11), (obter_id(24, "gate_hold"), 590, 2001),
+        (ID_MASTER_EQ_L_DELAY, 100, 101), (ID_MASTER_EQ_R_DELAY, 0, 101),   # atraso da saída até 10,0 ms; faixas conferidas no app original em 2026-12-06
+        (ID_COMP_SAIDA_L_ON + 2, 4526, 10001), (ID_COMP_SAIDA_L_ON + 3, 22604, 50001),
+        (ID_COMP_SAIDA_L_ON + 4, 33208, 0x8321), (ID_COMP_SAIDA_L_ON + 5, 1259, 1401),
+        (obter_id(24, "gate_attack"), 61, 201), (obter_id(24, "gate_decay"), 4, 33), (obter_id(24, "gate_hold"), 590, 2001),
     ]
     assert obter_id(24, "gate_attack") == 0x05D7 and obter_id(24, "gate_decay") == 0x05D8 and obter_id(24, "gate_hold") == 0x05D9
     with TestClient(app) as c:

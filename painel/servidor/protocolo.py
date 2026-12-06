@@ -39,8 +39,8 @@ GATE_THRESHOLD_MAX = 80  # -80 dB (# TODO-CONFIRMAR)
 BASE_GATE_ATTACK = 0x0045  # ms inteiros (padrão 3)
 BASE_GATE_DECAY = 0x0046   # multiplicador inteiro (padrão 2 = "x2")
 BASE_GATE_HOLD = 0x0047    # ms inteiros (padrão 0)
-GATE_ATTACK_MIN, GATE_ATTACK_MAX = 1, 200
-GATE_DECAY_MIN, GATE_DECAY_MAX = 1, 10
+GATE_ATTACK_MIN, GATE_ATTACK_MAX = 3, 200  # extremos vistos no app original em 2026-12-06
+GATE_DECAY_MIN, GATE_DECAY_MAX = 2, 32  # x2..x32 no app original (2026-12-06)
 GATE_HOLD_MIN, GATE_HOLD_MAX = 0, 2000
 ATRASO_SAIDA_MAX = 100     # atraso da saída MAIN: 0,1 ms por passo, máximo 10,0 ms (CONFIRMADO 2026-12-05)
 
@@ -1078,13 +1078,13 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
     )
 
     # attack, release, threshold e gain CONFIRMADOS em 2026-12-05 (ver PROTOCOLO.md); o ratio continua só leitura.
-    # Faixas gravadas: as vistas na mesa (attack até 452,6 ms, release até 2260 ms, threshold -80..0 dB, ganho 0..+12 dB).
+    # Faixas CONFIRMADAS no app original em 2026-12-06: attack 3,0..1000,0 ms, release 10..5000 ms, threshold -80..0 dB, ganho 0..+20 dB.
     nomes_comp = (("on", 0, 0, 1, "Compressor da saída ligado (1 = ligado)", False),
                   ("ratio", 1, 100, 6000, "Ratio do compressor da saída (100 = 1:1)", True),
-                  ("attack", 2, 10, 5000, "Attack do compressor da saída (0,1 ms)", False),
-                  ("release", 3, 100, 30000, "Release do compressor da saída (0,1 ms)", False),
+                  ("attack", 2, 30, 10000, "Attack do compressor da saída (0,1 ms)", False),
+                  ("release", 3, 100, 50000, "Release do compressor da saída (0,1 ms)", False),
                   ("threshold", 4, 0, 0x8320, "Threshold do compressor da saída (0,1 dB, bit 15 = negativo, -80,0..0,0 dB)", False),
-                  ("gain", 5, COMP_GANHO_ZERO, COMP_GANHO_MAX, "Ganho do compressor da saída (1200 = 0 dB, até +12 dB)", False))
+                  ("gain", 5, COMP_GANHO_ZERO, 1400, "Ganho do compressor da saída (1200 = 0 dB, até +20 dB)", False))
     for lado, off in (("L", 0), ("R", OFFSET_COMP_SAIDA_R)):
         for nome, d, mn, mx, desc, ro in nomes_comp:
             pid = ID_COMP_SAIDA_L_ON + d + off

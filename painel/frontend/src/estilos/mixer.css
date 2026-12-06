@@ -133,6 +133,14 @@
 .geq-slider::-webkit-slider-runnable-track { width: 6px; height: 100%; background: var(--trilha-fader); }
 .geq-slider::-webkit-slider-thumb { margin-top: 0; margin-left: -11px; }
 .modal .geq-grade { grid-template-columns: repeat(15, 30px); }
+/* Celular em pé: as 15 bandas cabem na largura, sem rolagem lateral. */
+@media (max-width: 480px) {
+  .geq-grade:not(.modal .geq-grade) { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 0.05rem; overflow-x: clip; }
+  .geq-banda { min-width: 0; }
+  .geq-valor, .geq-freq { font-size: 0.55rem; }
+  .geq-slider { width: 100%; max-width: 20px; }
+  .geq-slider::-webkit-slider-thumb { margin-left: -8px; }
+}
 
 /* ---------- medição ---------- */
 .grafico { display: block; width: 100%; height: auto; border-radius: var(--raio-card); }

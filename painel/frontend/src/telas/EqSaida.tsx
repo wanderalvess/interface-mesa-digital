@@ -103,9 +103,9 @@ function CompSaida({ travado }: { travado: boolean }) {
         </div>
       </dl>
       <Ajuste {...par("threshold")} rotulo="Limiar (threshold)" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={textoThreshold} desabilitado={travado} />
-      <Ajuste {...par("attack")} rotulo="Ataque (attack)" min={10} max={5000} step={10} texto={textoMs} desabilitado={travado} />
-      <Ajuste {...par("release")} rotulo="Liberação (release)" min={100} max={30000} step={100} texto={textoMs} desabilitado={travado} />
-      <Ajuste {...par("gain")} rotulo="Ganho de saída" min={1200} max={1320} texto={textoGanhoComp} desabilitado={travado} />
+      <Ajuste {...par("attack")} rotulo="Ataque (attack)" min={30} max={10000} step={10} texto={textoMs} desabilitado={travado} />
+      <Ajuste {...par("release")} rotulo="Liberação (release)" min={100} max={50000} step={100} texto={textoMs} desabilitado={travado} />
+      <Ajuste {...par("gain")} rotulo="Ganho de saída" min={1200} max={1400} texto={textoGanhoComp} desabilitado={travado} />
     </section>
   );
 }
