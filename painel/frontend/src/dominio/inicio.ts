@@ -16,6 +16,7 @@ export const DESCRICAO_DAS_TELAS: Record<string, string> = {
   pads: "Fundo sonoro no tom da música",
   medicao: "Medir o som da sala",
   sistema: "Conexão com a mesa, usuários e ajuda",
+  ajuda: "O que significam RTA, RT60, gate, EQ e outros termos",
 };
 
 export interface CartaoDoInicio {

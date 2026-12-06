@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import type { Tela } from "../dominio/permissoes";
+import { Ajuda } from "./Ajuda";
 import { Canal } from "./Canal";
 import { Cenas } from "./Cenas";
 import { Configuracoes } from "./Configuracoes";
@@ -35,6 +36,7 @@ const MIGRADAS: Partial<Record<Tela, () => JSX.Element>> = {
   eq_canal: EqCanal,
   eq_saida: EqSaida,
   medicao: Medicao,
+  ajuda: Ajuda,
 };
 
 export function telaMigrada(tela: Tela): boolean {
