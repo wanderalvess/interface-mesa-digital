@@ -313,6 +313,13 @@
 
 /* correções de altura: a linha da grade do canal não pode crescer com o conteúdo; a Medição rola só dentro da área */
 .canal-fixo { grid-template-rows: minmax(0, 1fr); }
+/* Celular em pé: duas linhas (faixa do canal, seções). Sem isto a 2ª linha era implícita, crescia com o conteúdo e a página rolava junto com a área interna. */
+@media (max-width: 899px) {
+  .canal-fixo { grid-template-rows: minmax(150px, 30%) minmax(0, 1fr); min-height: 0; }
+}
+/* Tela do canal: quem rola é só a área da seção; a página nunca. */
+.app-fixo > .conteudo:has(> .tela-canal) { overflow: hidden; }
+.tela-canal .canal-secao-conteudo { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .tela-medicao { overflow: auto; }
 @media (min-width: 900px) {
   .tela-medicao { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-content: start; align-items: start; gap: 0.6rem 1rem; }

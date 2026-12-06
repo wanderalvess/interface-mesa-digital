@@ -13,6 +13,7 @@ import {
   entrando,
   entrarComPin,
   entrarComSenha,
+  entrarSemPin,
   erroLogin,
   limparPin,
   manterConectado,
@@ -31,6 +32,7 @@ import {
   pedirAcessoMusico,
   podePedirAcesso,
 } from "../estado/login";
+import { setup } from "../estado/onboarding";
 import { conexaoPublica, iniciarConsultaPublica, versaoPainel } from "../estado/statusPublico";
 import { IlustracaoMesa, Marca } from "./Ilustracao";
 
@@ -275,6 +277,11 @@ export function Login() {
           <p class="suave">
             {modo === "musico" ? "Peça acesso ao seu retorno: você só mexe na sua mix." : pin ? "Digite o seu PIN." : "Use o seu usuário e senha, ou o PIN rápido."}
           </p>
+          {setup.value.semPin && modo !== "musico" && (
+            <Botao variante="primario" class="login-entrar" ocupado={entrando.value} onClick={() => void entrarSemPin()}>
+              Entrar sem PIN
+            </Botao>
+          )}
           {modo === "musico" ? <FormMusico /> : pin ? <FormPin /> : <FormSenha />}
           <button type="button" class="link" onClick={() => ativarModoDireto(ipDireto.peek())}>
             Operador: conectar direto à mesa, sem o PC

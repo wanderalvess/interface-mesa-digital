@@ -108,6 +108,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/sem-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Sem Pin
+         * @description Só administrador: o painel está sem PIN (qualquer aparelho da rede entra como administrador)?
+         */
+        get: operations["ver_sem_pin_api_auth_sem_pin_get"];
+        /**
+         * Mudar Sem Pin
+         * @description Só administrador: liga ou desliga a exigência de PIN para entrar no painel.
+         */
+        put: operations["mudar_sem_pin_api_auth_sem_pin_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/status": {
         parameters: {
             query?: never;
@@ -1909,6 +1933,11 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** ComandoSemPin */
+        ComandoSemPin: {
+            /** Ativo */
+            ativo: boolean;
+        };
         /** ComandoSweep */
         ComandoSweep: {
             /**
@@ -2178,6 +2207,59 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_sem_pin_api_auth_sem_pin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    mudar_sem_pin_api_auth_sem_pin_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoSemPin"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

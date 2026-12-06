@@ -15,6 +15,7 @@ import { useRolagemHorizontal } from "./componentes/useRolagemHorizontal";
 import { mostrarAviso } from "./estado/avisos";
 import { iniciarProcuraAutomatica } from "./estado/conexaoMesa";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
+import { entrarSemPin } from "./estado/login";
 import { cenaAtiva } from "./estado/mesa";
 import { modoDireto } from "./estado/modoDireto";
 import { consultarSetup, onboardingPendente, setup } from "./estado/onboarding";
@@ -80,10 +81,13 @@ export function App() {
     if (modoDireto.peek()) {
       sessaoVerificada.value = true; // sem servidor: não há sessão para restaurar; a pessoa toca em "Conectar"
     } else {
-      void consultarSetup();
-      restaurarSessao().then((u) => {
-        if (u) iniciarSessao(false);
-      });
+      // Primeiro vê se o painel está sem PIN; depois restaura a sessão e, se não houver e estiver sem PIN, entra sozinho.
+      void consultarSetup()
+        .then(() => restaurarSessao())
+        .then((u) => {
+          if (u) iniciarSessao(false);
+          else if (setup.peek().semPin && setup.peek().estado === "ok") void entrarSemPin();
+        });
     }
     const desligarHash = ligarHash();
     const desligarCheia = ligarTelaCheia();

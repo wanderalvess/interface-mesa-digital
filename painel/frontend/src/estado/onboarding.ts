@@ -7,7 +7,7 @@ import { entrarComResposta } from "./sessao";
 // Depois do PIN vem o passo a passo opcional (achar a mesa e ver como conectar outros aparelhos).
 
 export type EstadoSetup = "carregando" | "pendente" | "ok";
-export const setup = signal<{ estado: EstadoSetup; local: boolean }>({ estado: "carregando", local: true });
+export const setup = signal<{ estado: EstadoSetup; local: boolean; semPin: boolean }>({ estado: "carregando", local: true, semPin: false });
 
 const CHAVE_PENDENTE = "mesa.onboarding.pendente";
 function lerPendente(): boolean {
@@ -40,10 +40,10 @@ export function fecharOnboarding(): void {
 export async function consultarSetup(): Promise<void> {
   try {
     const r = await api.statusSetup();
-    setup.value = { estado: r.configurado ? "ok" : "pendente", local: r.local };
+    setup.value = { estado: r.configurado ? "ok" : "pendente", local: r.local, semPin: r.sem_pin === true };
   } catch {
     // servidor antigo (sem a rota) ou fora do ar: segue para a tela de entrada normal
-    setup.value = { estado: "ok", local: true };
+    setup.value = { estado: "ok", local: true, semPin: false };
   }
 }
 
@@ -71,7 +71,7 @@ export async function definirPinInicial(): Promise<boolean> {
   try {
     const r = await api.configurarPin(pinNovo.value);
     entrarComResposta(r);
-    setup.value = { estado: "ok", local: true };
+    setup.value = { estado: "ok", local: true, semPin: false };
     abrirOnboarding();
     iniciarSessao(true);
     pinNovo.value = "";

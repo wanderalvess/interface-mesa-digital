@@ -757,7 +757,7 @@ class ComandoConfiguracaoInicial(BaseModel):
 async def status_configuracao_inicial(request: Request):
     """Público: diz se falta o primeiro acesso (definir o PIN) e se esta requisição pode fazê-lo."""
     pendente = gerenciador_auth.precisa_configurar()
-    return {"configurado": not pendente, "local": _requisicao_local(request)}
+    return {"configurado": not pendente, "local": _requisicao_local(request), "sem_pin": gerenciador_auth.sem_pin_ativo()}
 
 
 @app.post("/api/setup")
@@ -787,6 +787,8 @@ async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response
         )
     elif cmd.pin:
         token, usuario = gerenciador_auth.autenticar_pin(cmd.pin, ip, lembrar=lembrar)
+    elif gerenciador_auth.sem_pin_ativo():
+        token, usuario = gerenciador_auth.autenticar_sem_pin(lembrar=lembrar)
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -859,6 +861,23 @@ async def obter_usuario_logado(_token: str = Depends(exigir_autenticacao)):
         "tempo_restante_segundos": max(0, int(sessao.expira_em - time.time())),
         "lembrada": sessao.lembrada,
     }
+
+
+class ComandoSemPin(BaseModel):
+    ativo: bool
+
+
+@app.get("/api/auth/sem-pin")
+async def ver_sem_pin(_token: str = Depends(exigir_admin)):
+    """Só administrador: o painel está sem PIN (qualquer aparelho da rede entra como administrador)?"""
+    return {"ativo": gerenciador_auth.sem_pin_ativo()}
+
+
+@app.put("/api/auth/sem-pin")
+async def mudar_sem_pin(cmd: ComandoSemPin, _token: str = Depends(exigir_admin)):
+    """Só administrador: liga ou desliga a exigência de PIN para entrar no painel."""
+    gerenciador_auth.definir_sem_pin(cmd.ativo)
+    return {"ativo": gerenciador_auth.sem_pin_ativo()}
 
 
 @app.get("/api/auth/perfis")

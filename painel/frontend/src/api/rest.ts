@@ -137,7 +137,9 @@ export interface InfoAtualizacaoApi {
 }
 
 export const api = {
-  statusSetup: () => chamar<{ configurado: boolean; local: boolean }>("GET", "/api/setup/status"),
+  statusSetup: () => chamar<{ configurado: boolean; local: boolean; sem_pin?: boolean }>("GET", "/api/setup/status"),
+  verSemPin: () => chamar<{ ativo: boolean }>("GET", "/api/auth/sem-pin"),
+  mudarSemPin: (ativo: boolean) => chamar<{ ativo: boolean }>("PUT", "/api/auth/sem-pin", { ativo }),
   configurarPin: (pin: string) => chamar<RespostaLogin>("POST", "/api/setup", { pin }),
   login: (c: CredenciaisLogin) => chamar<RespostaLogin>("POST", "/api/login", c),
   logout: () => chamar<{ sucesso: boolean }>("POST", "/api/logout"),

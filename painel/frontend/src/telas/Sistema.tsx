@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api } from "../api/rest";
 import type { RespostaAutostart } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
+import { confirmar } from "../componentes/Confirmacao";
 import { BotaoTelaCheia } from "../componentes/BotaoTelaCheia";
 import { ModalReconectar } from "../componentes/ModalReconectar";
 import { SeletorTema } from "../componentes/SeletorTema";
@@ -149,6 +150,49 @@ function Autostart({ parte }: { parte: "enderecos" | "inicio" }) {
         />
       )}
     </>
+  );
+}
+
+/** Painel sem PIN: só o administrador liga; ligado, qualquer aparelho da rede entra como administrador. */
+function SemPin() {
+  const [ativo, setAtivo] = useState<boolean | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    api.verSemPin().then((r) => setAtivo(r.ativo), () => setAtivo(null));
+  }, []);
+  if (ativo === null) return null;
+  const alternar = async () => {
+    if (
+      !ativo &&
+      !(await confirmar({
+        titulo: "Entrar no painel sem PIN?",
+        texto: "Qualquer aparelho conectado à rede da igreja vai entrar como administrador, com acesso a tudo (usuários, atualizações e a mesa). Você pode desligar quando quiser.",
+        confirmar: "Tirar o PIN",
+        perigo: true,
+      }))
+    )
+      return;
+    setOcupado(true);
+    try {
+      const r = await api.mudarSemPin(!ativo);
+      setAtivo(r.ativo);
+      mostrarAviso(r.ativo ? "O painel agora abre sem PIN." : "O painel voltou a pedir PIN.", "sucesso");
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível mudar."), "erro");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <Item
+      titulo="Entrar sem PIN"
+      sub="Desligado: cada aparelho digita o PIN ou a senha. Ligado: qualquer aparelho da rede entra como administrador"
+      direita={
+        <button type="button" role="switch" class="interruptor" aria-checked={ativo} aria-label="Entrar no painel sem PIN" disabled={ocupado} onClick={() => void alternar()}>
+          <span />
+        </button>
+      }
+    />
   );
 }
 
@@ -440,6 +484,7 @@ export function Sistema() {
                 )}
               </div>
               <Autostart parte="inicio" />
+              {eAdmin && <SemPin />}
               <Autostart parte="enderecos" />
               <Item
                 titulo="Como conectar celular, tablet e outros computadores"

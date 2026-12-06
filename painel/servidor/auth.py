@@ -523,6 +523,47 @@ class GerenciadorAutenticacao:
         return pin
 
     # -------------------------------------------------------------------------
+    # Modo "sem PIN" (opcional, desligado por padrão)
+    # -------------------------------------------------------------------------
+
+    def _ler_config(self) -> dict:
+        if self.arq_config and Path(self.arq_config).exists():
+            try:
+                return json.loads(Path(self.arq_config).read_text(encoding="utf-8"))
+            except Exception as e:
+                logger.error(f"Erro ao ler config.json: {e}")
+        return {}
+
+    def sem_pin_ativo(self) -> bool:
+        """True se o administrador desligou a exigência de PIN (chave "sem_pin" no config.json)."""
+        return self._ler_config().get("sem_pin") is True
+
+    def definir_sem_pin(self, ativo: bool) -> None:
+        """Liga/desliga o modo sem PIN. Com ele ligado, QUALQUER aparelho que alcance o painel entra como administrador."""
+        if not self.arq_config:
+            raise HTTPException(status_code=500, detail="Sem arquivo de configuração para gravar.")
+        cfg = self._ler_config()
+        if ativo:
+            cfg["sem_pin"] = True
+        else:
+            cfg.pop("sem_pin", None)
+        try:
+            _gravar_json_atomico(Path(self.arq_config), cfg)
+        except Exception as e:
+            logger.error(f"Erro ao gravar config.json: {e}")
+            raise HTTPException(status_code=500, detail="Não foi possível gravar a configuração.")
+        logger.warning("Modo sem PIN %s.", "LIGADO" if ativo else "desligado")
+
+    def autenticar_sem_pin(self, lembrar: bool = False) -> Tuple[str, dict]:
+        """Cria sessão de administrador sem PIN. Só vale com o modo sem PIN ligado."""
+        if not self.sem_pin_ativo():
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="O painel exige PIN.")
+        admin = self.usuarios.get("admin")
+        if not admin or not admin.get("ativo", True):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="O painel exige PIN.")
+        return self.criar_sessao(admin, lembrar=lembrar), admin
+
+    # -------------------------------------------------------------------------
     # Controle de Limite de Tentativas (Rate Limiting)
     # -------------------------------------------------------------------------
 

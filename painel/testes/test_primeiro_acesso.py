@@ -25,7 +25,7 @@ def _local():
 
 def test_login_fica_bloqueado_ate_definir_o_pin(painel_novo):
     with _local() as c:
-        assert c.get("/api/setup/status").json() == {"configurado": False, "local": True}
+        assert c.get("/api/setup/status").json() == {"configurado": False, "local": True, "sem_pin": False}
         r = c.post("/api/login", json={"pin": "123456"})
         assert r.status_code == 409
 
@@ -42,7 +42,7 @@ def test_definir_pin_cria_sessao_e_libera_o_login(painel_novo):
 
 def test_de_outro_aparelho_nao_pode_configurar(painel_novo):
     with TestClient(app, client=("192.168.1.50", 50000)) as c:
-        assert c.get("/api/setup/status").json() == {"configurado": False, "local": False}
+        assert c.get("/api/setup/status").json() == {"configurado": False, "local": False, "sem_pin": False}
         assert c.post("/api/setup", json={"pin": "483920"}).status_code == 403
     assert gerenciador_auth.precisa_configurar()
 

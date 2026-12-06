@@ -104,6 +104,11 @@ export async function entrarComPin(): Promise<boolean> {
   return ok;
 }
 
+/** Painel sem PIN (o administrador ligou em Sistema): entra como administrador, sem digitar nada. */
+export async function entrarSemPin(): Promise<boolean> {
+  return tentar({}, "O painel agora exige PIN. Recarregue a página.");
+}
+
 // --- Músico: pedir acesso ao próprio retorno (monitor pessoal) ----------------------------------
 
 export const nomeMusico = signal("");

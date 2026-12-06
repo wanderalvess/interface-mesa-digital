@@ -677,6 +677,19 @@
         "title": "ComandoSalvarCena",
         "type": "object"
       },
+      "ComandoSemPin": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ativo"
+        ],
+        "title": "ComandoSemPin",
+        "type": "object"
+      },
       "ComandoSweep": {
         "properties": {
           "confirmar_volume": {
@@ -1179,6 +1192,58 @@
           }
         },
         "summary": "Editar Perfil Api"
+      }
+    },
+    "/api/auth/sem-pin": {
+      "get": {
+        "description": "Só administrador: o painel está sem PIN (qualquer aparelho da rede entra como administrador)?",
+        "operationId": "ver_sem_pin_api_auth_sem_pin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ver Sem Pin"
+      },
+      "put": {
+        "description": "Só administrador: liga ou desliga a exigência de PIN para entrar no painel.",
+        "operationId": "mudar_sem_pin_api_auth_sem_pin_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoSemPin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mudar Sem Pin"
       }
     },
     "/api/auth/status": {
