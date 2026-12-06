@@ -55,6 +55,16 @@ export function avisosDoInicio(s: SituacaoDoInicio): AvisoDoInicio[] {
   return lista;
 }
 
+export type SituacaoDoMaster = "aberto" | "mutado" | "parcial" | "desconhecido";
+
+/** Resume o mute do Master a partir dos dois lados (0 = mutado, 1 = aberto; a mesa é invertida). */
+export function situacaoDoMaster(l: number | undefined, r: number | undefined): SituacaoDoMaster {
+  if (l === undefined || r === undefined) return "desconhecido";
+  if (l === 0 && r === 0) return "mutado";
+  if (l !== 0 && r !== 0) return "aberto";
+  return "parcial";
+}
+
 export function saudacao(hora: number): string {
   if (hora >= 5 && hora < 12) return "Bom dia";
   if (hora >= 12 && hora < 18) return "Boa tarde";

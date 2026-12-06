@@ -1,12 +1,14 @@
 import { Botao } from "../componentes/Botao";
 import { SeloConexao } from "../componentes/SeloConexao";
-import { ATALHOS_DE_AJUDA, avisosDoInicio, cartoesDoInicio, saudacao } from "../dominio/inicio";
+import { ATALHOS_DE_AJUDA, avisosDoInicio, cartoesDoInicio, saudacao, situacaoDoMaster } from "../dominio/inicio";
+import { ID_MASTER } from "../dominio/ids";
+import { definirVarios, valorDeMute } from "../estado/comandos";
 import { conexao } from "../estado/controlador";
-import { cenaAtiva, estadoLido, ipMesa } from "../estado/mesa";
+import { cenaAtiva, estadoLido, ipMesa, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
-import { admin, permissoes, usuario } from "../estado/sessao";
+import { admin, permissoes, somenteLeitura, usuario } from "../estado/sessao";
 
 /** Tela de boas-vindas: como está a mesa agora, o que merece atenção e atalhos para o que a pessoa pode fazer. */
 export function Inicio() {
@@ -16,6 +18,9 @@ export function Inicio() {
   const avisos = avisosDoInicio({ conexao: estado, pendentes: pedidosPendentes.value, podeAprovar, mesaLida: estadoLido.value });
   const cartoes = cartoesDoInicio(telasVisiveis.value);
   const cena = cenaAtiva.value;
+  const master = situacaoDoMaster(valorDe(ID_MASTER.mute_l).value, valorDe(ID_MASTER.mute_r).value);
+  const podeMutarMaster = (admin.value || permissoes.value.master === true) && !somenteLeitura.value && estadoLido.value && master !== "desconhecido";
+  const textoMaster = { aberto: "Som aberto", mutado: "Mutado", parcial: "Um lado mutado", desconhecido: "Lendo…" }[master];
 
   return (
     <section class="tela" aria-labelledby="titulo-inicio">
@@ -30,6 +35,18 @@ export function Inicio() {
       <section class="cartao inicio-estado" aria-label="Como está a mesa">
         <SeloConexao detalhe={estado === "conectado" || estado === "mesa_fora" ? ipMesa.value : undefined} />
         {!modoDireto.value && <span class="etiqueta">Cena: {cena || "nenhuma"}</span>}
+      </section>
+
+      <section class="inicio-agora" aria-label="Agora na mesa">
+        <div class={`inicio-bloco inicio-master inicio-master-${master}`}>
+          <span class="suave">Saída principal (Master)</span>
+          <strong>{textoMaster}</strong>
+          {podeMutarMaster && (
+            <Botao onClick={() => definirVarios([ID_MASTER.mute_l, ID_MASTER.mute_r], valorDeMute(master !== "mutado"))}>
+              {master === "mutado" ? "Desmutar saída" : "Mutar saída"}
+            </Botao>
+          )}
+        </div>
       </section>
 
       {avisos.length > 0 && (
@@ -57,8 +74,8 @@ export function Inicio() {
         </ul>
       </section>
 
-      <section aria-labelledby="titulo-inicio-ajuda">
-        <h2 id="titulo-inicio-ajuda">Precisa de ajuda?</h2>
+      <details class="inicio-ajuda">
+        <summary>Precisa de ajuda?</summary>
         <ul class="inicio-cartoes">
           {ATALHOS_DE_AJUDA.map((a) => (
             <li key={a.href}>
@@ -69,7 +86,7 @@ export function Inicio() {
             </li>
           ))}
         </ul>
-      </section>
+      </details>
     </section>
   );
 }

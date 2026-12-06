@@ -51,3 +51,13 @@ describe("saudação e ajuda", () => {
     expect(ATALHOS_DE_AJUDA.map((a) => a.href)).toEqual(["/ajuda/passos.html", "/ajuda/problemas.html", "/ajuda/guia.html"]);
   });
 });
+
+import { situacaoDoMaster } from "./inicio";
+describe("situacaoDoMaster", () => {
+  it("mute é invertido: 0 = mutado", () => {
+    expect(situacaoDoMaster(0, 0)).toBe("mutado");
+    expect(situacaoDoMaster(1, 1)).toBe("aberto");
+    expect(situacaoDoMaster(0, 1)).toBe("parcial");
+    expect(situacaoDoMaster(undefined, 1)).toBe("desconhecido");
+  });
+});
