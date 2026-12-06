@@ -9,6 +9,11 @@ import { mensagemDe, useCarga } from "../componentes/useCarga";
 import { agruparPorCategoria, combinaComBusca, lerArquivo, mesclarAjustes, nomeDoArquivo, paraArquivo, PARTES_DO_PRESET, resumoPreset, type ParteDoPreset } from "../dominio/presets";
 import { mostrarAviso } from "../estado/avisos";
 import { estadoLido } from "../estado/mesa";
+import { modoDireto } from "../estado/modoDireto";
+import { presetsLocal } from "../estado/presetsLocal";
+
+/** No app direto não há servidor do PC: os presets vêm do código e os do usuário ficam neste aparelho. */
+const fonte = () => (modoDireto.peek() ? presetsLocal : api);
 
 interface Desfazer {
   nome: string;
@@ -36,8 +41,8 @@ function SalvarComoPreset({ c, aoFechar, aoSalvar }: { c: number; aoFechar: () =
     setOcupado(true);
     setErro("");
     try {
-      const { ajustes } = await api.ajustesDoCanal(c);
-      const r = await api.salvarPreset({ nome: nome.trim(), categoria: categoria.trim() || "Meus", descricao: `Salvo a partir do CH ${c}.`, ajustes });
+      const { ajustes } = await fonte().ajustesDoCanal(c);
+      const r = await fonte().salvarPreset({ nome: nome.trim(), categoria: categoria.trim() || "Meus", descricao: `Salvo a partir do CH ${c}.`, ajustes });
       mostrarAviso(`Preset "${r.preset.nome}" salvo.`, "sucesso");
       aoSalvar(r.preset);
     } catch (e) {
@@ -77,7 +82,7 @@ function SalvarComoPreset({ c, aoFechar, aoSalvar }: { c: number; aoFechar: () =
 
 /** Cartão de presets da tela do canal. Só aparece para quem pode mexer em EQ e dinâmica do canal. */
 export function PresetsCanal({ c }: { c: number }) {
-  const carga = useCarga(() => api.presets());
+  const carga = useCarga(() => fonte().presets());
   const [escolhido, setEscolhido] = useState("fabrica-voz-masculina");
   const [aplicando, setAplicando] = useState(false);
   const [desfazer, setDesfazer] = useState<Desfazer | null>(null);
@@ -106,8 +111,8 @@ export function PresetsCanal({ c }: { c: number }) {
     setAplicando(true);
     try {
       // aplicar só uma parte: o resto fica como o canal está agora
-      const ajustes = parte === "tudo" ? alvo.ajustes : mesclarAjustes((await api.ajustesDoCanal(c)).ajustes, alvo.ajustes, parte);
-      const r = await api.aplicarAjustes(c, ajustes);
+      const ajustes = parte === "tudo" ? alvo.ajustes : mesclarAjustes((await fonte().ajustesDoCanal(c)).ajustes, alvo.ajustes, parte);
+      const r = await fonte().aplicarAjustes(c, ajustes);
       setDesfazer({ nome: alvo.nome, anterior: r.anterior });
       mostrarAviso(`Preset "${alvo.nome}" aplicado no CH ${c}.`, "sucesso");
     } catch (e) {
@@ -121,7 +126,7 @@ export function PresetsCanal({ c }: { c: number }) {
     if (!desfazer?.anterior) return;
     setAplicando(true);
     try {
-      await api.aplicarAjustes(c, desfazer.anterior);
+      await fonte().aplicarAjustes(c, desfazer.anterior);
       mostrarAviso(`CH ${c} voltou ao que era antes de "${desfazer.nome}".`, "sucesso");
       setDesfazer(null);
     } catch (e) {
@@ -135,7 +140,7 @@ export function PresetsCanal({ c }: { c: number }) {
     const ok = await confirmar({ titulo: `Excluir o preset "${alvo.nome}"?`, texto: "Ele some para todo mundo. Os canais não mudam.", confirmar: "Excluir", perigo: true });
     if (!ok) return;
     try {
-      await api.excluirPreset(alvo.id);
+      await fonte().excluirPreset(alvo.id);
       mostrarAviso(`Preset "${alvo.nome}" excluído.`, "sucesso");
       setEscolhido("fabrica-voz-masculina");
       carga.recarregar();
@@ -148,7 +153,7 @@ export function PresetsCanal({ c }: { c: number }) {
     if (!f) return;
     try {
       const novo = lerArquivo(await f.text());
-      const r = await api.salvarPreset(novo);
+      const r = await fonte().salvarPreset(novo);
       mostrarAviso(`Preset "${r.preset.nome}" importado.`, "sucesso");
       setEscolhido(r.preset.id);
       carga.recarregar();

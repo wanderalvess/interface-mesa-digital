@@ -262,3 +262,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .glossario-item:last-child { border-bottom: 0; padding-bottom: 0; }
 .glossario dt { font-weight: 700; }
 .glossario dd { margin: 0; color: var(--texto-secundario); line-height: 1.45; }
+
+/* Configurações: as quatro abas ficam sempre numa fileira só, também no celular. */
+.config-abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.config-abas .aba { min-width: 0; padding-inline: 0.25rem; }

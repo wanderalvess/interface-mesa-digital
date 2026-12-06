@@ -43,9 +43,17 @@ export function Modal({ aberto, titulo, aoFechar, children, acoes, fecharAoClica
         }
       }
     };
+    // Com o teclado do celular aberto, traz o campo para a parte visível.
+    const aoFocar = (e: FocusEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo?.matches("input, textarea, select")) setTimeout(() => alvo.scrollIntoView?.({ block: "center", behavior: "smooth" }), 300);
+    };
+    const caixaAtual = caixa.current;
+    caixaAtual?.addEventListener("focusin", aoFocar);
     document.addEventListener("keydown", aoTeclar);
     return () => {
       document.removeEventListener("keydown", aoTeclar);
+      caixaAtual?.removeEventListener("focusin", aoFocar);
       antes?.focus?.();
     };
   }, [aberto, aoFechar]);

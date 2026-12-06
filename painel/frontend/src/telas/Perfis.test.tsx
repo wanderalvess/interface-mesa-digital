@@ -75,6 +75,7 @@ describe("Configurações", () => {
   it("cria perfil, define e tira PIN, remove", async () => {
     const u = userEvent.setup();
     render(<Configuracoes />);
+    await u.click(screen.getByRole("tab", { name: "Acesso" }));
     await u.type(screen.getByLabelText("Nome"), "Carlos");
     await u.selectOptions(screen.getByLabelText("Tipo"), "leitura");
     await u.click(screen.getByRole("button", { name: "Criar perfil" }));
@@ -95,6 +96,7 @@ describe("Configurações", () => {
   it("o botão de criar só habilita com nome e PIN válido", async () => {
     const u = userEvent.setup();
     render(<Configuracoes />);
+    await u.click(screen.getByRole("tab", { name: "Acesso" }));
     const criar = screen.getByRole("button", { name: "Criar perfil" }) as HTMLButtonElement;
     expect(criar.disabled).toBe(true);
     await u.type(screen.getByLabelText("Nome"), "Bia");
@@ -106,6 +108,7 @@ describe("Configurações", () => {
   it("endereço da mesa: só salva se for um IPv4 válido e diferente do atual", async () => {
     const u = userEvent.setup();
     render(<Configuracoes />);
+    await u.click(screen.getByRole("tab", { name: "Mesa" }));
     const salvar = screen.getByRole("button", { name: "Salvar e reconectar" }) as HTMLButtonElement;
     expect(salvar.disabled).toBe(true);
     const campo = screen.getByLabelText("Endereço da mesa");

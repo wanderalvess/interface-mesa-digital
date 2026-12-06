@@ -1,0 +1,1878 @@
+{
+  "canal24": {
+    "fabrica-baixo": [
+      [
+        1533,
+        80
+      ],
+      [
+        1534,
+        520
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        250
+      ],
+      [
+        1538,
+        470
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        700
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        2000
+      ],
+      [
+        1546,
+        510
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        5000
+      ],
+      [
+        1550,
+        480
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32948
+      ],
+      [
+        1520,
+        400
+      ],
+      [
+        1521,
+        200
+      ],
+      [
+        1522,
+        2000
+      ],
+      [
+        1525,
+        1230
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-bumbo": [
+      [
+        1533,
+        60
+      ],
+      [
+        1534,
+        530
+      ],
+      [
+        1535,
+        120
+      ],
+      [
+        1537,
+        350
+      ],
+      [
+        1538,
+        450
+      ],
+      [
+        1539,
+        150
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        4000
+      ],
+      [
+        1546,
+        530
+      ],
+      [
+        1547,
+        120
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        480
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        40
+      ],
+      [
+        1523,
+        32918
+      ],
+      [
+        1520,
+        400
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        1000
+      ],
+      [
+        1525,
+        1220
+      ],
+      [
+        1492,
+        1
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-caixa": [
+      [
+        1533,
+        200
+      ],
+      [
+        1534,
+        520
+      ],
+      [
+        1535,
+        120
+      ],
+      [
+        1537,
+        450
+      ],
+      [
+        1538,
+        480
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        5000
+      ],
+      [
+        1546,
+        520
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        510
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        45
+      ],
+      [
+        1523,
+        32888
+      ],
+      [
+        1520,
+        300
+      ],
+      [
+        1521,
+        50
+      ],
+      [
+        1522,
+        1000
+      ],
+      [
+        1525,
+        1220
+      ],
+      [
+        1492,
+        1
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-coral": [
+      [
+        1533,
+        200
+      ],
+      [
+        1534,
+        480
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        500
+      ],
+      [
+        1538,
+        485
+      ],
+      [
+        1539,
+        100
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        3000
+      ],
+      [
+        1546,
+        510
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        515
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32918
+      ],
+      [
+        1520,
+        200
+      ],
+      [
+        1521,
+        200
+      ],
+      [
+        1522,
+        2000
+      ],
+      [
+        1525,
+        1220
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-guitarra": [
+      [
+        1533,
+        120
+      ],
+      [
+        1534,
+        500
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        400
+      ],
+      [
+        1538,
+        480
+      ],
+      [
+        1539,
+        120
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        2500
+      ],
+      [
+        1546,
+        520
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        8000
+      ],
+      [
+        1550,
+        480
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        0
+      ],
+      [
+        1520,
+        100
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        5000
+      ],
+      [
+        1525,
+        1200
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        0
+      ]
+    ],
+    "fabrica-neutro": [
+      [
+        1533,
+        100
+      ],
+      [
+        1534,
+        500
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        400
+      ],
+      [
+        1538,
+        500
+      ],
+      [
+        1539,
+        100
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        3000
+      ],
+      [
+        1546,
+        500
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        500
+      ],
+      [
+        1551,
+        100
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        0
+      ],
+      [
+        1520,
+        100
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        5000
+      ],
+      [
+        1525,
+        1200
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        0
+      ]
+    ],
+    "fabrica-overhead": [
+      [
+        1533,
+        250
+      ],
+      [
+        1534,
+        480
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        500
+      ],
+      [
+        1538,
+        485
+      ],
+      [
+        1539,
+        100
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        6000
+      ],
+      [
+        1546,
+        510
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        12000
+      ],
+      [
+        1550,
+        520
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        0
+      ],
+      [
+        1520,
+        100
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        5000
+      ],
+      [
+        1525,
+        1200
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        0
+      ]
+    ],
+    "fabrica-pregacao": [
+      [
+        1533,
+        180
+      ],
+      [
+        1534,
+        480
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        400
+      ],
+      [
+        1538,
+        475
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        3000
+      ],
+      [
+        1546,
+        525
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        8000
+      ],
+      [
+        1550,
+        510
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32968
+      ],
+      [
+        1520,
+        400
+      ],
+      [
+        1521,
+        50
+      ],
+      [
+        1522,
+        2000
+      ],
+      [
+        1525,
+        1240
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-teclado": [
+      [
+        1533,
+        100
+      ],
+      [
+        1534,
+        500
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        300
+      ],
+      [
+        1538,
+        485
+      ],
+      [
+        1539,
+        100
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        3000
+      ],
+      [
+        1546,
+        510
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        510
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32908
+      ],
+      [
+        1520,
+        200
+      ],
+      [
+        1521,
+        200
+      ],
+      [
+        1522,
+        2000
+      ],
+      [
+        1525,
+        1210
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-tons": [
+      [
+        1533,
+        100
+      ],
+      [
+        1534,
+        520
+      ],
+      [
+        1535,
+        120
+      ],
+      [
+        1537,
+        400
+      ],
+      [
+        1538,
+        460
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        4000
+      ],
+      [
+        1546,
+        520
+      ],
+      [
+        1547,
+        120
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        500
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        45
+      ],
+      [
+        1523,
+        32888
+      ],
+      [
+        1520,
+        300
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        1500
+      ],
+      [
+        1525,
+        1210
+      ],
+      [
+        1492,
+        1
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-violao": [
+      [
+        1533,
+        100
+      ],
+      [
+        1534,
+        500
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        250
+      ],
+      [
+        1538,
+        470
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        3000
+      ],
+      [
+        1546,
+        515
+      ],
+      [
+        1547,
+        100
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        520
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32928
+      ],
+      [
+        1520,
+        250
+      ],
+      [
+        1521,
+        150
+      ],
+      [
+        1522,
+        1500
+      ],
+      [
+        1525,
+        1220
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-voz-feminina": [
+      [
+        1533,
+        200
+      ],
+      [
+        1534,
+        490
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        400
+      ],
+      [
+        1538,
+        480
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        4000
+      ],
+      [
+        1546,
+        520
+      ],
+      [
+        1547,
+        120
+      ],
+      [
+        1549,
+        12000
+      ],
+      [
+        1550,
+        515
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32948
+      ],
+      [
+        1520,
+        300
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        1500
+      ],
+      [
+        1525,
+        1230
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ],
+    "fabrica-voz-masculina": [
+      [
+        1533,
+        150
+      ],
+      [
+        1534,
+        485
+      ],
+      [
+        1535,
+        100
+      ],
+      [
+        1537,
+        350
+      ],
+      [
+        1538,
+        475
+      ],
+      [
+        1539,
+        140
+      ],
+      [
+        1541,
+        1000
+      ],
+      [
+        1542,
+        500
+      ],
+      [
+        1543,
+        100
+      ],
+      [
+        1545,
+        3500
+      ],
+      [
+        1546,
+        520
+      ],
+      [
+        1547,
+        120
+      ],
+      [
+        1549,
+        10000
+      ],
+      [
+        1550,
+        515
+      ],
+      [
+        1551,
+        70
+      ],
+      [
+        1493,
+        80
+      ],
+      [
+        1523,
+        32948
+      ],
+      [
+        1520,
+        300
+      ],
+      [
+        1521,
+        100
+      ],
+      [
+        1522,
+        1500
+      ],
+      [
+        1525,
+        1230
+      ],
+      [
+        1492,
+        0
+      ],
+      [
+        1519,
+        1
+      ]
+    ]
+  },
+  "presets": [
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 0.0,
+          "ligado": false,
+          "ratio": 1.0,
+          "ratio_infinito": false,
+          "release_ms": 500.0,
+          "threshold_db": 0.0
+        },
+        "corta_graves_sugerido_hz": null,
+        "eq": [
+          {
+            "freq_hz": 100,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 400,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 3000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Geral",
+      "descricao": "EQ reto nas frequências padrão da mesa, gate e compressor desligados.",
+      "fabrica": true,
+      "id": "fabrica-neutro",
+      "nome": "Neutro (zerar)"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 3.0,
+          "ligado": true,
+          "ratio": 3.0,
+          "ratio_infinito": false,
+          "release_ms": 150.0,
+          "threshold_db": -18.0
+        },
+        "corta_graves_sugerido_hz": 100,
+        "eq": [
+          {
+            "freq_hz": 150,
+            "ganho_db": -1.5,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 350,
+            "ganho_db": -2.5,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 3500,
+            "ganho_db": 2.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 1.5,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Voz",
+      "descricao": "Tira o embolado dos médios-graves e dá clareza. Compressão leve.",
+      "fabrica": true,
+      "id": "fabrica-voz-masculina",
+      "nome": "Voz masculina"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 3.0,
+          "ligado": true,
+          "ratio": 3.0,
+          "ratio_infinito": false,
+          "release_ms": 150.0,
+          "threshold_db": -18.0
+        },
+        "corta_graves_sugerido_hz": 150,
+        "eq": [
+          {
+            "freq_hz": 200,
+            "ganho_db": -1.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 400,
+            "ganho_db": -2.0,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 4000,
+            "ganho_db": 2.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 12000,
+            "ganho_db": 1.5,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Voz",
+      "descricao": "Menos peso nos graves, presença em 4 kHz e brilho suave.",
+      "fabrica": true,
+      "id": "fabrica-voz-feminina",
+      "nome": "Voz feminina"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 5.0,
+          "ganho_db": 4.0,
+          "ligado": true,
+          "ratio": 4.0,
+          "ratio_infinito": false,
+          "release_ms": 200.0,
+          "threshold_db": -20.0
+        },
+        "corta_graves_sugerido_hz": 120,
+        "eq": [
+          {
+            "freq_hz": 180,
+            "ganho_db": -2.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 400,
+            "ganho_db": -2.5,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 3000,
+            "ganho_db": 2.5,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 8000,
+            "ganho_db": 1.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Voz",
+      "descricao": "Fala clara e uniforme: corta graves e médios-graves, compressão um pouco mais firme.",
+      "fabrica": true,
+      "id": "fabrica-pregacao",
+      "nome": "Pregação (fala)"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 20.0,
+          "ganho_db": 2.0,
+          "ligado": true,
+          "ratio": 2.0,
+          "ratio_infinito": false,
+          "release_ms": 200.0,
+          "threshold_db": -15.0
+        },
+        "corta_graves_sugerido_hz": 120,
+        "eq": [
+          {
+            "freq_hz": 200,
+            "ganho_db": -2.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 500,
+            "ganho_db": -1.5,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 3000,
+            "ganho_db": 1.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 1.5,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Voz",
+      "descricao": "Limpa graves e médios do ambiente; compressão suave.",
+      "fabrica": true,
+      "id": "fabrica-coral",
+      "nome": "Coral / microfone de ambiente"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 15.0,
+          "ganho_db": 2.0,
+          "ligado": true,
+          "ratio": 2.5,
+          "ratio_infinito": false,
+          "release_ms": 150.0,
+          "threshold_db": -16.0
+        },
+        "corta_graves_sugerido_hz": 80,
+        "eq": [
+          {
+            "freq_hz": 100,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 250,
+            "ganho_db": -3.0,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 3000,
+            "ganho_db": 1.5,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 2.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Instrumentos",
+      "descricao": "Tira o 'ronco' de 250 Hz e abre os agudos das cordas.",
+      "fabrica": true,
+      "id": "fabrica-violao",
+      "nome": "Violão"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 0.0,
+          "ligado": false,
+          "ratio": 1.0,
+          "ratio_infinito": false,
+          "release_ms": 500.0,
+          "threshold_db": 0.0
+        },
+        "corta_graves_sugerido_hz": 90,
+        "eq": [
+          {
+            "freq_hz": 120,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 400,
+            "ganho_db": -2.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 2500,
+            "ganho_db": 2.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 8000,
+            "ganho_db": -2.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Instrumentos",
+      "descricao": "Menos lama nos médios-graves e menos chiado em cima.",
+      "fabrica": true,
+      "id": "fabrica-guitarra",
+      "nome": "Guitarra"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 20.0,
+          "ganho_db": 3.0,
+          "ligado": true,
+          "ratio": 4.0,
+          "ratio_infinito": false,
+          "release_ms": 200.0,
+          "threshold_db": -18.0
+        },
+        "corta_graves_sugerido_hz": 35,
+        "eq": [
+          {
+            "freq_hz": 80,
+            "ganho_db": 2.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 250,
+            "ganho_db": -3.0,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 700,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 2000,
+            "ganho_db": 1.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 5000,
+            "ganho_db": -2.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Instrumentos",
+      "descricao": "Graves firmes sem embolar; compressão para segurar a dinâmica.",
+      "fabrica": true,
+      "id": "fabrica-baixo",
+      "nome": "Baixo"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 20.0,
+          "ganho_db": 1.0,
+          "ligado": true,
+          "ratio": 2.0,
+          "ratio_infinito": false,
+          "release_ms": 200.0,
+          "threshold_db": -14.0
+        },
+        "corta_graves_sugerido_hz": 60,
+        "eq": [
+          {
+            "freq_hz": 100,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 300,
+            "ganho_db": -1.5,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 3000,
+            "ganho_db": 1.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 1.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Instrumentos",
+      "descricao": "Pequena limpeza nos médios-graves e um pouco de brilho.",
+      "fabrica": true,
+      "id": "fabrica-teclado",
+      "nome": "Teclado / piano"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 2.0,
+          "ligado": true,
+          "ratio": 4.0,
+          "ratio_infinito": false,
+          "release_ms": 100.0,
+          "threshold_db": -15.0
+        },
+        "corta_graves_sugerido_hz": 35,
+        "eq": [
+          {
+            "freq_hz": 60,
+            "ganho_db": 3.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 350,
+            "ganho_db": -5.0,
+            "q": 1.5
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 4000,
+            "ganho_db": 3.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": -2.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": true,
+          "threshold_db": -40.0
+        }
+      },
+      "categoria": "Bateria",
+      "descricao": "Peso em 60 Hz, corta o 'papelão' de 350 Hz e realça o ataque. Gate ligado.",
+      "fabrica": true,
+      "id": "fabrica-bumbo",
+      "nome": "Bumbo"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 5.0,
+          "ganho_db": 2.0,
+          "ligado": true,
+          "ratio": 3.0,
+          "ratio_infinito": false,
+          "release_ms": 100.0,
+          "threshold_db": -12.0
+        },
+        "corta_graves_sugerido_hz": 90,
+        "eq": [
+          {
+            "freq_hz": 200,
+            "ganho_db": 2.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 450,
+            "ganho_db": -2.0,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 5000,
+            "ganho_db": 2.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 1.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": true,
+          "threshold_db": -45.0
+        }
+      },
+      "categoria": "Bateria",
+      "descricao": "Corpo em 200 Hz, menos 'caixote' e mais estalo. Gate ligado.",
+      "fabrica": true,
+      "id": "fabrica-caixa",
+      "nome": "Caixa"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 1.0,
+          "ligado": true,
+          "ratio": 3.0,
+          "ratio_infinito": false,
+          "release_ms": 150.0,
+          "threshold_db": -12.0
+        },
+        "corta_graves_sugerido_hz": 70,
+        "eq": [
+          {
+            "freq_hz": 100,
+            "ganho_db": 2.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 400,
+            "ganho_db": -4.0,
+            "q": 1.4
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 4000,
+            "ganho_db": 2.0,
+            "q": 1.2
+          },
+          {
+            "freq_hz": 10000,
+            "ganho_db": 0.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": true,
+          "threshold_db": -45.0
+        }
+      },
+      "categoria": "Bateria",
+      "descricao": "Corpo nos graves, corta o 'caixote' de 400 Hz e realça o ataque. Gate ligado.",
+      "fabrica": true,
+      "id": "fabrica-tons",
+      "nome": "Tons (bateria)"
+    },
+    {
+      "ajustes": {
+        "compressor": {
+          "attack_ms": 10.0,
+          "ganho_db": 0.0,
+          "ligado": false,
+          "ratio": 1.0,
+          "ratio_infinito": false,
+          "release_ms": 500.0,
+          "threshold_db": 0.0
+        },
+        "corta_graves_sugerido_hz": 200,
+        "eq": [
+          {
+            "freq_hz": 250,
+            "ganho_db": -2.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 500,
+            "ganho_db": -1.5,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 1000,
+            "ganho_db": 0.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 6000,
+            "ganho_db": 1.0,
+            "q": 1.0
+          },
+          {
+            "freq_hz": 12000,
+            "ganho_db": 2.0,
+            "q": 0.7
+          }
+        ],
+        "gate": {
+          "ligado": false,
+          "threshold_db": -80.0
+        }
+      },
+      "categoria": "Bateria",
+      "descricao": "Só os pratos: corta graves e abre o brilho. Sem compressor.",
+      "fabrica": true,
+      "id": "fabrica-overhead",
+      "nome": "Pratos / overhead"
+    }
+  ]
+}

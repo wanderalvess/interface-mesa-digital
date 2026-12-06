@@ -276,41 +276,91 @@ function TelaAcesa() {
   );
 }
 
-/** Configurações do app direto (só administrador): mesa, aparência, perfis e PIN, tela e versão. */
+/** Explica, no app direto, como os outros aparelhos entram. O painel do PC tem a versão com endereços na tela Sistema. */
+function OutrosAparelhos() {
+  return (
+    <section class="cartao" aria-labelledby="titulo-outros">
+      <h2 id="titulo-outros">Outros aparelhos</h2>
+      <p class="suave">A mesa só aceita um controle por vez. Há dois jeitos de usar mais de um aparelho:</p>
+      <h3>Um de cada vez, direto na mesa</h3>
+      <ol class="passos-reconectar">
+        <li>Instale o app Mesa Digital no outro celular ou tablet e ligue-o na mesma rede da mesa (Wi-Fi ou cabo).</li>
+        <li>Na primeira tela do app, digite o endereço da mesa ({ipDireto.value}) e toque em Conectar.</li>
+        <li>Ao conectar, o aparelho que estava controlando perde o controle. Antes de passar o controle, toque em Sair no que estava usando.</li>
+      </ol>
+      <h3>Vários ao mesmo tempo, pelo computador</h3>
+      <ol class="passos-reconectar">
+        <li>No computador ligado à mesa, abra o programa Mesa Digital. Só ele fala com a mesa.</li>
+        <li>Nos celulares e tablets, abra o navegador e digite o endereço que o programa mostra na tela Sistema, em “Como conectar” (algo como http://192.168.1.50:8000).</li>
+        <li>Cada pessoa entra com o seu usuário e vê só o que o perfil dela permite.</li>
+      </ol>
+      <p class="suave">Os dois jeitos não funcionam juntos: com o app direto conectado, o computador perde a conexão com a mesa, e vice-versa.</p>
+    </section>
+  );
+}
+
+type SecaoConfig = "mesa" | "acesso" | "registro" | "sobre";
+const SECOES: ReadonlyArray<{ id: SecaoConfig; rotulo: string }> = [
+  { id: "mesa", rotulo: "Mesa" },
+  { id: "acesso", rotulo: "Acesso" },
+  { id: "registro", rotulo: "Registro" },
+  { id: "sobre", rotulo: "Sobre" },
+];
+const secaoConfig = signal<SecaoConfig>("mesa");
+
+/** Configurações do app direto (só administrador), em abas: mesa e tela, acesso, registro e sobre. */
 export function Configuracoes() {
+  const ativa = secaoConfig.value;
   return (
     <section class="tela" aria-labelledby="titulo-config">
       <header class="tela-cabecalho">
         <h1 id="titulo-config">Configurações</h1>
         <p class="suave">Ajustes deste aparelho.</p>
       </header>
-      <Mesa />
-      <section class="cartao">
-        <h2>Aparência</h2>
-        <SeletorTema />
-      </section>
-      <TelaAcesa />
-      <Sessao />
-      <Perfis />
-      <RegistroDeAlteracoes />
-      <section class="cartao">
-        <h2>Evolução</h2>
-        <p class="suave">O que já está disponível em cada versão e o que vem a seguir.</p>
-        <details>
-          <summary>Ver a evolução</summary>
-          <Evolucao />
-        </details>
-      </section>
-      <section class="cartao">
-        <h2>Sobre</h2>
-        <p>
-          Versão do app: <strong>{VERSAO}</strong>
-        </p>
-        <p class="suave">Nomes dos canais e dos retornos se mudam na própria tela do canal ou do retorno.</p>
-        <Botao variante="perigo" onClick={() => sair()}>
-          Sair
-        </Botao>
-      </section>
+      <div class="abas config-abas" role="tablist" aria-label="Seções das configurações">
+        {SECOES.map((sec) => (
+          <button key={sec.id} type="button" role="tab" class="aba" aria-selected={ativa === sec.id} onClick={() => (secaoConfig.value = sec.id)}>
+            {sec.rotulo}
+          </button>
+        ))}
+      </div>
+      {ativa === "mesa" && (
+        <>
+          <Mesa />
+          <section class="cartao">
+            <h2>Aparência</h2>
+            <SeletorTema />
+          </section>
+          <TelaAcesa />
+          <OutrosAparelhos />
+        </>
+      )}
+      {ativa === "acesso" && (
+        <>
+          <Sessao />
+          <Perfis />
+        </>
+      )}
+      {ativa === "registro" && <RegistroDeAlteracoes />}
+      {ativa === "sobre" && (
+        <>
+          <section class="cartao">
+            <h2>Evolução</h2>
+            <p class="suave">O que já está disponível em cada versão e o que vem a seguir.</p>
+            <Evolucao />
+          </section>
+          <section class="cartao">
+            <h2>Sobre</h2>
+            <p>
+              Versão do app: <strong>{VERSAO}</strong>
+            </p>
+            <p class="suave">Nomes dos canais e dos retornos se mudam na própria tela do canal ou do retorno.</p>
+            <Botao variante="perigo" onClick={() => sair()}>
+              Sair
+            </Botao>
+          </section>
+        </>
+      )}
     </section>
   );
 }

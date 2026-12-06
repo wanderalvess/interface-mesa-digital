@@ -3,6 +3,7 @@
 - openapi.json      : contrato da API (vira schema.d.ts com `npm run tipos`)
 - perfis-padrao.json: permissões padrão de cada perfil (fonte da verdade: servidor/auth.py)
 - ids-protocolo.json: IDs dos parâmetros da mesa usados pelas telas (fonte da verdade: servidor/protocolo.py)
+- presets-fabrica.json: presets de fábrica e a conta em valores da mesa (fonte da verdade: servidor/presets_fabrica.py)
 
 Uso (na raiz do projeto):  painel/.venv/Scripts/python.exe painel/scripts/gerar_para_front.py
 Com --verificar, só confere se os arquivos estão em dia (usado pelo teste).
@@ -166,6 +167,21 @@ def vetores_protocolo() -> dict:
     return {"quadros": quadros, "validacoes": validacoes}
 
 
+def presets_fabrica() -> dict:
+    """Presets de fábrica (fonte da verdade: servidor/presets_fabrica.py) para o app direto, que não tem servidor.
+
+    `canal24` traz os pares (id, valor) que o servidor escreveria no canal 24: o teste do front confere que a
+    conversão em TypeScript dá exatamente os mesmos números.
+    """
+    from painel.servidor.presets import para_parametros
+    from painel.servidor.presets_fabrica import PRESETS_FABRICA
+
+    return {
+        "presets": [p.model_dump() for p in PRESETS_FABRICA],
+        "canal24": {p.id: [[pid, valor] for pid, valor in para_parametros(24, p.ajustes)] for p in PRESETS_FABRICA},
+    }
+
+
 def conteudos() -> dict:
     from painel.servidor.api import app
     from painel.servidor.auth import PERMISSOES_PADRAO
@@ -176,6 +192,7 @@ def conteudos() -> dict:
         "ids-protocolo.json": _json(ids_protocolo()),
         "parametros-protocolo.json": _json(parametros_protocolo()),
         "vetores-protocolo.json": _json(vetores_protocolo()),
+        "presets-fabrica.json": _json(presets_fabrica()),
     }
 
 
