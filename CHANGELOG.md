@@ -2,6 +2,12 @@
 
 ## 1.9.3 - 2026-12-06
 
+- docs: changelog e Evolucao da 1.9.3
+- docs: changelog e secao Evolucao com as versoes 1.9.1 e 1.9.2
+- feat(front): tela Ajuda com glossário e busca dos termos do painel
+
+## 1.9.3 - 2026-12-06
+
 Só texto: o histórico de versões e a seção Evolução do app agora descrevem a 1.9.1 e a 1.9.2 em linguagem simples. Nada mudou no funcionamento.
 
 ## 1.9.2 - 2026-12-06
