@@ -137,16 +137,16 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
       <path d={d} class="eq-curva" />
       {hp > 20 && (
         <g class={`eq-ponto eq-ponto-filtro${ativa === "H" ? " ativa" : ""}`} onClick={() => aoEscolher("H")}>
-          <circle cx={xDaFreq(hp, largura)} cy={TOPO + 14} r={11} />
-          <text x={xDaFreq(hp, largura)} y={TOPO + 18} text-anchor="middle">
+          <circle cx={xDaFreq(hp, largura)} cy={zero} r={11} />
+          <text x={xDaFreq(hp, largura)} y={zero + 4} text-anchor="middle">
             HP
           </text>
         </g>
       )}
       {lp < 20000 && (
         <g class={`eq-ponto eq-ponto-filtro${ativa === "L" ? " ativa" : ""}`} onClick={() => aoEscolher("L")}>
-          <circle cx={xDaFreq(lp, largura)} cy={TOPO + 14} r={11} />
-          <text x={xDaFreq(lp, largura)} y={TOPO + 18} text-anchor="middle">
+          <circle cx={xDaFreq(lp, largura)} cy={zero} r={11} />
+          <text x={xDaFreq(lp, largura)} y={zero + 4} text-anchor="middle">
             LP
           </text>
         </g>
