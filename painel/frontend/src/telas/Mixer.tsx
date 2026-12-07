@@ -231,13 +231,13 @@ export function Mixer() {
   const eAdmin = admin.value;
   const podeMaster = eAdmin || perms.master === true;
   const podeVerMaster = podeMaster || somenteLeitura.value;
-  // tela larga: o Master fica sempre à direita (cabe folgado); nas estreitas ele vira a aba MASTER, sem apertar os canais
-  const masterAoLado = largura >= LARGURA_MASTER_AO_LADO && !telaBaixa.value;
-  const verMaster = podeVerMaster && !masterAoLado;
-  const podeSilenciar = eAdmin || perms.mute_groups === true;
   // visão detalhada (como a mesa): 8 canais por tela, cada um com ganho, 48 V, pan e envios; só em tela larga
   const baixa = telaBaixa.value; // celular deitado: só a visão geral cabe
   const detalhada = visaoMixer.value === "detalhada" && largura >= LARGURA_DETALHADA && !baixa;
+  // tela larga ou visão Detalhada (como a mesa original): o Master fica sempre à direita; nas demais estreitas vira a aba MASTER
+  const masterAoLado = !baixa && (largura >= LARGURA_MASTER_AO_LADO || detalhada);
+  const verMaster = podeVerMaster && !masterAoLado;
+  const podeSilenciar = eAdmin || perms.mute_groups === true;
   const tam = detalhada ? 8 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
@@ -341,7 +341,7 @@ export function Mixer() {
           )}
           {podeMaster && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => (banco.value = "dca")}>
-              {detalhada ? "DIGI e DCA" : "DCA"}
+              DCA
             </button>
           )}
         </div>
@@ -351,7 +351,7 @@ export function Mixer() {
         <div class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>
           {mostrados.map((c) => (detalhada ? <FaixaDetalhada key={c} c={c} /> : <FaixaCanal key={c} c={c} />))}
           {emMaster && <FaixaMaster grande />}
-          {(emDigi || (detalhada && atual === "dca" && podeMaster)) && <FaixaDigi />}
+          {emDigi && <FaixaDigi />}
           {todos && podeMaster && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} noGrid />)}
           {emAux && auxs.map((k) => <FaixaAux key={k} k={k} />)}
           {atual === "dca" && !todos && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} />)}

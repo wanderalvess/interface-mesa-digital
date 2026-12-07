@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.10.0 - 2026-12-06
+
+- **Mixer**: aba DIGI própria e aba MASTER (L e R grandes) nas telas estreitas; em tela larga, e na visão Detalhada do tablet deitado, o Master fica ao lado. A visão Detalhada agora cabe no tablet deitado (a partir de 1000 px).
+- **DIGI**: envios para os AUX 1 a 8 (tela DIGI e FX e faixa DIGI em cada AUX). Leitura confirmada no app original; a escrita ainda precisa ser testada na mesa.
+- **Retornos**: o nome do canal renomeado aparece também em faixas estreitas.
+- **EQ Saída**: o GEQ de 15 faixas cabe sempre na largura, sem rolagem lateral.
+- **Mídia**: o Bluetooth mostra o nível (entra pelo DIGI).
+- **DIGI e FX**: guia curto de como usar os efeitos.
+- **Configurações guardadas** (Configurações > Mesa): guardar tudo o que está na mesa, repor, desfazer, exportar e importar em arquivo. Não inclui 48 V, Hi-Z nem roteamento.
+
 ## 1.9.5 - 2026-12-06
 
 - build: front novo atualizado
