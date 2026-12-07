@@ -33,7 +33,9 @@ import { FaixaDetalhada, FaixaMedidores } from "./MixerDetalhado";
 
 /** Banco escolhido: "b0", "b1"… ou "dca". Fica guardado ao trocar de tela. */
 /** A visão detalhada (4 canais por linha, 2 linhas) só cabe de verdade em tela larga; no tablet ela se sobrepõe. */
-const LARGURA_DETALHADA = 1280;
+const LARGURA_DETALHADA = 1000;
+/** A partir daqui o Master fica ao lado; abaixo (tablet deitado) ele é a aba MASTER para não apertar os canais. */
+const LARGURA_MASTER_AO_LADO = 1280;
 
 const banco = signal("b0");
 
@@ -103,12 +105,12 @@ function FaixaDigi() {
   );
 }
 
-function FaixaMaster() {
+function FaixaMaster({ grande = false }: { grande?: boolean }) {
   const pode = admin.value || permissoes.value.master === true;
   const travado = !pode || !estadoLido.value;
   const junto = masterLigado();
   return (
-    <aside class="faixa faixa-master faixa-master-lr" aria-label="Saída Master L/R">
+    <aside class={`faixa faixa-master faixa-master-lr${grande ? " faixa-master-grande" : ""}`} aria-label="Saída Master L/R">
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
         <span class="faixa-num">SAÍDA</span>
         <span class="faixa-nome">Master</span>
@@ -228,6 +230,10 @@ export function Mixer() {
   const perms = permissoes.value;
   const eAdmin = admin.value;
   const podeMaster = eAdmin || perms.master === true;
+  const podeVerMaster = podeMaster || somenteLeitura.value;
+  // tela larga: o Master fica sempre à direita (cabe folgado); nas estreitas ele vira a aba MASTER, sem apertar os canais
+  const masterAoLado = largura >= LARGURA_MASTER_AO_LADO && !telaBaixa.value;
+  const verMaster = podeVerMaster && !masterAoLado;
   const podeSilenciar = eAdmin || perms.mute_groups === true;
   // visão detalhada (como a mesa): 8 canais por tela, cada um com ganho, 48 V, pan e envios; só em tela larga
   const baixa = telaBaixa.value; // celular deitado: só a visão geral cabe
@@ -237,17 +243,19 @@ export function Mixer() {
   const bancos = bancosDeCanais(visiveis, tam);
   const todosLargos = !detalhada && tam >= 24;
   let atual = banco.value;
-  if (atual === "dca" && !podeMaster) atual = "b0";
+  if ((atual === "dca" || atual === "digi") && !podeMaster) atual = "b0";
+  if (atual === "master" && !verMaster) atual = "b0";
   if (atual === "aux" && auxPermitidos(perms, eAdmin).length === 0) atual = "b0";
   const indice = /^b(\d+)$/.exec(atual) ? Number(atual.slice(1)) : -1;
   const visaoSel = atual.startsWith("v:") ? visoes.value.find((v) => v.id === atual.slice(2)) : undefined;
   if (atual.startsWith("v:") && !visaoSel) atual = "b0";
-  if (atual !== "dca" && atual !== "aux" && !visaoSel && (indice < 0 || indice >= bancos.length)) atual = "b0";
+  if (atual !== "dca" && atual !== "aux" && atual !== "digi" && atual !== "master" && !visaoSel && (indice < 0 || indice >= bancos.length)) atual = "b0";
   const auxs = auxPermitidos(perms, eAdmin);
   const emAux = atual === "aux" && auxs.length > 0;
-  const todos = todosLargos && !emAux && !visaoSel;
-  const mostrados = visaoSel ? canaisDaVisao(visaoSel, visiveis) : todos ? visiveis : atual === "dca" || atual === "aux" ? [] : (bancos[Number(atual.slice(1))] ?? []);
-  const ultimoBanco = atual === `b${bancos.length - 1}`;
+  const emDigi = atual === "digi" && podeMaster;
+  const emMaster = atual === "master" && verMaster;
+  const todos = todosLargos && !emAux && !emDigi && !emMaster && !visaoSel;
+  const mostrados = visaoSel ? canaisDaVisao(visaoSel, visiveis) : todos ? visiveis : atual === "dca" || atual === "aux" || atual === "digi" || atual === "master" ? [] : (bancos[Number(atual.slice(1))] ?? []);
 
   const silenciar = async () => {
     const ok = await confirmar({
@@ -299,7 +307,7 @@ export function Mixer() {
         </span>
       </header>
 
-      {(!todos || auxs.length > 0 || visoes.value.length > 0) && (
+      {(!todos || auxs.length > 0 || verMaster || visoes.value.length > 0) && (
         <div class="abas" role="tablist" aria-label="Grupo de canais">
           {todosLargos && (
             <button type="button" role="tab" class="aba" aria-selected={!emAux && !visaoSel} onClick={() => (banco.value = "b0")}>
@@ -321,6 +329,16 @@ export function Mixer() {
               AUX 1–8
             </button>
           )}
+          {verMaster && (
+            <button type="button" role="tab" class="aba" aria-selected={atual === "master"} onClick={() => (banco.value = "master")}>
+              MASTER
+            </button>
+          )}
+          {podeMaster && (
+            <button type="button" role="tab" class="aba" aria-selected={atual === "digi"} onClick={() => (banco.value = "digi")}>
+              DIGI
+            </button>
+          )}
           {podeMaster && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => (banco.value = "dca")}>
               {detalhada ? "DIGI e DCA" : "DCA"}
@@ -330,16 +348,16 @@ export function Mixer() {
       )}
 
       <div class="mixer-area">
-        <div class={`faixas${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux ? " faixas-det" : ""}`} ref={refFaixas}>
+        <div class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>
           {mostrados.map((c) => (detalhada ? <FaixaDetalhada key={c} c={c} /> : <FaixaCanal key={c} c={c} />))}
-          {!detalhada && podeMaster && (todos || (atual !== "dca" && ultimoBanco)) && <FaixaDigi />}
-          {detalhada && atual === "dca" && podeMaster && <FaixaDigi />}
+          {emMaster && <FaixaMaster grande />}
+          {(emDigi || (detalhada && atual === "dca" && podeMaster)) && <FaixaDigi />}
           {todos && podeMaster && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} noGrid />)}
           {emAux && auxs.map((k) => <FaixaAux key={k} k={k} />)}
           {atual === "dca" && !todos && [1, 2, 3, 4].map((k) => <FaixaDca key={k} k={k} />)}
           {visiveis.length === 0 && <p class="vazio">Seu perfil não tem canais liberados.</p>}
         </div>
-        {(podeMaster || somenteLeitura.value) && <FaixaMaster />}
+        {masterAoLado && podeVerMaster && <FaixaMaster />}
       </div>
       {editorVisao && (
         <EditorDeVisao

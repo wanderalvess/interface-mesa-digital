@@ -109,6 +109,8 @@ def ids_protocolo() -> dict:
         "digi": {
             "fader": [por_nome["DIGI_L_FADER"], por_nome["DIGI_R_FADER"]],
             "mute": [por_nome["DIGI_L_MUTE"], por_nome["DIGI_R_MUTE"]],
+            "aux": [[por_nome[f"DIGI_{l}_AUX{k}"] for k in aux] for l in ("L", "R")],
+            "main": [por_nome["DIGI_L_MAIN"], por_nome["DIGI_R_MAIN"]],
         },
         "media": {"modo": por_nome["MEDIA_MODO"]},
         "fx": {

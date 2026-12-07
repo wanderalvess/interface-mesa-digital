@@ -1,6 +1,7 @@
 import { signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
+import { ConfiguracoesGuardadas } from "./ConfiguracoesGuardadas";
 import { Evolucao } from "../componentes/Evolucao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { SeletorTema } from "../componentes/SeletorTema";
@@ -331,6 +332,7 @@ export function Configuracoes() {
             <h2>Aparência</h2>
             <SeletorTema />
           </section>
+          <ConfiguracoesGuardadas />
           <TelaAcesa />
           <OutrosAparelhos />
         </>

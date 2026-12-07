@@ -126,8 +126,15 @@ export function Midia() {
         <section class="cartao">
           <h2>Receptor Bluetooth</h2>
           <p>
-            Para tocar do celular ou tablet, abra o Bluetooth do aparelho e escolha o dispositivo <strong>AXIOS-24S-BT</strong>. O volume e a faixa são controlados no aparelho que está tocando.
+            Para tocar do celular ou tablet, abra o Bluetooth do aparelho e escolha o dispositivo <strong>AXIOS-24S-BT</strong>. A faixa é controlada no aparelho que está tocando; o volume na mesa é o fader do DIGI.
           </p>
+          <div class="medidores-par" aria-label="Nível do Bluetooth (DIGI)">
+            <span>Bluetooth L</span>
+            <Medidor fonte="digi_l" deitado comTexto rotulo="Nível do Bluetooth L" />
+            <span>Bluetooth R</span>
+            <Medidor fonte="digi_r" deitado comTexto rotulo="Nível do Bluetooth R" />
+          </div>
+          <p class="suave">"Sem sinal" aqui quer dizer que nada está tocando no Bluetooth. O som do Bluetooth entra na mesa pelo canal DIGI.</p>
         </section>
       )}
       {modo === "coax" && (

@@ -37,6 +37,10 @@ export const idMuteGroup = (k: number, campo: CampoMuteGroup): number => pegar(m
 /** DIGI estéreo: lado 0 = L, 1 = R. */
 export const idDigiFader = (lado: 0 | 1): number => pegar(ids.digi.fader, lado + 1, "digi.fader");
 export const idDigiMute = (lado: 0 | 1): number => pegar(ids.digi.mute, lado + 1, "digi.mute");
+/** Envio do DIGI (lado 0 = L, 1 = R) para o AUX k (1–8). */
+export const idDigiEnvioAux = (lado: 0 | 1, k: number): number => pegar(ids.digi.aux[lado], k, "digi.aux");
+/** Envio do DIGI para o MAIN. */
+export const idDigiEnvioMain = (lado: 0 | 1): number => pegar(ids.digi.main, lado + 1, "digi.main");
 
 /** Retorno FX n (1 ou 2). */
 export const idFxFader = (n: number): number => pegar(fx.fader, n, "fx.fader");

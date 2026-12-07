@@ -3,6 +3,7 @@ import { Medidor } from "../componentes/Medidor";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import {
   idDigiFader,
+  idDigiEnvioAux,
   idDigiMute,
   idFxEnvioAux,
   idFxFader,
@@ -38,8 +39,8 @@ interface FaixaProps {
   rotuloFader: string;
   idsMute: number[];
   rotuloMute: string;
-  /** Envio para o AUX a (1–8). O DIGI não tem envios mapeados no protocolo: sem esta função não mostra a lista. */
-  envio?: (a: number) => { id: number; rotulo: string };
+  /** Envio para o AUX a (1–8). `tambem` = o mesmo valor no outro lado do estéreo (DIGI). */
+  envio?: (a: number) => { id: number; rotulo: string; tambem?: number[] };
   medidor?: string;
 }
 
@@ -93,6 +94,7 @@ function FaixaRetorno({
                 <span class="det-envio-nome">{a}</span>
                 <Fader
                   id={e.id}
+                  tambem={e.tambem}
                   rotulo={e.rotulo}
                   max={1200}
                   mascaraPre
@@ -119,6 +121,23 @@ export function DigiFx() {
       <h1 id="titulo-digifx" class="so-leitor">
         DIGI e FX
       </h1>
+      <details class="guia-fx">
+        <summary>Como usar os efeitos (reverb, delay)</summary>
+        <ol>
+          <li>
+            <strong>Mandar o som para o efeito:</strong> na tela do canal (ou no Mixer, visão Detalhada), suba o envio <strong>FX1</strong> ou <strong>FX2</strong>. Quanto mais alto, mais efeito naquele canal.
+          </li>
+          <li>
+            <strong>Ouvir o efeito:</strong> aqui, o fader do <strong>FX1</strong> ou <strong>FX2</strong> é o volume do efeito que volta para a mesa. Sem ele aberto (e sem mute), não se ouve nada.
+          </li>
+          <li>
+            <strong>Efeito no retorno do músico:</strong> os números 1 a 8 da faixa são o quanto do efeito vai para cada AUX.
+          </li>
+          <li>
+            O <strong>tipo</strong> do efeito (sala, plate, eco…) e o TAP TEMPO ainda são escolhidos na própria mesa; o painel não os controla.
+          </li>
+        </ol>
+      </details>
       <div class="digifx-fixo">
         <FaixaRetorno
           titulo="DIGI"
@@ -129,12 +148,17 @@ export function DigiFx() {
           idsMute={[idDigiMute(0), idDigiMute(1)]}
           rotuloMute="Mute do DIGI"
           medidor="digi"
+          envio={(a) => ({
+            id: idDigiEnvioAux(0, a),
+            tambem: [idDigiEnvioAux(1, a)],
+            rotulo: `Envio do DIGI para o AUX ${a}`,
+          })}
         />
         {[1, 2].map((n) => (
           <FaixaRetorno
             key={n}
             titulo={`FX${n}`}
-            detalhe="retorno de efeito"
+            detalhe="volta do efeito para a mesa"
             idFader={idFxFader(n)}
             rotuloFader={`Fader do FX${n}`}
             idsMute={[idFxMute(n)]}

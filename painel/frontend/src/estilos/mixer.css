@@ -125,20 +125,18 @@
 .leituras.leituras-linha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 
 /* ---------- GEQ ---------- */
-.geq-grade { display: grid; grid-template-columns: repeat(15, minmax(34px, 1fr)); gap: 0.2rem; overflow-x: auto; }
-.geq-banda { display: grid; justify-items: center; gap: 0.2rem; }
+.geq-grade { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 0.1rem; overflow: hidden; }
+.geq-banda { display: grid; justify-items: center; gap: 0.2rem; min-width: 0; }
 .geq-valor { font-family: var(--fonte-mono); font-size: 0.7rem; }
 .geq-freq { font-size: 0.7rem; color: var(--texto-secundario); }
-.geq-slider { writing-mode: vertical-lr; direction: rtl; width: 32px; height: 150px; }
+.geq-slider { writing-mode: vertical-lr; direction: rtl; width: 100%; max-width: 32px; height: 150px; }
 .geq-slider::-webkit-slider-runnable-track { width: 6px; height: 100%; background: var(--trilha-fader); }
 .geq-slider::-webkit-slider-thumb { margin-top: 0; margin-left: -11px; }
-.modal .geq-grade { grid-template-columns: repeat(15, 30px); }
-/* Celular em pé: as 15 bandas cabem na largura, sem rolagem lateral. */
-@media (max-width: 480px) {
-  .geq-grade:not(.modal .geq-grade) { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 0.05rem; overflow-x: clip; }
-  .geq-banda { min-width: 0; }
-  .geq-valor, .geq-freq { font-size: 0.55rem; }
-  .geq-slider { width: 100%; max-width: 20px; }
+/* As 15 bandas sempre cabem na largura (sem rolagem lateral): em tela estreita encolhem o texto e a alça. */
+@media (max-width: 700px) {
+  .geq-grade { gap: 0.05rem; }
+  .geq-valor, .geq-freq { font-size: 0.55rem; letter-spacing: -0.04em; }
+  .geq-slider { max-width: 20px; }
   .geq-slider::-webkit-slider-thumb { margin-left: -8px; }
 }
 
@@ -259,7 +257,11 @@
 @media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
 /* faixas estreitas: só o número do canal (o nome fica no balão); com folga, número e nome */
 .faixas-envios { container-type: inline-size; }
-@container (max-width: 1300px) { .faixa-envio .faixa-nome { display: none; } .faixa-envio .faixa-cabecalho { min-height: 24px; } }
+@container (max-width: 1300px) {
+  /* nome renomeado na vertical (não some): cabe em faixa estreita e continua legível */
+  .faixa-envio .faixa-nome { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 72px; max-width: none; font-size: 0.68rem; line-height: 1.1; }
+  .faixa-envio .faixa-cabecalho { min-height: 96px; align-content: start; justify-items: center; }
+}
 
 /* ---------- grupos: 4 faixas (DCA ou mute) lado a lado + grade de canais do grupo escolhido ---------- */
 .grupos-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: minmax(320px, 46%) minmax(0, 1fr); gap: 0.75rem; align-items: stretch; }
@@ -678,3 +680,24 @@
 @media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
   .faixa-master .master-lado .fader-vertical .fader-valor { font-size: 0.5rem; letter-spacing: -0.04em; }
 }
+
+/* guia de uso dos efeitos (DIGI e FX) */
+.guia-fx { flex: none; border: 1px solid var(--borda-controle); border-radius: var(--raio, 8px); padding: 0.4rem 0.7rem; background: var(--bg-card); }
+.guia-fx > summary { cursor: pointer; font-weight: 600; }
+.guia-fx ol { margin: 0.4rem 0 0.2rem 1.1rem; padding: 0; display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--texto-secundario); }
+.guia-fx strong { color: var(--texto-principal); }
+
+/* aba MASTER do Mixer: L e R grandes, no meio, sem o aperto do cantinho */
+.faixa-master.faixa-master-grande { flex: 0 1 min(420px, 100%); margin-inline: auto; align-self: stretch; }
+.faixa-master-grande .master-par { gap: 1.5rem; padding-inline: 1rem; }
+.faixa-master-grande .master-letra { font-size: 1.4rem; font-weight: 700; }
+.faixa-master-grande .fader-valor { font-size: 0.9rem; letter-spacing: normal; }
+
+/* visão Detalhada no tablet deitado (1000 a 1279 px): faixas mais enxutas para os 8 canais caberem */
+.faixas-det-compacta { gap: 0.25rem; }
+.faixas-det-compacta .faixa-det { grid-template-columns: 44px minmax(64px, 1fr) minmax(92px, 1.3fr); gap: 0.25rem; padding: 0.25rem; }
+.faixas-det-compacta .det-nome strong { font-size: 0.74rem; }
+.faixas-det-compacta .det-fader .fader-valor { font-size: 0.6rem; }
+.faixas-det-compacta .det-botoes { gap: 0.15rem; }
+.faixas-det-compacta .det-envio { grid-template-columns: 1.7em minmax(0, 1fr); gap: 0.1rem; }
+@media (max-width: 1279px) { .tela-mixer .resumo-detalhe { display: none; } }

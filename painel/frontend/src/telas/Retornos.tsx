@@ -10,7 +10,7 @@ import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { Geq } from "../componentes/Geq";
-import { idAux, idEnvioAux, idGeqAux, idGeqAuxOn } from "../dominio/ids";
+import { idAux, idDigiEnvioAux, idEnvioAux, idGeqAux, idGeqAuxOn } from "../dominio/ids";
 import {
   BANCOS,
   auxPermitidos,
@@ -187,7 +187,7 @@ export function Retornos() {
           </div>
         </aside>
 
-        <ul class="faixas faixas-envios" style={{ "--n": canais.length }} aria-label={`Envios dos canais para o AUX ${k}`}>
+        <ul class="faixas faixas-envios" style={{ "--n": canais.length + 1 }} aria-label={`Envios dos canais para o AUX ${k}`}>
           {canais.map((c) => (
             <li key={`${k}-${c}`} class="faixa faixa-envio">
               <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>
@@ -199,6 +199,17 @@ export function Retornos() {
               </div>
             </li>
           ))}
+          {(admin.value || permissoes.value.master === true) && (
+            <li key={`${k}-digi`} class="faixa faixa-envio">
+              <div class="faixa-cabecalho faixa-cabecalho-fixo" title="DIGI (mídia)">
+                <span class="faixa-num">DIGI</span>
+                <span class="faixa-nome">Mídia</span>
+              </div>
+              <div class="faixa-fader">
+                <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+              </div>
+            </li>
+          )}
         </ul>
       </div>
       {liberados.length === 0 && <p class="vazio">Seu perfil não tem retornos liberados.</p>}

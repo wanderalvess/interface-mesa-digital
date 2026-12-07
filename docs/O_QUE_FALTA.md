@@ -186,3 +186,8 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - [x] **Tela Mídia no app (2026-12-05):** o modo direto agora monta o quadro 0xF2 (play, próxima, anterior, repetir, navegar, gravar), com intervalo mínimo de 300 ms e conferido byte a byte com o Python. Vista no tablet em pé, em demonstração. **Falta testar na mesa real** (os códigos dos botões ainda não foram calibrados com a mesa, ver COBERTURA_FUNCOES.md) e ver deitado e no celular.
 - [ ] Master: as duas leituras (L e R) ficam coladas, mas legíveis; entra na conversa do desenho do Master.
 - [ ] Texto da tela de conexão diz "celular" também no tablet.
+
+## Pedidos de 2026-12-06 (feitos sem a mesa, a testar na mesa)
+- [x] Nome do canal visível nos Retornos (vertical em faixa estreita); aba DIGI no Mixer; aba MASTER em Retornos (envio de cada canal e do DIGI para o Master); GEQ sempre cabe na largura (sem rolagem lateral); Bluetooth com medidor em Mídia; guia de uso dos efeitos em DIGI e FX; **Configurações guardadas** (Configurações > Mesa): guardar, repor, desfazer, exportar e importar tudo o que o app leu da mesa (sem 48 V, Hi-Z, roteamento).
+- [ ] **Testar na mesa (amplificadores desligados):** envios do DIGI para AUX1–8 e MAIN (IDs `0x061D..0x0625`, lidos mas nunca escritos), aba MASTER, Repor configuração.
+- [ ] **Precisam da mesa:** medidor de sinal dos AUX e do Master (só há medidores de entrada mapeados), HP do EQ editável (F2), versão de 32 canais (outro protocolo). O "Master passando da tela" não reproduzi em 1024×768, 844×390 e 390×844: preciso saber em qual aparelho/tela acontece.

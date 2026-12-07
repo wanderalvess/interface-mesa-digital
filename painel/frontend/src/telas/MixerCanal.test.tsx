@@ -65,13 +65,13 @@ describe("Mixer: o que cada perfil vê", () => {
     expect(screen.queryByLabelText("Abrir o equalizador da saída")).toBeNull();
   });
 
-  it("leitura: vê tudo travado (só olha)", () => {
+  it("leitura: vê tudo travado (só olha)", async () => {
     logarComo("leitura");
     montar("mixer");
     expect(screen.getByText(/Só leitura/)).toBeTruthy();
     expect(screen.getAllByLabelText(/^Volume do canal \d+$/).every(desabilitado)).toBe(true);
-    expect(desabilitado(screen.getByLabelText("Volume Master L"))).toBe(true);
     expect(desabilitado(screen.getByRole("button", { name: "Mutar canal 1" }))).toBe(true);
+    expect(desabilitado(screen.getByLabelText("Volume Master L"))).toBe(true);
   });
 
   it("perfil com só alguns canais vê só esses", () => {
@@ -84,13 +84,23 @@ describe("Mixer: o que cada perfil vê", () => {
     largura(400);
     logarComo("operador");
     montar("mixer");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24", "AUX 1–8", "DCA"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24", "AUX 1–8", "MASTER", "DIGI", "DCA"]);
     expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(4);
     await userEvent.setup().click(screen.getByRole("tab", { name: "DCA" }));
     expect(screen.getAllByLabelText(/Volume do DCA/)).toHaveLength(4);
   });
 
-  it("nível sempre em dB, nunca em %", () => {
+  it("tela estreita: Master vira a aba MASTER; tela larga: fica ao lado", async () => {
+    logarComo("operador");
+    largura(400);
+    montar("mixer");
+    expect(screen.queryByLabelText("Volume Master L")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("tab", { name: "MASTER" }));
+    expect(screen.getByLabelText("Volume Master L")).toBeTruthy();
+    expect(screen.getByLabelText("Volume Master R")).toBeTruthy();
+  });
+
+  it("nível sempre em dB, nunca em %", async () => {
     logarComo("operador");
     montar("mixer");
     expect(screen.getByLabelText("Volume Master L").getAttribute("aria-valuetext")).toBe("0,0 dB");

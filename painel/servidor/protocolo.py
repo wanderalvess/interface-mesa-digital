@@ -1143,6 +1143,13 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
                                            nome=f"DIGI_{lado}_ATRASO", descricao=f"Atraso do DIGI {lado} (0,1 ms por unidade)")
         mapa[0x0619 + off] = ParametroInfo(id=0x0619 + off, canal="digi", tipo="fase", min_val=0, max_val=1,
                                            nome=f"DIGI_{lado}_FASE", descricao=f"Fase do DIGI {lado} (1 = normal, 0 = invertida)")
+        # Envios do DIGI para AUX1..8 (0x061D..0x0624) e para o MAIN (0x0625), lidos no app em 2026-11-13 (layout igual ao dos canais).
+        # Escrita ainda NÃO testada na mesa: teste primeiro com os amplificadores desligados (PROTOCOLO.md).
+        for a in range(8):
+            mapa[0x061D + a + off] = ParametroInfo(id=0x061D + a + off, canal="digi", tipo=f"envio_aux{a + 1}", min_val=0, max_val=1200,
+                                                   nome=f"DIGI_{lado}_AUX{a + 1}", descricao=f"Envio do DIGI {lado} para o AUX {a + 1} (bit 15 = PRE)")
+        mapa[0x0625 + off] = ParametroInfo(id=0x0625 + off, canal="digi", tipo="envio_main", min_val=0, max_val=1200,
+                                           nome=f"DIGI_{lado}_MAIN", descricao=f"Envio do DIGI {lado} para o MAIN (bit 15 = PRE)")
     for n in (1, 2):
         F = 0x0B53 + 0x2D * (n - 1)
         cn = f"fx{n}"

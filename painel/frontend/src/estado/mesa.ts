@@ -21,6 +21,16 @@ export function lerValor(id: number): number | undefined {
   return valorDe(id).peek();
 }
 
+/** Todos os valores já lidos da mesa (id -> valor), sem assinar mudanças. */
+export function valoresLidos(): Map<number, number> {
+  const m = new Map<number, number>();
+  for (const [id, s] of sinais) {
+    const v = s.peek();
+    if (v !== undefined) m.set(id, v);
+  }
+  return m;
+}
+
 export const mesaConectada = signal(false);
 export const estadoLido = signal(false);
 export const modoDemo = signal(false);
