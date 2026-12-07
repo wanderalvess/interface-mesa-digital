@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.10.0 - 2026-12-07
+
+- feat(front): Mixer e telas do tablet, Medição, Configurações e EQ da saída
+- build: front novo atualizado
+- feat(front): Master ao lado na Detalhada do tablet, abas DIGI e DCA separadas, ajustes da faixa compacta
+- feat(front): aba MASTER e DIGI no Mixer, envios do DIGI, Detalhada no tablet, configurações guardadas
+
 ## 1.10.0 - 2026-12-06
 
 - **Mixer**: aba DIGI própria e aba MASTER (L e R grandes) nas telas estreitas; em tela larga, e na visão Detalhada do tablet deitado, o Master fica ao lado. A visão Detalhada agora cabe no tablet deitado (a partir de 1000 px).
