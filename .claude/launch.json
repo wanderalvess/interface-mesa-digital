@@ -27,6 +27,12 @@
       "port": 4173
     },
     {
+      "name": "front-dev-teste",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "painel/frontend", "run", "dev:teste"],
+      "port": 5173
+    },
+    {
       "name": "painel-teste",
       "runtimeExecutable": "painel/.venv/Scripts/python.exe",
       "runtimeArgs": [

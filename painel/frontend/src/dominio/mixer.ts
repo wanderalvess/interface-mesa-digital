@@ -3,11 +3,11 @@ import { podeNoCanal, podeNoRetorno, perfilSomenteLeitura, type Permissoes } fro
 
 export const CANAIS = 24;
 
-/** Quantas faixas cabem na tela: PC mostra as 24, tablet 8, celular 4. */
+/** Quantas faixas cabem na tela: PC mostra as 24, tablet 8, celular 6 (M e S empilhados deixam a faixa estreita). */
 export function tamanhoBanco(largura: number): number {
   if (largura >= 1151) return 24;
   if (largura >= 700) return 8; // tablet em pé (768) já comporta 8 faixas
-  return 4;
+  return 6;
 }
 
 /** Canais que aparecem no mixer: admin e "leitura" (só olha) veem todos; os outros, os liberados. */

@@ -80,12 +80,12 @@ describe("Mixer: o que cada perfil vê", () => {
     expect(screen.getAllByLabelText(/^Volume do canal \d+$/).map((e) => e.getAttribute("aria-label"))).toEqual(["Volume do canal 2", "Volume do canal 7"]);
   });
 
-  it("celular: bancos de 4 canais e aba DCA para quem tem Master", async () => {
+  it("celular: bancos de 6 canais e aba DCA para quem tem Master", async () => {
     largura(400);
     logarComo("operador");
     montar("mixer");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24", "AUX 1–8", "MASTER", "DIGI", "DCA"]);
-    expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(4);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Canais 1–6", "7–12", "13–18", "19–24", "AUX 1–8", "MASTER", "DIGI", "DCA"]);
+    expect(screen.getAllByLabelText(/^Volume do canal \d+$/)).toHaveLength(6);
     await userEvent.setup().click(screen.getByRole("tab", { name: "DCA" }));
     expect(screen.getAllByLabelText(/Volume do DCA/)).toHaveLength(4);
   });

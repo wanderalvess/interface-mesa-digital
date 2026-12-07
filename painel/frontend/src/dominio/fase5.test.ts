@@ -101,8 +101,8 @@ describe("mixer", () => {
     expect(tamanhoBanco(1400)).toBe(24);
     expect(tamanhoBanco(1000)).toBe(8);
     expect(tamanhoBanco(768)).toBe(8); // tablet em pé
-    expect(tamanhoBanco(699)).toBe(4);
-    expect(tamanhoBanco(400)).toBe(4);
+    expect(tamanhoBanco(699)).toBe(6);
+    expect(tamanhoBanco(400)).toBe(6);
   });
 
   it("canais visíveis por perfil: leitura vê todos (só olhar), músico nenhum", () => {

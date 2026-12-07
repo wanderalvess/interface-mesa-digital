@@ -62,9 +62,12 @@ function FaixaCanal({ c }: { c: number }) {
           <MarcaDoCanal c={c} /> CH {c}
         </span>
         <span class="faixa-nome">{nomeDoCanal(c)}</span>
+        <span class="faixa-ajustes" title="Ganho de entrada e pan do canal">
+          {ganhoEntradaTexto(valorDe(idCanal(c, "ganho")).value)} · {panTexto(valorDe(idCanal(c, "pan")).value)}
+        </span>
         <span class="faixa-info">
           {v48 === 1 && <span class="selo-48v">48V</span>}
-          <span>{panTexto(valorDe(idCanal(c, "pan")).value)}</span>
+          <span class="pan-texto">{panTexto(valorDe(idCanal(c, "pan")).value)}</span>
         </span>
         {mostraDinamica && (
           <span class="faixa-dinamica">
@@ -111,11 +114,19 @@ function FaixaMaster({ grande = false }: { grande?: boolean }) {
   const junto = masterLigado();
   return (
     <aside class={`faixa faixa-master faixa-master-lr${grande ? " faixa-master-grande" : ""}`} aria-label="Saída Master L/R">
-      <div class="faixa-cabecalho faixa-cabecalho-fixo">
-        <span class="faixa-num">SAÍDA</span>
-        <span class="faixa-nome">Master</span>
-        <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
-      </div>
+      {podeAbrir("eq_saida") ? (
+        <button type="button" class="faixa-cabecalho" aria-label="Abrir o equalizador da saída (EQ Master)" onClick={() => irPara("eq_saida")}>
+          <span class="faixa-num">SAÍDA · EQ ›</span>
+          <span class="faixa-nome">Master</span>
+          <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
+        </button>
+      ) : (
+        <div class="faixa-cabecalho faixa-cabecalho-fixo">
+          <span class="faixa-num">SAÍDA</span>
+          <span class="faixa-nome">Master</span>
+          <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
+        </div>
+      )}
       <div class="master-par">
         {(["l", "r"] as const).map((lado) => {
           const outro = lado === "l" ? "r" : "l";
@@ -138,13 +149,6 @@ function FaixaMaster({ grande = false }: { grande?: boolean }) {
             </div>
           );
         })}
-      </div>
-      <div class="faixa-botoes">
-        {podeAbrir("eq_saida") && (
-          <button type="button" class="botao-ms" aria-label="Abrir o equalizador da saída" onClick={() => irPara("eq_saida")}>
-            EQ
-          </button>
-        )}
       </div>
     </aside>
   );
@@ -277,16 +281,6 @@ export function Mixer() {
         {!modoDireto.value && <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>}
         {somenteLeitura.value && <span class="etiqueta">{seguindo.value ? "Só olhando: você está seguindo outro aparelho" : "Só leitura: seu perfil não mexe na mesa"}</span>}
         {visiveis.length > 0 && <ResumoCanal />}
-        {largura >= LARGURA_DETALHADA && !baixa && (
-          <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
-            <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
-              Detalhada
-            </button>
-            <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
-              Geral
-            </button>
-          </div>
-        )}
         <span class="mixer-topo-acoes">
           {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
           {visiveis.length > 0 && podeCriarVisao() && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
@@ -307,6 +301,7 @@ export function Mixer() {
         </span>
       </header>
 
+      <div class="mixer-linha-abas">
       {(!todos || auxs.length > 0 || verMaster || visoes.value.length > 0) && (
         <div class="abas" role="tablist" aria-label="Grupo de canais">
           {todosLargos && (
@@ -346,6 +341,17 @@ export function Mixer() {
           )}
         </div>
       )}
+      {largura >= LARGURA_DETALHADA && !baixa && (
+        <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
+          <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
+            Detalhada
+          </button>
+          <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
+            Geral
+          </button>
+        </div>
+      )}
+      </div>
 
       <div class="mixer-area">
         <div class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>

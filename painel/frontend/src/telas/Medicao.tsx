@@ -83,6 +83,15 @@ function desenharRta(canvas: HTMLCanvasElement | null, d: LeituraRta) {
   });
 }
 
+/** Eixos do RTA sem dados: a área fica pronta, com as faixas de frequência, antes de ligar o microfone. */
+function desenharEixosRta(canvas: HTMLCanvasElement | null) {
+  const p = preparar(canvas);
+  if (!p) return;
+  const { ctx, w, h } = p;
+  eixoY(ctx, w, h, -100, 0, 20);
+  eixoFreq(ctx, w, h);
+}
+
 function desenharLinha(canvas: HTMLCanvasElement | null, xs: number[], ys: number[], yMin: number, yMax: number, passo: number, eixoX: "freq" | "tempo", passoMs = 0) {
   const p = preparar(canvas);
   if (!p) return;
@@ -155,6 +164,10 @@ export function Medicao() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!rtaLigado) desenharEixosRta(canvasRta.current);
+  }, [rtaLigado]);
 
   useEffect(() => {
     if (!rtaLigado) return;
@@ -346,7 +359,7 @@ export function Medicao() {
         </header>
         <canvas ref={canvasRta} class="grafico" width={800} height={220} aria-label="Espectro ao vivo" />
         <span class="suave" role="status">
-          {rtaInfo}
+          {rtaLigado ? rtaInfo : "Desligado. Toque em Ligar RTA: o espectro aparece aqui, ao vivo, pelo microfone deste aparelho."}
         </span>
         {microfonia.map((m) => (
           <p key={m.banda_eq} class="medicao-aviso medicao-alerta" role="alert">

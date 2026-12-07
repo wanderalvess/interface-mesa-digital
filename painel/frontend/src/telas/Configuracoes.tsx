@@ -326,7 +326,7 @@ export function Configuracoes() {
         ))}
       </div>
       {ativa === "mesa" && (
-        <>
+        <div class="config-grade">
           <Mesa />
           <section class="cartao">
             <h2>Aparência</h2>
@@ -335,22 +335,17 @@ export function Configuracoes() {
           <ConfiguracoesGuardadas />
           <TelaAcesa />
           <OutrosAparelhos />
-        </>
+        </div>
       )}
       {ativa === "acesso" && (
-        <>
+        <div class="config-grade">
           <Sessao />
           <Perfis />
-        </>
+        </div>
       )}
-      {ativa === "registro" && <RegistroDeAlteracoes />}
+      {ativa === "registro" && <div class="config-grade config-grade-unica"><RegistroDeAlteracoes /></div>}
       {ativa === "sobre" && (
-        <>
-          <section class="cartao">
-            <h2>Evolução</h2>
-            <p class="suave">O que já está disponível em cada versão e o que vem a seguir.</p>
-            <Evolucao />
-          </section>
+        <div class="config-grade">
           <section class="cartao">
             <h2>Sobre</h2>
             <p>
@@ -361,7 +356,12 @@ export function Configuracoes() {
               Sair
             </Botao>
           </section>
-        </>
+          <section class="cartao config-evolucao">
+            <h2>Evolução</h2>
+            <p class="suave">O que já está disponível em cada versão e o que vem a seguir.</p>
+            <Evolucao />
+          </section>
+        </div>
       )}
     </section>
   );
