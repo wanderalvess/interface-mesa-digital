@@ -186,3 +186,22 @@
 @media (max-width: 699px), (orientation: landscape) and (max-height: 520px) {
   .faixa-master .master-lado .fader-vertical .fader-valor { font-size: 0.55rem; letter-spacing: -0.03em; }
 }
+
+/* Notebook (tela baixa): abas de grupo + Detalhada/Geral e ações do mixer na MESMA linha, e a moldura (topo e menu) mais baixa.
+   Antes a moldura comia ~235 px de 768 e o fader do mixer geral ficava com ~75 px de curso; agora ganha ~100 px por fileira.
+   A tela cheia já fazia isso (regra acima); aqui vale também fora dela. Cena e detalhes do canal já aparecem em outro lugar. */
+@media (min-width: 1100px) and (max-height: 860px) {
+  .app:not(.app-cheia) .topo { padding-block: 0.25rem; }
+  .app:not(.app-cheia) .topo-marca, .app:not(.app-cheia) .topo .botao, .app:not(.app-cheia) .topo .tema-botao { min-height: 38px; }
+  .app:not(.app-cheia) .menu { padding-block: 0.2rem; }
+  .app:not(.app-cheia) .menu .aba, .app:not(.app-cheia) .menu button { min-height: 38px; }
+  .app:not(.app-cheia) > .conteudo { padding-block: 0.3rem; }
+  .app:not(.app-cheia) .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; }
+  .app:not(.app-cheia) .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; }
+  .app:not(.app-cheia) .tela-mixer > .mixer-linha-abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
+  .app:not(.app-cheia) .tela-mixer > .mixer-area { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
+  .app:not(.app-cheia) .tela-mixer > .faixa-medidores { grid-column: 1 / -1; grid-row: 3; }
+  .app:not(.app-cheia) .tela-mixer > .mixer-topo .etiqueta { display: none; }
+  .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: none; }
+  .app:not(.app-cheia) .tela-mixer .mixer-topo .botao, .app:not(.app-cheia) .tela-mixer .aba { min-height: 38px; }
+}
