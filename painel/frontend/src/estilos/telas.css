@@ -300,3 +300,9 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
   .topo-marca { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topo-cena { flex: 0 1 auto; min-width: 0; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* Tablet em pé: os indicadores (conexão, demonstração, som) não quebram em duas linhas; o nome do painel, que só repete o Início, sai para dar lugar a eles */
+@media (max-width: 899px) {
+  .topo .selo, .topo .som-demo, .topo .chip-pedidos, .topo .topo-cena { white-space: nowrap; }
+  .topo-marca { display: none; }
+  .topo { justify-content: flex-end; }
+}

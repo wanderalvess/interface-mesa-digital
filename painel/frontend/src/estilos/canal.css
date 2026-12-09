@@ -68,3 +68,13 @@
   .canal-fixo > .canal-volume { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
   .canal-volume .faixa-fader { min-height: 200px; }
 }
+
+/* Tablet em pé (600 a 899 px): o fader e os botões Mutar/Solo ficam juntos no centro do cartão, e os botões são grandes.
+   Antes o fader ficava pequeno de um lado e os botões soltos no extremo oposto de um cartão vazio. */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 521px) {
+  .canal-fixo { grid-template-rows: minmax(220px, 28%) minmax(0, 1fr); }
+  .canal-fixo > .canal-volume { grid-template-columns: auto auto; justify-content: center; align-items: stretch; column-gap: 3rem; }
+  .canal-volume .linha { flex-direction: column; align-self: center; gap: 0.75rem; }
+  .canal-volume .linha .botao { min-width: 11rem; min-height: 64px; font-size: 1.15rem; }
+  .canal-volume .faixa-fader { justify-content: center; }
+}
