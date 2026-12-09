@@ -22,12 +22,18 @@ export const erroLogin = signal("");
 export const entrando = signal(false);
 export const ajudaSenhaAberta = signal(false);
 
+/** No celular e no tablet (toque) o teclado de PIN é o jeito mais rápido; no notebook, usuário e senha. */
+function modoInicial(): ModoLogin {
+  const toque = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+  return toque ? "pin" : "senha";
+}
+
 export function reiniciarLogin(): void {
   pararEspera();
   pedidoMusico.value = null;
   nomeMusico.value = "";
   codigoMusico.value = "";
-  modoLogin.value = "senha";
+  modoLogin.value = modoInicial();
   usuarioDigitado.value = "";
   senhaDigitada.value = "";
   pinDigitado.value = "";

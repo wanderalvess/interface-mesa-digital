@@ -30,6 +30,17 @@ export function cartoesDoInicio(telas: ReadonlyArray<{ id: Tela; rotulo: string 
   return telas.filter((t) => t.id !== "inicio").map((t) => ({ id: t.id, rotulo: t.rotulo, descricao: DESCRICAO_DAS_TELAS[t.id] ?? "" }));
 }
 
+/** Os atalhos grandes do Início: o que mais se usa no culto. O resto vai para "Mais ferramentas". */
+export const PRINCIPAIS_DO_INICIO: ReadonlyArray<Tela> = ["simples", "mixer", "retornos", "meu_retorno"];
+
+/** Separa os atalhos em grandes (os de uso diário) e pequenos (o restante), mantendo a ordem do menu. */
+export function separarCartoes(cartoes: CartaoDoInicio[]): { principais: CartaoDoInicio[]; outros: CartaoDoInicio[] } {
+  return {
+    principais: cartoes.filter((c) => PRINCIPAIS_DO_INICIO.includes(c.id)),
+    outros: cartoes.filter((c) => !PRINCIPAIS_DO_INICIO.includes(c.id)),
+  };
+}
+
 export interface AvisoDoInicio {
   tipo: "erro" | "aviso" | "info";
   texto: string;

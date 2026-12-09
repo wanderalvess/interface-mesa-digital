@@ -266,3 +266,37 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 /* Configurações: as quatro abas ficam sempre numa fileira só, também no celular. */
 .config-abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .config-abas .aba { min-width: 0; padding-inline: 0.25rem; }
+
+/* ---------- Início: o que importa agora (Master, cena), atalhos grandes e o resto em chips ---------- */
+.inicio { gap: 1rem; }
+.inicio-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.inicio-topo h1 { margin: 0; font-size: 1.6rem; }
+.inicio .inicio-agora { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+.inicio-bloco { gap: 0.3rem; padding: 1rem; align-content: start; }
+.inicio-rotulo { color: var(--texto-secundario); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.inicio-valor { font-size: 1.6rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inicio-botao-grande { min-height: 56px; margin-top: 0.4rem; font-size: 1.05rem; font-weight: 600; }
+.inicio-principais { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.inicio-grande { display: grid; gap: 0.25rem; justify-items: start; align-content: start; width: 100%; height: 100%; min-height: 8rem; padding: 1rem; text-align: left; background: var(--bg-card); color: var(--texto-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); font: inherit; cursor: pointer; }
+.inicio-grande strong { font-size: 1.15rem; }
+.inicio-grande:hover { background: var(--bg-card-hover); border-color: var(--cor-destaque-borda); }
+.inicio-icone { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 0.25rem; border-radius: var(--raio-md); background: var(--cor-destaque-bg); color: var(--cor-destaque-fg); }
+.inicio-subtitulo { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--texto-secundario); font-weight: 600; }
+.inicio-outros { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.inicio-pequeno { min-height: var(--altura-min-toque); padding: 0 1rem; background: var(--bg-card); color: var(--texto-principal); border: 1px solid var(--borda-controle); border-radius: var(--raio-pill); font: inherit; cursor: pointer; }
+.inicio-pequeno:hover { background: var(--bg-card-hover); border-color: var(--cor-destaque-borda); }
+.inicio-ajuda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding-top: 0.5rem; border-top: 1px solid var(--borda-suave); font-size: 0.9rem; }
+.inicio-link-ajuda { color: var(--cor-destaque-fg); text-decoration: underline; text-underline-offset: 3px; min-height: var(--altura-min-toque); display: inline-flex; align-items: center; }
+@media (max-width: 599px) {
+  .inicio-principais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inicio-grande { min-height: 7rem; padding: 0.85rem; }
+  .inicio-grande small { display: none; }
+}
+@media (min-width: 640px) { .inicio-principais { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Tablet em pé: o topo cabe numa linha só (antes o Sair caía para uma segunda linha). O nome do painel e a cena encurtam com reticências. */
+@media (max-width: 899px) {
+  .topo { flex-wrap: nowrap; gap: 0.5rem; }
+  .topo-marca { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topo-cena { flex: 0 1 auto; min-width: 0; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

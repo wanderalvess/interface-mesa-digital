@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATALHOS_DE_AJUDA, DESCRICAO_DAS_TELAS, avisosDoInicio, cartoesDoInicio, saudacao, type SituacaoDoInicio } from "./inicio";
+import { ATALHOS_DE_AJUDA, DESCRICAO_DAS_TELAS, avisosDoInicio, cartoesDoInicio, saudacao, separarCartoes, type SituacaoDoInicio } from "./inicio";
 import type { Tela } from "./permissoes";
 
 const base: SituacaoDoInicio = { conexao: "conectado", pendentes: 0, podeAprovar: true, mesaLida: true };
@@ -59,5 +59,19 @@ describe("situacaoDoMaster", () => {
     expect(situacaoDoMaster(1, 1)).toBe("aberto");
     expect(situacaoDoMaster(0, 1)).toBe("parcial");
     expect(situacaoDoMaster(undefined, 1)).toBe("desconhecido");
+  });
+});
+
+describe("atalhos grandes e pequenos do Início", () => {
+  it("o uso diário vai para os grandes e o resto para 'Mais ferramentas', na ordem do menu", () => {
+    const telas: Array<{ id: Tela; rotulo: string }> = [
+      { id: "simples", rotulo: "Volume e mute" },
+      { id: "mixer", rotulo: "Mixer" },
+      { id: "cenas", rotulo: "Cenas" },
+      { id: "sistema", rotulo: "Sistema" },
+    ];
+    const { principais, outros } = separarCartoes(cartoesDoInicio(telas));
+    expect(principais.map((c) => c.id)).toEqual(["simples", "mixer"]);
+    expect(outros.map((c) => c.id)).toEqual(["cenas", "sistema"]);
   });
 });

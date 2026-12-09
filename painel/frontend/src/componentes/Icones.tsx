@@ -56,3 +56,43 @@ export const IconeFechar = (p: Props) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Base>
 );
+
+export const IconeMixer = (p: Props) => (
+  <Base {...p}>
+    <path d="M6 4v16M12 4v16M18 4v16" />
+    <rect x="4" y="13" width="4" height="3" rx="1" fill="currentColor" />
+    <rect x="10" y="7" width="4" height="3" rx="1" fill="currentColor" />
+    <rect x="16" y="11" width="4" height="3" rx="1" fill="currentColor" />
+  </Base>
+);
+
+export const IconeVolume = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 9v6h4l5 4V5L8 9H4z" />
+    <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+  </Base>
+);
+
+export const IconeRetornos = (p: Props) => (
+  <Base {...p}>
+    <path d="M3 17l3-9h12l3 9z" />
+    <path d="M3 17h18v2H3z" />
+    <path d="M9 12h6" />
+  </Base>
+);
+
+export const IconeFone = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4" height="6" rx="1.5" />
+    <rect x="17" y="14" width="4" height="6" rx="1.5" />
+  </Base>
+);
+
+export const IconeMais = (p: Props) => (
+  <Base {...p}>
+    <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+  </Base>
+);

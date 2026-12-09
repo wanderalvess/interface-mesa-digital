@@ -205,3 +205,11 @@
   .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: none; }
   .app:not(.app-cheia) .tela-mixer .mixer-topo .botao, .app:not(.app-cheia) .tela-mixer .aba { min-height: 38px; }
 }
+
+/* Abas, "+ Visão" e "Silenciar tudo" da barra do mixer: todos com a MESMA altura, em qualquer tela (antes variava de 30 a 40 px
+   conforme a regra de cada modo vencia). A trilha do celular deitado usa uma altura menor. */
+.app { --alt-mixer: 38px; }
+.app-barra { --alt-mixer-trilha: 34px; }
+@media (orientation: landscape) and (max-height: 520px) { .app-barra { --alt-mixer: var(--alt-mixer-trilha); } }
+.app .tela-mixer .mixer-linha-abas .abas .aba,
+.app .tela-mixer .mixer-topo .botao { box-sizing: border-box; min-height: var(--alt-mixer); height: var(--alt-mixer); padding-block: 0; display: inline-flex; align-items: center; justify-content: center; }

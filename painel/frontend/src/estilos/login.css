@@ -96,18 +96,18 @@
 .pin-tecla-acao { color: var(--texto-suave); font-size: 1.1rem; }
 
 /* ---------- tablet e notebook: duas colunas ---------- */
-@media (min-width: 760px) {
+@media (min-width: 1000px) {
   .login { grid-template-columns: minmax(20rem, 5fr) 6fr; }
   .login-marca { display: flex; }
   .login-marca-celular { display: none; }
   .login-lado { padding: 1rem 2rem 2rem; }
 }
-@media (max-height: 760px) and (min-width: 760px) {
+@media (max-height: 760px) and (min-width: 1000px) {
   .login-marca { padding: 1.5rem 2rem; gap: 1rem; }
   .login-marca-meio { gap: 0.9rem; }
   .login-marca-meio h2 { font-size: 1.55rem; }
 }
-@media (max-height: 560px) and (min-width: 760px) {
+@media (max-height: 560px) and (min-width: 1000px) {
   .login-marca-meio h2 { font-size: 1.4rem; }
   .ilustracao { display: none; }
 }
@@ -180,3 +180,17 @@
 .nota-controle p { margin: 0; }
 .nota-controle strong { color: var(--texto); font-weight: 600; }
 @media (orientation: landscape) and (max-height: 520px) { .nota-controle { align-items: center; padding: 0.4rem 0.6rem; font-size: 0.78rem; } .nota-controle svg { margin-top: 0; } }
+
+/* Tablet em pé: uma coluna só, com o formulário maior (antes dividia a tela e o formulário ficava com ~400 px) */
+@media (min-width: 600px) and (max-width: 999px) {
+  .login-caixa { width: min(100%, 30rem); gap: 1.1rem; }
+  .login-caixa h1 { font-size: 2.1rem; }
+  .login-marca-celular { font-size: 1.15rem; }
+  .pin-tecla { min-height: 64px; font-size: 1.5rem; }
+}
+
+/* Outras formas de entrar (músico, operador direto): botões de verdade, não links soltos */
+.login-alternativas { display: grid; gap: 0.5rem; margin-top: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--borda-suave); }
+.login-alt { min-height: 48px; padding: 0.5rem 0.9rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-suave); font: inherit; font-size: 0.95rem; line-height: 1.25; text-align: center; cursor: pointer; }
+.login-alt:hover { background: var(--bg-card-hover); color: var(--texto-principal); }
+@media (orientation: landscape) and (max-height: 520px) { .login-alternativas { grid-template-columns: 1fr 1fr; padding-top: 0.5rem; } .login-alt { min-height: 40px; font-size: 0.8rem; } }

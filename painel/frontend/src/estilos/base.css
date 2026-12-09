@@ -329,3 +329,36 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .como-qr { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
 .qr-codigo { border-radius: var(--raio-card); flex: none; }
 .chip-seguindo { background: var(--cor-aviso); color: var(--on-aviso); border-color: var(--cor-aviso); }
+
+/* ---------- celular em pé: telas na base da tela (alcance do polegar) + folha "Mais" ---------- */
+.barra-titulo { flex: 1; min-width: 0; padding-left: 0.6rem; font-weight: 700; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-inferior { position: sticky; bottom: 0; z-index: 61; flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--bg-nav); border-top: 1px solid var(--borda-suave); padding-bottom: env(safe-area-inset-bottom); }
+.barra-inferior-item { display: grid; justify-items: center; align-content: center; gap: 0.15rem; min-height: var(--altura-nav-rodape); padding: 0.3rem 0.1rem; border: 0; border-top: 3px solid transparent; background: none; color: var(--texto-secundario); font: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.barra-inferior-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-inferior-item[aria-current="page"] { color: var(--cor-destaque-fg); border-top-color: var(--cor-destaque); background: var(--cor-destaque-bg); }
+.folha-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55); }
+.folha { position: absolute; left: 0; right: 0; bottom: calc(var(--altura-nav-rodape) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 1rem; background: var(--bg-modal); border-top: 1px solid var(--borda-controle); border-radius: 16px 16px 0 0; max-height: 70dvh; overflow-y: auto; }
+.folha-item { min-height: 56px; justify-content: center; font-size: 1rem; }
+.folha-item[aria-current="page"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
+
+/* Celular deitado: as telas ficam numa trilha de ícones à esquerda (a tela é baixa demais para barra em cima ou embaixo) */
+.folha-extras { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-barra { padding-left: 64px; }
+  .app-barra .barra-cheia { display: none; }
+  .barra-inferior { position: fixed; top: 0; bottom: 0; left: 0; width: 64px; grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); border-top: 0; border-right: 1px solid var(--borda-suave); padding-bottom: 0; }
+  .barra-inferior-item { min-height: 0; border-top: 0; border-left: 3px solid transparent; font-size: 0.62rem; }
+  .barra-inferior-item[aria-current="page"] { border-left-color: var(--cor-destaque); }
+  .folha { top: 0; bottom: 0; left: 64px; right: auto; width: min(24rem, calc(100vw - 64px)); max-height: none; border-radius: 0 16px 16px 0; border-top: 0; border-right: 1px solid var(--borda-controle); align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .folha-item { min-height: 44px; }
+  /* a trilha tirou 64 px de largura: abas e botões do mixer ficam um pouco mais justos para caberem na mesma linha */
+  .app-barra .tela-mixer .aba, .app-barra .tela-mixer .mixer-topo .botao { padding-inline: 0.45rem; font-size: 0.78rem; min-height: 34px; }
+  .app-barra .tela-mixer > .mixer-linha-abas, .app-barra .tela-mixer .abas { gap: 0.25rem; }
+  .app-barra .tela-mixer .mixer-topo-acoes { gap: 0.25rem; }
+  .folha-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; grid-column: 1 / -1; padding-top: 0.5rem; border-top: 1px solid var(--borda-suave); }
+  /* sem o botão flutuante de telas, as margens que reservavam espaço para ele não fazem mais falta */
+  .app-barra .conteudo > *:not(.tela-mixer) > :first-child, .app-barra .tela-mixer > .mixer-linha-abas > .abas { margin-left: 0; }
+  .app-barra .tela-digifx > .digifx-fixo { margin-top: 0; }
+  .app-barra .tela-digifx > :first-child:not(.digifx-fixo) { margin-left: 0; }
+  .app-barra .folha-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+}

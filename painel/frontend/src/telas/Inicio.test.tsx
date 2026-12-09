@@ -33,7 +33,7 @@ describe("tela Início", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Ana!$/);
     expect(screen.getByText("Mesa conectada")).toBeTruthy();
     expect(screen.getByText(/192\.168\.1\.1/)).toBeTruthy();
-    expect(screen.getByText("Cena: Culto de domingo")).toBeTruthy();
+    expect(screen.getByText("Culto de domingo")).toBeTruthy();
   });
 
   it("cada perfil vê atalhos só do que pode fazer (sem a tela Início entre eles)", () => {

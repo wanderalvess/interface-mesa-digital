@@ -100,9 +100,6 @@ function FormSenha() {
           Entrar com PIN
         </button>
       </div>
-      <button type="button" class="link login-link-musico" onClick={() => trocarModo("musico")}>
-        Sou músico: pedir acesso ao meu retorno
-      </button>
       {ajudaSenhaAberta.value && (
         <p class="login-ajuda" role="note">
           Peça a um administrador do painel para redefinir a sua senha (tela Sistema, em Usuários). Por aqui não dá para trocar, para que ninguém de fora consiga entrar.
@@ -283,9 +280,16 @@ export function Login() {
             </Botao>
           )}
           {modo === "musico" ? <FormMusico /> : pin ? <FormPin /> : <FormSenha />}
-          <button type="button" class="link" onClick={() => ativarModoDireto(ipDireto.peek())}>
-            Operador: conectar direto à mesa, sem o PC
-          </button>
+          <div class="login-alternativas">
+            {modo !== "musico" && (
+              <button type="button" class="login-alt" onClick={() => trocarModo("musico")}>
+                Sou músico: pedir acesso ao meu retorno
+              </button>
+            )}
+            <button type="button" class="login-alt" onClick={() => ativarModoDireto(ipDireto.peek())}>
+              Operador: conectar direto à mesa, sem o PC
+            </button>
+          </div>
         </div>
       </main>
     </div>

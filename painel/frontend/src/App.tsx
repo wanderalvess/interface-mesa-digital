@@ -2,6 +2,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { Avisos } from "./componentes/Avisos";
 import { Botao } from "./componentes/Botao";
 import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
+import { BarraInferior } from "./componentes/BarraInferior";
 import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
 import { ChipPedidos } from "./componentes/ChipPedidos";
 import { ChipSeguindo } from "./componentes/ChipSeguindo";
@@ -143,6 +144,8 @@ export function App() {
   }, [logado]);
 
   const cheia = telaCheia.value || telaBaixa.value;
+  // celular: telas na base da tela (em pé) ou numa trilha à esquerda (deitado), em vez da lista suspensa
+  const barraInferior = telaBaixa.value;
   const rotuloTela =
     TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? telaAtual.value;
 
@@ -168,7 +171,7 @@ export function App() {
 
   return (
     <div
-      class={`app${TELAS_FIXAS.has(telaAtual.value) ? " app-fixo" : ""}${cheia ? " app-cheia" : ""}`}
+      class={`app${TELAS_FIXAS.has(telaAtual.value) ? " app-fixo" : ""}${cheia ? " app-cheia" : ""}${barraInferior ? " app-barra" : ""}`}
     >
       {!cheia && (
         <header class="topo">
@@ -205,7 +208,9 @@ export function App() {
 
       {cheia ? (
         <div class="barra-cheia">
-          {largura < 1280 ? (
+          {barraInferior ? (
+            <span class="barra-titulo">{rotuloTela}</span>
+          ) : largura < 1280 ? (
             <MenuTelasCompacto
               extras={
                 telaBaixa.value && !telaCheia.value ? (
@@ -263,6 +268,20 @@ export function App() {
       <main class="conteudo">
         <TelaAtual tela={telaAtual.value} rotulo={rotuloTela} />
       </main>
+      {barraInferior && (
+        <BarraInferior
+          extras={
+            <>
+              <SeloConexao />
+              <SomDemo />
+              <SeletorTema />
+              <Botao variante="fantasma" onClick={() => sair()}>
+                Sair
+              </Botao>
+            </>
+          }
+        />
+      )}
 
       {onboardingPendente.value && admin.value && <Onboarding />}
       <Avisos />
