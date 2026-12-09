@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.11.0 - 2026-12-09
+
+- fix(front): cartão do Canal e topo no tablet em pé
+- feat(front): login, Início e navegação do celular redesenhados
+- feat(front): Mixer do notebook com moldura compacta e abas na mesma linha
+- refactor(front): mixer.css dividido por tela; allowBackup desligado no app
+
 ## 1.10.0 - 2026-12-07
 
 - feat(front): Mixer e telas do tablet, Medição, Configurações e EQ da saída
