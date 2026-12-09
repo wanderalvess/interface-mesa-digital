@@ -1,0 +1,21 @@
+/* Medição da sala: gráficos, RT60 e avisos. Só variáveis de tokens.css. */
+
+/* ---------- medição ---------- */
+.grafico { display: block; width: 100%; height: auto; border-radius: var(--raio-card); }
+.tabela-rt60 { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.4rem; }
+.tabela-rt60 .leitura { flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; padding: 0.35rem 0.4rem; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); text-align: center; font-variant-numeric: tabular-nums; }
+.tabela-rt60 .leitura span { color: var(--texto-secundario); font-size: 0.8rem; }
+/* Medição: os campos de áudio ocupam a largura toda do cartão, com o rótulo em cima */
+.tela-medicao .campo-rotulo { display: grid; gap: 0.25rem; }
+.tela-medicao .campo-rotulo select { width: 100%; }
+.medicao-aviso { padding: 0.5rem 0.75rem; border-left: 4px solid var(--borda-controle); background: var(--bg-principal); border-radius: var(--raio-btn); }
+.medicao-alerta, .medicao-ruim { border-left-color: var(--cor-perigo); }
+.medicao-atencao, .medicao-aviso.medicao-medio { border-left-color: var(--cor-aviso); }
+.medicao-ok, .medicao-bom { border-left-color: var(--cor-nivel); }
+
+.tela-medicao { overflow: auto; }
+/* Medição: uma coluna, cada cartão na largura toda (o RTA antes ficava na metade esquerda por causa da grade com posições fixas). */
+.tela-medicao { display: flex; flex-direction: column; align-content: start; gap: 0.75rem; }
+.tela-medicao > .cartao { width: 100%; }
+.tela-medicao .grafico { width: 100%; height: auto; aspect-ratio: 800 / 220; }
+.tela-medicao .cartao-cabecalho { align-items: center; }

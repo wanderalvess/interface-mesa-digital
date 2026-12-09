@@ -1,0 +1,51 @@
+/* Retornos: AUX escolhido e faders de envio de todos os canais. Só variáveis de tokens.css. */
+
+/* ---------- retornos: AUX escolhido + faders de envio de todos os canais numa fileira (padrão da mesa e do AX Control) ---------- */
+.retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: 0.5rem; min-width: 0; }
+.faixa-aux { flex: 0 0 132px; background: var(--bg-card-hover); }
+.faixa-aux-acoes { display: grid; gap: 0.3rem; justify-items: stretch; }
+.faixa-aux-acoes .botao { min-height: 40px; padding: 0 0.4rem; font-size: 0.85rem; }
+.faixas-envios { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0.3rem; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: visible; }
+.faixa-envio { grid-template-rows: auto minmax(0, 1fr); min-width: 0; padding: 0.3rem 0.15rem; }
+.faixa-envio .faixa-cabecalho { min-height: 36px; padding: 0.1rem; }
+.faixa-envio .faixa-nome { font-size: 0.7rem; }
+.faixa-envio .fader-valor { font-size: 0.62rem; min-width: 0; }
+.monitor-detalhe > summary { cursor: pointer; padding: 0.35rem 0.5rem; color: var(--texto-secundario); }
+@media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
+/* faixas estreitas: só o número do canal (o nome fica no balão); com folga, número e nome */
+.faixas-envios { container-type: inline-size; }
+@container (max-width: 1300px) {
+  /* nome renomeado na vertical (não some): cabe em faixa estreita e continua legível */
+  .faixa-envio .faixa-nome { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 72px; max-width: none; font-size: 0.68rem; line-height: 1.1; }
+  .faixa-envio .faixa-cabecalho { min-height: 96px; align-content: start; justify-items: center; }
+}
+
+.barra-meu-retorno { justify-content: space-between; }
+.faixa-aux-geral .faixa-fader { min-height: 0; }
+/* celular deitado (pouca altura): o escolher-retorno e os bancos de canais ficam na mesma linha */
+@media (max-height: 520px) {
+  .tela-retornos > .barra-fixa { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; }
+  .tela-retornos > .barra-fixa .abas { flex: none; flex-wrap: nowrap; }
+  .tela-retornos > .barra-fixa .aba { padding-inline: 0.55rem; }
+  .retornos-fixo { min-height: 230px; }
+}
+
+/* Retornos em pé: cada linha de abas rola de lado em vez de quebrar em várias linhas */
+@media (max-width: 699px) {
+  .tela-retornos > .barra-fixa { flex-direction: column; align-items: stretch; gap: 0.3rem; }
+  .tela-retornos > .barra-fixa .abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tela-retornos > .barra-fixa .abas::-webkit-scrollbar { display: none; }
+  .tela-retornos > .barra-fixa .aba { flex: none; }
+}
+
+/* Celular: botões dos retornos cabem na faixa estreita. */
+@media (max-width: 899px) {
+  .faixa-aux-acoes .botao { min-width: 0; width: 100%; white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; }
+}
+
+/* Celular deitado: botões do retorno em 2 colunas, para o fader do AUX ter altura. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .faixa-aux { flex-basis: 150px; }
+  .faixa-aux-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
+  .faixa-aux-acoes .botao { min-height: 32px; font-size: 0.65rem; padding-inline: 0.1rem; }
+}

@@ -1,0 +1,8 @@
+/* Nada dança: textos que mudam o tempo todo (nível e valor em dB) não mudam a largura do vizinho. Vem depois das telas porque precisa vencer as regras delas. Só variáveis de tokens.css. */
+
+/* nada dança: os textos que mudam o tempo todo (nível do medidor e valor do fader em dB) não podem mudar a largura do que está ao lado.
+   O texto do medidor ganha largura fixa e o valor do fader em pé não conta para a largura da coluna (centra e, se passar, sobra para os dois lados). */
+.medidor-texto { display: inline-block; width: 5.4em; text-align: center; font-variant-numeric: tabular-nums; overflow: visible; }
+.medidor-deitado .medidor-texto { text-align: right; }
+.fader-vertical .fader-valor { display: flex; justify-content: center; width: 0; min-width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fader-valor { font-variant-numeric: tabular-nums; }

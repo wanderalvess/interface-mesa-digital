@@ -1,0 +1,70 @@
+/* Tela do canal: faixa fixa, seções em abas e visão Strip. Só variáveis de tokens.css. */
+
+/* ---------- canal ---------- */
+.abas-canais { flex-wrap: nowrap; overflow-x: auto; flex: 1; min-width: 0; }
+.abas-canais-linha { display: flex; align-items: center; gap: 0.4rem; }
+.botao.botao-seta { min-width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; color: var(--texto-principal); }
+.abas-canais .aba { min-width: 44px; padding: 0 0.5rem; }
+.canal-colunas { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .canal-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.canal-coluna { display: grid; gap: 1rem; align-content: start; }
+/* tela larga e alta: o fader do canal fica à vista enquanto se mexe em EQ, dinâmica e envios */
+@media (min-width: 900px) and (min-height: 700px) {
+  .canal-colunas { align-items: stretch; }
+  .canal-volume { position: sticky; top: 0.5rem; z-index: 2; }
+}
+.canal-volume .faixa-fader .fader-vertical .fader { height: 260px; }
+.ajuste { display: grid; gap: 0.15rem; }
+.ajuste-topo { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; }
+.ajuste-valor { font-family: var(--fonte-mono); }
+.linha-passos { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.linha-passos .botao { min-width: 48px; padding: 0 0.5rem; }
+
+/* visão Strip do canal: volume e entrada | EQ (curva grande) | dinâmica | envios, tudo à vista em tela larga */
+@media (min-width: 1300px) {
+  .canal-strip { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .canal-strip > .canal-coluna:nth-child(1) { order: 1; }
+  .canal-strip > .canal-coluna-eq { order: 2; }
+  .canal-strip > .canal-coluna:nth-child(n + 3) { order: 3; }
+}
+
+/* ---------- canal: faixa fixa à esquerda e seções em abas (padrão do AX Control), sem rolagem da página ---------- */
+.barra-canal { gap: 0.5rem 0.75rem; }
+.barra-canal h1 { margin: 0; font-size: 1.15rem; }
+.barra-canal-abas { flex: 1 1 320px; min-width: 0; }
+.canal-fixo { flex: 1; min-height: 360px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0.75rem; }
+.canal-fixo > .canal-volume { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; min-height: 0; }
+.canal-volume .faixa-fader { align-items: stretch; min-height: 0; }
+.canal-volume .faixa-fader .fader-vertical .fader { height: 100%; }
+.canal-volume .medidor-trilha { height: 100%; }
+.canal-secoes { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; }
+.canal-secoes > .abas { flex: none; }
+.canal-secao-conteudo { flex: 1; min-height: 0; overflow: auto; }
+.canal-secao { display: none; gap: 0.75rem; align-content: start; }
+.canal-secao.ativa { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 1.5rem; }
+.secao-envios .cartao > h2 { grid-column: 1 / -1; }
+.secao-eq.ativa { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 899px) {
+  .canal-fixo { grid-template-columns: minmax(0, 1fr); grid-template-rows: 190px minmax(0, 1fr); }
+  .canal-fixo > .canal-volume { grid-template-columns: 1fr auto; grid-template-rows: none; }
+  .canal-secao.ativa { grid-template-columns: minmax(0, 1fr); }
+}
+.secao-dinamica.ativa { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1199px) { .secao-dinamica.ativa { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+
+/* correções de altura: a linha da grade do canal não pode crescer com o conteúdo; a Medição rola só dentro da área */
+.canal-fixo { grid-template-rows: minmax(0, 1fr); }
+/* Celular em pé: duas linhas (faixa do canal, seções). Sem isto a 2ª linha era implícita, crescia com o conteúdo e a página rolava junto com a área interna. */
+@media (max-width: 899px) {
+  .canal-fixo { grid-template-rows: minmax(150px, 30%) minmax(0, 1fr); min-height: 0; }
+}
+/* Tela do canal: quem rola é só a área da seção; a página nunca. */
+.app-fixo > .conteudo:has(> .tela-canal) { overflow: hidden; }
+.tela-canal .canal-secao-conteudo { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* celular deitado (largura < 900 e pouca altura): faixa do canal ao lado das seções, como em tela larga; a área rola */
+@media (max-width: 899px) and (max-height: 520px) {
+  .canal-fixo { grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 340px; }
+  .canal-fixo > .canal-volume { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
+  .canal-volume .faixa-fader { min-height: 200px; }
+}

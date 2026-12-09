@@ -1,0 +1,77 @@
+/* EQ do canal, EQ da saída e GEQ (curva, bandas, leituras). Só variáveis de tokens.css. */
+
+/* ---------- curva de EQ ---------- */
+.curva-eq { display: block; width: 100%; height: clamp(200px, 40vh, 440px); touch-action: none; user-select: none; background: var(--bg-principal); border-radius: var(--raio-card); }
+.eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
+.eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1; }
+.eq-rotulo { fill: var(--texto-secundario); font-size: 10px; }
+.eq-area { stroke: none; pointer-events: none; }
+.eq-curva-banda { fill: none; stroke: var(--cor-banda, var(--cor-eq-curva)); stroke-width: 1; opacity: 0.35; pointer-events: none; }
+.eq-curva-banda.ativa { opacity: 0.9; stroke-width: 1.6; }
+.eq-curva { fill: none; stroke: var(--cor-eq-curva); stroke-width: 2.5; }
+.curva-eq-bypass .eq-curva { stroke: var(--texto-secundario); stroke-dasharray: 6 4; }
+.eq-ponto { cursor: grab; }
+.eq-ponto circle { fill: var(--bg-card); stroke: var(--cor-banda, var(--cor-eq-curva)); stroke-width: 2; }
+.eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; }
+.eq-ponto.ativa circle { fill: var(--cor-banda, var(--cor-destaque)); stroke: var(--cor-banda, var(--cor-destaque)); }
+.eq-ponto.ativa text { fill: #0b0d12; }
+.eq-ponto.desligada circle { stroke-dasharray: 3 3; stroke: var(--texto-secundario); }
+.eq-ponto-filtro circle { stroke: var(--borda-controle); }
+.leituras.leituras-linha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+
+/* ---------- GEQ ---------- */
+.geq-grade { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 0.1rem; overflow: hidden; }
+.geq-banda { display: grid; justify-items: center; gap: 0.2rem; min-width: 0; }
+.geq-valor { font-family: var(--fonte-mono); font-size: 0.7rem; }
+.geq-freq { font-size: 0.7rem; color: var(--texto-secundario); }
+.geq-slider { writing-mode: vertical-lr; direction: rtl; width: 100%; max-width: 32px; height: 150px; }
+.geq-slider::-webkit-slider-runnable-track { width: 6px; height: 100%; background: var(--trilha-fader); }
+.geq-slider::-webkit-slider-thumb { margin-top: 0; margin-left: -11px; }
+/* As 15 bandas sempre cabem na largura (sem rolagem lateral): em tela estreita encolhem o texto e a alça. */
+@media (max-width: 700px) {
+  .geq-grade { gap: 0.05rem; }
+  .geq-valor, .geq-freq { font-size: 0.55rem; letter-spacing: -0.04em; }
+  .geq-slider { max-width: 20px; }
+  .geq-slider::-webkit-slider-thumb { margin-left: -8px; }
+}
+
+/* EQ do canal em tela cheia: curva grande à esquerda, banda escolhida à direita; abas com a cor da banda */
+:root { --eq-banda-1: #e5484d; --eq-banda-2: #f08a24; --eq-banda-3: #e5c13a; --eq-banda-4: #3dd68c; --eq-banda-5: #3aa7e8; }
+.eq-bandas .aba { border-top: 3px solid var(--cor-banda, var(--borda-controle)); }
+.eq-bandas .aba[aria-selected="true"] { background: var(--cor-banda, var(--cor-destaque)); border-color: var(--cor-banda, var(--cor-destaque)); color: #0b0d12; }
+.eq-tela { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
+  .eq-tela { grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); grid-template-areas: "curva abas" "curva banda"; align-items: start; }
+  .eq-tela > .eq-curva-cartao { grid-area: curva; }
+  .eq-tela > .eq-bandas { grid-area: abas; flex-wrap: wrap; }
+  .eq-tela > .cartao:last-child { grid-area: banda; }
+}
+
+/* ---------- EQ da saída: curva à esquerda, bandas à direita; o que passar disso rola dentro da área (a página não rola) ---------- */
+@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
+  .tela-eq-saida { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); grid-auto-rows: auto; align-content: start; overflow: auto; }
+  /* filhos: 1 cabeçalho, 2 lado (L+R | L | R), 3 curva, 4 abas das bandas, 5 banda escolhida */
+  .tela-eq-saida > :nth-child(1), .tela-eq-saida > :nth-child(2) { grid-column: 1 / -1; }
+  .tela-eq-saida > .abas-segmento { justify-self: start; min-height: calc(var(--altura-min-toque) + 2px); }
+  .tela-eq-saida > :nth-child(3) { grid-column: 1; grid-row: 3 / span 3; }
+  .tela-eq-saida > :nth-child(4) { grid-column: 2; grid-row: 3; }
+  .tela-eq-saida > :nth-child(5) { grid-column: 2; grid-row: 4; }
+  .tela-eq-saida > :nth-child(n + 6) { grid-column: 1 / -1; }
+}
+/* Celular: pontos do EQ nas pontas não ficam cortados. */
+@media (max-width: 899px) {
+  .curva-eq { width: calc(100% - 28px); margin-inline: 14px; overflow: visible; }
+}
+
+.eq-rta { fill: var(--cor-nivel); opacity: 0.22; pointer-events: none; }
+
+/* ---------- EQ da saída: leituras em três blocos (HP, LP, atraso), atraso numa faixa própria, cabeçalho que quebra de linha ---------- */
+.tela-eq-saida > header { flex-wrap: wrap; gap: 0.5rem; }
+.tela-eq-saida > header > .linha { flex-wrap: wrap; justify-content: flex-end; }
+.tela-eq-saida .leituras.leituras-linha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.tela-eq-saida .leituras.leituras-linha .leitura { display: grid; gap: 0.1rem; padding: 0.5rem 0.6rem; background: var(--bg-card-hover); border: 1px solid var(--borda-suave); border-radius: 8px; }
+.tela-eq-saida .leituras.leituras-linha dt { font-size: 0.75rem; color: var(--texto-secundario); }
+.tela-eq-saida .leituras.leituras-linha dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tela-eq-saida .linha-passos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.5rem 0.6rem; border: 1px solid var(--borda-suave); border-radius: 8px; }
+.tela-eq-saida .linha-passos > span { font-weight: 600; margin-right: 0.25rem; }
+.tela-eq-saida .linha-passos .botao { min-width: 56px; }

@@ -19,4 +19,10 @@ Começou em 2026-12-04. Objetivo: um app Android (APK instalado direto, sem loja
 - **48 V e outras sequências de segurança** (silenciar, esperar, ligar, reabrir): precisam ser portadas junto, com o mesmo teste do servidor. Sem isso, o app direto não liga 48 V.
 
 ## O que o app direto não terá
-Medição da sala e mídia (dependem do áudio do PC), multiusuário, monitor pessoal para músicos, atualizador do painel.
+Medição da sala (depende do áudio do PC), cenas e presets do servidor, multiusuário, monitor pessoal para músicos, atualizador do painel. A **Mídia** deixou de fazer parte desta lista em 2026-12-05 (ver abaixo).
+
+## Estado em 2026-12-08
+- **Telas no app direto:** Início, Volume e mute (Modo Simples), Mixer (Geral e Detalhada, DIGI, AUX, MASTER), Retornos, EQ Saída, Canal (Entrada, EQ, Dinâmica, Envios, Grupos e cópia), Grupos, DIGI e FX, Mídia (quadro 0xF2 montado no aparelho, conferido byte a byte com o Python) e **Pads** (som sintetizado no aparelho). Conferidas no tablet e no celular Xiaomi, em pé e deitado, só em demonstração.
+- **Contas no aparelho:** perfis com PIN, sessão lembrada, tela Configurações (endereço da mesa, tema, tela acesa, perfis) e registro de alterações. Detalhes na seção "Contas e Configurações no app" de `O_QUE_FALTA.md`.
+- **Plataforma:** `allowBackup="false"` no `AndroidManifest.xml` (2026-12-08), para que o resumo do PIN e os perfis não saiam do aparelho num backup do Android. O tráfego em texto puro (`ws://`) continua liberado de propósito: o endereço da mesa é digitado pelo usuário e o `network_security_config` do Android não aceita faixas de IP, só nomes de host, então não dá para limitá-lo à rede local sem quebrar IPs diferentes de 172.14.45.1.
+- **Falta:** teste com a mesa de verdade (leitura, fader do CH24, reconexão, Mídia e os 48 V), à noite e com os amplificadores desligados.

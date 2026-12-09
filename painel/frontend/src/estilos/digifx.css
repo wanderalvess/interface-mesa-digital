@@ -1,0 +1,18 @@
+/* DIGI e FX: três faixas no padrão da mesa. Só variáveis de tokens.css. */
+
+/* ---------- DIGI e FX: 3 faixas no padrão da mesa ---------- */
+.digifx-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.faixa-digifx { grid-template-columns: 52px minmax(96px, 1fr) minmax(118px, 1.35fr); }
+.det-nome-fixo { cursor: default; text-align: center; }
+.det-sem-envios { margin: 0; font-size: 0.8rem; align-self: center; }
+@media (max-width: 899px) { .digifx-fixo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(260px, 1fr); } }
+
+/* Celular deitado: DIGI, FX1 e FX2 lado a lado, sem rolagem. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .digifx-fixo { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; min-height: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .faixa-digifx { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); }
+  .faixa-digifx .det-nome strong { font-size: 0.75rem; }
+  .faixa-digifx .det-sem-envios { font-size: 0.7rem; min-width: 0; overflow-wrap: anywhere; }
+}

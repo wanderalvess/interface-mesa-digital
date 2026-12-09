@@ -1,0 +1,23 @@
+/* Medidor de nível (usado em todas as faixas). Só variáveis de tokens.css. */
+
+/* ---------- medidor (desenhado fora do Preact; só transform) ---------- */
+.medidor { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.medidor-trilha { position: relative; display: block; width: 6px; height: 100%; min-height: 60px; background: var(--trilha-fader); border-radius: 2px; overflow: hidden; }
+.canal-volume .medidor-trilha { height: 260px; }
+.medidor-barra { position: absolute; inset: 0; background: var(--cor-nivel); transform-origin: bottom; transform: scaleY(0); will-change: transform; }
+.medidor-barra[data-zona="atencao"] { background: var(--cor-aviso); }
+.medidor-barra[data-zona="perigo"] { background: var(--cor-perigo); }
+/* risquinhos fixos em −12 dB e 0 dB: marcam os limites sem depender da cor */
+.medidor-trilha::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, transparent calc(40.9% - 1px), var(--texto-secundario) calc(40.9% - 1px), var(--texto-secundario) 40.9%, transparent 40.9%, transparent calc(68.2% - 1px), var(--texto-principal) calc(68.2% - 1px), var(--texto-principal) 68.2%, transparent 68.2%); opacity: 0.7; }
+.medidor-deitado .medidor-trilha::after { background: linear-gradient(to right, transparent calc(40.9% - 1px), var(--texto-secundario) calc(40.9% - 1px), var(--texto-secundario) 40.9%, transparent 40.9%, transparent calc(68.2% - 1px), var(--texto-principal) calc(68.2% - 1px), var(--texto-principal) 68.2%, transparent 68.2%); }
+.medidor-pico { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--texto-principal); opacity: 0; }
+.medidor-clip { display: block; width: 8px; height: 6px; border-radius: 1px; background: var(--trilha-fader); }
+.medidor-estourou { background: var(--cor-perigo); }
+.medidor-texto { font-family: var(--fonte-mono); font-size: 0.75rem; color: var(--texto-secundario); white-space: nowrap; }
+.medidor-deitado { flex-direction: row; width: 100%; }
+.medidor-deitado .medidor-trilha { width: auto; flex: 1; height: 8px; }
+.medidor-deitado .medidor-barra { transform-origin: left; transform: scaleX(0); }
+.medidor-deitado .medidor-pico { top: 0; bottom: 0; left: 0; width: 2px; height: auto; right: auto; }
+.medidor-deitado .medidor-texto { min-width: 5em; text-align: right; }
+.medidores-par { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: center; }

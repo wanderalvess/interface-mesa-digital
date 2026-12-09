@@ -1,0 +1,339 @@
+/* Ajustes por aparelho: celular em pé e deitado, tablet, densidade e modos do mixer. Fica num arquivo só, na ordem original, porque regras de mesma força vencem pela ordem. Só variáveis de tokens.css. */
+
+/* Celular deitado: botões e abas em tamanho de celular (antes ocupavam quase um terço da altura). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .botao, .app-cheia .aba, .app-cheia .menu-compacto-botao { min-height: 30px; padding-block: 0; padding-inline: 0.6rem; font-size: 0.8rem; }
+  .app-cheia .barra-cheia { padding-block: 0.1rem; }
+  .app-cheia .som-demo-botao { min-height: 30px; font-size: 0.75rem; }
+  .app-cheia .chip-pedidos, .app-cheia .selo { min-height: 26px; font-size: 0.75rem; }
+  .app-cheia .abas-canais .aba { min-width: 32px; padding: 0 0.3rem; }
+  .app-cheia .barra-canal { gap: 0.3rem 0.5rem; flex-wrap: nowrap; }
+  .app-cheia .barra-canal h1 { font-size: 0.95rem; white-space: nowrap; }
+  .app-cheia .canal-fixo { min-height: 0; grid-template-columns: 150px minmax(0, 1fr); gap: 0.5rem; }
+  .app-cheia .canal-volume .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem; }
+  .app-cheia .cartao { padding: 0.5rem 0.7rem; }
+  .app-cheia .cartao h2, .app-cheia .cartao-cabecalho h2 { font-size: 0.95rem; }
+  .app-cheia .tela-canal .abas { gap: 0.25rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .tema-botao { min-height: 30px; font-size: 0.8rem; gap: 0.35rem; padding: 0 0.5rem; }
+  .app-cheia .tema-botao .tema-amostra { width: 16px; height: 16px; }
+  .app-cheia .som-demo-volume { width: 4rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .faixa-aux-acoes .botao, .app-cheia .faixa-aux-acoes > * { min-width: 0; font-size: 0.65rem; padding-inline: 0.1rem; line-height: 1.1; min-height: 32px; }
+}
+
+/* Celular deitado - toque: controles de operação 44px, espaço entre alvos 6px, navegação 36px (guia de UX Android). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .botao-ms, .app-cheia .botao-alternar, .app-cheia .canal-volume .botao { min-height: 44px; min-width: 44px; }
+  .app-cheia .barra-cheia .botao, .app-cheia .aba, .app-cheia .tema-botao, .app-cheia .menu-compacto-botao { min-height: 36px; }
+  .app-cheia .faixa-aux-acoes, .app-cheia .faixa-grupo-acoes, .app-cheia .canal-volume .linha { gap: 6px; }
+  .app-cheia .faixa-aux-acoes .botao, .app-cheia .faixa-aux-acoes > * { min-height: 36px; }
+  .app-cheia .faixa-grupo-acoes .botao { min-height: 44px; }
+  .app-cheia .grupos-fixo .grade-canais { gap: 6px; }
+  .app-cheia .faixa-aux-acoes .etiqueta { color: var(--texto-suave); border-color: var(--borda-controle); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .faixa .botao-ms, .app-cheia .faixa .botao-alternar { min-width: 34px; flex: 1 1 34px; padding-inline: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .faixa-master .botao-ms, .app-cheia .faixa-master .botao { flex: 0 0 auto; height: 44px; min-height: 44px; }
+  .app-cheia .faixa-master .botao-ms { width: 34px; min-width: 34px; padding-inline: 0; }
+}
+/* Celular deitado: sem barra superior. Só o botão de telas flutua no canto, na mesma linha das abas; selo, som, tema e Sair vão para dentro dele. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia { position: relative; }
+  .app-cheia .barra-cheia { position: absolute; top: 4px; left: 0; z-index: 50; width: auto; background: none; border: 0; padding: 0; }
+  .app-cheia .barra-cheia .menu-compacto { flex: none; padding-left: 0.4rem; }
+  .app-cheia .barra-cheia-acoes { display: none; }
+  .app-cheia .conteudo > *:not(.tela-mixer) > :first-child, .app-cheia .tela-mixer > .mixer-linha-abas > .abas { margin-left: 8rem; }
+  .app-cheia .menu-compacto-extras { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--borda-suave); }
+}
+/* Celular deitado, DIGI e FX: não tem linha de título, então desce um pouco para não ficar sob o botão de telas. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .tela-digifx > .digifx-fixo { margin-top: 3.1rem; }
+  .app-cheia .tela-digifx > :first-child:not(.digifx-fixo) { margin-left: 8rem; }
+}
+
+/* Celular em pé, telas de EQ: gráfico mais baixo (antes ocupava mais da metade da tela), bandas numa linha só e leituras sem passar da borda. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .curva-eq { height: clamp(170px, 24vh, 250px); }
+  .tela-eq-saida > .abas:not(.abas-segmento) { flex-wrap: nowrap; gap: 0.25rem; }
+  .tela-eq-saida > .abas:not(.abas-segmento) .aba { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 0.72rem; }
+  .tela-eq-saida .leituras:not(.leituras-linha) { grid-template-columns: minmax(0, 1fr); }
+  .tela-eq-saida .leitura { flex-wrap: wrap; gap: 0.1rem 0.6rem; }
+  .tela-eq-saida .leitura dd { text-align: right; overflow-wrap: anywhere; }
+  .tela-eq-saida .leituras-linha { gap: 0.3rem 1rem; }
+  .tela-eq-saida .cartao { padding: 0.7rem 0.8rem; }
+}
+
+/* Celular deitado, telas de EQ: curva à esquerda, bandas à direita (como no desktop), cabeçalho numa linha e textos de ajuda fora. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .curva-eq { height: clamp(150px, 42vh, 220px); }
+  .tela-eq-saida, .eq-tela { gap: 0.4rem 0.6rem; }
+  .tela-eq-saida h1 { font-size: 1rem; margin: 0; display: inline; }
+  .tela-eq-saida > :first-child, .tela-eq-saida > header { align-items: center; }
+  .tela-eq-saida .cartao { padding: 0.5rem 0.7rem; }
+  .tela-eq-saida .cartao p.suave, .eq-tela .cartao p.suave { display: none; }
+  .tela-eq-saida > .abas:not(.abas-segmento) { flex-wrap: wrap; gap: 0.25rem; }
+  .tela-eq-saida > .abas:not(.abas-segmento) .aba { flex: 1 1 22%; min-width: 0; min-height: 32px; padding-inline: 0.2rem; font-size: 0.75rem; }
+  .tela-eq-saida .leituras-linha { gap: 0.2rem 1rem; margin: 0.3rem 0 0; font-size: 0.8rem; }
+}
+
+/* Celular deitado, EQ da saída: separa o rótulo "SAÍDA PRINCIPAL" do título e compacta o seletor L/R. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tela-eq-saida .tela-cabecalho .suave { margin-inline: 0.5rem; }
+  .tela-eq-saida > .abas-segmento .aba { min-height: 32px; min-width: 64px; }
+  .tela-eq-saida > .abas-segmento { min-height: 34px; }
+}
+
+/* Desktop e tablet: o mesmo toque do celular (botões de operação com 44px de altura, 6px entre alvos). A largura não muda para as 24 faixas caberem. */
+@media (min-width: 900px) {
+  .faixa .botao-ms, .faixa .botao-alternar, .canal-volume .botao { min-height: 44px; }
+  .faixa-aux-acoes, .faixa-grupo-acoes, .canal-volume .linha { gap: 6px; }
+  .faixa-grupo-acoes .botao { min-height: 44px; }
+  .grupos-fixo .grade-canais { gap: 6px; }
+}
+
+/* Celular deitado: o seletor de tema fica no fim do menu de telas e abria para baixo, fora da tela. Abre para cima, com rolagem. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .menu-compacto-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+}
+
+/* Tablet (e qualquer tela estreita e alta): a mesma proteção do celular deitado, o medidor começa abaixo do valor em dB e o Master cabe. */
+@media (max-width: 1279px) {
+  .faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
+  .faixa-master .fader-valor { font-size: 0.56rem; letter-spacing: -0.02em; }
+  .faixa-master { flex-basis: 76px; }
+}
+
+/* Tablet em pé (600 a 899 px): 8 canais e o Master precisam caber sem rolar para o lado. */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa { min-width: 54px; }
+  .faixas { gap: 0.3rem; }
+}
+
+/* Canal em pé (tela estreita): a regra "correções de altura" lá em cima apagava a linha fixa do cartão do fader e ele era espremido por cima das abas. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .canal-fixo { grid-template-rows: clamp(220px, 30vh, 360px) minmax(0, 1fr); }
+}
+
+/* O seletor L+R | L | R tem overflow oculto e encolhia até sumir quando a tela é baixa/estreita. */
+.tela-eq-saida > .abas-segmento { flex: none; }
+
+/* Tablet em pé: M e S dividem a largura da faixa em vez de passar da borda (o S do CH 8 ficava cortado). */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa .botao-ms, .faixa .botao-alternar { min-width: 0; flex: 1 1 0; padding-inline: 0; }
+}
+
+/* No Master (coluna) os botões M não podem crescer com a regra acima: voltam ao tamanho de toque normal. */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa-master .botao-ms, .faixa-master .botao-alternar { flex: 0 0 auto; min-width: 34px; }
+}
+/* Seletor L+R | L | R só do tamanho dos botões, não da largura toda. */
+.tela-eq-saida > .abas-segmento { align-self: flex-start; }
+
+/* Cor e ícone de instrumento por canal (H9) */
+.marca-canal { display: inline-flex; vertical-align: middle; }
+.faixa-cabecalho[style*="--cor-canal"], .det-nome[style*="--cor-canal"] { box-shadow: inset 0 3px 0 var(--cor-canal); }
+.icones-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); gap: 0.35rem; }
+.icone-opcao { min-height: 2.6rem; justify-content: center; }
+.cores-grade { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cor-opcao { min-width: 2.4rem; min-height: 2.4rem; }
+.cor-opcao[style*="--amostra"] { background: var(--amostra); border: 2px solid var(--borda-suave); }
+.cor-opcao[style*="--amostra"][aria-pressed="true"] { outline: 3px solid var(--texto-principal, #fff); outline-offset: 1px; }
+.visao-pos { opacity: 0.8; }
+
+/* Densidade (H7): "auto" não muda nada. As letras usam rem, então o tamanho da raiz escala quase tudo. */
+:root[data-densidade="compacta"] { font-size: 93.75%; }
+:root[data-densidade="ampla"] { font-size: 112.5%; }
+:root[data-densidade="toque"] .botao,
+:root[data-densidade="toque"] .aba,
+:root[data-densidade="toque"] .botao-ms,
+:root[data-densidade="toque"] .faixa-cabecalho,
+:root[data-densidade="toque"] .simples-passo,
+:root[data-densidade="toque"] select,
+:root[data-densidade="toque"] input[type="text"] { min-height: 44px; min-width: 44px; }
+
+/* Modos do mixer (H7): analógico tira os mini gráficos; palco tira também pan, 48 V e deixa M/S grandes. */
+:root[data-modo="analogico"] .faixa-dinamica,
+:root[data-modo="palco"] .faixa-dinamica,
+:root[data-modo="palco"] .faixa-info,
+:root[data-modo="palco"] .det-meio .ajuste-mini { display: none; }
+:root[data-modo="palco"] .faixa-botoes .botao-ms { min-height: 48px; min-width: 48px; font-size: 1.05rem; }
+:root[data-modo="palco"] .faixa-nome { font-size: 1rem; }
+
+/* celular em pé: a faixa do canal ocupa menos altura para sobrar espaço às seções (EQ, dinâmica, envios) */
+@media (max-width: 520px) and (min-height: 521px) {
+  .canal-fixo { grid-template-rows: 150px minmax(0, 1fr); min-height: 0; }
+  .canal-volume { padding: 0.4rem 0.6rem; }
+}
+/* celular em pé: a fileira de bancos rola (AUX e DCA ficam além da borda); o esmaecer à direita avisa que há mais */
+@media (max-width: 520px) and (min-height: 521px) {
+  .tela-mixer > .mixer-linha-abas > .abas { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+}
+/* celular: o seletor em segmentos ocupa a largura e deixa o texto quebrar em vez de um botão cobrir o outro */
+@media (max-width: 520px) {
+  .abas-segmento { display: flex; width: 100%; }
+  .abas-segmento .aba { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; line-height: 1.15; }
+}
+
+/* Defeitos do tablet (2026-12-05): visão com poucos canais não estica o canal pela tela toda; leituras L e R do Master não se encostam. */
+.faixas > .faixa:not(.faixa-master) { max-width: 200px; }
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .faixa-master .master-lado .fader-vertical .fader-valor { font-size: 0.5rem; letter-spacing: -0.04em; }
+}
+
+/* guia de uso dos efeitos (DIGI e FX) */
+.guia-fx { flex: none; border: 1px solid var(--borda-controle); border-radius: var(--raio, 8px); padding: 0.4rem 0.7rem; background: var(--bg-card); }
+.guia-fx > summary { cursor: pointer; font-weight: 600; }
+.guia-fx ol { margin: 0.4rem 0 0.2rem 1.1rem; padding: 0; display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--texto-secundario); }
+.guia-fx strong { color: var(--texto-principal); }
+
+/* aba MASTER do Mixer: L e R grandes, no meio, sem o aperto do cantinho */
+.faixa-master.faixa-master-grande { flex: 0 1 min(420px, 100%); margin-inline: auto; align-self: stretch; }
+.faixa-master-grande .master-par { gap: 1.5rem; padding-inline: 1rem; }
+.faixa-master-grande .master-letra { font-size: 1.4rem; font-weight: 700; }
+.faixa-master-grande .fader-valor { font-size: 0.9rem; letter-spacing: normal; }
+
+/* visão Detalhada no tablet deitado (1000 a 1279 px): faixas mais enxutas para os 8 canais caberem */
+.faixas-det-compacta { gap: 0.25rem; }
+.faixas-det-compacta .faixa-det { grid-template-columns: 44px minmax(64px, 1fr) minmax(92px, 1.3fr); gap: 0.25rem; padding: 0.25rem; }
+.faixas-det-compacta .det-nome strong { font-size: 0.74rem; }
+.faixas-det-compacta .det-fader .fader-valor { font-size: 0.6rem; }
+.faixas-det-compacta .det-botoes { gap: 0.15rem; }
+.faixas-det-compacta .det-envio { grid-template-columns: 1.7em minmax(0, 1fr); gap: 0.1rem; }
+@media (max-width: 1279px) { .tela-mixer .resumo-detalhe { display: none; } }
+/* tablet deitado: nada pode passar da coluna do meio (o GAIN e os botões invadiam os envios) */
+.faixas-det-compacta .det-meio { overflow: hidden; gap: 0.2rem; }
+.faixas-det-compacta .ajuste-mini, .faixas-det-compacta .ajuste-mini .ajuste, .faixas-det-compacta .ajuste-mini .fader { min-width: 0; max-width: 100%; }
+.faixas-det-compacta .ajuste-mini .ajuste-topo { font-size: 0.6rem; gap: 0.2rem; }
+.faixas-det-compacta .det-nome { min-height: 34px; }
+.faixas-det-compacta .det-botoes .botao-ms { min-width: 0; font-size: 0.7rem; }
+.faixas-det-compacta .det-dinamica { min-height: 22px; }
+.faixas-det-compacta .det-envios { overflow: hidden; }
+
+/* ======================================================================
+   Mixer no celular (em pé e deitado): redesenho para aproveitar o espaço.
+   - fader mais grosso, com a tampa larga de mesa de som e traço central
+   - valor em dB num selo legível, medidor mais largo
+   - cabeçalho do canal enxuto (a posição do pan fica na tela do canal)
+   - em pé: 6 canais por banco, Mute e Solo empilhados com área de toque grande
+   Só vale para faixas do Mixer geral; a visão Detalhada (tela larga) não muda.
+   ====================================================================== */
+@media (max-width: 899px) {
+  .tela-mixer .faixas:not(.faixas-det) .faixa { --thumb: 24px; gap: 0.25rem; padding: 0.3rem 0.2rem 0.35rem; border-radius: 10px; background: linear-gradient(to bottom, var(--bg-card-hover), var(--bg-card) 40%); }
+  .tela-mixer .faixas:not(.faixas-det) .faixa-selecionada { border-color: var(--cor-destaque); box-shadow: 0 0 0 1px var(--cor-destaque) inset; }
+  .tela-mixer .faixa-cabecalho { min-height: 0; padding: 0.1rem 0; gap: 0; }
+  .tela-mixer .faixa-num { font-size: 0.68rem; letter-spacing: 0.04em; }
+  .tela-mixer .faixa-nome { font-size: 0.78rem; line-height: 1.2; }
+  .tela-mixer .faixa-info { min-height: 0; font-size: 0.62rem; }
+  .tela-mixer .faixa-info:not(:has(.selo-48v)) { display: none; }
+  .tela-mixer .pan-texto { display: none; }
+  .tela-mixer .faixa-dinamica { height: 20px; margin-top: 0.1rem; }
+  .tela-mixer .faixa-dinamica .leds { gap: 1px; }
+  .tela-mixer .faixa-dinamica .led { width: 14px; height: 9px; font-size: 0.5rem; }
+
+  /* fader: trilho grosso e tampa larga com traço central */
+  .tela-mixer .faixa-fader { gap: 0.2rem; }
+  .tela-mixer .faixa-fader .fader-vertical .fader { width: 40px; }
+  .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-runnable-track { width: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--borda-suave); }
+  .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-thumb {
+    width: 38px; height: 24px; margin-left: -14px; border-radius: 5px; border: 1px solid var(--borda-controle);
+    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--thumb-fader);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  }
+  .tela-mixer .faixa-fader .fader-vertical .fader::-moz-range-thumb {
+    width: 36px; height: 24px; border-radius: 5px; border: 1px solid var(--borda-controle);
+    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--thumb-fader);
+  }
+  .tela-mixer .faixa-fader .fader-marcas i { opacity: 0.7; }
+  .tela-mixer .faixa-fader .fader-vertical .fader-valor { align-self: center; min-width: 0; width: auto; padding: 0.1rem 0.4rem; border-radius: 6px; background: var(--bg-principal); font-size: 0.8rem; font-weight: 700; justify-content: center; }
+  .tela-mixer .faixa-fader .medidor { width: 8px; }
+}
+
+/* Em pé: cabem 6 canais; M e S um sobre o outro, cada um com a largura toda da faixa */
+@media (max-width: 699px) {
+  .tela-mixer .faixas:not(.faixas-det) .faixa { padding-inline: 0.15rem; }
+  .tela-mixer .faixa-botoes { flex-direction: column; gap: 0.3rem; }
+  .app-cheia .tela-mixer .faixa .botao-ms, .tela-mixer .faixa .botao-ms { width: 100%; min-width: 0; min-height: 42px; flex: none; font-size: 0.95rem; border-radius: 8px; }
+  .tela-mixer .mixer-topo { gap: 0.4rem; }
+  .tela-mixer .mixer-topo .botao { min-height: 36px; }
+  .tela-mixer > .mixer-linha-abas > .abas .aba { min-height: 36px; }
+  .faixa-fader .fader-vertical .fader-trilho { min-height: 120px; }
+}
+
+/* Deitado: cabeçalho numa linha só e botões M/S mais baixos, para o fader ganhar altura */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia .tela-mixer .faixa .botao-ms { min-height: 40px; border-radius: 8px; }
+  .tela-mixer .faixa-dinamica { height: 18px; }
+}
+
+/* ======================================================================
+   Mixer no tablet (600 a 1279 px): faixas mais largas e legíveis, cursor do fader
+   visível, M/S e medidor com mais área de toque. O celular (até 599 px) não muda.
+   ====================================================================== */
+@media (min-width: 600px) and (max-width: 1279px) {
+  .tela-mixer .faixas:not(.faixas-det) .faixa { padding: 0.5rem 0.4rem 0.45rem; gap: 0.4rem; border-radius: 10px; background: linear-gradient(to bottom, var(--bg-card-hover), var(--bg-card) 35%); }
+  .tela-mixer .faixas:not(.faixas-det) .faixa-num { font-size: 0.75rem; }
+  .tela-mixer .faixas:not(.faixas-det) .faixa-nome { font-size: 0.9rem; }
+  .tela-mixer .faixa-info { font-size: 0.75rem; }
+  .tela-mixer .faixa-info:not(:has(.selo-48v)) { display: none; }
+  .tela-mixer .pan-texto { display: none; }
+  /* rótulos finos (num do canal, luzes G/C) um tom mais claro: o cinza padrão fica apagado na tela do tablet */
+  .tela-mixer .faixa-num { color: var(--texto-suave); }
+  .tela-mixer .faixa-dinamica .led { width: 18px; height: 12px; font-size: 0.65rem; color: var(--texto-suave); }
+  .tela-mixer .faixa-dinamica .leds { gap: 2px; }
+
+  /* cursor do fader: largo e com contorno claro para aparecer no tema escuro */
+  .tela-mixer .faixa-fader .fader-vertical .fader { width: 44px; }
+  .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-runnable-track { width: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--borda-suave); }
+  .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-thumb {
+    width: 40px; height: 26px; margin-left: -15px; border-radius: 6px; border: 1px solid var(--texto-suave);
+    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--bg-card-hover);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  }
+  .tela-mixer .faixa-fader .fader-vertical .fader::-moz-range-thumb {
+    width: 38px; height: 26px; border-radius: 6px; border: 1px solid var(--texto-suave);
+    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--bg-card-hover);
+  }
+  .tela-mixer .faixa-fader .fader-valor { font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 6px; background: var(--bg-principal); }
+  .tela-mixer .faixa-fader .medidor { width: 10px; }
+
+  /* M e S: alvo de toque grande, lado a lado */
+  /* M e S dividem a faixa em duas colunas que encolhem: o S não passa da borda (no tablet real ele era cortado) */
+  .tela-mixer .faixa .faixa-botoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.25rem; width: 100%; min-width: 0; }
+  .tela-mixer .faixa .faixa-botoes .botao-ms { min-height: 48px; width: 100%; min-width: 0; padding-inline: 0; flex: none; font-size: 1rem; border-radius: 8px; }
+  .tela-mixer .faixa-dinamica { height: 26px; }
+}
+
+/* Tablet: ganho e pan aparecem na faixa, logo abaixo do nome (antes o pan ficava escondido e o ganho não aparecia) */
+.faixa-ajustes { display: none; }
+@media (min-width: 600px) and (max-width: 1279px) {
+  .tela-mixer .faixa-ajustes { display: block; font-size: 0.75rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}
+
+/* Tablet e PC: Detalhada/Geral na mesma linha das abas de grupo (antes ficava numa linha própria no cabeçalho) */
+.mixer-linha-abas { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
+.mixer-linha-abas > .abas[role="tablist"] { flex: 1 1 auto; min-width: 0; }
+.mixer-linha-abas > .abas-segmento { flex: none; margin-left: auto; }
+
+/* Detalhada e Geral lado a lado (PC e tablet deitado): o valor de dB começa dentro da faixa e não vaza para a esquerda */
+.tela-mixer .faixa-det .fader-vertical .fader-valor { width: auto; min-width: 100%; justify-content: flex-start; padding-left: 0.1rem; }
+
+/* Master ao lado: coluna mais larga para caber "−35,0 dB" em cada lado (L e R) sem invadir o vizinho */
+@media (min-width: 900px) {
+  .mixer-area > .faixa-master { flex: 0 0 132px; }
+  .mixer-area > .faixa-master .fader-valor { width: auto; min-width: 100%; justify-content: center; font-size: 0.72rem; white-space: nowrap; }
+}
+
+/* Mixer geral (tablet e celular): a faixa tem a largura do próprio cartão, e o conteúdo (M/S, luzes G/C, valor em dB) encolhe dentro dela.
+   Antes a coluna da grade crescia até o botão S, e ele passava 11 px da borda em 720 px de largura. */
+.tela-mixer .faixas:not(.faixas-det) > .faixa { grid-template-columns: minmax(0, 1fr); }
+.tela-mixer .faixas:not(.faixas-det) > .faixa > * { min-width: 0; }
+/* valor em dB da faixa do mixer geral cabe na largura da faixa (no tablet de 720 px passava 1 px) */
+.tela-mixer .faixas:not(.faixas-det) .faixa-fader .fader-valor { max-width: 100%; box-sizing: border-box; padding-inline: 0.25rem; }
+/* Master ao lado: o valor em dB quebra em duas linhas ("−35,0" / "dB") quando não cabe, em vez de sair da coluna.
+   No tablet, com a fonte do sistema maior, o R passava da borda da coluna. */
+.mixer-area > .faixa-master .fader-valor { white-space: normal; max-width: 100%; min-width: 0; line-height: 1.15; padding-inline: 0.1rem; overflow-wrap: anywhere; text-align: center; }
