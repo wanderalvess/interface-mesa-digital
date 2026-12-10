@@ -47,17 +47,6 @@
   .eq-tela > .cartao:last-child { grid-area: banda; }
 }
 
-/* ---------- EQ da saída: curva à esquerda, bandas à direita; o que passar disso rola dentro da área (a página não rola) ---------- */
-@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
-  .tela-eq-saida { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); grid-auto-rows: auto; align-content: start; overflow: auto; }
-  /* filhos: 1 cabeçalho, 2 lado (L+R | L | R), 3 curva, 4 abas das bandas, 5 banda escolhida */
-  .tela-eq-saida > :nth-child(1), .tela-eq-saida > :nth-child(2) { grid-column: 1 / -1; }
-  .tela-eq-saida > .abas-segmento { justify-self: start; min-height: calc(var(--altura-min-toque) + 2px); }
-  .tela-eq-saida > :nth-child(3) { grid-column: 1; grid-row: 3 / span 3; }
-  .tela-eq-saida > :nth-child(4) { grid-column: 2; grid-row: 3; }
-  .tela-eq-saida > :nth-child(5) { grid-column: 2; grid-row: 4; }
-  .tela-eq-saida > :nth-child(n + 6) { grid-column: 1 / -1; }
-}
 /* Celular: pontos do EQ nas pontas não ficam cortados. */
 @media (max-width: 899px) {
   .curva-eq { width: calc(100% - 28px); margin-inline: 14px; overflow: visible; }
@@ -65,13 +54,37 @@
 
 .eq-rta { fill: var(--cor-nivel); opacity: 0.22; pointer-events: none; }
 
-/* ---------- EQ da saída: leituras em três blocos (HP, LP, atraso), atraso numa faixa própria, cabeçalho que quebra de linha ---------- */
-.tela-eq-saida > header { flex-wrap: wrap; gap: 0.5rem; }
-.tela-eq-saida > header > .linha { flex-wrap: wrap; justify-content: flex-end; }
-.tela-eq-saida .leituras.leituras-linha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
-.tela-eq-saida .leituras.leituras-linha .leitura { display: grid; gap: 0.1rem; padding: 0.5rem 0.6rem; background: var(--bg-card-hover); border: 1px solid var(--borda-suave); border-radius: 8px; }
-.tela-eq-saida .leituras.leituras-linha dt { font-size: 0.75rem; color: var(--texto-secundario); }
-.tela-eq-saida .leituras.leituras-linha dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tela-eq-saida .linha-passos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.5rem 0.6rem; border: 1px solid var(--borda-suave); border-radius: 8px; }
-.tela-eq-saida .linha-passos > span { font-weight: 600; margin-right: 0.25rem; }
-.tela-eq-saida .linha-passos .botao { min-width: 56px; }
+
+/* ---------- EQ da saída: título, lado e bypass numa linha; quatro seções em abas (Paramétrico, GEQ, Compressor, Atraso e filtros).
+   A página não rola: se uma seção passar da altura, rola só dentro dela. ---------- */
+.saida-topo { flex: none; display: flex; align-items: center; gap: 0.6rem 0.75rem; flex-wrap: wrap; }
+.saida-topo h1 { margin: 0 auto 0 0; font-size: 1.25rem; }
+.saida-topo .abas-segmento { flex: none; }
+.saida-secoes { flex: none; }
+.saida-corpo { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.saida-secao { display: none; gap: 0.75rem; align-content: start; }
+.saida-secao.ativa { display: grid; grid-template-columns: minmax(0, 1fr); }
+.saida-curva .curva-eq { height: clamp(200px, 48vh, 560px); }
+.saida-banda { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.saida-bandas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.saida-bandas .aba { min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.saida-leituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; margin: 0; }
+.cartao .saida-leituras .leitura { display: grid; gap: 0.1rem; padding: 0.55rem 0.7rem; background: var(--sup-poco); border-radius: 10px; }
+.cartao .saida-leituras dt { font-size: 0.75rem; color: var(--texto-secundario); }
+.cartao .saida-leituras dd { margin: 0; font-family: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
+.saida-valor { font-size: 1.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.saida-atraso .linha-passos .botao { min-width: 64px; }
+.saida-secao .geq-slider { height: clamp(150px, 40vh, 340px); }
+@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
+  .saida-parametrico.ativa { grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); align-items: start; }
+}
+@media (max-width: 699px) {
+  .saida-secoes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .saida-secoes .aba { flex: none; }
+  .saida-curva .cartao-cabecalho > .suave { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .saida-topo h1 { font-size: 1rem; }
+  .saida-curva .cartao-cabecalho > .suave, .saida-banda p.suave { display: none; }
+  .saida-curva .curva-eq { height: clamp(140px, 40vh, 220px); }
+}

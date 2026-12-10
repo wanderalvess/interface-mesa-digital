@@ -4,7 +4,7 @@ import type { LeituraRta } from "../api/tipos";
 import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
-import { CurvaEq } from "../componentes/CurvaEq";
+import { CurvaEq, corDaBanda } from "../componentes/CurvaEq";
 import { Geq } from "../componentes/Geq";
 import { mensagemDe } from "../componentes/useCarga";
 import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
@@ -16,10 +16,19 @@ import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
-import { irPara } from "../estado/roteador";
 
 const BANDAS = [1, 2, 3, 4, 5, 6, 7];
 const bandaAtiva = signal("3");
+
+type Secao = "eq" | "geq" | "comp" | "atraso";
+const SECOES: ReadonlyArray<{ id: Secao; rotulo: string }> = [
+  { id: "eq", rotulo: "Paramétrico" },
+  { id: "geq", rotulo: "Gráfico (GEQ)" },
+  { id: "comp", rotulo: "Compressor" },
+  { id: "atraso", rotulo: "Atraso e filtros" },
+];
+/** As quatro seções ficam todas montadas; só a escolhida aparece (assim nada perde o que estava sendo arrastado). */
+const secao = signal<Secao>("eq");
 
 /** RTA por trás da curva: só LÊ o RTA que já está ligado na tela Medição (não liga nem desliga nada). */
 function useRtaAoFundo(ligado: boolean): { leitura: LeituraRta | null; aviso: string } {
@@ -155,108 +164,142 @@ export function EqSaida() {
     }
   };
 
+  const s = secao.value;
+  const qAtiva = b >= 1 && b <= 7 ? valorDe(idEqMasterBanda(ladoLeitura(), "q", b)).value : undefined;
+
   return (
-    <section class="tela tela-fixa tela-eq-saida" aria-labelledby="titulo-eq-saida">
-      <header class="tela-cabecalho linha">
-        <div>
-          <Botao variante="fantasma" onClick={() => irPara("mixer")}>
-            ‹ Mixer
-          </Botao>
-          <span class="suave"> SAÍDA PRINCIPAL L/R</span>
-          <h1 id="titulo-eq-saida">EQ da saída</h1>
-        </div>
-        <div class="linha">
-          <button type="button" class="botao botao-alternar" aria-pressed={eqAtivo} disabled={travado || bypassV === undefined} onClick={alternarBypass}>
-            {eqAtivo ? "EQ ativo" : "EQ desligado (bypass)"}
-          </button>
-          <Botao disabled={travado} onClick={() => void zerar()}>
-            Zerar ganhos
-          </Botao>
-          {!modoDireto.value && (
-            <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
-              {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
+    <section class="tela tela-fixa tela-saida" aria-labelledby="titulo-eq-saida">
+      <header class="saida-topo">
+        <h1 id="titulo-eq-saida">EQ da saída</h1>
+        <div class="abas abas-segmento" role="group" aria-label="Lado da saída">
+          {(["lr", "l", "r"] as const).map((x) => (
+            <button key={x} type="button" class="aba" aria-pressed={lado.value === x} onClick={() => (lado.value = x)}>
+              {x === "lr" ? "L + R" : x.toUpperCase()}
             </button>
-          )}
+          ))}
         </div>
+        <button type="button" class="botao botao-alternar" aria-pressed={eqAtivo} disabled={travado || bypassV === undefined} onClick={alternarBypass}>
+          {eqAtivo ? "EQ ativo" : "EQ desligado (bypass)"}
+        </button>
       </header>
 
-      <div class="abas abas-segmento" role="group" aria-label="Lado da saída">
-        {(["lr", "l", "r"] as const).map((x) => (
-          <button key={x} type="button" class="aba" aria-pressed={lado.value === x} onClick={() => (lado.value = x)}>
-            {x === "lr" ? "L + R" : x.toUpperCase()}
+      <div class="abas saida-secoes" role="tablist" aria-label="Seção do EQ da saída">
+        {SECOES.map((x) => (
+          <button key={x.id} type="button" role="tab" class="aba" aria-selected={s === x.id} onClick={() => (secao.value = x.id)}>
+            {x.rotulo}
           </button>
         ))}
       </div>
 
-      <section class="cartao">
-        {rta.aviso && <p class="suave" role="status">{rta.aviso}</p>}
-        <CurvaEq
-          rta={rta.leitura}
-          bandas={bandas}
-          hp={hp}
-          lp={lp}
-          ativa={ativa}
-          bypass={!eqAtivo}
-          arrastaFreq={false}
-          aoEscolher={(x) => (bandaAtiva.value = x)}
-          aoArrastar={
-            travado
-              ? undefined
-              : (banda, _hz, db) => {
-                  const v = dbParaGanho(db);
-                  for (const l of ladosEscrita()) definir(idEqMasterBanda(l, "ganho", banda), v);
-                }
-          }
-          rotulo="Curva do EQ da saída"
-        />
-        <dl class="leituras leituras-linha">
-          <div class="leitura">
-            <dt>Corta-graves (HP)</dt>
-            <dd>{hp <= 20 ? "Desligado" : hzTexto(hp)}</dd>
+      <div class="saida-corpo">
+        <div class={`saida-secao saida-parametrico${s === "eq" ? " ativa" : ""}`}>
+          <section class="cartao saida-curva">
+            <header class="cartao-cabecalho">
+              <span class="suave">Arraste um ponto para cima ou para baixo para mudar o ganho.</span>
+              <div class="linha">
+                {!modoDireto.value && (
+                  <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
+                    {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
+                  </button>
+                )}
+                <Botao disabled={travado} onClick={() => void zerar()}>
+                  Zerar ganhos
+                </Botao>
+              </div>
+            </header>
+            {rta.aviso && <p class="suave" role="status">{rta.aviso}</p>}
+            <CurvaEq
+              rta={rta.leitura}
+              bandas={bandas}
+              hp={hp}
+              lp={lp}
+              ativa={ativa}
+              bypass={!eqAtivo}
+              arrastaFreq={false}
+              aoEscolher={(x) => (bandaAtiva.value = x)}
+              aoArrastar={
+                travado
+                  ? undefined
+                  : (banda, _hz, db) => {
+                      const v = dbParaGanho(db);
+                      for (const l of ladosEscrita()) definir(idEqMasterBanda(l, "ganho", banda), v);
+                    }
+              }
+              rotulo="Curva do EQ da saída"
+            />
+          </section>
+          <div class="saida-banda">
+            <div class="abas eq-bandas saida-bandas" role="tablist" aria-label="Banda do EQ da saída">
+              {BANDAS.map((n) => (
+                <button key={n} type="button" role="tab" class="aba" style={{ "--cor-banda": corDaBanda(n) }} aria-label={`Banda ${n}`} aria-selected={ativa === String(n)} onClick={() => (bandaAtiva.value = String(n))}>
+                  {n}
+                </button>
+              ))}
+            </div>
+            {b >= 1 && b <= 7 && (
+              <section class="cartao">
+                <h2>Banda {b}</h2>
+                <dl class="saida-leituras">
+                  <div class="leitura">
+                    <dt>Frequência</dt>
+                    <dd>{hzTexto(bandas[b - 1]!.f)}</dd>
+                  </div>
+                  <div class="leitura">
+                    <dt>Largura (Q)</dt>
+                    <dd>{eqQParaTexto(qAtiva)}</dd>
+                  </div>
+                </dl>
+                <Ajuste key={`${lado.value}${b}`} id={idEqMasterBanda(ladosEscrita()[0]!, "ganho", b)} tambem={ladosEscrita().slice(1).map((l) => idEqMasterBanda(l, "ganho", b))} rotulo={`Ganho da banda (${textoLado()})`} min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
+                <p class="suave">Frequência e largura são ajustadas na própria mesa.</p>
+              </section>
+            )}
           </div>
-          <div class="leitura">
-            <dt>Corta-agudos (LP)</dt>
-            <dd>{lp >= 20000 ? "Desligado" : hzTexto(lp)}</dd>
-          </div>
-          <div class="leitura">
-            <dt>Atraso da saída ({textoLado()})</dt>
-            <dd>{atraso === undefined ? "não informado" : atraso === 0 ? "Sem atraso" : atrasoParaMsTexto(atraso)}</dd>
-          </div>
-        </dl>
-        <div class="linha-passos" role="group" aria-label="Atraso da saída">
-          <span>Atraso</span>
-          {([[-10, "−1", "Diminuir 1 ms"], [-1, "−0,1", "Diminuir 0,1 ms"], [1, "+0,1", "Aumentar 0,1 ms"], [10, "+1", "Aumentar 1 ms"]] as const).map(([d, txt, rot]) => (
-            <Botao key={rot} aria-label={rot} disabled={travado || atraso === undefined} onClick={() => passoAtraso(d)}>
-              {txt}
-            </Botao>
-          ))}
-          <Botao aria-label="Zerar o atraso" disabled={travado || atraso === undefined || atraso === 0} onClick={() => ladosEscrita().forEach((l) => definir(idEqMaster(l, "delay"), 0))}>
-            Zerar
-          </Botao>
         </div>
-        <p class="suave">O atraso vai de 0 a 10,0 ms e muda o som das caixas na hora (serve para alinhar caixas de apoio). Mude devagar.</p>
-        <p class="suave">Arraste um ponto para cima ou para baixo para mudar o ganho. Frequência, largura e filtros são ajustados na própria mesa.</p>
-      </section>
 
-      <div class="abas" role="tablist" aria-label="Banda do EQ da saída">
-        {BANDAS.map((n) => (
-          <button key={n} type="button" role="tab" class="aba" aria-selected={ativa === String(n)} onClick={() => (bandaAtiva.value = String(n))}>
-            Banda {n}
-          </button>
-        ))}
+        <div class={`saida-secao${s === "geq" ? " ativa" : ""}`}>
+          <Geq titulo="Equalizador gráfico (GEQ)" sub={`15 bandas, ±12 dB. Vale para: ${textoLado()}.`} idsBanda={(n) => ladosEscrita().map((l) => idGeqMaster(l, n))} idsOn={IDS_GEQ_MASTER_ON} />
+        </div>
+
+        <div class={`saida-secao${s === "comp" ? " ativa" : ""}`}>
+          <CompSaida travado={travado} />
+        </div>
+
+        <div class={`saida-secao${s === "atraso" ? " ativa" : ""}`}>
+          <section class="cartao saida-atraso">
+            <header class="cartao-cabecalho">
+              <div>
+                <h2>Atraso da saída ({textoLado()})</h2>
+                <span class="suave">De 0 a 10,0 ms. Serve para alinhar caixas de apoio; muda o som na hora, então mude devagar.</span>
+              </div>
+              <strong class="saida-valor">{atraso === undefined ? "não informado" : atraso === 0 ? "Sem atraso" : atrasoParaMsTexto(atraso)}</strong>
+            </header>
+            <div class="linha-passos" role="group" aria-label="Atraso da saída">
+              {([[-10, "−1 ms", "Diminuir 1 ms"], [-1, "−0,1", "Diminuir 0,1 ms"], [1, "+0,1", "Aumentar 0,1 ms"], [10, "+1 ms", "Aumentar 1 ms"]] as const).map(([d, txt, rot]) => (
+                <Botao key={rot} aria-label={rot} disabled={travado || atraso === undefined} onClick={() => passoAtraso(d)}>
+                  {txt}
+                </Botao>
+              ))}
+              <Botao aria-label="Zerar o atraso" disabled={travado || atraso === undefined || atraso === 0} onClick={() => ladosEscrita().forEach((l) => definir(idEqMaster(l, "delay"), 0))}>
+                Zerar
+              </Botao>
+            </div>
+          </section>
+          <section class="cartao">
+            <h2>Filtros</h2>
+            <dl class="saida-leituras">
+              <div class="leitura">
+                <dt>Corta-graves (HP)</dt>
+                <dd>{hp <= 20 ? "Desligado" : hzTexto(hp)}</dd>
+              </div>
+              <div class="leitura">
+                <dt>Corta-agudos (LP)</dt>
+                <dd>{lp >= 20000 ? "Desligado" : hzTexto(lp)}</dd>
+              </div>
+            </dl>
+            <p class="suave">Os filtros são só mostrados aqui; o ajuste é feito na própria mesa.</p>
+          </section>
+        </div>
       </div>
-      {b >= 1 && b <= 7 && (
-        <section class="cartao">
-          <h2>Banda {b}</h2>
-          <p class="suave">
-            Frequência: {hzTexto(bandas[b - 1]!.f)} · Largura (Q): {eqQParaTexto(valorDe(idEqMasterBanda(ladoLeitura(), "q", b)).value)} <small>(somente leitura)</small>
-          </p>
-          <Ajuste key={`${lado.value}${b}`} id={idEqMasterBanda(ladosEscrita()[0]!, "ganho", b)} tambem={ladosEscrita().slice(1).map((l) => idEqMasterBanda(l, "ganho", b))} rotulo={`Ganho da banda (${textoLado()})`} min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
-        </section>
-      )}
-
-      <Geq titulo="Equalizador gráfico (GEQ)" sub={`15 bandas, ±12 dB. Vale para: ${textoLado()}.`} idsBanda={(n) => ladosEscrita().map((l) => idGeqMaster(l, n))} idsOn={IDS_GEQ_MASTER_ON} />
-      <CompSaida travado={travado} />
     </section>
   );
 }

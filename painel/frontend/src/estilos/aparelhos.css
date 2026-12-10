@@ -59,34 +59,15 @@
 /* Celular em pé, telas de EQ: gráfico mais baixo (antes ocupava mais da metade da tela), bandas numa linha só e leituras sem passar da borda. */
 @media (max-width: 899px) and (orientation: portrait) {
   .curva-eq { height: clamp(170px, 24vh, 250px); }
-  .tela-eq-saida > .abas:not(.abas-segmento) { flex-wrap: nowrap; gap: 0.25rem; }
-  .tela-eq-saida > .abas:not(.abas-segmento) .aba { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 0.72rem; }
-  .tela-eq-saida .leituras:not(.leituras-linha) { grid-template-columns: minmax(0, 1fr); }
-  .tela-eq-saida .leitura { flex-wrap: wrap; gap: 0.1rem 0.6rem; }
-  .tela-eq-saida .leitura dd { text-align: right; overflow-wrap: anywhere; }
-  .tela-eq-saida .leituras-linha { gap: 0.3rem 1rem; }
-  .tela-eq-saida .cartao { padding: 0.7rem 0.8rem; }
 }
 
 /* Celular deitado, telas de EQ: curva à esquerda, bandas à direita (como no desktop), cabeçalho numa linha e textos de ajuda fora. */
 @media (orientation: landscape) and (max-height: 520px) {
   .curva-eq { height: clamp(150px, 42vh, 220px); }
-  .tela-eq-saida, .eq-tela { gap: 0.4rem 0.6rem; }
-  .tela-eq-saida h1 { font-size: 1rem; margin: 0; display: inline; }
-  .tela-eq-saida > :first-child, .tela-eq-saida > header { align-items: center; }
-  .tela-eq-saida .cartao { padding: 0.5rem 0.7rem; }
-  .tela-eq-saida .cartao p.suave, .eq-tela .cartao p.suave { display: none; }
-  .tela-eq-saida > .abas:not(.abas-segmento) { flex-wrap: wrap; gap: 0.25rem; }
-  .tela-eq-saida > .abas:not(.abas-segmento) .aba { flex: 1 1 22%; min-width: 0; min-height: 32px; padding-inline: 0.2rem; font-size: 0.75rem; }
-  .tela-eq-saida .leituras-linha { gap: 0.2rem 1rem; margin: 0.3rem 0 0; font-size: 0.8rem; }
+  .eq-tela { gap: 0.4rem 0.6rem; }
+  .eq-tela .cartao p.suave { display: none; }
 }
 
-/* Celular deitado, EQ da saída: separa o rótulo "SAÍDA PRINCIPAL" do título e compacta o seletor L/R. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .tela-eq-saida .tela-cabecalho .suave { margin-inline: 0.5rem; }
-  .tela-eq-saida > .abas-segmento .aba { min-height: 32px; min-width: 64px; }
-  .tela-eq-saida > .abas-segmento { min-height: 34px; }
-}
 
 /* Desktop e tablet: o mesmo toque do celular (botões de operação com 44px de altura, 6px entre alvos). A largura não muda para as 24 faixas caberem. */
 @media (min-width: 900px) {
@@ -119,8 +100,6 @@
   .canal-fixo { grid-template-rows: clamp(220px, 30vh, 360px) minmax(0, 1fr); }
 }
 
-/* O seletor L+R | L | R tem overflow oculto e encolhia até sumir quando a tela é baixa/estreita. */
-.tela-eq-saida > .abas-segmento { flex: none; }
 
 /* Tablet em pé: M e S dividem a largura da faixa em vez de passar da borda (o S do CH 8 ficava cortado). */
 @media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
@@ -131,8 +110,6 @@
 @media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
   .faixa-master .botao-ms, .faixa-master .botao-alternar { flex: 0 0 auto; min-width: 34px; }
 }
-/* Seletor L+R | L | R só do tamanho dos botões, não da largura toda. */
-.tela-eq-saida > .abas-segmento { align-self: flex-start; }
 
 /* Cor e ícone de instrumento por canal (H9) */
 .marca-canal { display: inline-flex; vertical-align: middle; }
@@ -240,12 +217,12 @@
   .tela-mixer .faixa-fader .fader-vertical .fader { width: 40px; }
   .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-runnable-track { width: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--borda-suave); }
   .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-thumb {
-    width: 38px; height: 24px; margin-left: -14px; border-radius: 5px; border: 1px solid var(--borda-controle);
+    width: 38px; height: 24px; margin-left: -14px; border-radius: 7px; border: 0;
     background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--thumb-fader);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
   }
   .tela-mixer .faixa-fader .fader-vertical .fader::-moz-range-thumb {
-    width: 36px; height: 24px; border-radius: 5px; border: 1px solid var(--borda-controle);
+    width: 36px; height: 24px; border-radius: 7px; border: 0;
     background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--thumb-fader);
   }
   .tela-mixer .faixa-fader .fader-marcas i { opacity: 0.7; }
@@ -286,17 +263,17 @@
   .tela-mixer .faixa-dinamica .led { width: 18px; height: 12px; font-size: 0.65rem; color: var(--texto-suave); }
   .tela-mixer .faixa-dinamica .leds { gap: 2px; }
 
-  /* cursor do fader: largo e com contorno claro para aparecer no tema escuro */
+  /* cursor do fader: largo e claro, igual ao das outras telas */
   .tela-mixer .faixa-fader .fader-vertical .fader { width: 44px; }
   .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-runnable-track { width: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--borda-suave); }
   .tela-mixer .faixa-fader .fader-vertical .fader::-webkit-slider-thumb {
-    width: 40px; height: 26px; margin-left: -15px; border-radius: 6px; border: 1px solid var(--texto-suave);
-    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--bg-card-hover);
+    width: 40px; height: 26px; margin-left: -15px; border-radius: 7px; border: 0;
+    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--thumb-fader);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
   }
   .tela-mixer .faixa-fader .fader-vertical .fader::-moz-range-thumb {
-    width: 38px; height: 26px; border-radius: 6px; border: 1px solid var(--texto-suave);
-    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--bg-card-hover);
+    width: 38px; height: 26px; border-radius: 7px; border: 0;
+    background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cor-destaque) 0 calc(50% + 1px), transparent 0), var(--thumb-fader);
   }
   .tela-mixer .faixa-fader .fader-valor { font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 6px; background: var(--bg-principal); }
   .tela-mixer .faixa-fader .medidor { width: 10px; }
