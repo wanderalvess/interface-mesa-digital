@@ -22,6 +22,7 @@ import "./estilos/simples.css";
 import "./estilos/configuracoes.css";
 import "./estilos/estabilidade.css";
 import "./estilos/aparelhos.css";
+import "./estilos/acabamento.css";
 
 iniciarTema();
 iniciarInterface();

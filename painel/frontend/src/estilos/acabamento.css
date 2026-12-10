@@ -1,0 +1,160 @@
+/* Acabamento: a "pele" do painel. Vem por último e só mexe em cor, contorno, canto, sombra e letra;
+   tamanho e posição continuam nos arquivos de cada tela. Só variáveis de tokens.css.
+   Ideia: superfícies em camadas no lugar de caixas contornadas, cantos arredondados, um só destaque (a cor do tema),
+   botões acesos como os de uma mesa (mute vermelho, solo âmbar) e faders com cara de fader. */
+
+/* ---------- letra ---------- */
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3 { font-weight: 650; letter-spacing: -0.015em; }
+h1 { letter-spacing: -0.022em; }
+
+/* ---------- moldura: topo e menu viram uma faixa só ---------- */
+.topo { border-bottom-color: transparent; }
+.topo-marca { letter-spacing: -0.01em; }
+.menu, .barra-cheia { border-bottom-color: var(--borda-suave); }
+.menu { gap: 0.15rem; }
+.menu-item { border-bottom: 0; border-radius: var(--raio-btn); color: var(--texto-secundario); font-weight: 500; transition: background var(--mov-rapido), color var(--mov-rapido); }
+.menu-item:hover { color: var(--texto-principal); background: var(--sup-controle); }
+.menu-item[aria-current="page"] { color: var(--texto-principal); background: var(--sup-controle-hover); box-shadow: var(--realce); font-weight: 600; }
+.barra-inferior { border-top-color: var(--borda-suave); }
+.barra-inferior-item { border-top-color: transparent; }
+.barra-inferior-item[aria-current="page"] { background: transparent; border-top-color: transparent; color: var(--cor-destaque-fg); }
+.barra-inferior-item[aria-current="page"] svg { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cor-destaque) 80%, transparent)); }
+
+/* ---------- botões ---------- */
+.botao, .aba, .pin-tecla, .login-alt, .numero, .canal-grupo, .pad, .perfil-botao, .inicio-pequeno, .simples-mute, .simples-passo, .botao-ms {
+  border-color: transparent;
+  background: var(--sup-controle);
+  box-shadow: var(--realce);
+  transition: background var(--mov-rapido), color var(--mov-rapido), box-shadow var(--mov-rapido), transform 0.08s ease;
+}
+.botao:hover:not(:disabled), .aba:hover:not(:disabled), .pin-tecla:hover, .login-alt:hover, .numero:hover, .canal-grupo:hover:not(:disabled), .pad:hover, .perfil-botao:hover, .inicio-pequeno:hover, .simples-passo:hover:not(:disabled), .botao-ms:hover:not(:disabled) {
+  background: var(--sup-controle-hover);
+  border-color: transparent;
+}
+.botao:active:not(:disabled), .pin-tecla:active, .pad:active, .simples-passo:active:not(:disabled), .inicio-pequeno:active { transform: scale(0.97); }
+.botao { letter-spacing: -0.005em; }
+
+.botao-primario, .botao-primario:hover:not(:disabled) { background: var(--cor-destaque); border-color: transparent; color: var(--on-destaque); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), var(--sombra-destaque); }
+.botao-primario:hover:not(:disabled) { filter: brightness(1.1); }
+.botao-perigo, .botao-perigo:hover:not(:disabled) { background: var(--cor-perigo); border-color: transparent; color: var(--on-perigo); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 16px -6px color-mix(in srgb, var(--cor-perigo) 70%, transparent); }
+.botao-fantasma, .tema-botao { background: transparent; box-shadow: none; }
+.botao-fantasma:hover:not(:disabled) { background: var(--sup-controle); }
+.botao:disabled, .botao-primario:disabled, .botao-perigo:disabled, .aba:disabled, .canal-grupo:disabled, .botao-ms:disabled { background: var(--desab-bg); border-color: transparent; color: var(--desab-texto); box-shadow: none; filter: none; }
+
+/* ligado/escolhido */
+.botao[aria-pressed="true"]:not(.botao-alternar) { background: var(--cor-destaque-bg); border-color: transparent; color: var(--cor-destaque-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor-destaque) 55%, transparent); }
+.botao-alternar[aria-pressed="true"], .som-demo-ligado { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-nivel-borda); }
+.botao-alternar-perigo[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-perigo-borda); }
+.aba[aria-selected="true"], .aba[aria-pressed="true"], .numero[aria-pressed="true"], .canal-grupo[aria-pressed="true"], .pad[aria-pressed="true"], .menu-compacto-item[aria-current="page"], .folha-item[aria-current="page"] {
+  background: var(--cor-destaque);
+  border-color: transparent;
+  color: var(--on-destaque);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), var(--sombra-destaque);
+}
+.aba { color: var(--texto-suave); font-weight: 600; }
+
+/* controle segmentado: um trilho com a opção escolhida em destaque */
+.abas-segmento { border-color: transparent; background: var(--sup-controle); box-shadow: var(--realce); }
+.abas-segmento .aba { background: transparent; box-shadow: none; }
+.abas-segmento .aba + .aba { border-left-color: transparent; }
+.abas-segmento .aba[aria-pressed="true"], .abas-segmento .aba[aria-selected="true"] { background: var(--cor-destaque); color: var(--on-destaque); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }
+.abas-segmento .aba:not([aria-pressed="true"]):not([aria-selected="true"]):hover { background: var(--sup-controle-hover); }
+
+/* abas das bandas do EQ: a cor da banda vira um risco fino em cima */
+.eq-bandas .aba { border-top: 3px solid var(--cor-banda, transparent); }
+.eq-bandas .aba[aria-selected="true"] { background: var(--cor-banda, var(--cor-destaque)); box-shadow: none; }
+
+/* ---------- M, S e 48 V: apagados são discretos, ligados acendem ---------- */
+.botao-ms { border-radius: 8px; color: var(--texto-secundario); }
+.botao-mute[aria-pressed="true"], .simples-mute[aria-pressed="true"] { background: var(--cor-perigo); border-color: transparent; color: var(--on-perigo); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 14px -3px var(--cor-perigo); }
+.botao-solo[aria-pressed="true"], .botao-ms[aria-pressed="true"]:not(.botao-mute):not(.botao-48v) { background: var(--cor-aviso); border-color: transparent; color: var(--on-aviso); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 14px -3px var(--cor-aviso); }
+/* DCA ligado é o estado normal: verde calmo, não o âmbar de alerta do solo */
+.faixa .botao-ms.botao-dca[aria-pressed="true"] { background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); box-shadow: inset 0 0 0 1px var(--cor-nivel-borda); }
+.botao-48v[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-perigo-borda); }
+.simples-mute, .simples-passo { border-width: 0; border-radius: var(--raio-btn); }
+
+/* ---------- cartões e faixas: superfície com um fio de luz em cima ---------- */
+.cartao, .faixa, .faixa-det, .faixa-medidores, .inicio-bloco, .inicio-grande, .inicio-cartao, .simples-linha, .usuario, .cena, .envio, .inicio-aviso, .login-ajuda, .login-esperando, .como-cartao {
+  box-shadow: var(--realce);
+}
+.faixa, .faixa-det { border-radius: 12px; }
+.faixa-medidores { border-radius: 12px; }
+.faixa-selecionada { border-color: var(--cor-destaque-borda); box-shadow: 0 0 0 1px var(--cor-destaque-borda), var(--realce); }
+.cena-ativa, .usuario-logado { box-shadow: 0 0 0 1px var(--cor-destaque-borda), var(--realce); }
+.det-nome { border-color: transparent; background: var(--sup-poco); border-radius: 8px; }
+.det-nome:hover { background: var(--sup-controle); }
+.mini-eq { border-color: transparent; background: var(--sup-poco); border-radius: 6px; }
+.led { border-radius: 3px; }
+.led-gate.ligado { box-shadow: 0 0 8px -1px #28b95a; }
+.led-comp.ligado { box-shadow: 0 0 8px -1px var(--cor-aviso); }
+.vazio { border-radius: var(--raio-card); }
+
+/* Início */
+.inicio-grande, .inicio-cartao { transition: background var(--mov-rapido), transform var(--mov-rapido), box-shadow var(--mov-rapido); }
+.inicio-grande:hover, .inicio-cartao:hover { border-color: var(--borda-controle); transform: translateY(-2px); box-shadow: var(--realce), var(--sombra-1); }
+.inicio-icone { border-radius: 12px; }
+.inicio-rotulo { font-size: 0.75rem; letter-spacing: 0.07em; }
+.inicio-pequeno:hover { border-color: transparent; }
+.inicio-link-ajuda, .link { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+
+/* ---------- campos ---------- */
+.campo-caixa, select.seletor, input.entrada-texto { background: var(--sup-poco); border-color: var(--borda-suave); transition: border-color var(--mov-rapido), box-shadow var(--mov-rapido); }
+.campo-caixa:focus-within, select.seletor:focus-visible, input.entrada-texto:focus-visible { border-color: var(--borda-foco); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--borda-foco) 28%, transparent); }
+.interruptor { border-color: transparent; background: var(--sup-controle-hover); }
+.interruptor span { background: var(--texto-suave); box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+.interruptor[aria-checked="true"] { border-color: transparent; background: var(--cor-nivel); }
+.interruptor[aria-checked="true"] span { background: #fff; }
+
+/* ---------- selos, avisos e janelas ---------- */
+.selo { border-color: transparent; background: var(--sup-controle); }
+button.selo-botao { border-color: currentColor; }
+.etiqueta, .chip-papel { border-color: transparent; background: var(--sup-controle); }
+.etiqueta-ativa { background: var(--cor-nivel-bg); }
+.aviso { border-radius: 12px; box-shadow: var(--sombra-2); }
+.modal-fundo, .folha-fundo { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal, .onb-caixa { border-radius: 18px; border-color: var(--borda-suave); box-shadow: var(--sombra-2), var(--realce); }
+.modal-rodape { border-top-color: var(--borda-suave); }
+.menu-compacto-lista, .tema-menu { border-color: var(--borda-suave); border-radius: 16px; }
+
+/* ---------- faders: trilho redondo, alça clara com sombra e um risco no meio ---------- */
+.fader::-webkit-slider-runnable-track { border-radius: 999px; }
+.fader::-moz-range-track, .fader::-moz-range-progress { border-radius: 999px; }
+.fader::-webkit-slider-thumb {
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--cor-destaque) calc(50% - 1px), var(--cor-destaque) calc(50% + 1px), transparent calc(50% + 1px)), var(--thumb-fader);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 5px 12px -3px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 rgb(0 0 0 / 0.12);
+}
+.fader::-moz-range-thumb { border: 0; border-radius: 8px; background: var(--thumb-fader); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 5px 12px -3px rgb(0 0 0 / 0.55); }
+.fader-vertical .fader::-webkit-slider-thumb {
+  background: linear-gradient(180deg, transparent calc(50% - 1px), var(--cor-destaque) calc(50% - 1px), var(--cor-destaque) calc(50% + 1px), transparent calc(50% + 1px)), var(--thumb-fader);
+}
+/* alças pequenas (envios da visão detalhada, ganho, pan): uma bolinha clara, sem risco */
+.det-envio .fader::-webkit-slider-thumb, .ajuste-mini .fader::-webkit-slider-thumb { border-radius: 50%; background: var(--thumb-fader); box-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+.det-envio, .ajuste-mini { --trilha-fader: var(--sup-controle-hover); }
+.fader:focus-visible { outline: none; }
+.fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--borda-foco) 60%, transparent), 0 5px 12px -3px rgb(0 0 0 / 0.55); }
+.fader-marcas i { opacity: 0.35; }
+.fader-marcas i.unidade { opacity: 0.9; }
+.medidor-trilha { border-radius: 3px; background: var(--sup-poco); }
+
+/* ---------- entrada ---------- */
+.login-marca { border-right-color: var(--borda-suave); background: radial-gradient(110% 70% at 0% 0%, color-mix(in srgb, var(--cor-destaque) 22%, transparent), transparent 62%), radial-gradient(90% 60% at 100% 100%, color-mix(in srgb, var(--cor-destaque) 10%, transparent), transparent 60%), var(--bg-header); }
+.login-marca-meio h2 { font-size: 2.1rem; letter-spacing: -0.03em; line-height: 1.12; }
+.login-marca-meio li::before { border-radius: 50%; }
+.login-caixa h1 { letter-spacing: -0.03em; }
+.il-botao { fill: var(--sup-controle-hover); stroke: transparent; }
+.il-botao-destaque { fill: var(--cor-destaque); stroke: transparent; }
+.il-risco { stroke: var(--texto-secundario); }
+.il-risco-destaque { stroke: var(--on-destaque); }
+.pin-tecla { border-radius: 14px; }
+.pin-tecla:active { background: var(--cor-destaque-bg); border-color: transparent; }
+.pin-ponto-cheio { box-shadow: 0 0 10px -1px var(--cor-destaque); }
+.login-alt { color: var(--texto-suave); }
+.login-alternativas { border-top-color: var(--borda-suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  .botao, .aba, .inicio-grande, .inicio-cartao { transition: none; }
+  .botao:active:not(:disabled), .inicio-grande:hover, .inicio-cartao:hover { transform: none; }
+}

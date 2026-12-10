@@ -2,7 +2,7 @@ import { signal } from "@preact/signals";
 
 /** `fundo`, `card`, `texto` e `destaque` só alimentam a miniatura de cada tema no seletor; as cores reais ficam em estilos/tokens.css. */
 export const TEMAS = [
-  { id: "forge", rotulo: "Forge", detalhe: "escuro e âmbar", fundo: "#0C0E12", destaque: "#E09E3A", card: "#15181E", texto: "#DFE3E8" },
+  { id: "forge", rotulo: "Forge", detalhe: "grafite e azul", fundo: "#0B0C0F", destaque: "#4A66EC", card: "#14161B", texto: "#ECEEF2" },
   { id: "classico", rotulo: "Clássico", detalhe: "azul-marinho", fundo: "#0B2236", destaque: "#1A74BC", card: "#11304A", texto: "#E6F1FA" },
   { id: "palco", rotulo: "Palco", detalhe: "preto e azul-claro", fundo: "#0E131A", destaque: "#38BDF8", card: "#161D26", texto: "#F1F5F9" },
   { id: "oceano", rotulo: "Oceano", detalhe: "verde-azulado", fundo: "#09161A", destaque: "#2DD4BF", card: "#102228", texto: "#ECF8F6" },

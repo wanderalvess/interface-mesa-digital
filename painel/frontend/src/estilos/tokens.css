@@ -15,48 +15,48 @@
   --anel-foco: 0 0 0 2px var(--bg-principal), 0 0 0 4px var(--borda-foco);
   --z-menu: 50; --z-modal: 100;
 
-  /* Tema padrão: Studio Forge (Ambiente de áudio profissional, acabamento titânio escuro e âmbar operacional) */
-  --bg-principal: #0C0E12;
-  --bg-card: #15181E;
-  --bg-card-hover: #1C2028;
-  --bg-header: #0A0C10;
-  --bg-nav: #0A0C10;
-  --bg-modal: #1A1E26;
-  --borda-suave: #252A33;
-  --borda-foco: #E09E3A;
-  --texto-principal: #DFE3E8;
-  --texto-secundario: #858D98;
-  --texto-suave: #B0B8C4;
-  --cor-destaque: #E09E3A;
-  --cor-destaque-bg: #1E1810;
-  --cor-destaque-borda: #C08530;
-  --cor-destaque-texto: #0C0E12;
-  --cor-aviso: #D4940A;
-  --on-aviso: #0C0E12;
-  --cor-aviso-bg: #1E1808;
-  --cor-aviso-borda: #B07A00;
-  --cor-aviso-texto: #FFE9B0;
-  --cor-nivel: #3CB371;
-  --cor-nivel-bg: #0E1F16;
-  --cor-nivel-borda: #237A4B;
-  --cor-perigo: #C43E3D;
-  --cor-perigo-suave: #FFA8A8;
-  --cor-perigo-borda: #A03030;
-  --cor-perigo-bg: #261214;
-  --trilha-fader: #1A1E24;
-  --thumb-fader: #2A2F38;
-  --cor-eq-curva: #68A0D8;
-  --raio-card: 6px;
-  --raio-btn: 4px;
+  /* Tema padrão: Forge (grafite neutro com azul vivo; o âmbar fica só para aviso e solo) */
+  --bg-principal: #0B0C0F;
+  --bg-card: #14161B;
+  --bg-card-hover: #1B1E25;
+  --bg-header: #0B0C0F;
+  --bg-nav: #0B0C0F;
+  --bg-modal: #181B21;
+  --borda-suave: #23262E;
+  --borda-foco: #7C93FF;
+  --texto-principal: #ECEEF2;
+  --texto-secundario: #8A919E;
+  --texto-suave: #B6BCC8;
+  --cor-destaque: #4A66EC;
+  --cor-destaque-bg: #161B33;
+  --cor-destaque-borda: #5B76F2;
+  --cor-destaque-texto: #FFFFFF;
+  --cor-aviso: #F2A93B;
+  --on-aviso: #1A1204;
+  --cor-aviso-bg: #241A08;
+  --cor-aviso-borda: #8A5F12;
+  --cor-aviso-texto: #FFE2A8;
+  --cor-nivel: #2EBD73;
+  --cor-nivel-bg: #0E2118;
+  --cor-nivel-borda: #1F7A4B;
+  --cor-perigo: #D4383E;
+  --cor-perigo-suave: #FF9EA1;
+  --cor-perigo-borda: #A3282D;
+  --cor-perigo-bg: #2A1215;
+  --trilha-fader: #22262E;
+  --thumb-fader: #E8EBF0;
+  --cor-eq-curva: #6FA8FF;
+  --raio-card: 14px;
+  --raio-btn: 10px;
   --altura-min-toque: 44px;
-  --cor-destaque-fg: #F0C060;
+  --cor-destaque-fg: #9DB0FF;
   --cor-nivel-fg: #4ADE80;
-  --on-destaque: #0C0E12;
+  --on-destaque: #FFFFFF;
   --on-perigo: #FFFFFF;
-  --borda-controle: #454D59;
-  --trilha-slider: #252A33;
-  --desab-bg: #12151B;
-  --desab-texto: #68717D;
+  --borda-controle: #3A404C;
+  --trilha-slider: #2A2E37;
+  --desab-bg: #15171C;
+  --desab-texto: #6B7280;
   --altura-nav-rodape: 64px;
   --fonte-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
@@ -266,3 +266,16 @@
   --desab-bg: #E3E9EF;
   --desab-texto: #4A5868;
 }
+
+/* Acabamento comum a todos os temas: superfícies e contornos derivados das cores do tema.
+   O contorno deixa de ser uma linha dura; quem separa as coisas é a diferença de superfície. */
+:root, [data-tema] {
+  --borda-suave: color-mix(in srgb, var(--texto-principal) 8%, var(--bg-card));
+  --borda-controle: color-mix(in srgb, var(--texto-principal) 22%, var(--bg-card));
+  --sup-controle: color-mix(in srgb, var(--texto-principal) 8%, var(--bg-card));
+  --sup-controle-hover: color-mix(in srgb, var(--texto-principal) 14%, var(--bg-card));
+  --sup-poco: color-mix(in srgb, var(--bg-principal) 65%, var(--bg-card));
+  --realce: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --sombra-destaque: 0 6px 16px -6px color-mix(in srgb, var(--cor-destaque) 70%, transparent);
+}
+[data-tema="claro"] { --realce: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(16 24 40 / 0.08); }

@@ -6,3 +6,13 @@
 .medidor-deitado .medidor-texto { text-align: right; }
 .fader-vertical .fader-valor { display: flex; justify-content: center; width: 0; min-width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fader-valor { font-variant-numeric: tabular-nums; }
+
+/* Mixer: o "48v" não pode passar da caixa e a leitura de dB não pode passar da faixa do fader */
+.faixa-det .det-botoes .botao-48v { flex: 1.35; font-size: 0.72rem; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; }
+.faixa-det .det-meio { padding-right: 0.35rem; overflow: hidden; }
+.faixa-det .det-meio .ajuste-mini { min-width: 0; max-width: 100%; }
+@media (max-width: 699px) {
+  .tela-mixer .faixas:not(.faixas-det) .faixa-fader .fader-vertical .fader-valor { width: max-content; min-width: 0; max-width: 100%; padding-inline: 0.2rem; font-size: 0.62rem; letter-spacing: -0.04em; overflow: visible; }
+}
+.faixa-det .det-fader .fader-valor { font-size: 0.6rem; letter-spacing: -0.04em; overflow: visible; }
+.faixa-det .det-fader .fader-bloco { overflow: visible; }
