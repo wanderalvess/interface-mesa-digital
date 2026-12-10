@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.12.1 - 2026-12-10
+
+- fix(front): botões desabilitados com cara de botão, seletor dos Pads no tamanho certo, rótulos dos envios do canal numa linha e salvar cena em destaque
+- fix(front): Mutar do retorno, 48 V e demais botões de alternar ligados não perdem a cor com o toque; perigo ligado fica em vermelho aceso
+- fix(front): botões ligados mantêm a cor no hover, Silenciar/Desmutar tudo num botão só, 0 dB dos envios no mesmo ponto dos outros faders
+
 ## 1.12.0 - 2026-12-09
 
 - build: front novo atualizado
