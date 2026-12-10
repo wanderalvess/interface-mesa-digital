@@ -49,7 +49,8 @@ h1 { letter-spacing: -0.022em; }
 /* ligado/escolhido */
 .botao[aria-pressed="true"]:not(.botao-alternar) { background: var(--cor-destaque-bg); border-color: transparent; color: var(--cor-destaque-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor-destaque) 55%, transparent); }
 .botao-alternar[aria-pressed="true"], .som-demo-ligado { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-nivel-borda); }
-.botao-alternar-perigo[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-perigo-borda); }
+/* "Mutado" e afins ligados: vermelho aceso, igual ao M do mixer */
+.botao-alternar-perigo[aria-pressed="true"] { background: var(--cor-perigo); border-color: transparent; color: var(--on-perigo); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 14px -3px var(--cor-perigo); }
 .aba[aria-selected="true"], .aba[aria-pressed="true"], .numero[aria-pressed="true"], .canal-grupo[aria-pressed="true"], .pad[aria-pressed="true"], .menu-compacto-item[aria-current="page"], .folha-item[aria-current="page"] {
   background: var(--cor-destaque);
   border-color: transparent;
