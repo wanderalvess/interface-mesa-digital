@@ -30,7 +30,7 @@ ITENS_MINIMOS = [
     "phones", "language", "version", "system: input", "system: output", "silenciar tudo",
     "administrador", "operador", "voluntario", "musico", "leitura", "scene", "signal",
     # recursos de 2026-11-27
-    "presets do canal", "monitor pessoal", "procurar a mesa", "faixas de aviso",
+    "presets do canal", "musicos no celular", "procurar a mesa", "faixas de aviso",
 ]
 
 CAMPOS = ["o_que_e", "serve", "faixa", "cuidado", "painel"]

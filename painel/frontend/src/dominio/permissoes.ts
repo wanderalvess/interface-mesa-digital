@@ -37,7 +37,7 @@ export type Tela =
   | "grupos";
 
 /** Ordem em que a tela inicial do perfil é escolhida. */
-const ORDEM_INICIAL: Tela[] = ["mixer", "retornos", "digifx", "grupos", "cenas", "media"];
+const ORDEM_INICIAL: Tela[] = ["mixer", "retornos", "meu_retorno", "digifx", "grupos", "cenas", "media"];
 
 const temLista = (l: Lista | undefined): boolean => l === "*" || (Array.isArray(l) && l.length > 0);
 
@@ -78,7 +78,16 @@ export function perfilSomenteLeitura(perms: Permissoes, admin: boolean): boolean
   );
 }
 
+/**
+ * Quem cuida de um retorno só (o músico) usa a tela "Meu retorno"; quem cuida de vários (operador, administrador) usa "Retornos".
+ * Ninguém vê as duas: elas mostram a mesma mix e, juntas no menu, confundiam.
+ */
+export function cuidaDeUmRetornoSo(perms: Permissoes, admin: boolean): boolean {
+  return !admin && perms.master !== true && Array.isArray(perms.retornos) && perms.retornos.length === 1;
+}
+
 export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boolean): boolean {
+  if (tela === "meu_retorno") return cuidaDeUmRetornoSo(perms, admin);
   if (admin) return true;
   const temRetorno = temLista(perms.retornos);
   const temCanais = temLista(perms.canais);
@@ -86,8 +95,7 @@ export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boo
     case "mixer": return temCanais || perms.master === true || perfilSomenteLeitura(perms, admin);
     case "simples": return perfilSimples(perms, admin);
     case "canal": return temCanais;
-    case "retornos": return temRetorno;
-    case "meu_retorno": return temRetorno;
+    case "retornos": return temRetorno && !cuidaDeUmRetornoSo(perms, admin);
     case "eq_saida": return perms.master === true && perms.equalizador === true;
     case "eq_canal": return temCanais && perms.equalizador === true;
     case "digifx": return perms.master === true;

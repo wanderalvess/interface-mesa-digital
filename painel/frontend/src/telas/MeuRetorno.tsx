@@ -4,9 +4,9 @@ import { Fader } from "../componentes/Fader";
 import { useLargura } from "../componentes/useLargura";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { idAux, idEnvioAux } from "../dominio/ids";
-import { BANCOS, auxPermitidos, canaisDoBanco, type Banco } from "../dominio/retornos";
-import { estadoLido, nomeDoCanal } from "../estado/mesa";
-import { irPara, podeAbrir } from "../estado/roteador";
+import { BANCOS, auxPermitidos, canaisDoBanco, textoMuteAux, type Banco } from "../dominio/retornos";
+import { definir } from "../estado/comandos";
+import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 
 const meuAux = signal(1);
@@ -22,6 +22,7 @@ export function MeuRetorno() {
   const k = liberados.includes(meuAux.value) ? meuAux.value : (liberados[0] ?? 1);
   const lido = estadoLido.value;
   const pode = liberados.includes(k);
+  const mute = valorDe(idAux(k, "mute")).value;
   const todos = largura >= 1151;
   const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco);
 
@@ -29,8 +30,8 @@ export function MeuRetorno() {
     <section class="tela tela-fixa meu-retorno" aria-labelledby="titulo-meu-retorno">
       <header class="barra-fixa barra-meu-retorno">
         <div>
-          <span class="suave">Meu retorno</span>
           <h1 id="titulo-meu-retorno">AUX {k}</h1>
+          <span class="suave">O que você ouve no seu retorno. O som da igreja não muda.</span>
         </div>
         {liberados.length > 1 && (
           <label class="campo-rotulo">
@@ -53,11 +54,6 @@ export function MeuRetorno() {
             ))}
           </div>
         )}
-        {podeAbrir("retornos") && (
-          <button type="button" class="botao" onClick={() => irPara("retornos")}>
-            Retornos
-          </button>
-        )}
       </header>
 
       {!pode && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
@@ -69,6 +65,17 @@ export function MeuRetorno() {
           </div>
           <div class="faixa-fader">
             <Fader id={idAux(k, "master_fader")} rotulo="Volume geral do retorno" max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode || !lido} />
+          </div>
+          <div class="faixa-aux-acoes">
+            <button
+              type="button"
+              class="botao botao-alternar botao-alternar-perigo"
+              aria-pressed={mute === 0}
+              disabled={mute === undefined || !lido || !pode}
+              onClick={() => mute !== undefined && definir(idAux(k, "mute"), mute === 0 ? 1 : 0)}
+            >
+              {textoMuteAux(mute)}
+            </button>
           </div>
         </aside>
 

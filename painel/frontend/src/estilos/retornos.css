@@ -10,7 +10,10 @@
 .faixa-envio .faixa-cabecalho { min-height: 36px; padding: 0.1rem; }
 .faixa-envio .faixa-nome { font-size: 0.7rem; }
 .faixa-envio .fader-valor { font-size: 0.62rem; min-width: 0; }
-.monitor-detalhe > summary { cursor: pointer; padding: 0.35rem 0.5rem; color: var(--texto-secundario); }
+/* botão que abre a lista de músicos; fica à direita e chama a atenção quando alguém está pedindo para entrar */
+.botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: 0.5rem; }
+.botao.botao-musicos-pedindo { background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); box-shadow: inset 0 0 0 1px var(--cor-aviso-borda); }
+.monitor-pessoal.cartao { padding: 0; border: 0; background: none; box-shadow: none; }
 @media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
 /* faixas estreitas: só o número do canal (o nome fica no balão); com folga, número e nome */
 .faixas-envios { container-type: inline-size; }
@@ -49,3 +52,10 @@
   .faixa-aux-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
   .faixa-aux-acoes .botao { min-height: 32px; font-size: 0.65rem; padding-inline: 0.1rem; }
 }
+
+/* Indicador de solo do retorno: mesma forma, altura e letra dos botões vizinhos (antes era uma pílula que quebrava em duas linhas).
+   Não é botão: fundo rebaixado e texto discreto; aceso em âmbar quando o solo está ligado, como o S do mixer. */
+.faixa-aux-acoes .etiqueta { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 0.4rem; border-radius: var(--raio-btn); background: var(--sup-poco); color: var(--texto-secundario); font-size: 0.85rem; font-weight: 600; text-align: center; white-space: nowrap; }
+.faixa-aux-acoes .etiqueta.etiqueta-ativa { background: var(--cor-aviso); color: var(--on-aviso); box-shadow: 0 0 14px -3px var(--cor-aviso); }
+@media (max-width: 899px) { .faixa-aux-acoes .etiqueta { white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .faixa-aux-acoes .etiqueta { min-height: 32px; font-size: 0.65rem; } }

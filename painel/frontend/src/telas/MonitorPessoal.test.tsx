@@ -75,7 +75,7 @@ describe("músico pedindo acesso (tela de entrada)", () => {
     render(<Login />);
     await u.click(await screen.findByRole("button", { name: "Sou músico: pedir acesso ao meu retorno" }));
     await u.type(screen.getByLabelText("Seu nome"), "Ana");
-    await u.type(screen.getByLabelText("Código do monitor (4 números)"), "12a34");
+    await u.type(screen.getByLabelText("Código de acesso (4 números)"), "12a34");
     await u.click(screen.getByRole("button", { name: "Pedir acesso" }));
   }
 

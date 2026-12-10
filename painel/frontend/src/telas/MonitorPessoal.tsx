@@ -110,15 +110,15 @@ export function MonitorPessoal() {
 
   return (
     <section class="cartao monitor-pessoal" aria-labelledby="titulo-monitor">
-      <header class="cartao-cabecalho">
-        <h2 id="titulo-monitor">Monitor pessoal</h2>
-      </header>
-      <p class="suave">Cada músico ajusta o próprio retorno pelo celular. Ele abre o painel, toca em "Sou músico", digita o nome e este código, e você aprova aqui.</p>
+      <h2 id="titulo-monitor" class="so-leitor">
+        Músicos no celular
+      </h2>
+      <p class="suave">Cada músico ajusta o próprio retorno pelo celular: ele abre o painel, toca em "Sou músico", digita o nome e este código, e você aprova aqui.</p>
       {carga.erro && <p role="alert">{carga.erro}</p>}
       {dados && (
         <>
           <div class="monitor-codigo">
-            <span class="suave">Código</span>
+            <span class="suave">Código de acesso</span>
             <strong aria-label={`Código ${dados.codigo.split("").join(" ")}`}>{dados.codigo}</strong>
             <Botao variante="fantasma" onClick={() => void trocar()}>
               Trocar código

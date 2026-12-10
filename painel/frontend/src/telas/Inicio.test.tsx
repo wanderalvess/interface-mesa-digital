@@ -43,7 +43,7 @@ describe("tela Início", () => {
     cleanup();
     logarComo("musico");
     render(<Inicio />);
-    expect(rotulosDosAtalhos()).toEqual(["Retornos", "Meu retorno", "Sistema", "Ajuda"]);
+    expect(rotulosDosAtalhos()).toEqual(["Meu retorno", "Sistema", "Ajuda"]);
   });
 
   it("tocar num atalho abre a tela", async () => {

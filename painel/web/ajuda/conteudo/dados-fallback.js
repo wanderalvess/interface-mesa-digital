@@ -383,7 +383,7 @@ window.DADOS_AJUDA.problemas = {
       "passos": [
         "O celular ou tablet perdeu o painel: confira se ele continua no Wi-Fi da igreja e se o computador do painel está ligado.",
         "Os controles ficam travados de propósito até voltar. O painel tenta de novo sozinho; ou toque em Tentar agora.",
-        "Se o painel foi reiniciado, você pode precisar entrar de novo. Músicos do monitor pessoal precisam pedir acesso de novo."
+        "Se o painel foi reiniciado, você pode precisar entrar de novo. Músicos que entraram pelo celular (Sou músico) precisam pedir acesso de novo."
       ]
     },
     {
@@ -1466,14 +1466,14 @@ window.DADOS_AJUDA.guia = {
     {
       "id": "monitor-pessoal",
       "cat": "acesso",
-      "nome": "Monitor pessoal (o músico ajusta o próprio retorno)",
+      "nome": "Músicos no celular (o músico ajusta o próprio retorno)",
       "o_que_e": "Cada músico abre o painel no celular e controla só o próprio retorno (o AUX dele), sem precisar de conta nem de ajuda para ouvir mais de si.",
       "serve": "O operador fica livre no Mixer enquanto cada músico acerta a própria mix. O músico não consegue mexer nos outros retornos nem no som da igreja.",
       "faixa": "O código tem 4 números e troca quando o operador quiser. Um pedido sem resposta vale 5 minutos; o acesso aprovado vale 12 horas. Cada aparelho tem 5 tentativas de código por minuto.",
       "cuidado": "Quem aprova é o operador (ou o administrador): ele escolhe o AUX do músico e pode encerrar o acesso a qualquer hora, e o celular do músico sai na hora. Dois músicos no mesmo AUX mexem na mesma mix (o painel avisa). Se o painel for reiniciado, os músicos precisam pedir de novo.",
       "painel": "O painel controla",
-      "tela": "Retornos, cartão Monitor pessoal (operador); tela de entrada, Sou músico (músico)",
-      "busca": "monitor pessoal musico retorno fone aux codigo aprovar pedir acesso celular in-ear"
+      "tela": "Retornos, botão Músicos no celular (operador); tela de entrada, Sou músico (músico)",
+      "busca": "musicos no celular monitor pessoal musico retorno fone aux codigo aprovar pedir acesso celular in-ear"
     },
     {
       "id": "procurar-mesa",
@@ -1776,7 +1776,7 @@ window.DADOS_AJUDA.passos = {
       "titulo": "Operador: aprovar o retorno de um músico",
       "intro": "Um músico pediu acesso ao retorno pelo celular dele.",
       "passos": [
-        "Passe o código de 4 números (tela Retornos, cartão Monitor pessoal) para o músico.",
+        "Passe o código de 4 números (tela Retornos, botão Músicos no celular) para o músico.",
         "Quando ele pedir, aparece o aviso \"1 músico pedindo acesso ao retorno\" no alto da tela. Toque em Ver pedidos.",
         "Escolha o AUX dele (o painel sugere o primeiro livre) e toque em Aprovar.",
         "Para tirar o acesso depois, use Encerrar acesso ao lado do nome dele."

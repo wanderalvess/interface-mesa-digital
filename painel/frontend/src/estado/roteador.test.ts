@@ -37,8 +37,8 @@ describe("endereço da página (#/tela)", () => {
     const parar = ligarHash();
     logarComo("musico");
     irPara(telaPedidaPeloEndereco() ?? "mixer");
-    expect(telaAtual.value).toBe("retornos");
-    expect(window.location.hash).toBe("#/retornos");
+    expect(telaAtual.value).toBe("meu_retorno");
+    expect(window.location.hash).toBe("#/meu_retorno");
     parar();
   });
 

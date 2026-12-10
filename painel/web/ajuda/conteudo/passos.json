@@ -82,7 +82,7 @@
       "titulo": "Operador: aprovar o retorno de um músico",
       "intro": "Um músico pediu acesso ao retorno pelo celular dele.",
       "passos": [
-        "Passe o código de 4 números (tela Retornos, cartão Monitor pessoal) para o músico.",
+        "Passe o código de 4 números (tela Retornos, botão Músicos no celular) para o músico.",
         "Quando ele pedir, aparece o aviso \"1 músico pedindo acesso ao retorno\" no alto da tela. Toque em Ver pedidos.",
         "Escolha o AUX dele (o painel sugere o primeiro livre) e toque em Aprovar.",
         "Para tirar o acesso depois, use Encerrar acesso ao lado do nome dele."

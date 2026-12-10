@@ -26,6 +26,7 @@ import {
 } from "../dominio/retornos";
 import { auxSelecionado as auxAtivo } from "../estado/canal";
 import { definir } from "../estado/comandos";
+import { pedidosPendentes } from "../estado/monitor";
 import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { admin, permissoes } from "../estado/sessao";
@@ -119,6 +120,7 @@ function RenomearAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
 export function Retornos() {
   const [ajustes, setAjustes] = useState(false);
   const [renomeando, setRenomeando] = useState(false);
+  const [musicos, setMusicos] = useState(false);
   const largura = useLargura();
   const liberados = auxPermitidos(permissoes.value, admin.value);
   // Se o AUX escolhido não é permitido para este perfil, vai para o primeiro liberado.
@@ -153,14 +155,13 @@ export function Retornos() {
             ))}
           </div>
         )}
+        {!modoDireto.value && (admin.value || permissoes.value.master === true) && (
+          <button type="button" class={`botao botao-musicos${pedidosPendentes.value > 0 ? " botao-musicos-pedindo" : ""}`} onClick={() => setMusicos(true)}>
+            Músicos no celular
+            {pedidosPendentes.value > 0 && <span class="chip-numero">{pedidosPendentes.value}</span>}
+          </button>
+        )}
       </header>
-
-      {!modoDireto.value && (admin.value || permissoes.value.master === true) && (
-        <details class="monitor-detalhe">
-          <summary>Monitor pessoal (músicos pedem o próprio retorno)</summary>
-          <MonitorPessoal />
-        </details>
-      )}
 
       <div class="retornos-fixo">
         <aside class="faixa faixa-aux" aria-label={`Volume geral do AUX ${k}`}>
@@ -214,6 +215,9 @@ export function Retornos() {
       </div>
       {liberados.length === 0 && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
       {ajustes && <AjustesAux k={k} aoFechar={() => setAjustes(false)} />}
+      <Modal aberto={musicos} titulo="Músicos no celular" aoFechar={() => setMusicos(false)}>
+        {musicos && <MonitorPessoal />}
+      </Modal>
       {renomeando && <RenomearAux k={k} aoFechar={() => setRenomeando(false)} />}
     </section>
   );

@@ -195,7 +195,7 @@ function FormMusico() {
     >
       <CampoTexto rotulo="Seu nome" icone="usuario" name="nome" autocomplete="name" maxLength={30} placeholder="ex.: Ana (baixo)" value={nomeMusico.value} onInput={(e) => (nomeMusico.value = valorDe(e))} required />
       <CampoTexto
-        rotulo="Código do monitor (4 números)"
+        rotulo="Código de acesso (4 números)"
         icone="cadeado"
         name="codigo"
         inputMode="numeric"

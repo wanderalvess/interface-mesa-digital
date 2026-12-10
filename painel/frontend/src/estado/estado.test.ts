@@ -125,16 +125,16 @@ describe("sessão e roteador", () => {
     aplicarUsuario(como("basico"));
     expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "simples", "mixer", "sistema", "ajuda"]);
     aplicarUsuario(como("musico"));
-    expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "retornos", "meu_retorno", "sistema", "ajuda"]);
+    expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "meu_retorno", "sistema", "ajuda"]);
     aplicarUsuario(como("admin"));
-    expect(telasVisiveis.value).toHaveLength(14);
+    expect(telasVisiveis.value).toHaveLength(13);
   });
 
   it("tela proibida cai na tela inicial do perfil", () => {
     aplicarUsuario(como("musico"));
-    expect(irPara("mixer")).toBe("retornos");
-    expect(telaAtual.value).toBe("retornos");
-    expect(irPara("cenas")).toBe("retornos");
+    expect(irPara("mixer")).toBe("meu_retorno");
+    expect(telaAtual.value).toBe("meu_retorno");
+    expect(irPara("cenas")).toBe("meu_retorno");
     aplicarUsuario(como("operador"));
     expect(irPara("cenas")).toBe("cenas");
     expect(podeAbrir("medicao")).toBe(false);

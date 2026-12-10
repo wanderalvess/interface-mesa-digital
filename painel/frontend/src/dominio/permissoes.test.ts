@@ -34,9 +34,12 @@ describe("visibilidade por perfil", () => {
     expect(perfilPodeVer("digifx", P.basico!, false)).toBe(false);
   });
 
-  it("músico só vê retornos", () => {
+  it("músico só vê o próprio retorno (tela Meu retorno, não a Retornos do operador)", () => {
     const m = mapa("musico");
-    expect(m.retornos).toBe(true);
+    expect(m.retornos).toBe(false);
+    expect(perfilPodeVer("meu_retorno", P.musico!, false)).toBe(true);
+    expect(perfilPodeVer("meu_retorno", P.operador!, false)).toBe(false);
+    expect(perfilPodeVer("meu_retorno", {}, true)).toBe(false);
     for (const t of ["mixer", "eq_saida", "grupos", "cenas", "media"]) expect(m[t]).toBe(false);
   });
 
@@ -60,7 +63,8 @@ describe("visibilidade por perfil", () => {
     expect(["retornos", "cenas", "ajuda"].map((t) => perfilPodeVer(t, {}, false))).toEqual([false, false, true]);
     expect(perfilPodeVer("retornos", { retornos: [] }, false)).toBe(false);
     expect(perfilPodeVer("retornos", { retornos: "*" }, false)).toBe(true);
-    expect(perfilPodeVer("retornos", { retornos: [3] }, false)).toBe(true);
+    expect(perfilPodeVer("retornos", { retornos: [3, 4] }, false)).toBe(true);
+    expect(perfilPodeVer("retornos", { retornos: [3] }, false)).toBe(false); // um retorno só: usa a tela Meu retorno
     expect(perfilPodeVer("eq_saida", { master: true, equalizador: false }, false)).toBe(false);
     expect(perfilPodeVer("eq_saida", { master: false, equalizador: true }, false)).toBe(false);
     expect(perfilPodeVer("eq_saida", { master: true, equalizador: true }, false)).toBe(true);
@@ -77,7 +81,7 @@ describe("tela inicial", () => {
     expect(telaInicialDoPerfil(P.admin!, true)).toBe("mixer");
     expect(telaInicialDoPerfil(P.basico!, false)).toBe("simples");
     expect(telaInicialDoPerfil(P.leitura!, false)).toBe("mixer");
-    expect(telaInicialDoPerfil(P.musico!, false)).toBe("retornos");
+    expect(telaInicialDoPerfil(P.musico!, false)).toBe("meu_retorno");
     expect(telaInicialDoPerfil({}, false)).toBe("mixer"); // vazio = "somente leitura"
   });
 });
