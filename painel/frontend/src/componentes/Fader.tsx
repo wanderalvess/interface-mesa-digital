@@ -11,6 +11,8 @@ interface Props {
   rotulo: string;
   /** Maior valor do fader: 1300 (+10 dB) para faders; 1200 (0 dB) para envios. */
   max: number;
+  /** Escala do curso (padrão: igual a `max`). Os envios passam 1300 para o 0 dB ficar à mesma altura dos outros faders, com o curso parando nele. */
+  escala?: number;
   /** Valor da mesa → texto em dB. Nunca em porcentagem. */
   texto: (valor: number) => string;
   /** Envios de AUX/FX trazem o bit PRE/POS no bit 15; ele não faz parte do nível. */
@@ -24,17 +26,18 @@ interface Props {
 const MARCAS = [1200, 1100, 1000, 800];
 
 /** Fader (slider) ligado a um parâmetro da mesa. Redesenha só quando aquele parâmetro muda. */
-export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vertical = false, desabilitado = false, class: classe }: Props) {
+export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = false, vertical = false, desabilitado = false, class: classe }: Props) {
   const bruto = valorDe(id).value;
   const [arrastando, setArrastando] = useState<number | null>(null);
   const emUso = useRef(false);
   const lido = bruto !== undefined;
   const valorMesa = lido ? (mascaraPre ? bruto & 0x7fff : bruto) : 0;
   const valor = arrastando ?? valorMesa;
-  const posicao = valorParaPosicao(valor, max);
+  const esc = escala ?? max;
+  const posicao = valorParaPosicao(Math.min(valor, max), esc);
 
   const aoMover = (e: Event) => {
-    const v = posicaoParaValor(Number((e.target as HTMLInputElement).value), max);
+    const v = Math.min(posicaoParaValor(Number((e.target as HTMLInputElement).value), esc), max);
     emUso.current = true;
     setArrastando(v);
     definir(id, v);
@@ -66,7 +69,7 @@ export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vert
         />
         <span class="fader-marcas" aria-hidden="true">
           {MARCAS.filter((m) => m <= max).map((m) => (
-            <i key={m} class={m === 1200 ? "unidade" : ""} style={{ "--p": valorParaPosicao(m, max) / POSICAO_MAX }} />
+            <i key={m} class={m === 1200 ? "unidade" : ""} style={{ "--p": valorParaPosicao(m, esc) / POSICAO_MAX }} />
           ))}
         </span>
       </span>
