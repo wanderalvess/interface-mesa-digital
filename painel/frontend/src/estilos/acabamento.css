@@ -165,3 +165,14 @@ button.selo-botao { border-color: currentColor; }
   .botao, .aba, .inicio-grande, .inicio-cartao { transition: none; }
   .botao:active:not(:disabled), .inicio-grande:hover, .inicio-cartao:hover { transform: none; }
 }
+
+/* ---------- revisão das demais telas ---------- */
+/* Botão desabilitado continua com cara de botão (antes o fundo sumia no cartão e parecia um texto solto): mesma caixa, só apagada. */
+.botao:disabled:not(.botao-primario):not(.botao-perigo):not(.botao-fantasma), .aba:disabled, .canal-grupo:disabled, .botao-ms:disabled { background: var(--sup-controle); color: var(--texto-secundario); opacity: 0.55; }
+.botao-primario:disabled, .botao-perigo:disabled { background: var(--sup-controle); color: var(--texto-secundario); opacity: 0.55; }
+/* Controle segmentado ocupa só o tamanho das opções, também dentro de cartões em grade (nos Pads ele esticava a largura toda). */
+.abas-segmento { justify-self: start; max-width: 100%; }
+.config-abas.abas-segmento { justify-self: stretch; }
+/* Envios do canal: o nome do envio cabe numa linha ("MAIN R" quebrava em duas). */
+.linha-fader { grid-template-columns: minmax(4.25rem, max-content) minmax(0, 1fr); }
+.linha-fader > :first-child { white-space: nowrap; }

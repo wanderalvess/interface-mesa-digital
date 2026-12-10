@@ -40,7 +40,7 @@ describe("resumoPreset", () => {
     expect(r[0]).toBe("EQ: 60 Hz +3,0 dB · 350 Hz −5,0 dB · 4 kHz +3,0 dB · 10 kHz −2,0 dB");
     expect(r[1]).toBe("Compressor: 4:1 a partir de −15,0 dB, ganho +2,0 dB");
     expect(r[2]).toBe("Gate: corta o que ficar abaixo de −40,0 dB");
-    expect(r[3]).toMatch(/^Corta-graves: ajuste na mesa em 35 Hz/);
+    expect(r[3]).toMatch(/^Corta-graves: ajuste em 35 Hz na aba HP/);
     expect(r.join(" ")).not.toMatch(/%/); // regra do projeto: nível sempre em dB
   });
 

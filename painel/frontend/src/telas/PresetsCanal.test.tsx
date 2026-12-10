@@ -78,7 +78,7 @@ describe("PresetsCanal", () => {
     expect([...lista.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Voz", "Bateria"]);
     expect(lista.value).toBe("fabrica-voz-masculina");
     expect(screen.getByText("EQ: 3,5 kHz +2,0 dB")).toBeTruthy();
-    expect(screen.getByText(/Corta-graves: ajuste na mesa em 100 Hz/)).toBeTruthy();
+    expect(screen.getByText(/Corta-graves: ajuste em 100 Hz na aba HP/)).toBeTruthy();
     // de fábrica não tem exportar nem excluir
     expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
   });

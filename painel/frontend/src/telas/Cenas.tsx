@@ -235,6 +235,7 @@ export function Cenas() {
 
       {salvar && (
         <Botao
+          variante="primario"
           class="botao-largo"
           onClick={() => {
             if (exigirMesa("salvar")) setDialogo({ tipo: "nova" });

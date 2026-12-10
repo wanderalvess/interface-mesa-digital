@@ -28,7 +28,7 @@ export function resumoPreset(a: AjustesCanal): string[] {
   }
   linhas.push(a.gate.ligado ? `Gate: corta o que ficar abaixo de ${comSinal(a.gate.threshold_db)}` : "Gate: desligado");
   if (a.corta_graves_sugerido_hz) {
-    linhas.push(`Corta-graves: ajuste na mesa em ${textoFrequencia(a.corta_graves_sugerido_hz)} (o painel ainda não muda o corta-graves)`);
+    linhas.push(`Corta-graves: ajuste em ${textoFrequencia(a.corta_graves_sugerido_hz)} na aba HP do EQ do canal (o preset não mexe nele)`);
   }
   return linhas;
 }
