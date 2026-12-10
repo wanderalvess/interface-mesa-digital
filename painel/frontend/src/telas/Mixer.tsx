@@ -284,18 +284,16 @@ export function Mixer() {
         <span class="mixer-topo-acoes">
           {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
           {visiveis.length > 0 && podeCriarVisao() && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
-          {podeSilenciar && silenciouTudo.value && (
+          {podeSilenciar && (
             <Botao
+              variante={silenciouTudo.value ? "primario" : "perigo"}
+              disabled={!estadoLido.value}
               onClick={() => {
-                if (enviar({ tipo: "desmutar_tudo" })) silenciouTudo.value = false;
+                if (!silenciouTudo.value) void silenciar();
+                else if (enviar({ tipo: "desmutar_tudo" })) silenciouTudo.value = false;
               }}
             >
-              Desmutar tudo
-            </Botao>
-          )}
-          {podeSilenciar && (
-            <Botao variante="perigo" disabled={!estadoLido.value} onClick={() => void silenciar()}>
-              Silenciar tudo
+              {silenciouTudo.value ? "Desmutar tudo" : "Silenciar tudo"}
             </Botao>
           )}
         </span>

@@ -87,7 +87,7 @@ export function MeuRetorno() {
                 <span class="faixa-nome">{nomeDoCanal(c)}</span>
               </div>
               <div class="faixa-fader">
-                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
             </li>
           ))}

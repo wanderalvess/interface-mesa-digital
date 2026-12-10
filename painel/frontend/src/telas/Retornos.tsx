@@ -196,7 +196,7 @@ export function Retornos() {
                 <span class="faixa-nome">{nomeDoCanal(c)}</span>
               </div>
               <div class="faixa-fader">
-                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
             </li>
           ))}
@@ -207,7 +207,7 @@ export function Retornos() {
                 <span class="faixa-nome">Mídia</span>
               </div>
               <div class="faixa-fader">
-                <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+                <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
             </li>
           )}

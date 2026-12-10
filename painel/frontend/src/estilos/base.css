@@ -62,7 +62,8 @@ a { color: var(--cor-destaque-fg); }
   font-weight: 600;
   cursor: pointer;
 }
-.botao:hover:not(:disabled) { background: var(--bg-card-hover); }
+/* o hover não pinta por cima de um botão ligado (aria-pressed): :where() mantém a especificidade */
+.botao:hover:not(:disabled):where(:not([aria-pressed="true"])) { background: var(--bg-card-hover); }
 .botao:disabled { background: var(--desab-bg); color: var(--desab-texto); cursor: not-allowed; }
 .botao-primario { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
 .botao-primario:hover:not(:disabled) { background: var(--cor-destaque); filter: brightness(1.08); }

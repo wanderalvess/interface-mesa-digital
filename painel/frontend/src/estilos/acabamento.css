@@ -28,9 +28,13 @@ h1 { letter-spacing: -0.022em; }
   box-shadow: var(--realce);
   transition: background var(--mov-rapido), color var(--mov-rapido), box-shadow var(--mov-rapido), transform 0.08s ease;
 }
-.botao:hover:not(:disabled), .aba:hover:not(:disabled), .pin-tecla:hover, .login-alt:hover, .numero:hover, .canal-grupo:hover:not(:disabled), .pad:hover, .perfil-botao:hover, .inicio-pequeno:hover, .simples-passo:hover:not(:disabled), .botao-ms:hover:not(:disabled) {
-  background: var(--sup-controle-hover);
-  border-color: transparent;
+/* O hover só vale em aparelho com mouse (no toque ele ficava "preso" depois do dedo e pintava por cima do botão ligado)
+   e nunca por cima de um botão ligado/escolhido: o :where() mantém a especificidade baixa. */
+@media (hover: hover) {
+  :is(.botao, .aba, .pin-tecla, .login-alt, .numero, .canal-grupo, .pad, .perfil-botao, .inicio-pequeno, .simples-passo, .botao-ms):hover:not(:disabled):where(:not([aria-pressed="true"], [aria-selected="true"])) {
+    background: var(--sup-controle-hover);
+    border-color: transparent;
+  }
 }
 .botao:active:not(:disabled), .pin-tecla:active, .pad:active, .simples-passo:active:not(:disabled), .inicio-pequeno:active { transform: scale(0.97); }
 .botao { letter-spacing: -0.005em; }
@@ -45,7 +49,8 @@ h1 { letter-spacing: -0.022em; }
 /* ligado/escolhido */
 .botao[aria-pressed="true"]:not(.botao-alternar) { background: var(--cor-destaque-bg); border-color: transparent; color: var(--cor-destaque-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor-destaque) 55%, transparent); }
 .botao-alternar[aria-pressed="true"], .som-demo-ligado { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-nivel-borda); }
-.botao-alternar-perigo[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cor-perigo-borda); }
+/* "Mutado" e afins ligados: vermelho aceso, igual ao M do mixer */
+.botao-alternar-perigo[aria-pressed="true"] { background: var(--cor-perigo); border-color: transparent; color: var(--on-perigo); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 14px -3px var(--cor-perigo); }
 .aba[aria-selected="true"], .aba[aria-pressed="true"], .numero[aria-pressed="true"], .canal-grupo[aria-pressed="true"], .pad[aria-pressed="true"], .menu-compacto-item[aria-current="page"], .folha-item[aria-current="page"] {
   background: var(--cor-destaque);
   border-color: transparent;
@@ -53,6 +58,8 @@ h1 { letter-spacing: -0.022em; }
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), var(--sombra-destaque);
 }
 .aba { color: var(--texto-suave); font-weight: 600; }
+/* menu lateral do Sistema: a seção aberta fica com a cor de destaque */
+.sistema-nav-item[aria-selected="true"] { background: var(--cor-destaque-bg); color: var(--cor-destaque-fg); }
 
 /* controle segmentado: um trilho com a opção escolhida em destaque */
 .abas-segmento { border-color: transparent; background: var(--sup-controle); box-shadow: var(--realce); }
