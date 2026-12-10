@@ -130,7 +130,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .presets-resumo { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; color: var(--texto-suave); font-size: 0.92rem; }
 .faixa-desfazer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; background: var(--cor-nivel-bg); border: 1px solid var(--cor-nivel-borda); border-radius: var(--raio-btn); }
 
-/* ---------- Monitor pessoal ---------- */
+/* ---------- Músicos no celular (acesso do músico ao próprio retorno) ---------- */
 .monitor-codigo { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .monitor-codigo strong { font-family: var(--fonte-mono); font-size: 2rem; letter-spacing: 0.3em; color: var(--cor-destaque-fg); }
 .monitor-pessoal h3 { font-size: 1rem; margin-top: 0.5rem; }
@@ -305,4 +305,37 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
   .topo .selo, .topo .som-demo, .topo .chip-pedidos, .topo .topo-cena { white-space: nowrap; }
   .topo-marca { display: none; }
   .topo { justify-content: flex-end; }
+}
+
+/* ---------- Início: painel da mesa (resumo com alertas e mapa dos canais ao vivo) ---------- */
+.inicio .inicio-agora { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.inicio-checagem { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
+.inicio-checagem li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0.6rem; font-weight: 500; }
+.inicio-checagem i { width: 9px; height: 9px; border-radius: 50%; background: var(--texto-secundario); transform: translateY(-1px); }
+.inicio-checagem .ok i { background: var(--cor-nivel-fg); }
+.inicio-checagem .atencao i { background: var(--cor-aviso); box-shadow: 0 0 10px var(--cor-aviso); }
+.inicio-checagem .atencao { color: var(--cor-aviso-texto); }
+.inicio-checagem .info i { background: var(--cor-perigo-suave); }
+.inicio-checagem .neutro { color: var(--texto-suave); }
+.inicio-subtitulo small { margin-left: 0.5rem; font-weight: 400; font-size: 0.8rem; }
+.inicio-canais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.4rem; }
+.canal-mini { display: grid; gap: 0.3rem; width: 100%; min-width: 0; padding: 0.5rem 0.55rem 0.6rem; text-align: left; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: 12px; color: inherit; font: inherit; }
+button.canal-mini { cursor: pointer; transition: background var(--mov-rapido), transform var(--mov-rapido); }
+button.canal-mini:hover { background: var(--bg-card-hover); transform: translateY(-1px); }
+.canal-mini-topo { display: flex; align-items: center; justify-content: space-between; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; color: var(--texto-secundario); }
+.canal-mini-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--texto-secundario); }
+.canal-mini-aberto .canal-mini-ponto { background: var(--cor-nivel-fg); box-shadow: 0 0 8px var(--cor-nivel); }
+.canal-mini-mutado .canal-mini-ponto { background: var(--cor-perigo); }
+.canal-mini-nome { font-size: 0.85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canal-mini-mutado .canal-mini-nome { color: var(--texto-secundario); }
+.canal-mini .medidor-deitado .medidor-trilha { height: 4px; min-height: 0; }
+.canal-mini .medidor-clip { display: none; }
+@media (max-width: 1199px) { .inicio-canais { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (max-width: 799px) { .inicio-canais { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* tela larga: os atalhos grandes ficam deitados (ícone ao lado do texto) para o painel inteiro caber sem rolar */
+@media (min-width: 900px) {
+  .inicio-grande { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.85rem; min-height: 0; align-items: center; padding: 0.8rem 1rem; }
+  .inicio-grande .inicio-icone { grid-row: 1 / span 2; margin: 0; }
+  .inicio-grande strong { align-self: end; }
+  .inicio-grande small { align-self: start; }
 }

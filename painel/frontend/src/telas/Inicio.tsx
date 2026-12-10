@@ -1,12 +1,15 @@
 import type { JSX } from "preact";
 import { Botao } from "../componentes/Botao";
+import { Medidor } from "../componentes/Medidor";
 import { SeloConexao } from "../componentes/SeloConexao";
 import { IconeFone, IconeMixer, IconeRetornos, IconeVolume } from "../componentes/Icones";
 import { ATALHOS_DE_AJUDA, avisosDoInicio, cartoesDoInicio, saudacao, separarCartoes, situacaoDoMaster } from "../dominio/inicio";
-import { ID_MASTER } from "../dominio/ids";
+import { ID_MASTER, idCanal } from "../dominio/ids";
+import { canaisVisiveis, podeAbrirCanal, soloLigado } from "../dominio/mixer";
 import { definirVarios, valorDeMute } from "../estado/comandos";
+import { canalSelecionado } from "../estado/canal";
 import { conexao } from "../estado/controlador";
-import { cenaAtiva, estadoLido, ipMesa, valorDe } from "../estado/mesa";
+import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
@@ -19,7 +22,67 @@ const ICONES: Record<string, () => JSX.Element> = {
   meu_retorno: () => <IconeFone tamanho={32} />,
 };
 
-/** Tela de boas-vindas: como está a mesa agora, o que merece atenção e atalhos para o que a pessoa pode fazer. */
+/** Um canal no mapa do Início: número, nome, se está aberto ou mutado e o nível ao vivo. Tocar abre o canal. */
+function CanalMini({ c, abre }: { c: number; abre: boolean }) {
+  const mute = valorDe(idCanal(c, "mute")).value;
+  const estado = mute === undefined ? "sem leitura" : mute === 0 ? "mutado" : "aberto";
+  const nome = nomeDoCanal(c);
+  const dentro = (
+    <>
+      <span class="canal-mini-topo">
+        <span>CH {c}</span>
+        <i class="canal-mini-ponto" aria-hidden="true" />
+      </span>
+      <span class="canal-mini-nome">{nome}</span>
+      <Medidor fonte={String(c)} deitado rotulo={`Nível do canal ${c}`} />
+    </>
+  );
+  const classe = `canal-mini canal-mini-${mute === undefined ? "vazio" : mute === 0 ? "mutado" : "aberto"}`;
+  if (!abre) return <div class={classe}>{dentro}</div>;
+  return (
+    <button
+      type="button"
+      class={classe}
+      aria-label={`Canal ${c}, ${nome}: ${estado}. Abrir`}
+      onClick={() => {
+        canalSelecionado.value = c;
+        irPara("canal");
+      }}
+    >
+      {dentro}
+    </button>
+  );
+}
+
+/** O que merece um olhar antes e durante o culto: quantos canais estão abertos, solo esquecido e 48 V ligado. */
+function ResumoDaMesa({ canais }: { canais: number[] }) {
+  const lidos = canais.filter((c) => valorDe(idCanal(c, "mute")).value !== undefined);
+  const abertos = lidos.filter((c) => valorDe(idCanal(c, "mute")).value !== 0);
+  const emSolo = canais.filter((c) => soloLigado(valorDe(idCanal(c, "solo")).value));
+  const com48v = canais.filter((c) => valorDe(idCanal(c, "48v")).value === 1);
+  const nomes = (lista: number[]) => lista.map((c) => nomeDoCanal(c)).join(", ");
+  return (
+    <div class="inicio-bloco inicio-resumo">
+      <span class="inicio-rotulo">Agora na mesa</span>
+      <ul class="inicio-checagem">
+        <li class={abertos.length > 0 ? "ok" : "neutro"}>
+          <i aria-hidden="true" />
+          <span>{lidos.length === 0 ? "Lendo os canais…" : `${abertos.length} de ${lidos.length} canais abertos`}</span>
+        </li>
+        <li class={emSolo.length > 0 ? "atencao" : "ok"}>
+          <i aria-hidden="true" />
+          <span>{emSolo.length > 0 ? `Solo ligado: ${nomes(emSolo)}` : "Nenhum solo ligado"}</span>
+        </li>
+        <li class={com48v.length > 0 ? "info" : "neutro"}>
+          <i aria-hidden="true" />
+          <span>{com48v.length > 0 ? `48 V ligado: ${nomes(com48v)}` : "48 V desligado em todos"}</span>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** Início: como está a mesa agora (saída, cena, alertas e os canais ao vivo) e atalhos para o que a pessoa pode fazer. */
 export function Inicio() {
   const nome = usuario.value?.nome ?? "";
   const estado = conexao.value;
@@ -30,6 +93,8 @@ export function Inicio() {
   const cena = cenaAtiva.value;
   const master = situacaoDoMaster(valorDe(ID_MASTER.mute_l).value, valorDe(ID_MASTER.mute_r).value);
   const podeMutarMaster = (admin.value || permissoes.value.master === true) && !somenteLeitura.value && estadoLido.value && master !== "desconhecido";
+  const canais = canaisVisiveis(permissoes.value, admin.value);
+  const abreCanal = podeAbrirCanal(permissoes.value, admin.value);
   const textoMaster = { aberto: "Som aberto", mutado: "Mutado", parcial: "Um lado mutado", desconhecido: "Lendo…" }[master];
 
   return (
@@ -63,6 +128,7 @@ export function Inicio() {
             )}
           </div>
         )}
+        {canais.length > 0 && <ResumoDaMesa canais={canais} />}
       </section>
 
       {avisos.length > 0 && (
@@ -74,6 +140,21 @@ export function Inicio() {
             </li>
           ))}
         </ul>
+      )}
+
+      {canais.length > 0 && (
+        <section aria-labelledby="titulo-inicio-canais">
+          <h2 id="titulo-inicio-canais" class="inicio-subtitulo">
+            Canais {abreCanal && <small class="suave">toque para abrir</small>}
+          </h2>
+          <ul class="inicio-canais">
+            {canais.map((c) => (
+              <li key={c}>
+                <CanalMini c={c} abre={abreCanal} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {principais.length > 0 && (
