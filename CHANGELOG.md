@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.12.0 - 2026-12-09
+
+- build: front novo atualizado
+- feat: corta-graves (HP) do canal ajustável pelo painel (20 a 400 Hz); a escrita ainda precisa ser confirmada na mesa
+- feat: uma tela de retorno por pessoa (operador vê Retornos, músico vê Meu retorno); Monitor pessoal vira Músicos no celular
+- fix(front): Mixer sem a cena repetida, fileiras de 12 canais, alça do fader igual no tablet e DCA ligado em verde
+- feat(front): EQ da saída em quatro seções com abas (Paramétrico, GEQ, Compressor, Atraso e filtros), sem rolagem
+- feat(front): Início vira painel da mesa (saída, cena, alertas de solo e 48 V e os canais ao vivo)
+- feat(front): visual novo (grafite e azul, cantos arredondados, botões com relevo e faders com alça clara)
+
 ## 1.11.0 - 2026-12-09
 
 - fix(front): cartão do Canal e topo no tablet em pé
