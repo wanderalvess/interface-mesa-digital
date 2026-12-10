@@ -85,7 +85,7 @@ COMP_GANHO_MIN = 1080    # -12,0 dB (# TODO-CONFIRMAR)
 COMP_GANHO_MAX = 1320    # +12,0 dB (# TODO-CONFIRMAR)
 COMP_GANHO_ZERO = 1200   # 0,0 dB
 
-BASE_CANAL_HP_FREQ = 0x0067   # Corta-graves (HP) do canal, freq (somente leitura por enquanto)
+BASE_CANAL_HP_FREQ = 0x0067   # Corta-graves (HP) do canal: frequência em Hz; bit 15 ligado = filtro desligado
 BASE_CANAL_EQ_BANDA = 0x006A  # Banda b (1..5): tipo=0x006A+4(b-1), freq=+1, ganho=+2, Q=+3
 NUM_BANDAS_EQ_CANAL = 5
 
@@ -95,6 +95,9 @@ EQ_CANAL_Q_MIN = 10           # 0.10 (# TODO-CONFIRMAR: faixa real na mesa)
 EQ_CANAL_Q_MAX = 1000         # 10.00 (# TODO-CONFIRMAR: faixa real na mesa)
 EQ_CANAL_FREQ_MIN = 20        # 20 Hz
 EQ_CANAL_FREQ_MAX = 20000     # 20000 Hz
+# Corta-graves do canal: faixa conservadora. Acima de 400 Hz o filtro já come a voz; o painel não manda mais que isso.
+HP_CANAL_FREQ_MIN = 20
+HP_CANAL_FREQ_MAX = 400
 
 # IDs do Master L/R
 ID_MASTER_FADER_L = 0x09F4
@@ -694,17 +697,18 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
-        # Corta-graves (HP) do canal (somente leitura por enquanto)
+        # Corta-graves (HP) do canal: gravável (20..400 Hz). O bit 15 liga/desliga o filtro e é o painel quem decide
+        # (diferente das bandas, em que o bit é preservado). O ID vizinho 0x68 (inclinação/tipo?) continua fora da lista.
         id_hp = BASE_CANAL_HP_FREQ + offset
         mapa[id_hp] = ParametroInfo(
             id=id_hp,
             canal=canal,
             tipo="hp_freq",
-            min_val=20,
+            min_val=0,
             max_val=65535,
             nome=f"CH{canal}_HP_FREQ",
-            descricao=f"Filtro Corta-graves (HP) freq do Canal {canal} (somente leitura)",
-            somente_leitura=True,
+            descricao=f"Filtro Corta-graves (HP) do Canal {canal} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; bit 15 = desligado)",
+            somente_leitura=False,
         )
 
         # 5 Bandas Paramétricas do Canal
@@ -1199,6 +1203,15 @@ def validar_parametro(param_id: int, valor: int) -> None:
             raise ValueError(
                 f"Frequência {hz} Hz fora da faixa permitida para {pinfo.nome} "
                 f"({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz)."
+            )
+        return
+
+    if pinfo.tipo == "hp_freq":
+        hz = valor & 0x7FFF
+        if not (HP_CANAL_FREQ_MIN <= hz <= HP_CANAL_FREQ_MAX):
+            raise ValueError(
+                f"Frequência {hz} Hz fora da faixa permitida para {pinfo.nome} "
+                f"({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz)."
             )
         return
 

@@ -61,6 +61,9 @@ export const COMP_RATIO_MAX_NUMERICO = 2024;
 export const COMP_RATIO_INFINITY = 6000;
 export const EQ_CANAL_FREQ_MIN = 20;
 export const EQ_CANAL_FREQ_MAX = 20000;
+/** Corta-graves do canal: mesma faixa conservadora do servidor (protocolo.py). */
+export const HP_CANAL_FREQ_MIN = 20;
+export const HP_CANAL_FREQ_MAX = 400;
 
 export interface InfoParametro {
   tipo: string;
@@ -94,6 +97,11 @@ export function validarParametro(id: number, valor: number): void {
   if (freqEq) {
     const hz = valor & 0x7fff;
     if (hz < EQ_CANAL_FREQ_MIN || hz > EQ_CANAL_FREQ_MAX) throw new Error(`Frequência ${hz} Hz fora da faixa permitida.`);
+    return;
+  }
+  if (tipo === "hp_freq") {
+    const hz = valor & 0x7fff;
+    if (hz < HP_CANAL_FREQ_MIN || hz > HP_CANAL_FREQ_MAX) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-graves.`);
     return;
   }
   if (tipo === "solo") {

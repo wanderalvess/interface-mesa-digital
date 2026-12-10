@@ -165,6 +165,7 @@ Banda `b`: tipo `0x6A+4(b-1)`, **freq `0x6B+4(b-1)`**, **ganho `0x6C+4(b-1)`**, 
 - freq = `valor & 0x7FFF` Hz; **ganho = (valor - 500) / 10 dB**; **Q = valor / 100**.
 - **Bit 15 da frequência (`0x8000`) ligado = filtro DESLIGADO** (confirmado no HP; provável nas bandas).
 - **Corta-graves (HP)**: freq no ID `0x67` (`0x80C4` desligado = 196 Hz guardado; ligado em ~100 Hz virou `0x006C` = 108); o ID `0x68` também mudou (21 -> 23), provavelmente inclinação/tipo (a confirmar). LP: ID `0x69` (provável).
+  - **Escrita (2026-12-09)**: o painel passou a escrever no `0x67` (20 a 400 Hz; bit 15 ligado = desligar). **Ainda NÃO confirmado na mesa real**: falta o teste guiado no CH 24 (a mesa obedece? o bit 15 desliga na escrita? o `0x68` precisa mudar junto?). O `0x68` continua fora da lista permitida.
 
 ### Chaves do canal — CONFIRMADAS por leitura direta (2026-11-12, `calibrar.py`, estado mostrado no app x valor)
 | Controle | ID (canal 1) | 1 | 0 |

@@ -311,12 +311,18 @@ class TestMapaIDs:
         # CH1 Banda 3 Ganho
         assert obter_id_eq_canal(1, "ganho", 3) == 0x0074
 
-        # 2. HP é somente leitura
+        # 2. HP é gravável só de 20 a 400 Hz; o bit 15 (filtro desligado) é aceito junto com a frequência
         info_hp = obter_parametro(0x0067)
         assert info_hp is not None
-        assert info_hp.somente_leitura is True
-        with pytest.raises(ValueError, match="somente leitura"):
-            validar_parametro(0x0067, 100)
+        assert info_hp.somente_leitura is False
+        validar_parametro(0x0067, 100)
+        validar_parametro(0x0067, 0x8000 | 196)
+        for fora in (19, 401, 0x8000 | 401, 20000):
+            with pytest.raises(ValueError, match="fora da faixa"):
+                validar_parametro(0x0067, fora)
+        # o vizinho 0x68 (inclinação/tipo, não confirmado) continua fora da lista
+        with pytest.raises(ValueError, match="lista permitida"):
+            validar_parametro(0x0068, 21)
 
         # 3. Tipo é somente leitura
         info_t1 = obter_parametro(0x006A)

@@ -6,6 +6,7 @@ import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import {
+  bandaDesligada,
   EQ_GANHO_ZERO,
   dbParaGanho,
   freqComBit,
@@ -13,13 +14,13 @@ import {
   hzTexto,
   xDaFreq,
 } from "../dominio/eq";
-import { idEqCanal } from "../dominio/ids";
+import { idCanal, idEqCanal } from "../dominio/ids";
 import { canaisVisiveis, podeNoCanalTela } from "../dominio/mixer";
 import { mostrarAviso } from "../estado/avisos";
 import { canalSelecionado } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
-import { bandasDoCanal, hpDoCanal } from "../estado/eqCanal";
+import { HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, hpGuardadoDoCanal, hpParaMesa } from "../estado/eqCanal";
 import { estadoLido, lerValor, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
@@ -62,6 +63,8 @@ export function EqCanal() {
   const travado = !pode || !lido;
   const bandas = bandasDoCanal(c);
   const hp = hpDoCanal(c);
+  const hpGuardado = hpGuardadoDoCanal(c);
+  const hpLigado = hpGuardado !== undefined && !bandaDesligada(valorDe(idCanal(c, "hp_freq")).value);
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
 
@@ -123,18 +126,16 @@ export function EqCanal() {
         </section>
 
         <div class="abas eq-bandas" role="tablist" aria-label="Banda do EQ">
-          {hp > 20 && (
-            <button
-              type="button"
-              role="tab"
-              class="aba"
-              style={{ "--cor-banda": "var(--texto-secundario)" }}
-              aria-selected={ativa === "H"}
-              onClick={() => (bandaAtiva.value = "H")}
-            >
-              HP
-            </button>
-          )}
+          <button
+            type="button"
+            role="tab"
+            class="aba"
+            style={{ "--cor-banda": "var(--texto-secundario)" }}
+            aria-selected={ativa === "H"}
+            onClick={() => (bandaAtiva.value = "H")}
+          >
+            HP
+          </button>
           {BANDAS.map((n) => (
             <button
               key={n}
@@ -153,10 +154,30 @@ export function EqCanal() {
         <section class="cartao">
           {ativa === "H" ? (
             <>
-              <h2>Corta-graves (HP)</h2>
-              <p>
-                Frequência: <strong>{hzTexto(hp)}</strong>{" "}
-                <small class="suave">somente leitura (ajuste na mesa)</small>
+              <header class="cartao-cabecalho">
+                <h2>Corta-graves (HP)</h2>
+                <button
+                  type="button"
+                  class="botao botao-alternar"
+                  aria-pressed={hpLigado}
+                  disabled={travado || hpGuardado === undefined}
+                  onClick={() => hpGuardado !== undefined && definir(idCanal(c, "hp_freq"), hpParaMesa(hpGuardado, !hpLigado))}
+                >
+                  {hpGuardado === undefined ? "Corta-graves: —" : hpLigado ? "Corta-graves: ligado" : "Corta-graves: desligado"}
+                </button>
+              </header>
+              <Ajuste
+                id={idCanal(c, "hp_freq")}
+                rotulo="Frequência do corta-graves"
+                min={HP_MIN}
+                max={HP_MAX}
+                daMesa={(v) => Math.max(HP_MIN, Math.min(HP_MAX, v & 0x7fff))}
+                paraMesa={(hz) => hpParaMesa(hz, !bandaDesligada(lerValor(idCanal(c, "hp_freq"))))}
+                texto={(v) => hzTexto(v & 0x7fff)}
+                desabilitado={travado}
+              />
+              <p class="suave">
+                Tira o grave abaixo da frequência escolhida (ronco de palco, pancada no microfone). Para voz, algo entre 80 e 120 Hz costuma servir. Com ele desligado, a frequência fica guardada para quando for ligado.
               </p>
             </>
           ) : (
