@@ -242,7 +242,8 @@ export function Macros() {
             {MODELOS.map((t) => (
               <Botao key={t.nome} onClick={() => setEditor({ id: null, macro: { nome: t.nome, descricao: t.descricao, passos: t.passos } })}>{t.nome}</Botao>
             ))}
-            <input ref={arquivo} type="file" accept=".json,application/json" aria-label="Importar macro" onChange={(e) => void importar((e.currentTarget as HTMLInputElement).files?.[0] ?? null)} />
+            <Botao onClick={() => arquivo.current?.click()}>Importar de arquivo…</Botao>
+            <input ref={arquivo} class="visualmente-oculto" tabIndex={-1} type="file" accept=".json,application/json" aria-label="Importar macro" onChange={(e) => void importar((e.currentTarget as HTMLInputElement).files?.[0] ?? null)} />
           </div>
         </>
       )}

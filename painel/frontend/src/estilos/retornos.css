@@ -59,3 +59,18 @@
 .faixa-aux-acoes .etiqueta.etiqueta-ativa { background: var(--cor-aviso); color: var(--on-aviso); box-shadow: 0 0 14px -3px var(--cor-aviso); }
 @media (max-width: 899px) { .faixa-aux-acoes .etiqueta { white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; } }
 @media (orientation: landscape) and (max-height: 520px) { .faixa-aux-acoes .etiqueta { min-height: 32px; font-size: 0.65rem; } }
+
+/* Celular em pé e tablet pequeno: a tela nunca ganha rolagem de lado própria. Quem rola é só a fileira de faders
+   (cada canal com largura boa para o dedo) e, se preciso, cada fileira de abas. */
+.tela-retornos, .tela-retornos > .barra-fixa, .retornos-fixo { min-width: 0; max-width: 100%; }
+.tela-retornos > .barra-fixa .abas { min-width: 0; max-width: 100%; }
+@media (max-width: 899px) {
+  .retornos-fixo { min-height: 360px; }
+  .faixas-envios {
+    display: flex; gap: 0.35rem; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: 0.25rem;
+  }
+  .faixa-envio { flex: 0 0 4.1rem; min-width: 4.1rem; scroll-snap-align: start; padding: 0.3rem 0.2rem; }
+  .faixa-envio .faixa-cabecalho { min-height: 96px; }
+  .faixa-envio .faixa-num { white-space: nowrap; }
+}

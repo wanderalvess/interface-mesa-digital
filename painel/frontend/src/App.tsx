@@ -44,6 +44,13 @@ import { Onboarding } from "./telas/Onboarding";
 import { PrimeiroAcesso } from "./telas/PrimeiroAcesso";
 import { TelaAtual } from "./telas/registro";
 
+/** Telas que não aparecem no menu mas têm título próprio no topo. */
+const ROTULO_DE_TELA_FORA_DO_MENU: Record<string, string> = {
+  eq_canal: "EQ do canal",
+  simples: "Mixer simples",
+  config: "Configurações",
+};
+
 /** Telas que ocupam a janela inteira, sem rolagem da página (como a mesa e o AX Control). */
 const TELAS_FIXAS = new Set<string>([
   "mixer",
@@ -147,7 +154,7 @@ export function App() {
   // celular: telas na base da tela (em pé) ou numa trilha à esquerda (deitado), em vez da lista suspensa
   const barraInferior = telaBaixa.value;
   const rotuloTela =
-    TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? telaAtual.value;
+    TELAS_MENU.find((t) => t.id === telaAtual.value)?.rotulo ?? ROTULO_DE_TELA_FORA_DO_MENU[telaAtual.value] ?? telaAtual.value;
 
   if (!logado) {
     return (

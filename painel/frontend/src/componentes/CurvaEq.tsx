@@ -169,6 +169,7 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
               }
             }}
           >
+            <circle class="eq-ponto-toque" cx={x} cy={y} r={19} fill="transparent" stroke="none" />
             <circle cx={x} cy={y} r={13} />
             <text x={x} y={y + 4} text-anchor="middle">
               {b.b}

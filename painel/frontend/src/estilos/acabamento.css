@@ -176,3 +176,6 @@ button.selo-botao { border-color: currentColor; }
 /* Envios do canal: o nome do envio cabe numa linha ("MAIN R" quebrava em duas). */
 .linha-fader { grid-template-columns: minmax(4.25rem, max-content) minmax(0, 1fr); }
 .linha-fader > :first-child { white-space: nowrap; }
+
+/* campo de arquivo escondido: o botão ao lado abre o seletor */
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
