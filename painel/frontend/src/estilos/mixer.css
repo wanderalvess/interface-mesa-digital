@@ -9,12 +9,12 @@
 .mixer-topo-acoes { margin-left: auto; display: flex; gap: 0.5rem; }
 .mixer-area { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; min-height: 0; }
 .faixas { display: flex; gap: 0.4rem; flex: 1; min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
-.faixas-todas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)) repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); overflow: visible; }
-.faixas-todas .faixa-digi { grid-column: 13; grid-row: 1 / span 2; }
-.faixas-todas .faixa-dca-1 { grid-column: 14; grid-row: 1; }
-.faixas-todas .faixa-dca-2 { grid-column: 15; grid-row: 1; }
-.faixas-todas .faixa-dca-3 { grid-column: 14; grid-row: 2; }
-.faixas-todas .faixa-dca-4 { grid-column: 15; grid-row: 2; }
+.faixas-todas { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); overflow: visible; }
+/* 12 canais por fileira; os 4 DCA ficam nas duas colunas da direita (antes sobrava uma coluna e o CH 13 subia para a 1ª fileira) */
+.faixas-todas .faixa-dca-1 { grid-column: 13; grid-row: 1; }
+.faixas-todas .faixa-dca-2 { grid-column: 14; grid-row: 1; }
+.faixas-todas .faixa-dca-3 { grid-column: 13; grid-row: 2; }
+.faixas-todas .faixa-dca-4 { grid-column: 14; grid-row: 2; }
 .faixas-dca { flex: none; }
 .faixa {
   display: grid;
@@ -78,7 +78,6 @@
 .tela-mixer, .tela-fixa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; max-width: none; margin: 0; }
 .tela-mixer > .mixer-topo { flex: none; flex-wrap: nowrap; }
 .barra-fixa { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.tela-fixa > .monitor-detalhe { flex: none; }
 .tela-mixer > .mixer-linha-abas > .abas { flex: none; }
 .tela-mixer > .mixer-area { flex: 1; min-height: 320px; }
 .tela-mixer .faixas { padding-bottom: 0; }
@@ -187,10 +186,10 @@
   .faixa-master .master-lado .fader-vertical .fader-valor { font-size: 0.55rem; letter-spacing: -0.03em; }
 }
 
-/* Notebook (tela baixa): abas de grupo + Detalhada/Geral e ações do mixer na MESMA linha, e a moldura (topo e menu) mais baixa.
+/* Tela larga (notebook e monitor): abas de grupo + Detalhada/Geral e ações do mixer na MESMA linha, e a moldura (topo e menu) mais baixa.
    Antes a moldura comia ~235 px de 768 e o fader do mixer geral ficava com ~75 px de curso; agora ganha ~100 px por fileira.
    A tela cheia já fazia isso (regra acima); aqui vale também fora dela. Cena e detalhes do canal já aparecem em outro lugar. */
-@media (min-width: 1100px) and (max-height: 860px) {
+@media (min-width: 1100px) {
   .app:not(.app-cheia) .topo { padding-block: 0.25rem; }
   .app:not(.app-cheia) .topo-marca, .app:not(.app-cheia) .topo .botao, .app:not(.app-cheia) .topo .tema-botao { min-height: 38px; }
   .app:not(.app-cheia) .menu { padding-block: 0.2rem; }
@@ -213,3 +212,8 @@
 @media (orientation: landscape) and (max-height: 520px) { .app-barra { --alt-mixer: var(--alt-mixer-trilha); } }
 .app .tela-mixer .mixer-linha-abas .abas .aba,
 .app .tela-mixer .mixer-topo .botao { box-sizing: border-box; min-height: var(--alt-mixer); height: var(--alt-mixer); padding-block: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+/* monitor grande: sobra largura na linha única, então os detalhes do canal escolhido (ganho, pan, 48 V) voltam */
+@media (min-width: 1600px) { .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: inline; } }
+/* A cena já aparece na barra de cima em tela larga; no Mixer ela só aparece quando a barra não mostra (tablet em pé). */
+@media (min-width: 900px) { .mixer-topo .etiqueta-cena { display: none; } }

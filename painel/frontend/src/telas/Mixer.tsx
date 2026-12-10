@@ -197,7 +197,7 @@ function FaixaDca({ k, noGrid = false }: { k: number; noGrid?: boolean }) {
         <Fader id={idDca(k, "fader")} rotulo={`Volume do DCA ${k}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
       </div>
       <div class="faixa-botoes">
-        <button type="button" class="botao-ms" aria-pressed={liga === 1} aria-label={`Ligar ou desligar o DCA ${k}`} disabled={travado || liga === undefined} onClick={() => definir(idDca(k, "liga"), liga === 1 ? 0 : 1)}>
+        <button type="button" class="botao-ms botao-dca" aria-pressed={liga === 1} aria-label={`Ligar ou desligar o DCA ${k}`} disabled={travado || liga === undefined} onClick={() => definir(idDca(k, "liga"), liga === 1 ? 0 : 1)}>
           {liga === 1 ? "ON" : "OFF"}
         </button>
       </div>
@@ -278,7 +278,7 @@ export function Mixer() {
         <h1 id="titulo-mixer" class="so-leitor">
           Mixer
         </h1>
-        {!modoDireto.value && <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>}
+        {!modoDireto.value && <span class="etiqueta etiqueta-cena">Cena: {cenaAtiva.value || "nenhuma"}</span>}
         {somenteLeitura.value && <span class="etiqueta">{seguindo.value ? "Só olhando: você está seguindo outro aparelho" : "Só leitura: seu perfil não mexe na mesa"}</span>}
         {visiveis.length > 0 && <ResumoCanal />}
         <span class="mixer-topo-acoes">
