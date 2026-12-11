@@ -44,6 +44,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Auditoria
+         * @description Quem mexeu em quê e quando (só o administrador). `dia` = AAAA-MM-DD, `quem` = nome exato.
+         */
+        get: operations["listar_auditoria_api_auditoria_get"];
+        put?: never;
+        post?: never;
+        /** Limpar Auditoria */
+        delete: operations["limpar_auditoria_api_auditoria_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -2015,6 +2036,11 @@ export interface components {
             aux?: number | null;
             /** Canal */
             canal?: number | null;
+            /**
+             * Cena
+             * @description cena: nome da cena guardada
+             */
+            cena?: string | null;
             /** Grupo */
             grupo?: number | null;
             /**
@@ -2026,7 +2052,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "mute" | "fader" | "envio" | "mute_group" | "silenciar_tudo";
+            tipo: "mute" | "fader" | "envio" | "mute_group" | "silenciar_tudo" | "cena";
             /**
              * Valor
              * @description fader e envio: valor da mesa
@@ -2103,6 +2129,58 @@ export interface operations {
         };
     };
     instalar_atualizacao_api_atualizacao_instalar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    listar_auditoria_api_auditoria_get: {
+        parameters: {
+            query?: {
+                quem?: string | null;
+                dia?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    limpar_auditoria_api_auditoria_delete: {
         parameters: {
             query?: never;
             header?: never;

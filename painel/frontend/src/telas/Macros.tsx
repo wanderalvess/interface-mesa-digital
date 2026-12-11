@@ -6,18 +6,19 @@ import { confirmar } from "../componentes/Confirmacao";
 import { Modal } from "../componentes/Modal";
 import { mensagemDe } from "../componentes/useCarga";
 import {
-  MAX_PASSOS, MODELOS, dbParaEnvio, dbParaFader, descreverPasso, lerDb, macroDeJson, macroParaJson, problemaDaMacro,
+  MAX_PASSOS, MODELOS, comCenaPrimeiro, dbParaEnvio, dbParaFader, descreverPasso, lerDb, macroDeJson, macroParaJson, problemaDaMacro,
   type Macro, type MacroNova, type Passo,
 } from "../dominio/macros";
 import { mostrarAviso } from "../estado/avisos";
-import { mesaConectada, modoDemo, nomeDoAux, nomeDoCanal } from "../estado/mesa";
+import { cenas as cenasGuardadas, mesaConectada, modoDemo, nomeDoAux, nomeDoCanal } from "../estado/mesa";
 import { admin } from "../estado/sessao";
 
 type TipoNovo = Passo["tipo"];
 const CANAIS = Array.from({ length: 24 }, (_, i) => i + 1);
 
 /** Linha para montar um passo novo. Valores em dB, como no resto do painel. */
-function NovoPasso({ aoAdicionar }: { aoAdicionar: (p: Passo) => void }) {
+function NovoPasso({ aoAdicionar, cenas }: { aoAdicionar: (p: Passo) => void; cenas: string[] }) {
+  const [cena, setCena] = useState("");
   const [tipo, setTipo] = useState<TipoNovo>("mute");
   const [canal, setCanal] = useState(1);
   const [aux, setAux] = useState(1);
@@ -30,6 +31,11 @@ function NovoPasso({ aoAdicionar }: { aoAdicionar: (p: Passo) => void }) {
     setErro("");
     const n = lerDb(db);
     if ((tipo === "fader" || tipo === "envio") && n === null) return setErro("Digite o nível em dB, por exemplo -10.");
+    if (tipo === "cena") {
+      const nome = cena || cenas[0];
+      if (!nome) return setErro("Ainda não há cena guardada. Salve uma na lista acima.");
+      return aoAdicionar({ tipo, cena: nome });
+    }
     if (tipo === "mute") aoAdicionar({ tipo, canal, ligado });
     else if (tipo === "fader") aoAdicionar({ tipo, canal, valor: dbParaFader(n ?? 0) });
     else if (tipo === "envio") aoAdicionar({ tipo, canal, aux, valor: dbParaEnvio(n ?? 0) });
@@ -45,7 +51,13 @@ function NovoPasso({ aoAdicionar }: { aoAdicionar: (p: Passo) => void }) {
         <option value="envio">Envio para retorno</option>
         <option value="mute_group">Grupo de mute</option>
         <option value="silenciar_tudo">Silenciar tudo</option>
+        <option value="cena">Carregar cena</option>
       </select>
+      {tipo === "cena" && (
+        <select aria-label="Cena" value={cena || cenas[0] || ""} onChange={(e) => setCena((e.currentTarget as HTMLSelectElement).value)}>
+          {cenas.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      )}
       {(tipo === "mute" || tipo === "fader" || tipo === "envio") && (
         <select aria-label="Canal" value={canal} onChange={num(setCanal)}>
           {CANAIS.map((c) => <option key={c} value={c}>{nomeDoCanal(c)}</option>)}
@@ -76,7 +88,7 @@ function NovoPasso({ aoAdicionar }: { aoAdicionar: (p: Passo) => void }) {
   );
 }
 
-function Editor({ inicial, id, aoFechar, aoSalvar }: { inicial: MacroNova; id: string | null; aoFechar: () => void; aoSalvar: () => void }) {
+function Editor({ inicial, id, cenas, aoFechar, aoSalvar }: { inicial: MacroNova; id: string | null; cenas: string[]; aoFechar: () => void; aoSalvar: () => void }) {
   const [m, setM] = useState<MacroNova>(inicial);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -101,7 +113,7 @@ function Editor({ inicial, id, aoFechar, aoSalvar }: { inicial: MacroNova; id: s
       const j = i + d;
       if (j < 0 || j >= l.length) return a;
       [l[i], l[j]] = [l[j]!, l[i]!];
-      return { ...a, passos: l };
+      return { ...a, passos: comCenaPrimeiro(l) };
     });
   return (
     <Modal
@@ -129,8 +141,9 @@ function Editor({ inicial, id, aoFechar, aoSalvar }: { inicial: MacroNova; id: s
           </li>
         ))}
       </ol>
-      {m.passos.length < MAX_PASSOS && <NovoPasso aoAdicionar={(p) => setM((a) => ({ ...a, passos: [...a.passos, p] }))} />}
+      {m.passos.length < MAX_PASSOS && <NovoPasso cenas={cenas} aoAdicionar={(p) => setM((a) => ({ ...a, passos: comCenaPrimeiro([...a.passos, p]) }))} />}
       <p class="suave">Macros não mexem em 48 V nem no ganho do pré, de propósito. Faders sobem em rampa.</p>
+      <p class="suave">"Carregar cena" é sempre o primeiro passo (uma cena por macro) e aplica a cena inteira, menos os canais protegidos. Se a cena mudar o 48 V de algum canal, a macro não roda: carregue a cena pela lista acima.</p>
       {erro && <p class="msg-erro" role="alert">{erro}</p>}
     </Modal>
   );
@@ -157,6 +170,15 @@ export function Macros() {
   useEffect(() => void carregar(), []);
 
   const executar = async (m: Macro) => {
+    const cena = m.passos.find((p) => p.tipo === "cena");
+    if (cena && cena.tipo === "cena") {
+      const ok = await confirmar({
+        titulo: `Executar "${m.nome}"?`,
+        texto: `Esta macro carrega a cena "${cena.cena}": volumes, mutes e envios mudam para o que a cena guarda (os faders sobem aos poucos).`,
+        confirmar: "Executar",
+      });
+      if (!ok) return;
+    }
     setOcupado(m.id);
     try {
       const r = await api.executarMacro(m.id);
@@ -249,6 +271,7 @@ export function Macros() {
       )}
       {editor && (
         <Editor
+          cenas={cenasGuardadas.value.map((c) => c.nome)}
           inicial={editor.macro}
           id={editor.id}
           aoFechar={() => setEditor(null)}

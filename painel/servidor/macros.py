@@ -4,6 +4,10 @@ Uma macro é uma lista de passos simples (mutar canal, fader, envio, grupo de mu
 Não existe passo de 48 V nem de rotas/ganho: o que liga fantasma ou muda o caminho do sinal fica de
 fora de propósito.
 
+O passo "cena" carrega uma cena guardada (uma por macro, sempre o primeiro passo, para os outros
+ajustarem por cima). Ele exige a permissão de carregar cenas, respeita os canais protegidos e é
+recusado se a cena mudar o 48 V de algum canal: isso continua só na tela Cenas, com confirmação.
+
 Segurança, na ordem em que acontece ao executar:
 1. Todos os passos viram pares (parâmetro, valor) e passam pela MESMA validação de qualquer escrita
    (`validar_parametro`) e pela MESMA permissão do usuário (`pode_param`). Um passo recusado cancela a
@@ -17,6 +21,7 @@ from __future__ import annotations
 import re
 import threading
 from pathlib import Path
+from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, model_validator
@@ -39,7 +44,8 @@ COR_VALIDA = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 class Passo(BaseModel):
-    tipo: Literal["mute", "fader", "envio", "mute_group", "silenciar_tudo"]
+    tipo: Literal["mute", "fader", "envio", "mute_group", "silenciar_tudo", "cena"]
+    cena: Optional[str] = Field(default=None, max_length=80, description="cena: nome da cena guardada")
     canal: Optional[int] = None
     aux: Optional[int] = None
     grupo: Optional[int] = None
@@ -63,6 +69,8 @@ class Passo(BaseModel):
                 raise ValueError(f"Passo 'mute_group': grupo inválido (1 a {NUM_MUTE_GROUPS}).")
             if self.ligado is None:
                 raise ValueError("Passo 'mute_group': diga se é para ativar ou desativar.")
+        if t == "cena" and not (self.cena or "").strip():
+            raise ValueError("Passo 'cena': falta o nome da cena.")
         for pid, valor in pares_do_passo(self):
             try:
                 validar_parametro(pid, valor)
@@ -81,6 +89,11 @@ class MacroNova(BaseModel):
     def _cor(self) -> "MacroNova":
         if self.cor is not None and not COR_VALIDA.match(self.cor):
             raise ValueError("A cor deve ser no formato #RRGGBB.")
+        cenas = [i for i, p in enumerate(self.passos) if p.tipo == "cena"]
+        if len(cenas) > 1:
+            raise ValueError("Uma macro carrega no máximo uma cena.")
+        if cenas and cenas[0] != 0:
+            raise ValueError("O passo 'Carregar cena' precisa ser o primeiro: os outros passos ajustam por cima dela.")
         return self
 
 
@@ -109,6 +122,19 @@ class ErroMacro(ValueError):
     def __init__(self, mensagem: str, permissao: bool = False):
         super().__init__(mensagem)
         self.permissao = permissao
+
+
+@dataclass
+class ServicoCenas:
+    """O que a macro precisa das cenas (a API monta; nos testes é de mentira).
+
+    `previa` devolve o que a cena vai escrever (parâmetro -> valor), já sem os canais protegidos,
+    e levanta ErroMacro se a cena não existe, a mesa não foi lida ou a cena muda o 48 V.
+    """
+
+    pode: Callable[[str], bool]
+    previa: Callable[[str], Dict[int, int]]
+    carregar: Callable[[str], Awaitable[Any]]
 
 
 class GerenciadorMacros:
@@ -189,14 +215,24 @@ class GerenciadorMacros:
         token: str,
         pode_param: Callable[[str, int], bool],
         pode_mute_groups: Callable[[str], bool],
+        cenas: Optional[ServicoCenas] = None,
     ) -> Dict[str, Any]:
         """Confere tudo, guarda o "antes" e só então escreve. Devolve o resumo do que foi feito."""
+        cena: Optional[str] = None
+        valores_da_cena: Dict[int, int] = {}
         pares: List[Tuple[int, int]] = []
         grupos: List[Tuple[int, bool]] = []
         exigidos: List[int] = []  # parâmetros conferidos um a um (para o Desfazer exigir o mesmo)
         usa_mute_groups = False
         for i, p in enumerate(macro.passos, start=1):
-            if p.tipo == "mute_group":
+            if p.tipo == "cena":
+                if cenas is None:
+                    raise ErroMacro(f"Passo {i}: este painel não carrega cenas por macro.")
+                if not cenas.pode(token):
+                    raise ErroMacro(f"Passo {i}: seu perfil não pode carregar cenas.", permissao=True)
+                cena = (p.cena or "").strip()
+                valores_da_cena = cenas.previa(cena)
+            elif p.tipo == "mute_group":
                 if not pode_mute_groups(token):
                     raise ErroMacro(f"Passo {i}: seu perfil não pode usar grupos de mute.", permissao=True)
                 usa_mute_groups = True
@@ -220,6 +256,9 @@ class GerenciadorMacros:
 
         # O "antes": mute sem leitura vale mutado (o mais seguro), igual ao Silenciar tudo.
         antes_valores: Dict[int, int] = {}
+        for pid in valores_da_cena:  # só o que a mesa já informou: o que nunca foi lido não se desfaz no chute
+            if pid in mesa.estado:
+                antes_valores[pid] = int(mesa.estado[pid])
         for pid, _ in pares:
             if pid not in antes_valores:
                 padrao = MUTE_MUTADO
@@ -229,22 +268,27 @@ class GerenciadorMacros:
             if k not in antes_grupos:
                 antes_grupos[k] = bool(mesa.estado.get(obter_id_mute_group(k, "ativar"), 0))
 
+        if cena is not None and cenas is not None:
+            await cenas.carregar(cena)
         for pid, valor in pares:
             await mesa.definir_suave(pid, valor)
         for k, ativo in grupos:
             await mesa.definir_ativar_mute_group(k, ativo)
 
         self.ultimo_desfazer = {"macro_id": macro.id, "nome": macro.nome, "valores": antes_valores, "grupos": antes_grupos,
-                               "exigidos": exigidos, "usa_mute_groups": usa_mute_groups}
-        return {"executada": macro.nome, "comandos": len(pares) + len(grupos), "pode_desfazer": True}
+                               "exigidos": exigidos, "usa_mute_groups": usa_mute_groups, "usa_cena": cena is not None}
+        return {"executada": macro.nome, "comandos": len(valores_da_cena) + len(pares) + len(grupos), "pode_desfazer": True}
 
     async def desfazer(
-        self, mesa: Any, token: str, pode_param: Callable[[str, int], bool], pode_mute_groups: Callable[[str], bool]
+        self, mesa: Any, token: str, pode_param: Callable[[str, int], bool], pode_mute_groups: Callable[[str], bool],
+        cenas: Optional[ServicoCenas] = None,
     ) -> Dict[str, Any]:
         registro = self.ultimo_desfazer
         if registro is None:
             raise ErroMacro("Não há macro para desfazer.")
         if registro["usa_mute_groups"] and not pode_mute_groups(token):
+            raise ErroMacro("Você não tem permissão para desfazer esta macro.", permissao=True)
+        if registro.get("usa_cena") and not (cenas is not None and cenas.pode(token)):
             raise ErroMacro("Você não tem permissão para desfazer esta macro.", permissao=True)
         for pid in registro["exigidos"]:
             if not pode_param(token, pid):

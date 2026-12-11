@@ -886,6 +886,19 @@
             ],
             "title": "Canal"
           },
+          "cena": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "cena: nome da cena guardada",
+            "title": "Cena"
+          },
           "grupo": {
             "anyOf": [
               {
@@ -915,7 +928,8 @@
               "fader",
               "envio",
               "mute_group",
-              "silenciar_tudo"
+              "silenciar_tudo",
+              "cena"
             ],
             "title": "Tipo",
             "type": "string"
@@ -1074,6 +1088,81 @@
           }
         },
         "summary": "Instalar Atualizacao"
+      }
+    },
+    "/api/auditoria": {
+      "delete": {
+        "operationId": "limpar_auditoria_api_auditoria_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Limpar Auditoria"
+      },
+      "get": {
+        "description": "Quem mexeu em quê e quando (só o administrador). `dia` = AAAA-MM-DD, `quem` = nome exato.",
+        "operationId": "listar_auditoria_api_auditoria_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "quem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quem"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dia",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Auditoria"
       }
     },
     "/api/auth/me": {

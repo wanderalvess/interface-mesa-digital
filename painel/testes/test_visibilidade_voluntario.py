@@ -186,6 +186,29 @@ class TestAjustesCanal:
             for tipo, v in (("pan", 100), ("atraso", 5), ("aux1", 300), ("main_l", 1200), ("fx1", 100)):
                 assert _definir(c, vol, obter_id(3, tipo), v).status_code == 403, tipo
 
+    def test_voluntario_nao_passa_de_mais_6_db_no_servidor(self):
+        """O teto do Modo Simples vale no servidor: nem pelo mixer completo o voluntário passa de +6 dB."""
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            vol = _criar(c, adm, "vol9", "basico")
+            pid = obter_id(3, "fader")
+            assert _definir(c, adm, pid, 1200).json()["valor"] == 1200
+            assert _definir(c, vol, pid, 1300).json()["valor"] == 1260
+            assert _definir(c, vol, pid, 1250).json()["valor"] == 1250
+            # O operador deixou acima do teto: o voluntário pode descer, mas não subir mais.
+            from painel.servidor import api as api_mod
+            api_mod.mesa_cliente.estado[pid] = 1290
+            assert _definir(c, vol, pid, 1300).json()["valor"] == 1290
+            assert _definir(c, vol, pid, 1280).json()["valor"] == 1280
+            api_mod.mesa_cliente.estado[pid] = 1280
+            assert _definir(c, vol, pid, 1300).json()["valor"] == 1280
+
+    def test_operador_nao_tem_teto(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            op = _criar(c, adm, "op9", "operador")
+            assert _definir(c, op, obter_id(3, "fader"), 1300).json()["valor"] == 1300
+
     def test_operador_mantem_pan_atraso_envios(self):
         with TestClient(app) as c:
             adm = _login(c, "admin", "senha-de-teste")

@@ -17,6 +17,7 @@ import copy
 import json
 import logging
 import os
+import re
 import socket
 import sys
 import time
@@ -56,6 +57,7 @@ from painel.servidor.presets import (
 )
 from painel.servidor import backup as backup_mod
 from painel.servidor import macros as macros_mod
+from painel.servidor import auditoria as auditoria_mod
 from painel.servidor import visual_canais as visual_mod
 from painel.servidor import medicao
 from painel.servidor import atualizador
@@ -514,6 +516,23 @@ gerenciador_presets = GerenciadorPresets(DIR_PAINEL / "presets.json")
 gerenciador_auth = GerenciadorAutenticacao(arq_config=ARQ_CONFIG)
 gerenciador_monitor = GerenciadorMonitor(gerenciador_auth, DIR_PAINEL / "monitor_sessoes.json")
 gerenciador_macros = macros_mod.GerenciadorMacros(DIR_PAINEL / "macros.json")
+gerenciador_auditoria = auditoria_mod.GerenciadorAuditoria(DIR_PAINEL / "auditoria.json")
+
+
+def _auditar(token: Optional[str], acao: str, chave: Optional[str] = None) -> None:
+    """Anota no registro de alterações quem fez o quê. Nunca derruba o comando que está sendo anotado."""
+    try:
+        sessao = gerenciador_auth.obter_sessao(token)
+        quem = sessao.nome if sessao else "Sem sessão"
+        if gerenciador_modo_demo.ativo:
+            acao += " (demonstração)"
+        gerenciador_auditoria.registrar(quem, acao, chave)
+    except Exception as e:
+        logger.warning("Registro de alterações: %s", e)
+
+
+def _auditar_parametro(token: Optional[str], pid: int, valor: int) -> None:
+    _auditar(token, auditoria_mod.descrever_parametro(pid, valor), f"p{pid}")
 gerenciador_visual = visual_mod.GerenciadorVisual(DIR_PAINEL / "canais_visual.json")
 # Backup: lê os gerenciadores pelo nome na hora de usar (os testes trocam os arquivos por pastas temporárias).
 gerenciador_backup = backup_mod.GerenciadorBackup(
@@ -566,6 +585,114 @@ def _exigir_dca(token: str) -> None:
 def _exigir_mute_groups(token: str) -> None:
     if not gerenciador_auth.verificar_permissao(token, "mute_groups"):
         raise _negar_sem_permissao()
+
+
+def _inteiro(v: Any) -> int:
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _ws_negado(token: str, tipo: Any, msg: dict) -> Optional[str]:
+    """Mensagem de recusa se o perfil não pode dar este comando pelo WebSocket; None se pode.
+
+    As mesmas regras dos endpoints REST equivalentes. Os comandos "definir" têm a conferência por parâmetro no próprio ramo.
+    """
+    pode = gerenciador_auth.verificar_permissao
+    canal = _inteiro(msg.get("canal"))
+    if tipo in ("silenciar_tudo", "desmutar_tudo") and not pode(token, "mute_groups"):
+        return "Você não tem permissão para silenciar ou desmutar tudo."
+    if tipo == "48v" and not (pode(token, "canal", canal) and pode(token, "preamp", canal)):
+        return "Você não tem permissão para alterar o Phantom Power 48V deste canal."
+    if tipo == "eq_zerar_ganhos" and not (pode(token, "equalizador") and pode(token, "master")):
+        return "Você não tem permissão para alterar o Equalizador Master."
+    if tipo == "eq_canal_zerar_ganhos" and not (pode(token, "canal", canal) and pode(token, "equalizador", canal)):
+        return "Você não tem permissão para alterar o equalizador deste canal."
+    if tipo in ("dca_alternar_canal", "dca_limpar", "dca_liga") and not (pode(token, "admin") or pode(token, "master")):
+        return "Você não tem permissão para alterar os DCAs."
+    if tipo in ("mute_group_alternar_canal", "mute_group_ativar", "mute_group_limpar") and not pode(token, "mute_groups"):
+        return "Você não tem permissão para alterar os grupos de mute."
+    if tipo == "carregar_cena" and not pode(token, "cenas_carregar"):
+        return "Você não tem permissão para carregar cenas."
+    if tipo == "salvar_cena" and not pode(token, "cenas_salvar"):
+        return "Você não tem permissão para salvar cenas."
+    if tipo == "renomear_canal" and not pode(token, "admin"):
+        return "Apenas administradores podem renomear canais."
+    if tipo == "comando_media" and not pode(token, "master"):
+        return "Você não tem permissão para controlar a mídia."
+    return None
+
+
+def _ws_descricao(tipo: Any, msg: dict) -> Optional[str]:
+    """Texto para o registro de alterações (None = comando que não muda nada ou é anotado no próprio ramo)."""
+    canal, dca, grupo = _inteiro(msg.get("canal")), _inteiro(msg.get("dca")), _inteiro(msg.get("grupo"))
+    nome = str(msg.get("nome") or "").strip()[:60]
+    if tipo == "silenciar_tudo":
+        return "Silenciar tudo"
+    if tipo == "desmutar_tudo":
+        return "Desmutar tudo"
+    if tipo == "48v" and canal:
+        return f"CH {canal} 48 V {'ligado' if msg.get('ligar') else 'desligado'}"
+    if tipo == "eq_zerar_ganhos":
+        return "EQ da saída: ganhos zerados"
+    if tipo == "eq_canal_zerar_ganhos" and canal:
+        return f"CH {canal} EQ: ganhos zerados"
+    if tipo == "dca_alternar_canal" and dca and canal:
+        return f"DCA {dca}: CH {canal} adicionado/retirado"
+    if tipo == "dca_limpar" and dca:
+        return f"DCA {dca} esvaziado"
+    if tipo == "dca_liga" and dca:
+        return f"DCA {dca} {'ligado' if msg.get('ligado', True) else 'desligado'}"
+    if tipo == "mute_group_alternar_canal" and grupo and canal:
+        return f"Grupo de mute {grupo}: CH {canal} adicionado/retirado"
+    if tipo == "mute_group_ativar" and grupo:
+        return f"Grupo de mute {grupo} {'ativado' if msg.get('ativo', True) else 'desativado'}"
+    if tipo == "mute_group_limpar" and grupo:
+        return f"Grupo de mute {grupo} esvaziado"
+    if tipo == "carregar_cena" and nome:
+        return f'Cena "{nome}" carregada'
+    if tipo == "salvar_cena" and nome:
+        return f'Cena "{nome}" salva'
+    if tipo == "renomear_canal" and canal:
+        return f'CH {canal} renomeado para "{nome}"'
+    if tipo == "comando_media" and msg.get("comando"):
+        return f"Mídia: {str(msg.get('comando'))[:30]}"
+    return None
+
+
+TETO_SIMPLES = 1260  # +6 dB: teto do fader para o perfil simples (Voluntário), igual ao do front
+
+
+def _perfil_simples(token: str) -> bool:
+    """Mesmo critério do front (dominio/permissoes.ts): só volume e mute de canais, mais nada."""
+    sessao = gerenciador_auth.obter_sessao(token)
+    if not sessao or sessao.papel == "admin":
+        return False
+    p = sessao.permissoes
+    if p.get("admin") is True:
+        return False
+    tem = lambda l: l == "*" or (isinstance(l, list) and len(l) > 0)  # noqa: E731
+    capacidades = ("master", "mute_groups", "cenas_carregar", "cenas_salvar",
+                   "equalizador", "dinamica", "preamp", "ajustes_canal")
+    return tem(p.get("canais")) and not tem(p.get("retornos")) and not any(p.get(c) is True for c in capacidades)
+
+
+def limitar_pelo_perfil(token: str, param_id: int, valor: int) -> int:
+    """Voluntário não sobe fader de canal acima de +6 dB, venha o pedido da tela que vier.
+
+    Se o fader já está acima do teto (alguém com mais permissão o deixou lá), ele pode ficar
+    onde está ou descer, mas não subir mais.
+    """
+    if valor <= TETO_SIMPLES:
+        return valor
+    pinfo = obter_parametro(param_id)
+    if not pinfo or pinfo.tipo != "fader" or not isinstance(pinfo.canal, int):
+        return valor
+    if not _perfil_simples(token):
+        return valor
+    atual = int(mesa_cliente.estado.get(param_id, 0)) if mesa_cliente is not None else 0
+    return min(valor, max(TETO_SIMPLES, atual))
 
 
 def validar_permissao_parametro(token: str, param_id: int) -> bool:
@@ -714,6 +841,7 @@ async def lifespan(app: FastAPI):
     yield
 
     # Encerramento limpo
+    gerenciador_auditoria.gravar_pendente()
     if tarefa_medidores_ws is not None:
         tarefa_medidores_ws.cancel()
         try:
@@ -795,6 +923,7 @@ async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response
             detail="Forneça um PIN numérico ou o par usuário e senha para login.",
         )
 
+    _auditar(token, "Entrou no painel")
     duracao = DURACAO_SESSAO_LEMBRADA if lembrar else DURACAO_SESSAO_PADRAO
     response.set_cookie(
         key="session_token",
@@ -1160,6 +1289,7 @@ async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticac
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+    _auditar(_token, f"CH {cmd.canal} 48 V {'ligado' if cmd.ligar else 'desligado'}")
     return {"sucesso": True, "canal": cmd.canal, "ligar": cmd.ligar}
 
 
@@ -1331,6 +1461,46 @@ async def excluir_macro(macro_id: str, _token: str = Depends(exigir_admin)):
     return {"sucesso": True}
 
 
+def _previa_da_cena_para_macro(nome: str) -> Dict[int, int]:
+    """O que a cena vai escrever. Recusa (antes de tocar na mesa) cena que não existe ou que muda o 48 V."""
+    dados = gerenciador_cenas.obter_cena(nome)
+    if not dados:
+        raise macros_mod.ErroMacro(f"A cena '{nome}' não existe mais. Edite a macro e escolha outra.")
+    if mesa_cliente is None or not mesa_cliente.estado_lido():
+        raise macros_mod.ErroMacro("A mesa ainda não foi lida por completo. Espere a conexão e tente de novo.")
+    protegidos = set(gerenciador_cenas.protegidos())
+    valores: Dict[int, int] = {}
+    for k, v in dados.get("valores", {}).items():
+        pid, valor = int(k), int(v)
+        pinfo = obter_parametro(pid)
+        if pinfo is None or (isinstance(pinfo.canal, int) and pinfo.canal in protegidos):
+            continue
+        try:
+            validar_parametro(pid, valor)
+        except ValueError:
+            continue
+        if pinfo.tipo == "48v":
+            if mesa_cliente.estado.get(pid) != (1 if valor else 0):
+                raise macros_mod.ErroMacro(
+                    f"A cena '{nome}' muda o 48 V do canal {pinfo.canal}. Macros não mexem em 48 V: carregue esta cena pela tela Cenas."
+                )
+            continue
+        valores[pid] = valor
+    return valores
+
+
+async def _carregar_cena_para_macro(nome: str) -> None:
+    res = await gerenciador_cenas.carregar_cena(nome, mesa_cliente, duracao_fader_ms=3000, confirmar_48v=False)
+    await _depois_de_carregar_cena(nome, res)
+
+
+_cenas_para_macros = macros_mod.ServicoCenas(
+    pode=lambda token: gerenciador_auth.verificar_permissao(token, "cenas_carregar"),
+    previa=_previa_da_cena_para_macro,
+    carregar=_carregar_cena_para_macro,
+)
+
+
 def _exigir_mesa_para_macro() -> "ClienteMesa":
     if mesa_cliente is None:
         raise HTTPException(status_code=503, detail="Serviço da mesa não iniciado.")
@@ -1344,7 +1514,9 @@ async def desfazer_macro(_token: str = Depends(exigir_autenticacao)):
     """Devolve a mesa ao que era antes da última macro executada."""
     mesa = _exigir_mesa_para_macro()
     try:
-        return {"sucesso": True, **await gerenciador_macros.desfazer(mesa, _token, validar_permissao_parametro, _pode_mute_groups)}
+        desfeita = await gerenciador_macros.desfazer(mesa, _token, validar_permissao_parametro, _pode_mute_groups, _cenas_para_macros)
+        _auditar(_token, f'Macro "{desfeita["desfeita"]}" desfeita')
+        return {"sucesso": True, **desfeita}
     except macros_mod.ErroMacro as e:
         raise _erro_de_macro(e)
     except MesaDesconectadaError as e:
@@ -1359,13 +1531,35 @@ async def executar_macro(macro_id: str, _token: str = Depends(exigir_autenticaca
         raise HTTPException(status_code=404, detail="Macro não encontrada.")
     mesa = _exigir_mesa_para_macro()
     try:
-        resultado = await gerenciador_macros.executar(macro, mesa, _token, validar_permissao_parametro, _pode_mute_groups)
+        resultado = await gerenciador_macros.executar(macro, mesa, _token, validar_permissao_parametro, _pode_mute_groups, _cenas_para_macros)
     except macros_mod.ErroMacro as e:
         raise _erro_de_macro(e)
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
     logger.info("Macro '%s' executada (%s comandos).", macro.nome, resultado["comandos"])
+    _auditar(_token, f'Macro "{macro.nome}" executada ({resultado["comandos"]} comandos)')
     return {"sucesso": True, **resultado}
+
+
+# --- Registro de alterações ---------------------------------------------------------------------------
+
+@app.get("/api/auditoria")
+async def listar_auditoria(quem: Optional[str] = None, dia: Optional[str] = None, _token: str = Depends(exigir_admin)):
+    """Quem mexeu em quê e quando (só o administrador). `dia` = AAAA-MM-DD, `quem` = nome exato."""
+    if dia is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+        raise HTTPException(status_code=400, detail="Dia inválido: use AAAA-MM-DD.")
+    return {
+        "registros": gerenciador_auditoria.listar(quem or None, dia or None),
+        "pessoas": gerenciador_auditoria.pessoas(),
+        "limite": gerenciador_auditoria.limite,
+    }
+
+
+@app.delete("/api/auditoria")
+async def limpar_auditoria(_token: str = Depends(exigir_admin)):
+    gerenciador_auditoria.limpar()
+    _auditar(_token, "Registro de alterações limpo")
+    return {"sucesso": True}
 
 
 # --- Backup completo (H3) ---------------------------------------------------------------------------
@@ -1486,6 +1680,7 @@ async def aplicar_ajustes_canal(canal: int, cmd: ComandoAjustesCanal, _token: st
             status_code=503,
             detail=f"A mesa caiu no meio: {escritos} de {len(pares)} ajustes foram aplicados. {e}",
         )
+    _auditar(_token, f"CH {canal} preset ou cópia aplicada ({escritos} valores)")
     return {"sucesso": True, "canal": canal, "escritos": escritos, "anterior": anterior}
 
 
@@ -1732,11 +1927,13 @@ async def definir_parametro(cmd: ComandoDefinir, _token: str = Depends(exigir_au
             detail="Você não tem permissão para alterar este parâmetro.",
         )
 
+    valor = limitar_pelo_perfil(_token, cmd.id, cmd.valor)
     try:
-        await mesa_cliente.definir(cmd.id, cmd.valor)
+        await mesa_cliente.definir(cmd.id, valor)
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
-    return {"sucesso": True, "id": cmd.id, "valor": cmd.valor}
+    _auditar_parametro(_token, cmd.id, valor)
+    return {"sucesso": True, "id": cmd.id, "valor": valor}
 
 
 @app.post("/api/silenciar-tudo")
@@ -1754,6 +1951,7 @@ async def silenciar_tudo(_token: str = Depends(exigir_autenticacao)):
         await mesa_cliente.silenciar_tudo()
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
+    _auditar(_token, "Silenciar tudo")
     return {"sucesso": True, "mensagem": "Silenciar tudo acionado"}
 
 
@@ -1772,6 +1970,7 @@ async def desmutar_tudo(_token: str = Depends(exigir_autenticacao)):
         await mesa_cliente.desmutar_tudo()
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
+    _auditar(_token, "Desmutar tudo")
     return {"sucesso": True, "mensagem": "Mute geral desativado"}
 
 
@@ -1884,6 +2083,7 @@ async def salvar_cena_atual(cmd: ComandoSalvarCena, _token: str = Depends(exigir
 
     valores = mesa_cliente.obter_estado_completo()
     res = gerenciador_cenas.salvar_cena(nome, valores, nomes_canais)
+    _auditar(_token, f'Cena "{nome}" salva')
 
     await manager.broadcast({
         "tipo": "cenas_atualizadas",
@@ -1891,6 +2091,25 @@ async def salvar_cena_atual(cmd: ComandoSalvarCena, _token: str = Depends(exigir
         "cenas": gerenciador_cenas.listar_cenas(),
     })
     return res
+
+
+async def _depois_de_carregar_cena(nome: str, res: dict) -> None:
+    """Nomes dos canais e aviso a todos os aparelhos (igual para a tela Cenas e para as macros)."""
+    global nomes_canais
+    # Atualiza nomes de canais se a cena continha novos nomes
+    nomes_da_cena = res.get("nomes_canais", {})
+    if nomes_da_cena:
+        nomes_canais.update(nomes_da_cena)
+        salvar_nomes_canais(nomes_canais)
+
+    await manager.broadcast({
+        "tipo": "cena_carregada",
+        "nome": nome,
+        "cena_ativa": gerenciador_cenas.cena_ativa,
+        "cenas": gerenciador_cenas.listar_cenas(),
+        "nomes": nomes_canais,
+        "canais_preservados": res.get("canais_preservados", []),
+    })
 
 
 @app.post("/api/cenas/{nome}/carregar")
@@ -1945,20 +2164,8 @@ async def carregar_cena_endpoint(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao carregar cena: {e}")
 
-    # Atualiza nomes de canais se a cena continha novos nomes
-    nomes_da_cena = res.get("nomes_canais", {})
-    if nomes_da_cena:
-        nomes_canais.update(nomes_da_cena)
-        salvar_nomes_canais(nomes_canais)
-
-    await manager.broadcast({
-        "tipo": "cena_carregada",
-        "nome": nome,
-        "cena_ativa": gerenciador_cenas.cena_ativa,
-        "cenas": gerenciador_cenas.listar_cenas(),
-        "nomes": nomes_canais,
-        "canais_preservados": res.get("canais_preservados", []),
-    })
+    await _depois_de_carregar_cena(nome, res)
+    _auditar(_token, f'Cena "{nome}" carregada')
     return res
 
 
@@ -2000,6 +2207,7 @@ async def excluir_cena_endpoint(nome: str, _token: str = Depends(exigir_autentic
     sucesso = gerenciador_cenas.excluir_cena(nome)
     if not sucesso:
         raise HTTPException(status_code=404, detail=f"Cena '{nome}' não encontrada.")
+    _auditar(_token, f'Cena "{nome}" excluída')
 
     await manager.broadcast({
         "tipo": "cenas_atualizadas",
@@ -2210,6 +2418,15 @@ async def websocket_endpoint(websocket: WebSocket):
                 }, ensure_ascii=False))
                 continue
 
+            # Permissão dos comandos que não são "definir" (conferida aqui, antes de qualquer ramo) e registro de quem fez.
+            negado = _ws_negado(token, tipo_msg, msg)
+            if negado:
+                await websocket.send_text(json.dumps({"tipo": "erro_permissao", "mensagem": negado}, ensure_ascii=False))
+                continue
+            descricao_ws = _ws_descricao(tipo_msg, msg)
+            if descricao_ws and mesa_cliente is not None:
+                _auditar(token, descricao_ws)
+
             # Ação: tela/view ativa para controle de medidores
             if tipo_msg in ("mixer_ativo", "escutar_medidores"):
                 ativo = bool(msg.get("ativo", True))
@@ -2268,7 +2485,9 @@ async def websocket_endpoint(websocket: WebSocket):
                         continue
                     try:
                         validar_parametro(pid, valor)
+                        valor = limitar_pelo_perfil(token, pid, valor)
                         await mesa_cliente.definir(pid, valor)
+                        _auditar_parametro(token, pid, valor)
                     except ValueError as e:
                         logger.warning(f"Comando rejeitado por segurança: {e}")
                     except MesaDesconectadaError as e:
@@ -2295,7 +2514,9 @@ async def websocket_endpoint(websocket: WebSocket):
                         continue
                     try:
                         validar_parametro(pid, valor)
+                        valor = limitar_pelo_perfil(token, pid, valor)
                         await mesa_cliente.definir_suave(pid, valor, duracao_ms=duracao)
+                        _auditar_parametro(token, pid, valor)
                     except ValueError as e:
                         logger.warning(f"Comando suave rejeitado por segurança: {e}")
                     except MesaDesconectadaError as e:

@@ -6,7 +6,8 @@ export type Passo =
   | { tipo: "fader"; canal: number; valor: number }
   | { tipo: "envio"; canal: number; aux: number; valor: number }
   | { tipo: "mute_group"; grupo: number; ligado: boolean }
-  | { tipo: "silenciar_tudo" };
+  | { tipo: "silenciar_tudo" }
+  | { tipo: "cena"; cena: string };
 
 export interface MacroNova {
   nome: string;
@@ -45,7 +46,15 @@ export function descreverPasso(p: Passo, nomeCanal: (n: number) => string, nomeA
     case "envio": return `Envio de ${nomeCanal(p.canal)} para ${nomeAux(p.aux)} em ${envioParaDbTexto(p.valor)}`;
     case "mute_group": return `${p.ligado ? "Ativar" : "Desativar"} grupo de mute ${p.grupo}`;
     case "silenciar_tudo": return "Silenciar tudo (todos os canais e o mestre)";
+    case "cena": return `Carregar a cena "${p.cena}"`;
   }
+}
+
+/** A cena é uma só por macro e vem sempre primeiro: os outros passos ajustam por cima dela. */
+export function comCenaPrimeiro(passos: Passo[]): Passo[] {
+  const cenas = passos.filter((p) => p.tipo === "cena");
+  if (cenas.length === 0) return passos;
+  return [cenas[cenas.length - 1]!, ...passos.filter((p) => p.tipo !== "cena")];
 }
 
 /** Confere antes de enviar; o servidor confere de novo. Devolve a mensagem de erro ou "". */
