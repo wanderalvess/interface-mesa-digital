@@ -50,6 +50,9 @@ def isolar_painel(tmp_path, monkeypatch):
     # Macros em arquivo temporário e sem "desfazer" herdado de outro teste.
     monkeypatch.setattr(api_mod.gerenciador_macros, "arquivo", tmp_path / "macros.json")
     api_mod.gerenciador_macros.ultimo_desfazer = None
+    # Registro de alterações só em memória e vazio em cada teste.
+    from painel.servidor.auditoria import GerenciadorAuditoria
+    monkeypatch.setattr(api_mod, "gerenciador_auditoria", GerenciadorAuditoria(None))
     # Monitor pessoal começa vazio em cada teste (código, pedidos e músicos ficam em memória).
     from painel.servidor.monitor import GerenciadorMonitor
     monkeypatch.setattr(api_mod, "gerenciador_monitor", GerenciadorMonitor(api_mod.gerenciador_auth))

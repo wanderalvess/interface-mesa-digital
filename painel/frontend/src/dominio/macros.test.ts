@@ -33,3 +33,14 @@ describe("macros", () => {
     expect(macroDeJson("{")).toBeNull();
   });
 });
+
+describe("passo de cena", () => {
+  it("fica sempre em primeiro e só a última escolhida vale", async () => {
+    const { comCenaPrimeiro, descreverPasso } = await import("./macros");
+    const mute = { tipo: "mute" as const, canal: 1, ligado: true };
+    const r = comCenaPrimeiro([mute, { tipo: "cena", cena: "Ensaio" }, { tipo: "cena", cena: "Culto" }]);
+    expect(r).toEqual([{ tipo: "cena", cena: "Culto" }, mute]);
+    expect(comCenaPrimeiro([mute])).toEqual([mute]);
+    expect(descreverPasso(r[0]!, String, String)).toBe('Carregar a cena "Culto"');
+  });
+});

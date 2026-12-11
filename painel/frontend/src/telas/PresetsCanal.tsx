@@ -1,3 +1,4 @@
+import { entregarArquivo } from "../componentes/entregarArquivo";
 import { useRef, useState } from "preact/hooks";
 import { api } from "../api/rest";
 import type { AjustesCanal, Preset } from "../api/tipos";
@@ -21,14 +22,7 @@ interface Desfazer {
 }
 
 function baixar(nome: string, conteudo: string): void {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: "application/json" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nome;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void entregarArquivo(nome, conteudo);
 }
 
 function SalvarComoPreset({ c, aoFechar, aoSalvar }: { c: number; aoFechar: () => void; aoSalvar: (p: Preset) => void }) {

@@ -41,6 +41,44 @@
         "title": "AjustesCanal",
         "type": "object"
       },
+      "ArquivoDeCena": {
+        "description": "Cena num arquivo .json, para levar a outro painel (pen drive, WhatsApp).",
+        "properties": {
+          "nome": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "nomes_canais": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 64,
+            "title": "Nomes Canais",
+            "type": "object"
+          },
+          "substituir": {
+            "default": false,
+            "title": "Substituir",
+            "type": "boolean"
+          },
+          "valores": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "maxProperties": 5000,
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "nome",
+          "valores"
+        ],
+        "title": "ArquivoDeCena",
+        "type": "object"
+      },
       "BandaEq": {
         "properties": {
           "freq_hz": {
@@ -886,6 +924,19 @@
             ],
             "title": "Canal"
           },
+          "cena": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "cena: nome da cena guardada",
+            "title": "Cena"
+          },
           "grupo": {
             "anyOf": [
               {
@@ -915,7 +966,8 @@
               "fader",
               "envio",
               "mute_group",
-              "silenciar_tudo"
+              "silenciar_tudo",
+              "cena"
             ],
             "title": "Tipo",
             "type": "string"
@@ -1074,6 +1126,81 @@
           }
         },
         "summary": "Instalar Atualizacao"
+      }
+    },
+    "/api/auditoria": {
+      "delete": {
+        "operationId": "limpar_auditoria_api_auditoria_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Limpar Auditoria"
+      },
+      "get": {
+        "description": "Quem mexeu em quê e quando (só o administrador). `dia` = AAAA-MM-DD, `quem` = nome exato.",
+        "operationId": "listar_auditoria_api_auditoria_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "quem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quem"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dia",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Auditoria"
       }
     },
     "/api/auth/me": {
@@ -1805,6 +1932,43 @@
         "summary": "Salvar Cena Atual"
       }
     },
+    "/api/cenas/importar": {
+      "post": {
+        "description": "Guarda uma cena vinda de arquivo. Não mexe na mesa nem vira a cena em uso: carregar continua sendo um passo à parte.\n\nSó entram parâmetros que este painel conhece e com valor dentro da faixa; o resto é descartado e contado.",
+        "operationId": "importar_cena_endpoint_api_cenas_importar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArquivoDeCena"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Importar Cena Endpoint"
+      }
+    },
     "/api/cenas/protecao": {
       "get": {
         "description": "Canais com cadeado: carregar cena não mexe neles.",
@@ -1983,6 +2147,44 @@
           }
         },
         "summary": "Carregar Cena Endpoint"
+      }
+    },
+    "/api/cenas/{nome}/exportar": {
+      "get": {
+        "description": "A cena como arquivo, para levar a outro painel. Não leva usuários, PIN nem nada além da própria cena.",
+        "operationId": "exportar_cena_endpoint_api_cenas__nome__exportar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exportar Cena Endpoint"
       }
     },
     "/api/cenas/{nome}/renomear": {
@@ -3769,142 +3971,6 @@
           }
         },
         "summary": "Redefinir Senha Api"
-      }
-    },
-    "/cenas": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_cenas_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/grupos": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_grupos_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/media": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_media_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/midia": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_midia_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/mixer": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_mixer_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/player": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_player_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/retornos": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_retornos_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
-      }
-    },
-    "/sistema": {
-      "get": {
-        "description": "Permite acesso direto por URL às abas da SPA.",
-        "operationId": "rota_spa_navegador_sistema_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Rota Spa Navegador"
       }
     }
   }

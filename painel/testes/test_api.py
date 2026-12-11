@@ -359,55 +359,30 @@ class TestEndpointsRest:
 class TestArquivosEstaticos:
     """Valida o servimento offline da interface web."""
 
-    def test_index_html(self, client):
+    def test_endereco_principal_leva_ao_painel(self, client):
+        resp = client.get("/", follow_redirects=False)
+        assert resp.status_code == 307 and resp.headers["location"] == "/novo/"
         resp = client.get("/")
         assert resp.status_code == 200
         assert "text/html" in resp.headers["content-type"]
         assert "Painel Mesa AXIOS 24S" in resp.text
+        assert '<div id="app">' in resp.text
 
-    def test_index_html_contem_elementos_pin_e_trava(self, client):
-        resp = client.get("/")
-        assert resp.status_code == 200
-        assert "tela-login-pin" in resp.text
-        assert "teclado-pin" in resp.text
-        assert "pin-display" in resp.text
-        assert "toast-container" in resp.text
-        assert "banner-lendo-mesa" in resp.text
-        assert "modal-confirma-48v" in resp.text
-        assert "check-confirma-48v" in resp.text
-        assert "btn-executar-48v" in resp.text
-        assert "view-eq-saida" in resp.text
-        assert "btn-abrir-eq-master" in resp.text
-        assert "btn-eq-retorno" not in resp.text  # o botao abria o EQ do Master por engano
+    def test_build_do_painel_e_servido(self, client):
+        html = client.get("/novo/").text
+        js = next(p for p in html.split('"') if p.startswith("/novo/assets/") and p.endswith(".js"))
+        css = next(p for p in html.split('"') if p.startswith("/novo/assets/") and p.endswith(".css"))
+        r = client.get(js)
+        assert r.status_code == 200 and "javascript" in r.headers["content-type"]
+        r = client.get(css)
+        assert r.status_code == 200 and "text/css" in r.headers["content-type"]
 
-    def test_estilo_css(self, client):
-        resp = client.get("/estilo.css")
-        assert resp.status_code == 200
-        assert "text/css" in resp.headers["content-type"]
-        assert "--bg-principal: #0F1318" in resp.text
-
-    def test_estilo_css_contem_regras_pin_e_trava(self, client):
-        resp = client.get("/estilo.css")
-        assert resp.status_code == 200
-        assert ".tela-login-pin" in resp.text
-        assert ".pin-dot" in resp.text
-        assert ".btn-tecla" in resp.text
-        assert ".toast-container" in resp.text
-        assert ".mesa-travada" in resp.text
-        assert ".banner-lendo-mesa" in resp.text
-
-    def test_app_js(self, client):
-        resp = client.get("/app.js")
-        assert resp.status_code == 200
-        assert "javascript" in resp.headers["content-type"]  # text/javascript ou application/javascript, conforme o sistema
-        assert "construirCanais" in resp.text
-
-    def test_app_js_contem_logica_pin_e_trava(self, client):
-        resp = client.get("/app.js")
-        assert resp.status_code == 200
-        assert "submeterPin" in resp.text
-        assert "mostrarToast" in resp.text
-        assert "verificarAutenticacao" in resp.text
+    def test_front_antigo_foi_removido(self, client):
+        assert client.get("/app.js").status_code == 404
+        assert client.get("/estilo.css").status_code == 404
+        # o service worker antigo continua existindo, mas só para se desinstalar
+        sw = client.get("/sw.js")
+        assert sw.status_code == 200 and "unregister" in sw.text and "cache.add" not in sw.text
 
     def test_ajuda_estatica_servida_e_info_painel(self, client):
         resp = client.get("/ajuda/")

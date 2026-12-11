@@ -1,7 +1,13 @@
 import { signal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
 import { ConfiguracoesGuardadas } from "./ConfiguracoesGuardadas";
+import { ModalCatalogo } from "./sistema/Catalogo";
+import { ModalInterface } from "./sistema/Interface";
+import { confirmar } from "../componentes/Confirmacao";
+import { entregarArquivo } from "../componentes/entregarArquivo";
+
+import { GRUPOS, lerBackup, montarBackup, nomeDoArquivoDeBackup, restaurarBackup, resumoDoBackup, type ArquivoDeBackup } from "../dominio/backupApp";
 import { Evolucao } from "../componentes/Evolucao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { SeletorTema } from "../componentes/SeletorTema";
@@ -9,7 +15,8 @@ import { mostrarAviso } from "../estado/avisos";
 import { iniciarTempoReal, sair } from "../estado/controlador";
 import { demoDireto, ipDireto, ipValido, ativarModoDireto } from "../estado/modoDireto";
 import { telaAcesa, mudarTelaAcesa, telaAcesaSuportada } from "../estado/telaAcesa";
-import { formatarQuando, limparRegistros, registros } from "../mesaDireta/auditoria";
+import { ListaAlteracoes } from "../componentes/ListaAlteracoes";
+import { limparRegistros, registros } from "../mesaDireta/auditoria";
 import {
   adicionarPerfil,
   definirPinDoPerfil,
@@ -207,13 +214,8 @@ function Sessao() {
   );
 }
 
-const mostrarTodos = signal(false);
-const POR_PAGINA = 30;
-
 function RegistroDeAlteracoes() {
   const todos = registros.value;
-  const recentes = [...todos].reverse();
-  const visiveis = mostrarTodos.value ? recentes : recentes.slice(0, POR_PAGINA);
   return (
     <section class="cartao">
       <header class="cartao-cabecalho">
@@ -221,27 +223,14 @@ function RegistroDeAlteracoes() {
         <span class="suave">{todos.length === 0 ? "vazio" : `${todos.length} registros`}</span>
       </header>
       <p class="suave">Quem mexeu em quê e quando. Fica só neste aparelho (guarda os últimos 500).</p>
-      {visiveis.length === 0 ? (
-        <p class="suave">Ainda não há alterações registradas.</p>
-      ) : (
-        <ul class="registro-lista" aria-label="Alterações registradas">
-          {visiveis.map((r, i) => (
-            <li key={`${r.t}-${i}`}>
-              <span class="registro-quando">{formatarQuando(r.t)}</span>
-              <strong>{r.quem}</strong>
-              <span>{r.acao}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div class="perfil-acoes">
-        {recentes.length > POR_PAGINA && (
-          <Botao onClick={() => (mostrarTodos.value = !mostrarTodos.value)}>{mostrarTodos.value ? "Mostrar só as últimas" : `Mostrar tudo (${recentes.length})`}</Botao>
-        )}
-        <Botao variante="perigo" disabled={todos.length === 0} onClick={limparRegistros}>
-          Limpar registro
-        </Botao>
-      </div>
+      <ListaAlteracoes
+        registros={[...todos].reverse()}
+        acoes={
+          <Botao variante="perigo" disabled={todos.length === 0} onClick={limparRegistros}>
+            Limpar registro
+          </Botao>
+        }
+      />
     </section>
   );
 }
@@ -300,6 +289,108 @@ function OutrosAparelhos() {
   );
 }
 
+/** Modo do mixer, tamanho dos elementos e catálogo visual (no painel do PC ficam na tela Sistema). */
+function AparenciaDoMixer() {
+  const [aberto, setAberto] = useState<"interface" | "catalogo" | null>(null);
+  return (
+    <section class="cartao">
+      <h2>Aparência</h2>
+      <SeletorTema />
+      <div class="perfil-acoes">
+        <Botao onClick={() => setAberto("interface")}>Aparência do mixer</Botao>
+        <Botao onClick={() => setAberto("catalogo")}>Catálogo visual</Botao>
+      </div>
+      <p class="suave">Modo Normal, Analógico ou Palco e o tamanho dos botões e das letras. Fica salvo neste aparelho.</p>
+      {aberto === "interface" && <ModalInterface aoFechar={() => setAberto(null)} />}
+      {aberto === "catalogo" && <ModalCatalogo aoFechar={() => setAberto(null)} />}
+    </section>
+  );
+}
+
+/** Backup do app: tudo o que está guardado neste aparelho num arquivo, e a volta. */
+function BackupDoApp() {
+  const campo = useRef<HTMLInputElement>(null);
+  const [arquivo, setArquivo] = useState<ArquivoDeBackup | null>(null);
+  const [marcados, setMarcados] = useState<string[]>([]);
+  const [substituir, setSubstituir] = useState(false);
+
+  const exportar = async () => {
+    const b = montarBackup(localStorage, VERSAO);
+    if (Object.keys(b.itens).length === 0) return mostrarAviso("Ainda não há nada guardado neste aparelho para o backup.", "aviso");
+    const nome = nomeDoArquivoDeBackup();
+    const texto = JSON.stringify(b, null, 1);
+    const r = await entregarArquivo(nome, texto);
+    if (r === "falhou") return mostrarAviso("Não foi possível gerar o arquivo de backup.", "erro");
+    if (r === "baixado") mostrarAviso(`Backup salvo em ${nome}. Guarde o arquivo fora deste aparelho.`, "sucesso", 6000);
+  };
+
+  const abrir = async (f: File | null) => {
+    if (campo.current) campo.current.value = "";
+    if (!f) return;
+    const b = lerBackup(await f.text());
+    if (!b) return mostrarAviso("Este arquivo não é um backup do app.", "erro");
+    const resumo = resumoDoBackup(b);
+    if (resumo.length === 0) return mostrarAviso("O backup está vazio.", "aviso");
+    setArquivo(b);
+    setMarcados(resumo.map((r) => r.grupo.id));
+    setSubstituir(false);
+  };
+
+  const restaurar = async () => {
+    if (!arquivo || marcados.length === 0) return;
+    if (substituir) {
+      const ok = await confirmar({ titulo: "Substituir o que está neste aparelho?", texto: "Nos itens marcados, o que existe hoje neste aparelho é apagado e fica só o que veio no arquivo.", confirmar: "Substituir", perigo: true });
+      if (!ok) return;
+    }
+    try {
+      restaurarBackup(arquivo, marcados, substituir ? "substituir" : "juntar", localStorage);
+    } catch {
+      return mostrarAviso("Não foi possível gravar neste aparelho (sem espaço).", "erro");
+    }
+    mostrarAviso("Backup restaurado. O app vai recarregar. A mesa não foi alterada.", "sucesso");
+    setTimeout(() => location.reload(), 1200);
+  };
+
+  const resumo = arquivo ? resumoDoBackup(arquivo) : [];
+  return (
+    <section class="cartao" aria-labelledby="titulo-backup-app">
+      <h2 id="titulo-backup-app">Backup do app</h2>
+      <p class="suave">
+        Guarda num arquivo o que está neste aparelho: {GRUPOS.map((g) => g.rotulo.toLowerCase()).join("; ")}. Serve para não perder nada se o aparelho quebrar e para levar tudo a outro tablet ou celular. Perfis e PINs não entram.
+      </p>
+      <div class="perfil-acoes">
+        <Botao variante="primario" onClick={() => void exportar()}>Fazer backup</Botao>
+        <Botao onClick={() => campo.current?.click()}>Restaurar de um arquivo…</Botao>
+        <input ref={campo} class="visualmente-oculto" tabIndex={-1} type="file" accept=".json,application/json" aria-label="Arquivo de backup" onChange={(e) => void abrir((e.currentTarget as HTMLInputElement).files?.[0] ?? null)} />
+      </div>
+      {arquivo && (
+        <div class="backup-app-previa">
+          <h3>O que restaurar{arquivo.criado ? ` (backup de ${new Date(arquivo.criado).toLocaleDateString("pt-BR")})` : ""}</h3>
+          {resumo.map(({ grupo, quantos }) => (
+            <label key={grupo.id} class="copia-opcao">
+              <input type="checkbox" checked={marcados.includes(grupo.id)} onChange={() => setMarcados((m) => (m.includes(grupo.id) ? m.filter((x) => x !== grupo.id) : [...m, grupo.id]))} />
+              <span>
+                <strong>{grupo.rotulo}</strong> <span class="suave">({quantos}) {grupo.descricao}</span>
+              </span>
+            </label>
+          ))}
+          <label class="copia-opcao">
+            <input type="checkbox" checked={substituir} onChange={() => setSubstituir(!substituir)} />
+            <span>
+              <strong>Substituir o que já existe</strong> <span class="suave">Desmarcado, o app só acrescenta o que falta e mantém o que você já tem.</span>
+            </span>
+          </label>
+          <div class="perfil-acoes">
+            <Botao variante="primario" disabled={marcados.length === 0} onClick={() => void restaurar()}>Restaurar</Botao>
+            <Botao variante="fantasma" onClick={() => setArquivo(null)}>Cancelar</Botao>
+          </div>
+          <p class="suave">Restaurar só muda o que está guardado no aparelho. A mesa não recebe nenhum comando.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 type SecaoConfig = "mesa" | "acesso" | "registro" | "sobre";
 const SECOES: ReadonlyArray<{ id: SecaoConfig; rotulo: string }> = [
   { id: "mesa", rotulo: "Mesa" },
@@ -328,11 +419,9 @@ export function Configuracoes() {
       {ativa === "mesa" && (
         <div class="config-grade">
           <Mesa />
-          <section class="cartao">
-            <h2>Aparência</h2>
-            <SeletorTema />
-          </section>
+          <AparenciaDoMixer />
           <ConfiguracoesGuardadas />
+          <BackupDoApp />
           <TelaAcesa />
           <OutrosAparelhos />
         </div>

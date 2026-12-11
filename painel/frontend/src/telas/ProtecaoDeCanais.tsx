@@ -1,7 +1,7 @@
-import { api } from "../api/rest";
 import { mensagemDe } from "../componentes/useCarga";
 import { alternarProtegido } from "../dominio/protecao";
 import { mostrarAviso } from "../estado/avisos";
+import { fonteCenas } from "../estado/cenasLocal";
 import { nomeDoCanal } from "../estado/mesa";
 import { admin } from "../estado/sessao";
 
@@ -14,7 +14,7 @@ export function ProtecaoDeCanais({ protegidos, aoMudar }: { protegidos: number[]
   const alternar = async (c: number) => {
     const novos = alternarProtegido(protegidos, c);
     try {
-      const r = await api.definirProtecaoCenas(novos);
+      const r = await fonteCenas().definirProtecaoCenas(novos);
       aoMudar(r.canais);
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível mudar a proteção."), "erro");
@@ -25,7 +25,7 @@ export function ProtecaoDeCanais({ protegidos, aoMudar }: { protegidos: number[]
       <header class="cartao-cabecalho">
         <div>
           <h2 id="titulo-protecao">Canais protegidos</h2>
-          <span class="suave">Um canal protegido não muda ao carregar cena (volume, mute, EQ, envios e 48 V ficam como estão).{eAdmin ? "" : " Só o administrador altera."}</span>
+          <span class="suave">Um canal protegido não muda ao carregar cena (volume, mute, EQ e envios ficam como estão).{eAdmin ? "" : " Só o administrador altera."}</span>
         </div>
       </header>
       <div class="protecao-grade">

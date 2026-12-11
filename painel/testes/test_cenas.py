@@ -453,3 +453,56 @@ class TestCanaisProtegidos:
             finally:
                 c.put("/api/cenas/protecao", json={"canais": antes})
         assert c is not None
+
+
+class TestArquivoDeCena:
+    """Exportar e importar uma cena em arquivo (levar a outro painel sem servidor na nuvem)."""
+
+    def _cliente(self):
+        from fastapi.testclient import TestClient
+        from painel.servidor.api import app
+        return TestClient(app)
+
+    def test_exporta_e_importa_com_outro_nome(self):
+        from painel.servidor import api as api_mod
+        from painel.servidor.protocolo import obter_id
+        f3 = obter_id(3, "fader")
+        with self._cliente() as c:
+            h = {"Authorization": f"Bearer {c.post('/api/login', json={'pin': '123456'}).json()['token']}"}
+            api_mod.gerenciador_cenas.salvar_cena("Origem", {f3: 1000}, {"3": "Voz"})
+            arq = c.get("/api/cenas/Origem/exportar", headers=h).json()
+            assert arq["tipo"] == "cena-mesa-axios24s" and arq["valores"][str(f3)] == 1000
+            assert "pin" not in str(arq).lower()
+            # mesmo nome sem "substituir": recusado
+            assert c.post("/api/cenas/importar", headers=h, json=arq).status_code == 409
+            arq["nome"] = "Cópia"
+            arq["valores"]["999999"] = 5          # parâmetro que não existe
+            arq["valores"][str(f3)] = 1000
+            r = c.post("/api/cenas/importar", headers=h, json=arq)
+            assert r.status_code == 200 and r.json()["ajustes"] == 1 and r.json()["descartados"] == 1
+            assert api_mod.gerenciador_cenas.obter_cena("Cópia")["valores"] == {str(f3): 1000}
+            # importar não mexe na mesa nem troca a cena em uso
+            assert api_mod.gerenciador_cenas.cena_ativa == "Origem"
+
+    def test_valor_fora_da_faixa_e_arquivo_vazio(self):
+        from painel.servidor.protocolo import obter_id
+        with self._cliente() as c:
+            h = {"Authorization": f"Bearer {c.post('/api/login', json={'pin': '123456'}).json()['token']}"}
+            r = c.post("/api/cenas/importar", headers=h, json={"nome": "Ruim", "valores": {str(obter_id(3, "fader")): 99999}})
+            assert r.status_code == 400
+            assert c.post("/api/cenas/importar", headers=h, json={"nome": "  ", "valores": {"1": 1}}).status_code == 400
+            assert c.get("/api/cenas/Nao%20existe/exportar", headers=h).status_code == 404
+
+    def test_sem_permissao_de_salvar_cenas(self):
+        from painel.servidor.api import gerenciador_auth
+        with self._cliente() as c:
+            adm = {"Authorization": f"Bearer {c.post('/api/login', json={'pin': '123456'}).json()['token']}"}
+            if "vol_arq" not in gerenciador_auth.usuarios:
+                assert c.post("/api/usuarios", headers=adm, json={"id": "vol_arq", "nome": "Vol", "papel": "basico", "senha": "senha-vol-123"}).status_code == 200
+            try:
+                t = c.post("/api/login", json={"usuario": "vol_arq", "senha": "senha-vol-123"}).json()["token"]
+                h = {"Authorization": f"Bearer {t}"}
+                assert c.post("/api/cenas/importar", headers=h, json={"nome": "X", "valores": {"1": 1}}).status_code == 403
+                assert c.get("/api/cenas/X/exportar", headers=h).status_code == 403
+            finally:
+                c.delete("/api/usuarios/vol_arq", headers=adm)

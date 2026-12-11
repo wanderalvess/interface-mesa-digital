@@ -167,6 +167,78 @@ class TestGuardar:
         assert _gm(tmp_path).listar() == []
 
 
+class CenasFalsas:
+    """Uma cena de mentira: `valores` é o que ela escreve; `carregar` escreve direto na mesa falsa."""
+
+    def __init__(self, mesa, valores, pode=True, erro=None):
+        self.mesa, self.valores, self._pode, self.erro, self.carregadas = mesa, valores, pode, erro, []
+
+    def servico(self):
+        return M.ServicoCenas(pode=lambda t: self._pode, previa=self._previa, carregar=self._carregar)
+
+    def _previa(self, nome):
+        if self.erro:
+            raise M.ErroMacro(self.erro)
+        return dict(self.valores)
+
+    async def _carregar(self, nome):
+        self.carregadas.append(nome)
+        self.mesa.estado.update(self.valores)
+
+
+class TestPassoCena:
+    def test_cena_so_uma_e_sempre_primeiro(self):
+        cena = {"tipo": "cena", "cena": "Culto"}
+        mute = {"tipo": "mute", "canal": 1, "ligado": True}
+        assert M.MacroNova(nome="x", passos=[cena, mute])
+        with pytest.raises(Exception):
+            M.MacroNova(nome="x", passos=[mute, cena])
+        with pytest.raises(Exception):
+            M.MacroNova(nome="x", passos=[cena, cena])
+        with pytest.raises(Exception):
+            M.Passo(tipo="cena", cena="  ")
+
+    def test_carrega_a_cena_antes_dos_outros_passos_e_desfaz_tudo(self, tmp_path):
+        g, mesa = _gm(tmp_path), MesaFalsa()
+        f1, f2, m1 = obter_id(1, "fader"), obter_id(2, "fader"), obter_id(1, "mute")
+        mesa.estado.update({f1: 900, f2: 800, m1: 1})
+        cenas = CenasFalsas(mesa, {f1: 1200, f2: 1100})
+        macro = g.salvar(M.MacroNova(nome="culto", passos=[{"tipo": "cena", "cena": "Culto"}, {"tipo": "mute", "canal": 1, "ligado": True}]))
+        r = asyncio.run(g.executar(macro, mesa, "t", SEMPRE, lambda t: True, cenas.servico()))
+        assert cenas.carregadas == ["Culto"] and r["comandos"] == 3
+        assert mesa.estado[f1] == 1200 and mesa.estado[m1] == 0
+        asyncio.run(g.desfazer(mesa, "t", SEMPRE, lambda t: True, cenas.servico()))
+        assert (mesa.estado[f1], mesa.estado[f2], mesa.estado[m1]) == (900, 800, 1)
+
+    def test_sem_permissao_de_cena_nada_e_escrito(self, tmp_path):
+        g, mesa = _gm(tmp_path), MesaFalsa()
+        cenas = CenasFalsas(mesa, {obter_id(1, "fader"): 1200}, pode=False)
+        macro = g.salvar(M.MacroNova(nome="culto", passos=[{"tipo": "cena", "cena": "Culto"}]))
+        with pytest.raises(M.ErroMacro) as e:
+            asyncio.run(g.executar(macro, mesa, "t", SEMPRE, lambda t: True, cenas.servico()))
+        assert e.value.permissao and cenas.carregadas == [] and mesa.escritas == []
+
+    def test_cena_recusada_cancela_a_macro_inteira(self, tmp_path):
+        g, mesa = _gm(tmp_path), MesaFalsa()
+        cenas = CenasFalsas(mesa, {}, erro="A cena muda o 48 V")
+        macro = g.salvar(M.MacroNova(nome="culto", passos=[{"tipo": "cena", "cena": "Culto"}, {"tipo": "mute", "canal": 1, "ligado": True}]))
+        with pytest.raises(M.ErroMacro):
+            asyncio.run(g.executar(macro, mesa, "t", SEMPRE, lambda t: True, cenas.servico()))
+        assert cenas.carregadas == [] and mesa.escritas == [] and g.ultimo_desfazer is None
+
+    def test_desfazer_exige_a_permissao_de_cena(self, tmp_path):
+        g, mesa = _gm(tmp_path), MesaFalsa()
+        f1 = obter_id(1, "fader")
+        mesa.estado[f1] = 900
+        cenas = CenasFalsas(mesa, {f1: 1200})
+        macro = g.salvar(M.MacroNova(nome="culto", passos=[{"tipo": "cena", "cena": "Culto"}]))
+        asyncio.run(g.executar(macro, mesa, "t", SEMPRE, lambda t: True, cenas.servico()))
+        cenas._pode = False
+        with pytest.raises(M.ErroMacro):
+            asyncio.run(g.desfazer(mesa, "t", SEMPRE, lambda t: True, cenas.servico()))
+        assert mesa.estado[f1] == 1200
+
+
 # ---------------------------------------------------------------------------- API
 
 @pytest.fixture
@@ -260,3 +332,56 @@ class TestApi:
         r = c.post("/api/backup/restaurar?itens=macros:substituir", headers=h["admin"], content=arq)
         assert r.status_code == 200, r.text
         assert [m["nome"] for m in c.get("/api/macros", headers=h["admin"]).json()["macros"]] == ["Culto"]
+
+
+class TestApiCena:
+    def _cena(self, c, h, valores):
+        import json
+        nome = "Macro de teste"
+        arq = api_mod.gerenciador_cenas.dir_cenas / f"{nome}.json"
+        arq.write_text(json.dumps({"nome": nome, "valores": {str(k): v for k, v in valores.items()}, "nomes_canais": {}}), encoding="utf-8")
+        return nome, arq
+
+    def _lida(self, monkeypatch):
+        monkeypatch.setattr(api_mod.mesa_cliente, "estado_lido", lambda: True)
+        monkeypatch.setattr(api_mod.mesa_cliente, "permitir_estado_local", True)
+
+    def test_macro_com_cena_de_ponta_a_ponta(self, clientes, monkeypatch):
+        c, h = clientes
+        f5 = obter_id(5, "fader")
+        nome, arq = self._cena(c, h, {f5: 1000})
+        try:
+            r = c.post("/api/macros", headers=h["admin"], json=_macro("Abrir culto", [{"tipo": "cena", "cena": nome}]))
+            assert r.status_code == 200, r.text
+            mid = r.json()["macro"]["id"]
+            self._lida(monkeypatch)
+            r = c.post(f"/api/macros/{mid}/executar", headers=h["admin"], json={})
+            assert r.status_code == 200, r.text
+            assert api_mod.mesa_cliente.estado[f5] == 1000
+            # quem não pode carregar cenas não executa
+            assert c.post(f"/api/macros/{mid}/executar", headers=h["so1"], json={}).status_code == 403
+            c.delete(f"/api/macros/{mid}", headers=h["admin"])
+        finally:
+            arq.unlink(missing_ok=True)
+
+    def test_cena_que_muda_48v_e_recusada(self, clientes, monkeypatch):
+        c, h = clientes
+        v = obter_id(5, "48v")
+        self._lida(monkeypatch)
+        atual = api_mod.mesa_cliente.estado.get(v, 0)
+        nome, arq = self._cena(c, h, {v: 0 if atual else 1})
+        try:
+            mid = c.post("/api/macros", headers=h["admin"], json=_macro("Com 48 V", [{"tipo": "cena", "cena": nome}])).json()["macro"]["id"]
+            r = c.post(f"/api/macros/{mid}/executar", headers=h["admin"], json={})
+            assert r.status_code == 400 and "48 V" in r.text
+            assert api_mod.mesa_cliente.estado.get(v, 0) == atual
+            c.delete(f"/api/macros/{mid}", headers=h["admin"])
+        finally:
+            arq.unlink(missing_ok=True)
+
+    def test_cena_apagada_da_erro_claro(self, clientes):
+        c, h = clientes
+        mid = c.post("/api/macros", headers=h["admin"], json=_macro("Sumiu", [{"tipo": "cena", "cena": "Não existe 123"}])).json()["macro"]["id"]
+        r = c.post(f"/api/macros/{mid}/executar", headers=h["admin"], json={})
+        assert r.status_code == 400 and "não existe" in r.text
+        c.delete(f"/api/macros/{mid}", headers=h["admin"])

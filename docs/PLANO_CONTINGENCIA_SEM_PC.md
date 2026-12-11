@@ -61,6 +61,18 @@ Por essa razão, o sistema foi projetado com um **servidor centralizador** (que 
 
 ---
 
+### Situação dos planos B, C e D (2026-12-11)
+
+Depois deste plano nasceu o **app Android direto** (`docs/APP_ANDROID.md`): o mesmo painel, instalado no aparelho, falando com a mesa sem PC. Ele muda a conta:
+
+- **Plano C (servidor num tablet reserva com Termux): não vale mais a pena.** O objetivo era ter um aparelho reserva que controla a mesa sem o PC; o app direto faz isso sem Termux, com perfis, PIN e registro de alterações. Continua valendo o limite da mesa: um aparelho por vez.
+- **Plano B (mini PC no rack): é o único que mantém vários aparelhos ao mesmo tempo sem o notebook** (operador, músicos no retorno, voluntário). Comprar só se isso fizer falta. O servidor já roda em Linux; faltaria o serviço `systemd` e o teste de ligar sozinho com a régua.
+- **Plano D (interface de fábrica): nada a desenvolver.** Deixar anotado na cabine o endereço da mesa e que o app original derruba o painel (um controle por vez).
+
+Nenhum dos três foi implementado; a decisão de compra é sua.
+
+---
+
 ### 🔹 Plano B: Mini PC / Microdispositivo no Rack (Sempre Ligado / "Always-On")
 *A solução definitiva e profissional para eliminar de vez a dependência do notebook do operador.*
 

@@ -9,7 +9,7 @@ Tempo: ~40 minutos. Faça na ordem. Ao fim de cada fase, anote "OK" ou o que deu
 - **Feche tudo que fala com a mesa**: o app original (celular e navegador), `captura_ws.py`, `mapear_guiado.py`, `confirmar_guiado.py`, etc. A mesa não aguenta dois controles escrevendo ao mesmo tempo.
 - Pare outro programa na porta 8000, se houver.
 
-> O **front novo** é o padrão (versão 1.6.1 em diante). Se o seu `config.json` for antigo e abrir o painel antigo, ponha `"front": "novo"` nele (ou abra `http://localhost:8000/novo/`). Veja `painel/docs/ROTEIRO_CORTE.md`.
+> Desde a versão 1.13.0 só existe um painel: `http://localhost:8000` abre direto nele. O front antigo foi removido.
 
 ## Iniciar o painel
 1. Dê **duplo clique em `INICIAR_PAINEL.bat`** (na pasta do projeto). Na primeira vez ele cria o ambiente Python e instala as dependências (uns 2 minutos, precisa de internet só nessa vez).

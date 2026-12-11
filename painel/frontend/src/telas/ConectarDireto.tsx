@@ -5,6 +5,7 @@ import { IlustracaoMesa, Marca } from "./Ilustracao";
 import { EscolherPerfil } from "./EscolherPerfil";
 import { LateralMarca } from "./Login";
 import { registrar } from "../mesaDireta/auditoria";
+import { procurarMesa } from "../mesaDireta/procurar";
 import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal, tentativaWs } from "../estado/controlador";
@@ -43,6 +44,26 @@ function verDemonstracao(): void {
     ativarModoDireto(texto.value && ipValido(texto.value) ? texto.value : ipDireto.value);
     iniciarSessao(true);
   });
+}
+
+const procurando = signal(false);
+const achado = signal("");
+
+/** Tenta o endereço digitado e os dois em que a mesa costuma estar; se achar, preenche o campo. */
+async function procurar(): Promise<void> {
+  procurando.value = true;
+  achado.value = "";
+  try {
+    const r = await procurarMesa(ipValido(texto.value) ? texto.value : null);
+    if (r.length === 0) {
+      achado.value = "Não achei a mesa. Confira se ela está ligada e se este aparelho está no Wi-Fi AXIOS24S (ou no mesmo cabo de rede). Se o endereço dela foi mudado, digite-o acima.";
+    } else {
+      texto.value = r[0]!.ip;
+      achado.value = `Achei a mesa em ${r[0]!.ip} (${r[0]!.onde}). Toque em Conectar.`;
+    }
+  } finally {
+    procurando.value = false;
+  }
 }
 
 /** Tela inicial do modo direto: endereço da mesa e o aviso de que o painel do PC vai desconectar. */
@@ -92,15 +113,21 @@ export function ConectarDireto() {
                   <span class="login-pulsa" aria-hidden="true" />
                   <span>
                     Procurando a mesa em {ipDireto.value}…
-                    {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se o celular está no Wi-Fi da mesa e se o endereço está certo.</small>}
+                    {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se este aparelho está no Wi-Fi da mesa e se o endereço está certo.</small>}
                   </span>
                 </p>
                 <Botao onClick={() => pararTempoReal()}>Cancelar</Botao>
               </>
             ) : (
-              <Botao variante="primario" type="submit" class="login-entrar" disabled={!valido}>
-                Conectar
-              </Botao>
+              <>
+                <Botao variante="primario" type="submit" class="login-entrar" disabled={!valido}>
+                  Conectar
+                </Botao>
+                <Botao ocupado={procurando.value} onClick={() => void procurar()}>
+                  Procurar a mesa
+                </Botao>
+                {achado.value && <p class="suave" role="status">{achado.value}</p>}
+              </>
             )}
           </form>
           )}

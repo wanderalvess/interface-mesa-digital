@@ -44,6 +44,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Auditoria
+         * @description Quem mexeu em quê e quando (só o administrador). `dia` = AAAA-MM-DD, `quem` = nome exato.
+         */
+        get: operations["listar_auditoria_api_auditoria_get"];
+        put?: never;
+        post?: never;
+        /** Limpar Auditoria */
+        delete: operations["limpar_auditoria_api_auditoria_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -441,6 +462,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cenas/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importar Cena Endpoint
+         * @description Guarda uma cena vinda de arquivo. Não mexe na mesa nem vira a cena em uso: carregar continua sendo um passo à parte.
+         *
+         *     Só entram parâmetros que este painel conhece e com valor dentro da faixa; o resto é descartado e contado.
+         */
+        post: operations["importar_cena_endpoint_api_cenas_importar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cenas/protecao": {
         parameters: {
             query?: never;
@@ -500,6 +543,26 @@ export interface paths {
          * @description Carrega uma cena aplicando rampa suave de faders (~3s).
          */
         post: operations["carregar_cena_endpoint_api_cenas__nome__carregar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cenas/{nome}/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar Cena Endpoint
+         * @description A cena como arquivo, para levar a outro painel. Não leva usuários, PIN nem nada além da própria cena.
+         */
+        get: operations["exportar_cena_endpoint_api_cenas__nome__exportar_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1532,166 +1595,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cenas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_cenas_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/grupos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_grupos_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/media": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_media_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/midia": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_midia_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/mixer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_mixer_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/player": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_player_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/retornos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_retornos_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sistema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Rota Spa Navegador
-         * @description Permite acesso direto por URL às abas da SPA.
-         */
-        get: operations["rota_spa_navegador_sistema_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1707,6 +1610,27 @@ export interface components {
             /** Eq */
             eq: components["schemas"]["BandaEq"][];
             gate: components["schemas"]["Gate"];
+        };
+        /**
+         * ArquivoDeCena
+         * @description Cena num arquivo .json, para levar a outro painel (pen drive, WhatsApp).
+         */
+        ArquivoDeCena: {
+            /** Nome */
+            nome: string;
+            /** Nomes Canais */
+            nomes_canais?: {
+                [key: string]: string;
+            };
+            /**
+             * Substituir
+             * @default false
+             */
+            substituir: boolean;
+            /** Valores */
+            valores: {
+                [key: string]: number;
+            };
         };
         /** BandaEq */
         BandaEq: {
@@ -2015,6 +1939,11 @@ export interface components {
             aux?: number | null;
             /** Canal */
             canal?: number | null;
+            /**
+             * Cena
+             * @description cena: nome da cena guardada
+             */
+            cena?: string | null;
             /** Grupo */
             grupo?: number | null;
             /**
@@ -2026,7 +1955,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "mute" | "fader" | "envio" | "mute_group" | "silenciar_tudo";
+            tipo: "mute" | "fader" | "envio" | "mute_group" | "silenciar_tudo" | "cena";
             /**
              * Valor
              * @description fader e envio: valor da mesa
@@ -2103,6 +2032,58 @@ export interface operations {
         };
     };
     instalar_atualizacao_api_atualizacao_instalar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    listar_auditoria_api_auditoria_get: {
+        parameters: {
+            query?: {
+                quem?: string | null;
+                dia?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    limpar_auditoria_api_auditoria_delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -2789,6 +2770,39 @@ export interface operations {
             };
         };
     };
+    importar_cena_endpoint_api_cenas_importar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArquivoDeCena"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     obter_protecao_cenas_api_cenas_protecao_get: {
         parameters: {
             query?: never;
@@ -2918,6 +2932,37 @@ export interface operations {
                 "application/json": components["schemas"]["ComandoCarregarCena"] | null;
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportar_cena_endpoint_api_cenas__nome__exportar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nome: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -4559,166 +4604,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rota_spa_navegador_cenas_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_grupos_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_media_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_midia_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_mixer_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_player_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_retornos_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rota_spa_navegador_sistema_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };

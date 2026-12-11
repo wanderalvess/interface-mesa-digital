@@ -1,5 +1,7 @@
 # Roteiro do corte: trocar o front antigo pelo novo (Fase 6)
 
+> **Concluído em 2026-12-11 (versão 1.13.0).** O front antigo (`web/index.html`, `app.js`, `estilo.css`) foi apagado, `/` e os atalhos levam sempre a `/novo/`, a chave `"front"` não é mais lida, o `web/sw.js` virou um service worker que se desinstala e os testes que liam o `app.js` foram trocados (as mesmas garantias estão nos testes do front atual). O build continuou em `/novo/` de propósito: mover para a raiz mudaria o escopo do service worker e o `start_url` de quem já instalou o painel como aplicativo. **Não há mais como voltar ao front antigo pelo `config.json`**; para isso, só instalando a versão 1.12.2. O resto deste arquivo é histórico.
+
 Preparado em 2026-11-27. **Só comece quando a Fase 5 estiver concluída e revisada** (mixer, canal, EQ do canal, EQ da saída, medidores e medição no front novo). Antes disso, o front novo não tem a tela principal do culto.
 
 ## Como a troca funciona (já pronto no servidor)

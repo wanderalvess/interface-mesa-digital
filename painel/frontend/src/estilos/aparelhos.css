@@ -66,6 +66,16 @@
   .curva-eq { height: clamp(150px, 42vh, 220px); }
   .eq-tela { gap: 0.4rem 0.6rem; }
   .eq-tela .cartao p.suave { display: none; }
+  /* EQ do canal: as seis abas cabem numa linha (só o número) e os três ajustes da banda aparecem sem rolar. */
+  .eq-tela > .eq-bandas { flex-wrap: nowrap; gap: 0.3rem; }
+  .eq-tela > .eq-bandas .aba { flex: 1 1 0; min-width: 0; padding-inline: 0.2rem; }
+  .eq-banda-palavra { display: none; }
+  .eq-tela > .cartao:last-child { padding-block: 0.45rem; }
+  .eq-tela > .cartao:last-child .cartao-cabecalho { margin-bottom: 0.1rem; }
+  .eq-tela > .cartao:last-child .ajuste-topo { font-size: 0.82rem; }
+  .eq-tela > .cartao:last-child .fader { height: 26px; }
+  .eq-tela > .cartao:last-child .ajuste { gap: 0; }
+  .tela:has(> .eq-tela) > .tela-cabecalho h1 { font-size: 1.15rem; }
 }
 
 
@@ -79,7 +89,7 @@
 
 /* Celular deitado: o seletor de tema fica no fim do menu de telas e abria para baixo, fora da tela. Abre para cima, com rolagem. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .app-cheia .menu-compacto-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+  .app-cheia .menu-compacto-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); overflow-y: auto; }
 }
 
 /* Tablet (e qualquer tela estreita e alta): a mesma proteção do celular deitado, o medidor começa abaixo do valor em dB e o Master cabe. */
@@ -314,3 +324,21 @@
 /* Master ao lado: o valor em dB quebra em duas linhas ("−35,0" / "dB") quando não cabe, em vez de sair da coluna.
    No tablet, com a fonte do sistema maior, o R passava da borda da coluna. */
 .mixer-area > .faixa-master .fader-valor { white-space: normal; max-width: 100%; min-width: 0; line-height: 1.15; padding-inline: 0.1rem; overflow-wrap: anywhere; text-align: center; }
+
+/* Telas de conteúdo (as que rolam: Cenas, Configurações, Início, Ajuda…) e janelas: botões no tamanho de toque do padrão (44 px),
+   mesmo com a moldura compacta do celular. O aperto de 38 e 30 px acima vale só para as telas fixas do mixer, onde tudo precisa caber sem rolar. */
+.app-cheia:not(.app-fixo) > .conteudo .botao,
+.app-cheia:not(.app-fixo) > .conteudo .aba,
+.app-cheia:not(.app-fixo) > .conteudo .tema-botao,
+.modal .botao { min-height: var(--altura-min-toque); }
+.macro-passos .botao { min-width: var(--altura-min-toque); }
+.modal-fechar, .aviso-fechar { min-width: var(--altura-min-toque); min-height: var(--altura-min-toque); place-items: center; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia:not(.app-fixo) > .conteudo .botao, .modal .botao { font-size: 0.88rem; padding-inline: 0.8rem; }
+  /* Celular deitado: a janela usa quase toda a altura e fica mais larga, para o conteúdo não virar uma fresta. */
+  .modal-fundo { padding: 0.4rem; }
+  .modal { width: min(100%, 640px); max-height: calc(100vh - 0.8rem); max-height: calc(100dvh - 0.8rem); }
+  .modal-topo { padding: 0.4rem 1rem 0.2rem; }
+  .modal-corpo { padding-bottom: 0.6rem; }
+  .modal-rodape { padding: 0.4rem 1rem 0.5rem; }
+}

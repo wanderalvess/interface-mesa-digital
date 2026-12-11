@@ -40,6 +40,7 @@ import {
 } from "./estado/sessao";
 import { ConectarDireto } from "./telas/ConectarDireto";
 import { Login } from "./telas/Login";
+import { cenasLocal } from "./estado/cenasLocal";
 import { Onboarding } from "./telas/Onboarding";
 import { PrimeiroAcesso } from "./telas/PrimeiroAcesso";
 import { TelaAtual } from "./telas/registro";
@@ -88,6 +89,7 @@ export function App() {
   useEffect(() => {
     if (modoDireto.peek()) {
       sessaoVerificada.value = true; // sem servidor: não há sessão para restaurar; a pessoa toca em "Conectar"
+      void cenasLocal.cenas(); // lista e cena em uso guardadas neste aparelho
     } else {
       // Primeiro vê se o painel está sem PIN; depois restaura a sessão e, se não houver e estiver sem PIN, entra sozinho.
       void consultarSetup()
@@ -240,7 +242,7 @@ export function App() {
             <SomDemo />
             <ChipSeguindo />
           <ChipPedidos />
-            {!modoDireto.value && <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>}
+            <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
             {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}
             {telaBaixa.value && !telaCheia.value && (
               <>

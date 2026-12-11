@@ -202,8 +202,9 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 /* Macros */
 .macros { margin-top: 2rem; }
 .macro-passos { list-style: none; padding: 0; display: grid; gap: 0.4rem; }
-.macro-passos li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.macro-passos li span { flex: 1 1 12rem; }
+.macro-passos li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 0.4rem; }
+.macro-novo-passo .seletor, .macro-novo-passo .entrada-texto { width: auto; min-width: 0; flex: 1 1 8rem; }
+.macro-novo-passo .seletor:first-child { flex-basis: 100%; }
 .macro-novo-passo { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.6rem; }
 
 /* Gráfico do compressor */
@@ -340,3 +341,22 @@ button.canal-mini:hover { background: var(--bg-card-hover); transform: translate
   .inicio-grande small { align-self: start; }
 }
 button.inicio-link-ajuda { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+/* Registro de alterações: filtros por pessoa e por dia */
+.registro-filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 0.8rem; margin: 0.4rem 0; }
+.registro-filtros label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--texto-suave); }
+.registro-filtros .seletor, .registro-filtros .entrada-texto { width: auto; min-width: 9rem; }
+.backup-app-previa { display: grid; gap: 0.5rem; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--borda-suave); }
+.backup-app-previa h3 { margin: 0; font-size: 1rem; }
+
+/* Macros: respiro entre a lista, o botão de criar e os modelos (escala de 4 px do padrão). */
+.macros { display: grid; gap: var(--esp-3); }
+.macros > .tela-cabecalho, .macros > .lista-cenas, .macros > p { margin: 0; }
+/* Celular em pé: no editor de macro, o texto do passo ocupa a linha inteira e os botões ficam embaixo, à direita. */
+@media (max-width: 520px) {
+  .macro-passos li { grid-template-columns: minmax(0, 1fr) auto auto auto; row-gap: var(--esp-1); padding-bottom: var(--esp-2); border-bottom: 1px solid var(--borda-suave); }
+  .macro-passos li > span { grid-column: 1 / -1; }
+  .macro-passos li > .botao:first-of-type { grid-column: 2; }
+}
+/* Com uma janela aberta, os avisos sobem para o topo: embaixo eles cobriam os botões Cancelar e Salvar. */
+body:has(.modal-fundo) .avisos { top: var(--esp-2); bottom: auto; }

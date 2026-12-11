@@ -1,5 +1,5 @@
 """Padrão do Voluntário (só volume e mute), renomear canal só para administrador,
-WebSocket com id/valor inválidos e conferência estática do front (o que o perfil não pode usar não aparece)."""
+WebSocket com id/valor inválidos. A conferência do que cada perfil vê na tela está nos testes do front (frontend/src)."""
 
 import re
 from pathlib import Path
@@ -11,9 +11,6 @@ from painel.servidor.api import app, gerenciador_auth
 from painel.servidor.auth import PERMISSOES_PADRAO
 from painel.servidor.protocolo import obter_id
 
-RAIZ = Path(__file__).resolve().parents[1]
-APP_JS = (RAIZ / "web" / "app.js").read_text(encoding="utf-8")
-INDEX_HTML = (RAIZ / "web" / "index.html").read_text(encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -84,9 +81,6 @@ class TestPadraoDoVoluntario:
             finally:
                 c.delete("/api/auth/perfis/basico", headers=adm)
 
-    def test_rotulo_do_perfil_no_front(self):
-        assert "Só sobe e desce o volume e muta os canais." in APP_JS
-
 
 class TestRenomearCanal:
     def test_post_exige_administrador(self):
@@ -139,35 +133,6 @@ class TestWebSocketEntradaInvalida:
                 assert any(m.get("tipo") == "erro" for m in vistos) or pid is None
 
 
-class TestFrontEscondeOQueNaoPode:
-    """Conferência estática: cada controle sensível tem uma regra de visibilidade por permissão."""
-
-    @pytest.mark.parametrize("seletor", [
-        "#btn-silenciar-tudo", "#btn-abrir-eq-master", "#btn-renomear-canal-view",
-        ".card-canal-eq", ".linha-dinamica", "#tab-tipo-mg", "#btn-abrir-conectar-mesa",
-        "#btn-alternar-modo-demo-sistema", "#btn-abrir-modal-nova-cena", "#btn-abrir-modal-48v",
-    ])
-    def test_seletor_tem_regra(self, seletor):
-        assert seletor in APP_JS
-
-    def test_botao_eq_retorno_removido(self):
-        assert "btn-eq-retorno" not in INDEX_HTML
-
-    def test_card_cuidado_escondido(self):
-        assert re.search(r'<section class="card-cuidado oculto"', INDEX_HTML)
-
-    def test_handler_ignora_faixa_sem_canal(self):
-        assert '.canal-strip[data-canal]' in APP_JS
-
-    def test_sem_window_confirm(self):
-        assert "window.confirm(" not in APP_JS
-        assert not re.search(r"(?<![\w.])confirm\(", APP_JS)
-
-    def test_master_usa_seletor_real(self):
-        assert 'getElementById("coluna-master")' not in APP_JS
-        assert 'document.querySelector(".master-strip")' in APP_JS
-
-
 class TestAjustesCanal:
     """Capacidade 'ajustes_canal': pan, atraso do canal e envios MAIN/FX. AUX seguem 'retornos'."""
 
@@ -185,6 +150,29 @@ class TestAjustesCanal:
             assert _definir(c, vol, obter_id(3, "mute"), 0).status_code == 200
             for tipo, v in (("pan", 100), ("atraso", 5), ("aux1", 300), ("main_l", 1200), ("fx1", 100)):
                 assert _definir(c, vol, obter_id(3, tipo), v).status_code == 403, tipo
+
+    def test_voluntario_nao_passa_de_mais_6_db_no_servidor(self):
+        """O teto do Modo Simples vale no servidor: nem pelo mixer completo o voluntário passa de +6 dB."""
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            vol = _criar(c, adm, "vol9", "basico")
+            pid = obter_id(3, "fader")
+            assert _definir(c, adm, pid, 1200).json()["valor"] == 1200
+            assert _definir(c, vol, pid, 1300).json()["valor"] == 1260
+            assert _definir(c, vol, pid, 1250).json()["valor"] == 1250
+            # O operador deixou acima do teto: o voluntário pode descer, mas não subir mais.
+            from painel.servidor import api as api_mod
+            api_mod.mesa_cliente.estado[pid] = 1290
+            assert _definir(c, vol, pid, 1300).json()["valor"] == 1290
+            assert _definir(c, vol, pid, 1280).json()["valor"] == 1280
+            api_mod.mesa_cliente.estado[pid] = 1280
+            assert _definir(c, vol, pid, 1300).json()["valor"] == 1280
+
+    def test_operador_nao_tem_teto(self):
+        with TestClient(app) as c:
+            adm = _login(c, "admin", "senha-de-teste")
+            op = _criar(c, adm, "op9", "operador")
+            assert _definir(c, op, obter_id(3, "fader"), 1300).json()["valor"] == 1300
 
     def test_operador_mantem_pan_atraso_envios(self):
         with TestClient(app) as c:
@@ -230,11 +218,3 @@ class TestAjustesCanal:
         antigo["master"] = True
         p2 = gerenciador_auth.permissoes_do_usuario({"papel": "basico", "permissoes": antigo})
         assert p2["master"] is True and p2["ajustes_canal"] is False and p2["retornos"] == "*"
-
-    def test_front_esconde_pan_atraso_e_modal_48v(self):
-        assert "ajustes_canal" in APP_JS and "podeAjustesCanalTela" in APP_JS
-        assert "Ajustes do canal: pan, atraso e nomes" in APP_JS
-        assert "select-canal-48v" in INDEX_HTML and "canalModal48v" in APP_JS
-        assert "abrirModal48v(1)" not in APP_JS
-        assert "MASTER L</span>" not in INDEX_HTML and "DIGI L</span>" in INDEX_HTML
-        assert "Canais 21 e 22" not in INDEX_HTML and "Canais 23 e 24" not in INDEX_HTML

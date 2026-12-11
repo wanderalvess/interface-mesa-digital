@@ -4,14 +4,14 @@ Implementação completa do painel web de controle da mesa de som digital Duonn 
 
 ---
 
-> **Dois fronts convivem durante a migração.** O front **novo** (Vite + TypeScript + Preact, em `frontend/`) é o padrão desde a versão 1.6.1: abre em `/` (e também em `/novo/`). O front **antigo** (HTML e JavaScript puro, em `web/`) continua disponível: ponha `"front": "antigo"` no `config.json` para `/` abrir ele (vale na hora, sem reiniciar). Instalações que já existiam mantêm a chave que tinham. Plano, inventários e roteiro do corte: [`docs/PLANO_FRONT_B.md`](docs/PLANO_FRONT_B.md) e [`docs/ROTEIRO_CORTE.md`](docs/ROTEIRO_CORTE.md). O que ainda falta no projeto todo: [`../docs/O_QUE_FALTA.md`](../docs/O_QUE_FALTA.md).
+> **Um front só.** O painel (Vite + TypeScript + Preact, código em `frontend/`, build em `web/novo/`) abre em `/novo/`; o endereço principal `/` leva até ele. O front antigo (HTML e JavaScript puro) foi removido na versão 1.13.0, e a chave `"front"` do `config.json` não é mais lida. O que ainda falta no projeto todo: [`../docs/O_QUE_FALTA.md`](../docs/O_QUE_FALTA.md).
 
 ## 1. Estrutura do Projeto
 
 ```
 painel/
 ├── config.exemplo.json      # Modelo de configuração, SEM PIN (é a única versão que vai para o git)
-├── config.json              # Da instalação (ignorado pelo git): IP da mesa, portas, "front" e o PIN. Criado na 1ª execução
+├── config.json              # Da instalação (ignorado pelo git): IP da mesa, portas e o PIN. Criado na 1ª execução
 ├── canais.json              # Nomes dos 24 canais
 ├── usuarios.json            # Usuários e hashes de senha (ignorado pelo git)
 ├── presets.json             # Presets de canal salvos pela igreja (ignorado pelo git)
@@ -32,8 +32,8 @@ painel/
 │   ├── mcp_servidor.py      # Servidor MCP para controle por IA, com travas rígidas
 │   ├── autostart.py, versao.py
 ├── web/
-│   ├── index.html, estilo.css, app.js, sw.js   # Front ANTIGO (em /)
-│   ├── novo/                # BUILD do front novo (em /novo/), gerado por frontend/ e versionado
+│   ├── sw.js                # Só desinstala o service worker do front antigo (removido na 1.13.0)
+│   ├── novo/                # BUILD do painel (em /novo/), gerado por frontend/ e versionado
 │   ├── emergencia.html      # Página de emergência para operar sem o PC
 │   └── ajuda/               # Ajuda offline (guia, passo a passo, problemas, rede)
 ├── frontend/                # Código-fonte do front novo (Vite + TypeScript + Preact + signals)
@@ -86,9 +86,9 @@ Abra em qualquer navegador da rede local: `http://localhost:8000/` (ou pelo IP d
 
 ---
 
-## 4. Telas e Recursos Implementados (front antigo, em `/`)
+## 4. Telas e Recursos Implementados (histórico: front antigo, removido na 1.13.0)
 
-> Esta seção e a 7 descrevem o **front antigo**. O front novo tem as mesmas telas e mais algumas (Início, presets, monitor pessoal, procurar a mesa); a lista de funções cobertas, tela a tela, está em [`../docs/COBERTURA_FUNCOES.md`](../docs/COBERTURA_FUNCOES.md).
+> Esta seção e a 7 descrevem o **front antigo**, que não existe mais; ficam como histórico. O painel atual tem as mesmas telas e mais algumas (Início, presets, monitor pessoal, procurar a mesa); a lista de funções cobertas, tela a tela, está em [`../docs/COBERTURA_FUNCOES.md`](../docs/COBERTURA_FUNCOES.md).
 
 A interface foi projetada como um Single Page Application (SPA) responsivo, garantindo que a conexão WebSocket nunca caia ao alternar entre as telas:
 
@@ -248,7 +248,7 @@ Consulte `painel/DUVIDAS.md` para o que o código ainda supõe e `../docs/O_QUE_
 
 ---
 
-## 7. Acabamento Visual, Layout Responsivo em 3 Faixas e Conferência das Telas (front antigo)
+## 7. Acabamento Visual, Layout Responsivo em 3 Faixas e Conferência das Telas (histórico: front antigo)
 
 ### 7.1 Arquitetura Responsiva em 3 Faixas
 

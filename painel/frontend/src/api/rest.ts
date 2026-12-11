@@ -203,6 +203,13 @@ export const api = {
   backupRestaurar: (arquivo: Blob, itens: string) =>
     chamar<{ sucesso: boolean; restaurados: Record<string, number> }>("POST", `/api/backup/restaurar?itens=${encodeURIComponent(itens)}`, arquivo),
 
+  // Cena em arquivo (levar a outro painel)
+  exportarCena: (nome: string) => chamar<{ tipo: string; nome: string; valores: Record<string, number>; nomes_canais: Record<string, string> }>("GET", `/api/cenas/${encodeURIComponent(nome)}/exportar`),
+  importarCena: (cena: { nome: string; valores: Record<string, number>; nomes_canais: Record<string, string>; substituir: boolean }) =>
+    chamar<{ nome: string; ajustes: number; descartados: number }>("POST", "/api/cenas/importar", cena),
+  // Registro de alterações (só administrador). `t` vem em segundos.
+  auditoria: () => chamar<{ registros: { t: number; quem: string; acao: string }[]; limite: number }>("GET", "/api/auditoria"),
+  limparAuditoria: () => chamar<unknown>("DELETE", "/api/auditoria"),
   // Macros
   macros: () => chamar<RespostaMacros>("GET", "/api/macros"),
   criarMacro: (m: MacroNova) => chamar<{ macro: Macro }>("POST", "/api/macros", m),

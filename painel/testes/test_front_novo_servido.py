@@ -39,7 +39,8 @@ def test_assets_e_service_worker_do_front_novo(client):
     assert client.get("/novo/manifest.json").status_code == 200
 
 
-def test_front_antigo_continua_em_raiz(client):
+def test_raiz_abre_o_painel(client):
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "view-mixer" in resp.text
+    assert "view-mixer" not in resp.text  # o front antigo saiu na 1.13.0
+    assert '<div id="app">' in resp.text

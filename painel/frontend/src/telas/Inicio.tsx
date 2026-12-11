@@ -11,7 +11,6 @@ import { canalSelecionado } from "../estado/canal";
 import { abrirAjuda } from "../estado/ajuda";
 import { conexao } from "../estado/controlador";
 import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, valorDe } from "../estado/mesa";
-import { modoDireto } from "../estado/modoDireto";
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura, usuario } from "../estado/sessao";
@@ -118,7 +117,7 @@ export function Inicio() {
             </Botao>
           )}
         </div>
-        {!modoDireto.value && (
+        {(
           <div class="inicio-bloco">
             <span class="inicio-rotulo">Cena atual</span>
             <strong class="inicio-valor">{cena || "Nenhuma"}</strong>

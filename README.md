@@ -14,7 +14,7 @@ Interface web moderna, leve e responsiva para controle da mesa de som digital **
 
 ## 📂 Estrutura do Repositório
 
-- **[`painel/`](painel/)**: Servidor em Python (FastAPI + WebSockets) e o painel web, que funciona sem internet. Há dois fronts: o **novo** (Vite + TypeScript + Preact, código em `painel/frontend`, servido em `/novo/`) e o **antigo** (HTML e JavaScript puro, servido em `/` até o corte).
+- **[`painel/`](painel/)**: Servidor em Python (FastAPI + WebSockets) e o painel web, que funciona sem internet. O front é feito em Vite + TypeScript + Preact (código em `painel/frontend`, servido em `/novo/`; o endereço `/` leva até ele). O front antigo, em HTML e JavaScript puro, foi removido na versão 1.13.0.
 - **[`ferramentas/`](ferramentas/)**: Scripts de engenharia reversa, mapeamento de comandos, calibração de faders/ganhos e decodificação dos medidores.
 - **[`design/`](design/)** e **[`design-system/`](design-system/)**: Telas de design e especificações visuais.
 - **[`dados/`](dados/)**: Calibrações e logs brutos de captura (os `.log` não vão para o git).

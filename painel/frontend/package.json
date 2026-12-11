@@ -1,7 +1,7 @@
 {
   "name": "painel-mesa-frontend",
   "private": true,
-  "version": "1.12.2",
+  "version": "1.14.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,6 @@
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "lint": "eslint src vite.config.ts",
-    "lint:legado": "cd .. && eslint -c frontend/eslint.config.js web/app.js",
     "tipos": "npx --yes openapi-typescript@7.13.0 src/api/gerado/openapi.json -o src/api/gerado/schema.d.ts",
     "gerar": "..\\.venv\\Scripts\\python.exe ..\\scripts\\gerar_para_front.py && npm run tipos",
     "dev:teste": "vite --mode teste"

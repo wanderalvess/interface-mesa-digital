@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## 1.14.1 - 2026-12-11
+
+- build: front novo atualizado
+- fix(front): botões de 44 px nas telas de conteúdo e janelas no celular, janela mais alta no celular deitado e editor de macro arrumado
+
+## 1.14.0 - 2026-12-11
+
+- build: front novo atualizado
+- feat(app): cenas, canais protegidos, macros e backup no app sem o PC; exportar arquivos funciona no APK
+- fix(app): Zerar ganhos do EQ da saída funciona no app sem o PC (antes chamava o servidor)
+
+## 1.13.0 - 2026-12-11
+
+- feat: ícone único em grafite e azul (app Android, atalho do Windows, navegador e logotipo)
+- feat!: front antigo removido; o endereço principal abre sempre o painel
+- docs: O que falta atualizado (feito em 11/12, itens antigos riscados e recomendações para as decisões em aberto)
+- build: front novo atualizado
+- feat: cena em arquivo (exportar e importar), tela de carregamento na cor do tema e preparo para iPhone/iPad
+- build: front novo atualizado
+- feat(front): registro de alterações com filtro e exportação (app e painel do PC), macro com cena e restos de layout
+- feat: teto de +6 dB do voluntário vale no servidor, macro carrega cena e registro de alterações no painel
+
 ## 1.12.2 - 2026-12-10
 
 - feat(front): Ajuda dentro do painel (guias, passo a passo e glossário abrem embaixo, sem sair do app), Sistema e Retornos revisados, letras e toque ajustados

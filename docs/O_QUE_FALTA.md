@@ -1,8 +1,43 @@
 # O que realmente falta
 
-Atualizado em 2026-11-27, depois de revisar o código, os testes e todos os documentos. **Esta é a lista única**: os outros documentos de planejamento são histórico ou roteiro. Quando algo daqui for feito, risque aqui.
+Atualizado em 2026-12-11 (a revisão completa de código, testes e documentos foi em 2026-11-27; em 2026-12-11 os itens que já estavam feitos foram riscados e entrou a seção "Feito em 2026-12-11"). **Esta é a lista única**: os outros documentos de planejamento são histórico ou roteiro. Quando algo daqui for feito, risque aqui.
 
-Estado em uma frase: o painel novo (`/novo/`) tem **todas as telas** do antigo e mais algumas (presets, monitor pessoal, procurar a mesa, Início), com 420 testes do front e 590 do Python passando, **mas nada disso foi testado com a mesa real**, e o front antigo ainda é o que abre em `/`.
+Estado em uma frase (2026-12-11, versão 1.12.2): o painel novo é o padrão das instalações novas (`"front": "novo"`), tem **todas as telas** do antigo e mais várias, com 691 testes do front e 660 do Python (os que rodavam o front antigo saíram com ele) passando; o protocolo e as escritas de atraso, compressor e gate foram conferidos na mesa em 05 e 06/12, **mas o teste guiado do painel inteiro (A1) e vários recursos novos ainda não passaram pela mesa real**. O front antigo foi removido na 1.13.0.
+
+## Feito em 2026-12-11 (sem a mesa)
+- **Teto de +6 dB do voluntário no servidor.** Antes só o front segurava; agora o servidor limita o fader de canal a +6 dB para o perfil só de volume e mute, por REST e por WebSocket, inclusive pelo Mixer completo. Se alguém com mais permissão deixou o fader acima disso, o voluntário pode descer, mas não subir.
+- **Macro com "Carregar cena".** Uma cena por macro, sempre o primeiro passo; exige a permissão de carregar cenas, respeita os canais protegidos, pede confirmação ao executar e entra no Desfazer. Cena que muda o 48 V de algum canal é recusada na macro (continua só pela lista de cenas, com a confirmação de sempre).
+- **Registro de alterações.** No app: filtro por pessoa e por dia e exportar em CSV (compartilhar no celular, baixar no PC). No painel do PC: registro novo no servidor (Sistema > Quem usa o painel > Registro de alterações, só administrador; guarda as últimas 2000 linhas em `auditoria.json`, fora do git, do instalador e do backup).
+- **Falha de permissão corrigida.** Pelo WebSocket, os comandos de DCA (incluir canal, esvaziar, ligar), grupos de mute (incluir canal, ativar, esvaziar), zerar o EQ do canal e salvar cena não conferiam o perfil: um usuário "só olhar" conseguia dá-los se montasse a mensagem à mão. Agora seguem as mesmas regras dos endpoints REST.
+- **Cena em arquivo.** Exportar uma cena em `.json` e importar de arquivo, na tela Cenas. Importar só guarda: não mexe na mesa nem troca a cena em uso. É a alternativa sem servidor à "comunidade de presets" (G1).
+- **Layout.** EQ do canal no celular deitado mostra frequência, ganho e largura sem rolar (em 844×390; em 740×360 rolam 20 px); tela de conexão do app centralizada no tablet em pé; texto "celular" virou "este aparelho"; editor de macro com os campos no padrão visual.
+- **Temas.** Roteiro automático percorreu 14 telas × 6 temas × 4 tamanhos (390×844, 844×390, tablet em pé e 1366×768), no app e no painel do PC, medindo contraste de texto e rolagem lateral: nenhuma rolagem lateral, nenhum erro de script e um único contraste abaixo de 4,5:1 (selo "Mesa conectada" no tema Claro, 4,28:1), corrigido. Não mede texto sobre degradê nem substitui olhar no aparelho de verdade.
+- **Tela de carregamento** segue o tema escolhido (era sempre âmbar, enquanto o app abre em grafite e azul).
+- **iPhone e iPad (preparo, sem aparelho para testar):** ícone e modo aplicativo ao "Adicionar à Tela de Início" e campos com 16 px só no Safari do iOS, para a página não dar zoom ao tocar num campo.
+
+### App sem o PC (2026-12-11, versão 1.14.0)
+A igreja usa só tablet e celular, sem o servidor do PC. O que existia só com o PC e passou a existir no app, guardado no aparelho:
+- **Cenas** (tela Cenas no app): salvar, carregar com os faders subindo em 3 s, renomear, excluir, exportar e importar. A cena do app **não mexe em 48 V, Hi-Z nem roteamento** (as mesmas exclusões das Configurações guardadas); o arquivo é o mesmo do painel do PC.
+- **Canais protegidos** nas cenas.
+- **Macros**, com os mesmos passos do PC (inclusive "Carregar cena") e Desfazer.
+- **Backup do app** em um arquivo (Configurações > Mesa): cenas, macros, presets, nomes e cores, configurações guardadas, visões e aparência. Perfis e PINs não entram. Restaurar não manda nada para a mesa.
+- **Aparência do mixer** (Normal, Analógico, Palco e tamanho) e **Catálogo visual**, em Configurações.
+- **RTA ao fundo** no EQ da saída, pelo microfone do aparelho.
+- **Procurar a mesa** na tela de conexão: tenta o endereço digitado, o do Wi-Fi da mesa e o do cabo. Não varre a rede.
+- **Exportar arquivos no APK**: o Android não baixa arquivos de dentro do app, então nenhuma exportação funcionava no tablet (presets, macros, configurações guardadas, registro). Agora o app abre a tela de compartilhar do Android. **Não testado em aparelho**: o código nativo só é compilado na geração do APK.
+- **Zerar ganhos do EQ da saída** no app chamava o servidor do PC e falhava; corrigido.
+
+Continua só com o PC: vários aparelhos ao mesmo tempo, Músicos no celular / Meu retorno, seguir outro aparelho e a medição com sweep. A mesa aceita uma conexão só; sem um ponto central não há como.
+
+A conferir no tablet: cena carregando na mesa real (canal 24 primeiro), exportar e importar pelo compartilhar do Android, RTA ao fundo e Procurar a mesa no Wi-Fi AXIOS24S.
+
+Próximo passo combinado: **Firebase por último** (conta, igreja e sincronização do que está acima).
+
+### Recomendações para as decisões em aberto (2026-12-11)
+- **Cor única do app:** adotar o grafite e azul do tema Forge como identidade (é o que o app mostra desde a 1.12.0). A tela de carregamento já segue o tema. Falta só o **ícone do launcher**, ainda âmbar sobre preto: trocar exige regerar os ícones (`painel/app-android/gerar_icone.py`) e gerar um APK novo. Não foi trocado porque muda a cara do app na tela do aparelho: confirme antes.
+- **iOS / Safari:** não fazer app nativo (exige Mac, Xcode e conta Apple paga por ano). Usar o painel do PC no Safari, adicionado à Tela de Início. O preparo acima está feito; o resto depende de um iPhone na mão (tela cheia não existe no iPhone, só o modo aplicativo; conferir toque nos faders e reconexão do WebSocket ao desbloquear a tela).
+- **Contingência B, C e D:** o app Android direto, que não existia quando o plano foi escrito, cobre os cenários do plano C (um aparelho reserva controlando a mesa sem PC) sem Termux. O plano B (mini PC no rack, sempre ligado) continua sendo o único que mantém **vários aparelhos ao mesmo tempo** sem o notebook: vale comprar só se isso fizer falta nos ensaios e cultos de meio de semana. O plano D (app original da mesa) não pede nada: é só deixar anotado o endereço. Ver `PLANO_CONTINGENCIA_SEM_PC.md`.
+- **Comunidade e nuvem de presets (G1, G2):** não fazer. Exige servidor, contas e moderação para uma igreja só. A troca por arquivo cobre o caso real: presets e macros já exportavam; cenas passam a exportar hoje; o backup completo leva tudo de uma vez.
 
 ## A. Depende de você, na igreja, com a mesa
 Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no canal 24, app original fechado (a mesa aceita um controle por vez).
@@ -25,11 +60,11 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 **Teste das escritas do painel (2026-12-06, mesa real, amplificadores desligados):** pelo painel real (versão 1.9.1) mudei o atraso da saída (+1 ms), ataque, liberação e limiar do compressor da saída (3 ms, 30 ms, −20 dB) e ataque, espera e decaimento do gate do CH24 (20 ms, 150 ms, ×4). Foto completa antes/depois: só mudaram os IDs esperados: `0x09F9`=10, `0x0A66`=10 (MAIN R acompanha), `0x09FC/0x09FD/0x09FE`=30/300/32968 e os mesmos em L e R (`0x0A69/0x0A6A/0x0A6B`), `0x05D7/0x05D8/0x05D9`=20/4/150. Restaurei os valores originais e a foto final ficou com zero diferenças. O ID `0x33` muda sozinho (ruído). **Limites (2026-12-06):** escrevi valores bem acima do esperado (atraso 200, ataque do gate 1000, espera 5000, ataque/liberação do compressor 30000/60000, ganho 3000): a mesa guarda tudo sem limitar. Os limites vêm só do app original; o painel deve impor as faixas e a mesa não protege. **Extremos medidos no app original (2026-12-06, arrastando o fader até os dois fins):** gate do CH24 ataque 3..200 ms, espera 0..2000 ms, decaimento x2..x32 (o valor guardado é o próprio multiplicador, x32 = 32; os degraus intermediários não foram medidos); compressor da saída ataque 3,0..1000,0 ms (30..10000), liberação 10..5000 ms (100..50000), ganho 0..+20 dB (1200..1400), limiar -80..0 dB; atraso da saída 0..10,0 ms. O painel já impõe essas faixas. Mesa restaurada, foto final com zero diferenças.
 
 ## B. Dá para fazer sem a mesa
-- **Corte do front** (F6.2 a F6.4 do `painel/docs/PLANO_FRONT_B.md`): depois de 2 ou 3 cultos sem problema, mover `/novo/` para `/`, adaptar os testes que leem o `app.js`, trocar o `sw.js` antigo por um que se desinstala e apagar o front antigo. Passo a passo em `painel/docs/ROTEIRO_CORTE.md`.
-- **Lançar uma versão**: nada saiu desde a 1.3.0 (15/11) e há muita coisa nova. O caminho está pronto e testado em simulação: [COMO_LANCAR_E_ATUALIZAR.md](COMO_LANCAR_E_ATUALIZAR.md). Só depois do teste do item A1.
+- ~~Corte do front~~: feito em 2026-12-11 (versão 1.13.0), depois de o painel novo ser usado em culto. O front antigo foi apagado; `/` leva sempre ao painel (que continua em `/novo/`). Detalhes em `painel/docs/ROTEIRO_CORTE.md`.
+- ~~Lançar uma versão~~: saem versões desde a 1.6 (a última é a 1.12.2, de 10/12). O que foi feito em 2026-12-11 ainda não saiu em versão.
 - ~~Testes do front na release~~: feito em 2026-11-28 (o workflow e o `lancar_versao.py` rodam tipos, lint, testes e build do front).
 - ~~Monitor pessoal que sobrevive ao reinício~~: feito em 2026-12-04. Músicos aprovados (e a sessão deles) ficam em `monitor_sessoes.json`; só pedidos pendentes (5 min) se perdem. O arquivo fica fora do instalador e do git.
-- **Corta-graves (HPF) do canal**: o painel só mostra. Dá para tornar editável se a mesa aceitar escrita (descobrir no teste).
+- ~~Corta-graves (HPF) do canal~~: editável desde a 1.12.0 (20 a 400 Hz). Falta **confirmar a escrita na mesa**.
 - **Faixas supostas** (marcadas `TODO-CONFIRMAR` em `painel/servidor/protocolo.py`): attack, release, threshold e ganho do compressor; Q do EQ; threshold do gate (0 a 80); GEQ (±12 dB); IDs de solo do Master; ordem L/R do DIGI. Os testes do item A2 fecham a maioria.
 - **Medição da sala, fases 2 em diante** (briefing): resposta por caixa, detecção de microfonia, relatório em linguagem simples. Hoje há RTA, sweep e, desde 2026-12-04, a detecção de microfonia no RTA (aviso na tela, falta calibrar com microfone real) e o cálculo de alinhamento de atraso entre duas caixas (`/api/medicao/alinhamento`) e a tela "4. Alinhar duas caixas" em Medição; falta testar com microfone real.
 
@@ -62,11 +97,11 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 - [x] **E9. Nome do AUX editável** (feita: só o administrador, botão "Renomear AUX n" em Retornos; vale para todos os aparelhos e fica em canais.json como `aux1`…`aux8`; vazio volta ao padrão. É só do painel, a mesa não recebe o nome)
 
 **Depende de testar na mesa (mapear antes, ver seção C e `docs/TESTE_EFEITOS_ROTEAMENTO_RTA.md`)**
-- [ ] **F1. Gate completo**: range, attack, hold e decay (hoje só liga e threshold).
-- [ ] **F2. HPF e LPF do canal editáveis**: frequência, inclinação (12/24 dB) e tipo (Butterworth etc.). Hoje só leitura; descobrir se a mesa aceita escrita.
+- [~] **F1. Gate completo**: attack, hold e decay feitos e conferidos na mesa em 2026-12-06. Falta o range.
+- [~] **F2. HPF e LPF do canal editáveis**: a frequência do HP é editável desde a 1.12.0 (escrita a confirmar na mesa). Faltam LPF, inclinação (12/24 dB) e tipo (Butterworth etc.).
 - [ ] **F3. Tipo da banda do EQ (bell/shelf) editável.**
 - [ ] **F4. PRE/POST do envio editável** (hoje o painel preserva o bit, mas não troca).
-- [ ] **F5. Atraso por AUX** (o AX tem "DELAY" na tela do AUX; a mesa tem o atraso da saída em `0x09F9`, ainda só leitura).
+- [ ] **F5. Atraso por AUX** (o AX tem "DELAY" na tela do AUX). O atraso da saída principal (`0x09F9`) já é editável e foi conferido na mesa em 2026-12-06; o dos AUX não foi mapeado.
 - [ ] **F6. Roteamento**: abas USB In, USB Out, Analog In, Analog Out e GEQ Insert, com lista de destino por canal e "restaurar padrão". Trava `SIM` obrigatória (muda o caminho do sinal).
 - [ ] **F7. Cenas da própria mesa (12)**, ao lado das cenas do painel.
 - [ ] **F8. TAP TEMPO e efeitos (FX 1–2)**: tipo e parâmetros.
@@ -74,7 +109,7 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 - [ ] **F9. Grupos de 48 V (PHANTOM 1–4)**: só depois de entender o efeito, porque liga 48 V.
 
 **Decisões de produto (suas)**
-- [ ] **G1. Comunidade de presets e cenas** (baixar, curtir, publicar). Exige um servidor na nuvem, contas e moderação. Alternativa barata: exportar e importar presets e cenas em arquivo `.json` para trocar por WhatsApp ou pen drive.
+- [ ] **G1. Comunidade de presets e cenas** (recomendação de 2026-12-11: não fazer; a troca por arquivo está pronta para presets, macros e cenas) (baixar, curtir, publicar). Exige um servidor na nuvem, contas e moderação. Alternativa barata: exportar e importar presets e cenas em arquivo `.json` para trocar por WhatsApp ou pen drive.
 - [ ] **G2. Sincronizar cenas e presets na nuvem entre aparelhos.** Mesma exigência de servidor; dentro da igreja, o painel já guarda tudo no PC.
 
 ## H. Ideias vindas da análise do DS Mixer (2026-12-04)
@@ -82,7 +117,7 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 
 **Onda 1: valor imediato no culto**
 - [x] **H1. Canais protegidos nas cenas** (feito 2026-12-05, simulador): cadeado por canal na tela Cenas (só o administrador muda), `cenas_protegidas.json`; carregar cena não escreve nada do canal nem pede 48 V dele; a confirmação lista os protegidos. Falta: testar na mesa (canal 24 primeiro) e incluir a proteção no backup (H3).
-- [x] **H2. Macros** (feito 2026-12-05, testado no simulador): cartão na tela Cenas, executar/desfazer um nível, modelos, importar/exportar. Decisão: não existe passo de 48 V nem de ganho (mais seguro que pedir confirmação). Falta: passo "carregar cena".
+- [x] **H2. Macros** (feito 2026-12-05, testado no simulador): cartão na tela Cenas, executar/desfazer um nível, modelos, importar/exportar. Decisão: não existe passo de 48 V nem de ganho (mais seguro que pedir confirmação). Passo "Carregar cena" feito em 2026-12-11 (ver o topo).
 - [x] **H3. Backup completo em um arquivo** (feito 2026-12-05): Sistema > O painel no computador. Leva cenas, presets, nomes, perfis e macros; nunca PIN, senhas nem usuários.
 - [x] **H4. Copiar processamento entre canais** (feito 2026-12-05, simulador): Canal > Grupos e cópia > "Copiar para vários canais": escolhe EQ, gate, compressor (ganho/fase e pan/atraso desmarcados), vários destinos, mostra quantos valores escreve e tem Desfazer de um nível. 48 V e corta-graves nunca entram. Falta: testar na mesa.
 
@@ -103,7 +138,7 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 - [ ] **H14a. Fase 0 (sem escrever na mesa):** descobrir a versão atual do firmware, comparar o app 26.09.03 com o protocolo mapeado, observar como o DFUTool fala com a mesa e pedir à Duonn o procedimento de recuperação.
 - [ ] **H14b. Fase 1: Sistema → Firmware** (biblioteca com SHA-256, catálogo, assistente passo a passo, teste pós-atualização, cartão do driver USB). Não grava nada na mesa.
 - [ ] **H14c. Fase 2: atualizar pelo painel.** Bloqueada até a Fase 0 entender o DFU e existir forma de recuperação; nunca testar a primeira gravação na única mesa da igreja.
-- [x] **Modo Simples para voluntários** (2026-12-05): tela "Volume e mute" com botões grandes (mutar/desmutar e −/+ de 2 dB, teto de +6 dB, piso de −70 dB). É a tela inicial do perfil Voluntário. Pendente: o teto só vale no front (o servidor não o impõe); testar com a mesa e com 2 pessoas ao mesmo tempo (exige o servidor no PC/mini-PC).
+- [x] **Modo Simples para voluntários** (2026-12-05): tela "Volume e mute" com botões grandes (mutar/desmutar e −/+ de 2 dB, teto de +6 dB, piso de −70 dB). É a tela inicial do perfil Voluntário. O teto vale também no servidor desde 2026-12-11. Pendente: testar com a mesa e com 2 pessoas ao mesmo tempo (exige o servidor no PC/mini-PC).
 
 ---
 
@@ -113,7 +148,7 @@ Protocolo decifrado e calibrado (fader, ganho, mute, envios, EQ, DCA, grupos de 
 ## Teste guiado: Master L/R e AUX no mixer (novo)
 - Conferir na mesa: com o LINK L&R ligado, mexer o fader L move o R (e o mute); desligando o LINK na mesa, os dois ficam independentes.
 - Conferir a aba "AUX 1–8" do mixer: fader e mute de cada retorno batem com a mesa.
-- Pendente: EQ da saída ainda escreve L e R juntos (falta seletor L | R | L+R); escrita do LINK pelo painel não confirmada.
+- O seletor L+R | L | R do EQ da saída já existe. Pendente: escrita do LINK pelo painel não confirmada na mesa.
 
 ## App independente do PC (em andamento, ver docs/PLANO_APP_INDEPENDENTE.md)
 App Android (Capacitor, reaproveitando o front) falando direto com a mesa por WebSocket 8088, sem PC ligado. Passos: 1) portar `protocolo.py` para TypeScript e testar `ws://172.14.45.1:8088` direto do navegador; 2) adaptar o front ao protocolo local; 3) gerar o APK. A decidir: perfis sem servidor; só um controlador por vez.
@@ -147,12 +182,12 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 
 **Pedidos novos (2026-12-05, depois do fechamento da seção acima)**
 - [ ] **Painel do PC no Safari (iPhone e iPad):** abrir o painel pelo Safari e arrumar o que quebrar (layout, tela cheia, WebSocket, instalação na tela de início, toque nos faders). Não há aparelho Apple para testar aqui; precisa de um iPhone da igreja.
-- [ ] **Revisar todos os temas** (Forge, Clássico, Palco, Oceano, Ametista, Claro; o Alto contraste foi removido em 2026-12-05) em todas as telas do app e do painel, em pé e deitado: contraste, botões, medidores, a nota de aviso, a barra de status do celular e a tela de carregamento.
+- [~] **Revisar todos os temas** (Forge, Clássico, Palco, Oceano, Ametista, Claro): contraste de texto e rolagem lateral medidos por roteiro automático em todas as telas e a tela de carregamento acertada em 2026-12-11 (ver o topo). Falta olhar no aparelho: medidores, a barra de status do celular e texto sobre degradê.
 - [x] **Corrigido e conferido no celular Xiaomi (2026-12-05): no celular deitado o seletor de tema não abria.** (agora abre para cima e rola dentro da lista; altura ajustada para não cortar o primeiro tema). Causa: o menu abria para baixo, fora da tela; agora abre para cima. Antes: No deitado ele fica dentro do menu de telas; a suspeita é que o menu fecha ao tocar fora dele (a lista de temas abre fora do menu), mas não foi investigado.
 - [x] **Refazer a tela Início** (já refeita no código: estado da mesa, aviso de pendências, Master com mutar/desmutar e atalhos por perfil; "Cena" não aparece no modo direto. Falta só cena e macros, quando fizer sentido) (hoje estranha, e no modo direto mostra "Cena: nenhuma"): desenhar uma tela útil para quem opera, por exemplo estado da mesa (conectada, IP), atalhos para o que mais se usa (silenciar tudo, retornos, mixer) e cena ou macros quando houver.
 - [x] **Tela de Configurações no app (mobile)** (feita, ver "Contas e Configurações no app"): hoje não existe. O que há: IP da mesa só na tela de conexão (para trocar é preciso Sair), tema e som da demonstração dentro do menu de telas no deitado, e no em pé na barra do topo. Reunir numa tela só: endereço da mesa, tema, nomes dos canais e retornos (guardados no aparelho), manter tela acesa, versão do app e como sair.
 - [x] **Celular Xiaomi conferido depois da atualização (2026-12-05):** tela de conexão e Mixer em pé; Mixer, EQ Saída (cabeçalho limpo, seletor L/R compacto, duas colunas) e aba EQ do Canal (nó HP no alto do gráfico) deitados; seletor de tema deitado. Sem defeitos novos.
-- [ ] **EQ no celular (restos, 2026-12-05):** em pé, EQ Saída e EQ do canal já estão utilizáveis (gráfico mais baixo, 7 bandas numa linha, compressor sem cortar). Feitos em 2026-12-05 e ainda a conferir no aparelho: o seletor L+R / L / R do EQ da saída não encolhe mais (738b4c5) e os nós HP e LP foram para o alto do gráfico, sem cobrir a banda 1 (9ecad65). Falta: o GEQ de 15 faixas rola na horizontal (a 10ª já aparece cortada); deitado, o editor da banda do EQ Saída fica abaixo da dobra (precisa rolar); EQ do canal deitado não foi conferido.
+- [ ] **EQ no celular (restos, 2026-12-05):** em pé, EQ Saída e EQ do canal já estão utilizáveis (gráfico mais baixo, 7 bandas numa linha, compressor sem cortar). Feitos em 2026-12-05 e ainda a conferir no aparelho: o seletor L+R / L / R do EQ da saída não encolhe mais (738b4c5) e os nós HP e LP foram para o alto do gráfico, sem cobrir a banda 1 (9ecad65). Resolvidos depois: o GEQ cabe na largura (06/12), o EQ Saída deitado mostra o editor da banda sem rolar (1.12.0) e o EQ do canal deitado mostra os três ajustes da banda (11/12). Tudo visto no navegador em 844×390; falta o aparelho.
 
 **Áudio do aparelho para a mesa e gravação (2026-12-05)**
 - [ ] **Roteiro guiado da placa de som USB** (`docs/ROTEIRO_TESTE_USB_PLACA_DE_SOM.md`, cerca de 15 min, só você): o PC enxerga a mesa pela USB tipo B? Dá para gravar o Master no PC? Dá para mandar música do PC pelo canal "Retorno USB" e fazê-la sair nos Masters e nos AUX? Tablet ou celular por cabo OTG? É o que decide o que o app pode oferecer.
@@ -162,7 +197,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 - [x] **Perfis no aparelho** (escolha do usuário em 2026-12-05): administrador, operador, voluntário (Modo Simples) e só olhar. **PIN opcional** para todos, **obrigatório só para o administrador** (quem já usava o app cria o PIN na primeira vez que entra; não dá para tirar o PIN do administrador). **Sessão lembrada por padrão**: o app só pede perfil e PIN de novo depois de tocar em **Sair**, ou, se a pessoa preferir (Configurações → Sessão), depois de 12 horas ou sempre que abrir o app. O painel do PC já tinha "Manter conectado (30 dias)" marcado por padrão no login. Tela "Quem está usando?" antes de conectar quando há mais de um perfil ou algum PIN; 5 PINs errados bloqueiam por 30 s. Quem já usa o app continua entrando sem mudança até criar perfis.
 - [x] **Tela Configurações** (só administrador, só no app): endereço da mesa com reconexão, tema, manter a tela acesa (API de travar tela do navegador; não mexe em configuração do aparelho), perfis e PIN (criar, trocar, tirar, remover), versão do app e Sair.
 - [x] Testado no tablet (2026-12-05): criei o perfil Maria (Voluntário, PIN) nas Configurações, saí, escolhi a Maria no "Quem está usando?", digitei o PIN e entrei: abriu direto em Volume e mute e o menu dela só mostra Início, Volume e mute e Mixer (sem Configurações, Mídia nem Pads). Obs.: o voluntário ainda abre o Mixer completo (faders sem o teto de +6 dB do Modo Simples): decidir se o menu do voluntário deve esconder o Mixer.
-- [x] **Auditoria de alterações (2026-12-05, a conferir em uso):** Configurações → Registro de alterações lista "quem mexeu em quê e quando" (volume, mute, solo, 48 V, envios, grupos, cenas de mute/DCA, renomear canal, mídia, silenciar tudo, entrar e sair do app, criar/remover perfil, trocar PIN e política de sessão). Mexidas seguidas no mesmo parâmetro viram uma linha só; guarda os últimos 500 neste aparelho, nada vai para fora; o PIN nunca entra no registro; ações da demonstração aparecem marcadas. Falta: exportar/compartilhar o registro, filtrar por pessoa ou por dia, e o mesmo registro no painel do PC (hoje só existe no app).
+- [x] **Auditoria de alterações (2026-12-05, a conferir em uso):** Configurações → Registro de alterações lista "quem mexeu em quê e quando" (volume, mute, solo, 48 V, envios, grupos, cenas de mute/DCA, renomear canal, mídia, silenciar tudo, entrar e sair do app, criar/remover perfil, trocar PIN e política de sessão). Mexidas seguidas no mesmo parâmetro viram uma linha só; guarda os últimos 500 neste aparelho, nada vai para fora; o PIN nunca entra no registro; ações da demonstração aparecem marcadas. Exportar, filtrar por pessoa e por dia e o registro no painel do PC feitos em 2026-12-11.
 - [ ] A conferir em uso: manter a tela acesa no WebView do Android (pode não ser suportado em todos os aparelhos; a tela avisa); criar um perfil voluntário e entrar com ele; reconectar pelo endereço novo com a mesa real.
 - [ ] Limite conhecido: o PIN é guardado só como resumo no aparelho. Protege de mexida casual, não de quem tem acesso técnico. Não há "esqueci o PIN": hoje a saída é limpar os dados do app.
 - [ ] Ainda sem Configurações: nomes de canais e retornos em lista única (hoje se renomeia na tela do canal ou do retorno), e exportar/importar perfis para outro aparelho.
@@ -170,7 +205,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 **Conferir no APK (pedido em 2026-12-05, quando a outra sessão terminar)**
 - [x] Conferido no tablet (APK 1.8.0-dev1, demonstração, 2026-12-05). **Funcionam no app:** "+ Visão" (cria e mostra a aba, guarda no aparelho); copiar EQ/gate/compressor para vários canais, com Desfazer ("Copiado do CH 1 para 1 canal"); o Modo Simples (menu "Volume e mute").
 - [x] Cor e ícone de instrumento por canal agora são guardados no aparelho no app direto (APK 1.8.0-dev2, conferido no tablet); também dá para salvar só o ícone, sem digitar nome.
-- [ ] **Não existem no app direto (dependem do servidor do PC):** canais protegidos nas cenas e Cenas (não existem no app); QR Code do painel e "seguir outro aparelho" (ficam em Sistema, que não existe no app); presets de canal (usam o servidor).
+- [~] **Não existem no app direto:** QR Code do painel e "seguir outro aparelho" (dependem do servidor do PC). Cenas, canais protegidos e macros passaram a existir no app em 2026-12-11; presets de canal já existiam (guardados no aparelho).
 - [x] Defeitos do mixer corrigidos e conferidos no tablet (2026-12-05): visão com um canal não estica mais (largura máxima de 200 px por canal), leituras L e R do Master separadas, botão invisível "topo-cena" não existe mais no app direto. Não conferidos: aparência Normal/Analógico/Palco e densidade, catálogo visual e RTA ao fundo no EQ Saída, e o celular.
 
 **Tablet Xiaomi, 1600×2560 (2026-12-05)**
@@ -179,13 +214,13 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - [x] Visão "Detalhada" do Mixer quebrava no tablet: agora só a partir de 1280 px (vale também para o painel no navegador).
 - [x] Canal em pé: o cartão do fader era espremido por cima das abas (a regra "correções de altura" apagava a linha fixa em telas estreitas); d350608.
 - [x] Mixer em pé: 8 canais e Master cabem, M e S dividem a faixa, M do Master no tamanho normal.
-- [ ] A conferir no aparelho: seletor L+R / L / R do EQ da saída do tamanho dos botões (hoje se estica pela largura toda) e a tela de conexão em pé, que fica encostada no topo com muito espaço vazio embaixo.
+- [~] A tela de conexão em pé no tablet agora fica no meio da tela, com o desenho maior (2026-12-11, visto em 711×1138 no navegador). A conferir no aparelho: isso e o seletor L+R / L / R do EQ da saída.
 - [x] Vistas em pé no tablet, sem defeito: Envios, Grupos e cópia (Canal) e DIGI e FX (2026-12-05).
 - [x] Vistas deitado no tablet, sem defeito (2026-12-05): Retornos, Canal (Entrada), Mídia, Pads (grade ajustada para 6 por linha), Início. O cartão Pads do Início precisa da descrição (mudança em inicio.ts ainda não commitada).
 - [x] Tablet deitado conferido (2026-12-05, APK 1.8.0-dev2): EQ Saída, Grupos (DCA), Canal com as abas EQ, Dinâmica, Envios e Grupos e cópia, sem defeito. O botão "RTA ao fundo" do EQ Saída foi escondido no app direto (o RTA vem do áudio do PC e não existe no app). Aparência do mixer (Normal/Analógico/Palco) e Catálogo visual ficam em Sistema, que não existe no app direto. "Volume e mute" conferido no tablet deitado, sem defeito. Celular em pé conferido (2026-12-05): Início, Volume e mute, Mídia, Pads e Configurações; corrigido o cabeçalho de Configurações (menu de nome comprido cobria "Tocar música" e empurrava o Sair para fora) e o rótulo "Nunca pedir" da sessão. Grupos (DCA e mute) com o tablet em pé e Início, Volume e mute, Mídia, Pads e Configurações com o celular deitado também conferidos (2026-12-05), sem defeito. Detalhe: no celular deitado o botão do menu encosta no título da tela (Configurações), sem cobrir nada.
 - [x] **Tela Mídia no app (2026-12-05):** o modo direto agora monta o quadro 0xF2 (play, próxima, anterior, repetir, navegar, gravar), com intervalo mínimo de 300 ms e conferido byte a byte com o Python. Vista no tablet em pé, em demonstração. **Falta testar na mesa real** (os códigos dos botões ainda não foram calibrados com a mesa, ver COBERTURA_FUNCOES.md) e ver deitado e no celular.
 - [ ] Master: as duas leituras (L e R) ficam coladas, mas legíveis; entra na conversa do desenho do Master.
-- [ ] Texto da tela de conexão diz "celular" também no tablet.
+- [x] Texto da tela de conexão diz "celular" também no tablet (2026-12-11: agora diz "este aparelho").
 
 ## Pedidos de 2026-12-06 (feitos sem a mesa, a testar na mesa)
 - [x] Nome do canal visível nos Retornos (vertical em faixa estreita); aba DIGI no Mixer; aba MASTER em Retornos (envio de cada canal e do DIGI para o Master); GEQ sempre cabe na largura (sem rolagem lateral); Bluetooth com medidor em Mídia; guia de uso dos efeitos em DIGI e FX; **Configurações guardadas** (Configurações > Mesa): guardar, repor, desfazer, exportar e importar tudo o que o app leu da mesa (sem 48 V, Hi-Z, roteamento).
