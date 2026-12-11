@@ -8,6 +8,20 @@
 /* Tokens iguais aos do painel (estilo.css): a Ajuda segue o tema escolhido no painel
    (html[data-tema], lido de localStorage "tema_painel" pelo ajuda.js e pelo script do <head>). */
 :root {
+  --raio-card: 14px;
+  --raio-btn: 10px;
+  --altura-min-toque: 44px;
+}
+/* Forge (grafite e azul) é o tema padrão do painel; a Ajuda abre igual quando ninguém escolheu outro */
+:root, [data-tema="forge"] {
+  --bg-principal: #0B0C0F; --bg-card: #14161B; --bg-card-hover: #1B1E25; --bg-header: #0B0C0F;
+  --bg-destaque-suave: #1A2144; --borda-suave: #23262E; --borda-controle: #3A404C; --borda-foco: #7C93FF;
+  --borda-destaque: #4A66EC; --texto-principal: #ECEEF2; --texto-secundario: #8A919E; --texto-suave: #B6BCC8;
+  --texto-ouro: #ECEEF2; --cor-destaque: #9DB0FF; --on-destaque: #FFFFFF; --cor-verde: #4ADE80; --cor-azul: #9DB0FF;
+  --cor-roxo: #D8B4FE; --cor-nivel-bg: #0E2118; --cor-nivel-borda: #1F7A4B;
+}
+
+[data-tema="classico"] {
   --bg-principal: #0B2236;
   --bg-card: #11304A;
   --bg-card-hover: #164161;
@@ -28,9 +42,21 @@
   --cor-roxo: #D8B4FE;
   --cor-nivel-bg: #0E3A2A;
   --cor-nivel-borda: #1FA55A;
-  --raio-card: 14px;
-  --raio-btn: 10px;
-  --altura-min-toque: 44px;
+}
+
+[data-tema="oceano"] {
+  --bg-principal: #09161A; --bg-card: #102228; --bg-card-hover: #162D35; --bg-header: #061013;
+  --bg-destaque-suave: #0F3A3A; --borda-suave: #1F3A43; --borda-controle: #56797B; --borda-foco: #2DD4BF;
+  --borda-destaque: #14A394; --texto-principal: #ECF8F6; --texto-secundario: #8DB0B0; --texto-suave: #C2DCDA;
+  --texto-ouro: #ECF8F6; --cor-destaque: #2DD4BF; --on-destaque: #042F2A; --cor-verde: #4ADE80; --cor-azul: #5EEAD4;
+  --cor-roxo: #D8B4FE; --cor-nivel-bg: #0B251B; --cor-nivel-borda: #1E6548;
+}
+[data-tema="ametista"] {
+  --bg-principal: #120F1C; --bg-card: #1B1629; --bg-card-hover: #241D37; --bg-header: #0C0A14;
+  --bg-destaque-suave: #2A2150; --borda-suave: #352B4E; --borda-controle: #7A6C9C; --borda-foco: #A78BFA;
+  --borda-destaque: #7C5CE0; --texto-principal: #F3EFFC; --texto-secundario: #A59BC0; --texto-suave: #D4CCE8;
+  --texto-ouro: #F3EFFC; --cor-destaque: #A78BFA; --on-destaque: #1B0F3A; --cor-verde: #4ADE80; --cor-azul: #A78BFA;
+  --cor-roxo: #D8B4FE; --cor-nivel-bg: #0B251B; --cor-nivel-borda: #1E6548;
 }
 
 [data-tema="palco"] {

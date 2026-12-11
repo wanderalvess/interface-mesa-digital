@@ -22,3 +22,101 @@
   .sistema-nav-item[aria-selected="true"] { border-bottom-color: var(--cor-destaque); border-left-color: var(--borda-suave); }
   .sistema-nav-item .item-sub { display: none; }
 }
+
+/* ---------- Revisão de design: Sistema e Ajuda ---------- */
+.sistema-painel { max-width: 60rem; }
+.sistema-nav-item .item-sub { font-size: 0.78rem; line-height: 1.3; }
+.item-menu .item-texto { display: grid; gap: 0.15rem; min-width: 0; }
+.item-menu .item-titulo { font-weight: 600; line-height: 1.25; }
+.item-menu .item-sub { font-size: 0.82rem; line-height: 1.4; color: var(--texto-secundario); overflow-wrap: anywhere; }
+.item-menu-estatico > .botao, .item-menu-estatico > .interruptor { align-self: center; }
+
+/* celular: o título da barra de cima já diz "Sistema"/"Ajuda"; evita repetir */
+.app:has(.barra-titulo) .tela-sistema > .tela-cabecalho,
+.app:has(.barra-titulo) .tela-ajuda > .tela-cabecalho { display: none; }
+
+@media (max-width: 899px) {
+  /* abas das seções: fundo de segmento, e uma sombra na borda avisa que dá para rolar */
+  .sistema-nav { padding: 0.2rem; background: var(--sup-poco); border-radius: calc(var(--raio-btn) + 4px); scrollbar-width: none; scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .sistema-nav::-webkit-scrollbar { display: none; }
+  .sistema-nav-item { scroll-snap-align: start; border: 0; border-radius: var(--raio-btn); padding: 0.55rem 0.85rem; white-space: nowrap; min-height: 44px; }
+  .sistema-nav-item[aria-selected="true"] { background: var(--cor-destaque-bg); color: var(--cor-destaque-fg); border: 0; }
+}
+@media (max-width: 599px) {
+  /* texto em cima, controle embaixo: nada fica espremido ao lado do botão */
+  .item-menu-estatico { flex-wrap: wrap; row-gap: 0.6rem; }
+  .item-menu-estatico > .item-texto { flex: 1 1 100%; }
+  .item-menu-estatico > .botao { width: 100%; }
+  .item-menu:has(> .interruptor) { flex-wrap: nowrap; }
+  .item-menu:has(> .interruptor) > .item-texto { flex: 1 1 auto; }
+}
+
+/* ---------- Ajuda: guias dentro do painel (mesmo layout do Sistema) ---------- */
+.ajuda-painel { display: grid; gap: 0.75rem; align-content: start; max-width: 60rem; }
+.ajuda-busca { display: flex; gap: 0.5rem; align-items: center; position: sticky; top: 0; z-index: 5; padding-bottom: 0.4rem; background: linear-gradient(var(--bg-principal) 80%, transparent); }
+.ajuda-busca .entrada-texto { flex: 1; min-width: 0; }
+.ajuda-corpo { display: grid; gap: 0.75rem; align-content: start; }
+.ajuda-corpo h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.ajuda-intro { margin: 0; color: var(--texto-suave); line-height: 1.5; max-width: 70ch; }
+.ajuda-contagem { margin: 0; }
+.ajuda-grupo-itens { display: grid; gap: 0.5rem; align-content: start; }
+.ajuda-grupo-itens > h2 { margin: 0.5rem 0 0; }
+.ajuda-grupo-itens > p { margin: 0; }
+
+/* item que abre e fecha embaixo: parece cartão, com a seta à direita */
+.ajuda-item { padding: 0; overflow: hidden; scroll-margin-top: 4rem; }
+.ajuda-item > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 52px; padding: 0.6rem 1rem; cursor: pointer; list-style: none; }
+.ajuda-item > summary::-webkit-details-marker { display: none; }
+.ajuda-item > summary::after { content: "›"; flex: none; color: var(--texto-secundario); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
+.ajuda-item[open] > summary::after { transform: rotate(90deg); }
+.ajuda-item > summary:hover { background: var(--bg-card-hover); }
+.ajuda-item-titulo { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ajuda-item-corpo { display: grid; gap: 0.6rem; padding: 0.25rem 1rem 1rem; border-top: 1px solid var(--borda-suave); padding-top: 0.75rem; }
+.ajuda-item-corpo p { margin: 0; line-height: 1.5; max-width: 70ch; }
+.ajuda-passos { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.45rem; line-height: 1.5; max-width: 70ch; }
+.ajuda-passos li::marker { color: var(--cor-destaque-fg); font-weight: 700; }
+.ajuda-marcas { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; line-height: 1.5; max-width: 70ch; color: var(--texto-suave); }
+.ajuda-aviso { padding: 0.6rem 0.8rem; border-radius: var(--raio-btn); background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); box-shadow: inset 0 0 0 1px var(--cor-aviso-borda); }
+
+/* passos numerados da rede */
+.ajuda-numerada { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.ajuda-numerada li { display: flex; gap: 0.8rem; align-items: flex-start; }
+.ajuda-numerada p { margin: 0.15rem 0 0; line-height: 1.45; }
+.ajuda-numero { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cor-destaque-bg); color: var(--cor-destaque-fg); font-weight: 700; font-size: 0.85rem; }
+
+/* campos do guia de referência */
+.ajuda-item .ajuda-campos { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.ajuda-campo { display: grid; gap: 0.1rem; }
+.ajuda-campo dt { color: var(--texto-secundario); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.ajuda-item .ajuda-campo dd { margin: 0; font-family: inherit; line-height: 1.5; max-width: 70ch; }
+.ajuda-campo-cuidado { padding: 0.6rem 0.8rem; border-radius: var(--raio-btn); background: var(--cor-aviso-bg); box-shadow: inset 0 0 0 1px var(--cor-aviso-borda); }
+.ajuda-campo-cuidado dt, .ajuda-campo-cuidado dd { color: var(--cor-aviso-texto); }
+.ajuda-selo { flex: none; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: var(--sup-controle); color: var(--texto-suave); white-space: nowrap; }
+.ajuda-selo-sim { background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); }
+.ajuda-selo-parte { background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); }
+.ajuda-selo-app { background: var(--sup-poco); color: var(--texto-secundario); }
+@media (max-width: 599px) {
+  .ajuda-item > summary { flex-wrap: wrap; }
+  .ajuda-item-titulo { flex: 1 1 100%; }
+  .ajuda-item > summary::after { margin-left: auto; position: absolute; right: 1rem; }
+  .ajuda-item > summary { position: relative; padding-right: 2.4rem; }
+}
+
+/* atalhos por assunto (chips) */
+.ajuda-atalhos { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.15rem; }
+.ajuda-atalhos::-webkit-scrollbar { display: none; }
+.ajuda-atalho { flex: none; min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 999px; background: var(--sup-controle); color: var(--texto-principal); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.ajuda-atalho:hover { background: var(--sup-controle-hover); }
+
+/* glossário e listas termo/explicação: termo à esquerda no desktop */
+.ajuda-corpo .cartao .glossario dt { color: var(--cor-destaque-fg); }
+.ajuda-corpo .cartao .glossario dd { max-width: 70ch; }
+@media (min-width: 900px) {
+  .ajuda-corpo .glossario-item { grid-template-columns: 11rem minmax(0, 1fr); gap: 0.15rem 1.25rem; align-items: baseline; }
+}
+
+/* Novidades: cada versão com título e lista, em vez do texto cru do CHANGELOG */
+.notas-versao { display: grid; gap: 1rem; }
+.notas-versao h3 { margin: 0 0 0.35rem; font-size: 1rem; color: var(--cor-destaque-fg); }
+.notas-versao ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; color: var(--texto-suave); line-height: 1.4; overflow-wrap: anywhere; }

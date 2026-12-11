@@ -24,13 +24,13 @@ import { ModalPerfis } from "./sistema/Perfis";
 import {
   ModalConectados,
   ModalConectarMesa,
-  ModalEvolucao,
   ModalNovidades,
 } from "./sistema/Pequenos";
 import { ModalUsuarios } from "./sistema/Usuarios";
 import { ComoConectar } from "../componentes/ComoConectar";
 import { Modal } from "../componentes/Modal";
 import { abrirOnboarding } from "../estado/onboarding";
+import { abrirAjuda } from "../estado/ajuda";
 
 type Aberto =
   | "mesa"
@@ -42,7 +42,6 @@ type Aberto =
   | "seguir"
   | "catalogo"
   | "novidades"
-  | "evolucao"
   | "reconectar"
   | "como_conectar"
   | null;
@@ -293,8 +292,8 @@ export function Sistema() {
     },
     {
       id: "ajuda",
-      titulo: "Ajuda",
-      sub: "Guias, rede e novidades",
+      titulo: "Guias e novidades",
+      sub: "Manuais, rede e o que mudou",
       visivel: true,
     },
   ];
@@ -530,44 +529,40 @@ export function Sistema() {
                     >
                       Abrir para ver
                     </a>
-                    <a
-                      class="botao botao-link"
-                      href="/ajuda/guia.html#modo-emergencia"
+                    <button
+                      type="button"
+                      class="botao"
+                      onClick={() => abrirAjuda("guia", "modo-emergencia")}
                     >
                       Como usar
-                    </a>
+                    </button>
                   </span>
                 </span>
               </div>
             </div>
           </div>
 
-          <div class={classe("ajuda")} role="tabpanel" aria-label="Ajuda">
+          <div class={classe("ajuda")} role="tabpanel" aria-label="Guias e novidades">
             <div class="cartao menu-lista">
               <Item
-                titulo="Ajuda e guias"
-                sub="Como usar, rede e Wi-Fi, problemas comuns"
-                href="/ajuda/index.html"
+                titulo="Central de ajuda"
+                sub="Passo a passo do culto, problemas comuns, guias e glossário"
+                aoClicar={() => abrirAjuda("culto")}
               />
               <Item
                 titulo="Guia de referência"
                 sub="O que cada botão e campo faz, com exemplos"
-                href="/ajuda/guia.html"
+                aoClicar={() => abrirAjuda("guia")}
               />
               <Item
                 titulo="Rede e Wi-Fi"
                 sub="Configuração dos roteadores A e B e fiação"
-                href="/ajuda/rede.html"
+                aoClicar={() => abrirAjuda("rede")}
               />
               <Item
                 titulo="Catálogo visual"
                 sub="Cores, botões e medidor de cada tema"
                 aoClicar={() => setAberto("catalogo")}
-              />
-              <Item
-                titulo="Evolução"
-                sub="O que já está disponível e o que vem a seguir"
-                aoClicar={() => setAberto("evolucao")}
               />
               <Item
                 titulo="Novidades"
@@ -594,7 +589,6 @@ export function Sistema() {
       {aberto === "seguir" && <ModalSeguir aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
-      {aberto === "evolucao" && <ModalEvolucao aoFechar={fechar} />}
       {aberto === "como_conectar" && (
         <Modal aberto titulo="Como conectar outros aparelhos" aoFechar={fechar} acoes={<Botao onClick={fechar}>Fechar</Botao>}>
           <ComoConectar />

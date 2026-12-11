@@ -6,6 +6,7 @@ import { sugestaoMesa } from "../estado/conexaoMesa";
 import { conexao } from "../estado/controlador";
 import { ipMesa } from "../estado/mesa";
 import { admin } from "../estado/sessao";
+import { abrirAjuda } from "../estado/ajuda";
 import { ModalConectarMesa } from "../telas/sistema/Pequenos";
 import { Botao } from "./Botao";
 import { Modal } from "./Modal";
@@ -133,9 +134,16 @@ export function ModalReconectar({ aoFechar }: { aoFechar: () => void }) {
           </p>
         </details>
         <p class="suave">
-          <a href="/ajuda/rede.html" target="_blank" rel="noopener">
+          <button
+            type="button"
+            class="botao botao-fantasma"
+            onClick={() => {
+              aoFechar();
+              abrirAjuda("rede");
+            }}
+          >
             Guia de rede e Wi-Fi
-          </a>
+          </button>
         </p>
       </div>
     </Modal>

@@ -4,7 +4,7 @@
 .curva-eq { display: block; width: 100%; height: clamp(200px, 40vh, 440px); touch-action: none; user-select: none; background: var(--bg-principal); border-radius: var(--raio-card); }
 .eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
 .eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1; }
-.eq-rotulo { fill: var(--texto-secundario); font-size: 10px; }
+.eq-rotulo { fill: var(--texto-secundario); font-size: 11px; }
 .eq-area { stroke: none; pointer-events: none; }
 .eq-curva-banda { fill: none; stroke: var(--cor-banda, var(--cor-eq-curva)); stroke-width: 1; opacity: 0.35; pointer-events: none; }
 .eq-curva-banda.ativa { opacity: 0.9; stroke-width: 1.6; }

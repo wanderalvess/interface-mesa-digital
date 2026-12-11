@@ -74,3 +74,10 @@
   .faixa-envio .faixa-cabecalho { min-height: 96px; }
   .faixa-envio .faixa-num { white-space: nowrap; }
 }
+
+/* Retornos no celular: as faixas agora têm largura de sobra, então as letras podem ser maiores (mínimo ~11 px) */
+@media (max-width: 899px) {
+  .faixa-envio .fader-valor { font-size: 0.72rem; }
+  .faixa-envio .faixa-num { font-size: 0.72rem; }
+  .faixa-envio .faixa-nome { font-size: 0.76rem; max-height: 84px; }
+}

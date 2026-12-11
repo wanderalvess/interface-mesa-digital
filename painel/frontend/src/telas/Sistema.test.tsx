@@ -45,10 +45,10 @@ describe("Sistema: categorias", () => {
     logarComo("admin");
     montar();
     const abas = screen.getAllByRole("tab").map((t) => t.textContent ?? "");
-    for (const nome of ["Mesa e conexão", "Quem usa o painel", "Este aparelho", "O painel no computador", "Ajuda"]) expect(abas.some((a) => a.startsWith(nome))).toBe(true);
+    for (const nome of ["Mesa e conexão", "Quem usa o painel", "Este aparelho", "O painel no computador", "Guias e novidades"]) expect(abas.some((a) => a.startsWith(nome))).toBe(true);
     expect(screen.getByRole("tab", { name: /Mesa e conexão/ }).getAttribute("aria-selected")).toBe("true");
-    await userEvent.click(screen.getByRole("tab", { name: /Ajuda/ }));
-    expect(screen.getByRole("tab", { name: /Ajuda/ }).getAttribute("aria-selected")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: /Guias e novidades/ }));
+    expect(screen.getByRole("tab", { name: /Guias e novidades/ }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tab", { name: /Mesa e conexão/ }).getAttribute("aria-selected")).toBe("false");
   });
 
@@ -89,7 +89,7 @@ describe("Sistema: o que cada perfil vê", () => {
       expect(screen.queryByRole("button", { name: nome })).toBeNull();
     }
     // mas todos têm ajuda, novidades e sair
-    expect(screen.getByRole("link", { name: /Ajuda e guias/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Central de ajuda/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Novidades/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Encerrar sessão/ })).toBeTruthy();
   });
@@ -133,7 +133,7 @@ describe("Sistema: novidades e conectados", () => {
     montar();
     await userEvent.setup().click(screen.getByRole("button", { name: /Novidades/ }));
     expect(await screen.findByText(/Versão do painel: 9\.9\.9/)).toBeTruthy();
-    expect(screen.getByText(/- teste/)).toBeTruthy();
+    expect(screen.getByText("teste")).toBeTruthy();
   });
 
   it("lista os aparelhos conectados com o perfil por extenso", async () => {

@@ -8,6 +8,7 @@ import { ID_MASTER, idCanal } from "../dominio/ids";
 import { canaisVisiveis, podeAbrirCanal, soloLigado } from "../dominio/mixer";
 import { definirVarios, valorDeMute } from "../estado/comandos";
 import { canalSelecionado } from "../estado/canal";
+import { abrirAjuda } from "../estado/ajuda";
 import { conexao } from "../estado/controlador";
 import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
@@ -191,9 +192,9 @@ export function Inicio() {
       <nav class="inicio-ajuda" aria-label="Ajuda">
         <span class="suave">Precisa de ajuda?</span>
         {ATALHOS_DE_AJUDA.map((a) => (
-          <a key={a.href} class="inicio-link-ajuda" href={a.href} target="_blank" rel="noopener" title={a.descricao}>
+          <button key={a.secao} type="button" class="inicio-link-ajuda" onClick={() => abrirAjuda(a.secao)} title={a.descricao}>
             {a.rotulo}
-          </a>
+          </button>
         ))}
       </nav>
     </section>

@@ -47,8 +47,8 @@ describe("saudação e ajuda", () => {
     expect([4, 5, 11, 12, 17, 18, 23, 0].map(saudacao)).toEqual(["Boa noite", "Bom dia", "Bom dia", "Boa tarde", "Boa tarde", "Boa noite", "Boa noite", "Boa noite"]);
   });
 
-  it("atalhos de ajuda apontam para páginas da Ajuda offline que existem", () => {
-    expect(ATALHOS_DE_AJUDA.map((a) => a.href)).toEqual(["/ajuda/passos.html", "/ajuda/problemas.html", "/ajuda/guia.html"]);
+  it("atalhos de ajuda apontam para assuntos da tela Ajuda", () => {
+    expect(ATALHOS_DE_AJUDA.map((a) => a.secao)).toEqual(["culto", "problemas", "guia"]);
   });
 });
 

@@ -75,7 +75,7 @@ describe("modal Reconectar à mesa", () => {
       expect(within(dialogo).getByText(t)).toBeTruthy();
     }
     expect(within(dialogo).getByText(/Como o painel sabe onde está a mesa/)).toBeTruthy();
-    expect(within(dialogo).getByRole("link", { name: /Guia de rede/ }).getAttribute("href")).toBe("/ajuda/rede.html");
+    expect(within(dialogo).getByRole("button", { name: /Guia de rede/ })).toBeTruthy();
   });
 
   it("as duas opções manuais ficam no rodapé, como nos outros modais", async () => {

@@ -83,8 +83,9 @@ export function saudacao(hora: number): string {
   return "Boa noite";
 }
 
-export const ATALHOS_DE_AJUDA: ReadonlyArray<{ rotulo: string; href: string; descricao: string }> = [
-  { rotulo: "Primeiros passos", href: "/ajuda/passos.html", descricao: "Tarefas passo a passo (subir o pastor, mutar, retorno do músico…)" },
-  { rotulo: "Problemas comuns", href: "/ajuda/problemas.html", descricao: "Não conecta, apito, estalo, Wi-Fi caindo" },
-  { rotulo: "Guia de referência", href: "/ajuda/guia.html", descricao: "O que cada botão e campo faz, com os cuidados" },
+/** Atalhos do Início para a tela Ajuda (abrem dentro do painel, no assunto certo). */
+export const ATALHOS_DE_AJUDA: ReadonlyArray<{ rotulo: string; secao: "culto" | "problemas" | "guia"; descricao: string }> = [
+  { rotulo: "Passo a passo do culto", secao: "culto", descricao: "Tarefas passo a passo (subir o pastor, mutar, retorno do músico…)" },
+  { rotulo: "Problemas comuns", secao: "problemas", descricao: "Não conecta, apito, estalo, Wi-Fi caindo" },
+  { rotulo: "Guia de referência", secao: "guia", descricao: "O que cada botão e campo faz, com os cuidados" },
 ];

@@ -210,7 +210,7 @@
   .tela-mixer .pan-texto { display: none; }
   .tela-mixer .faixa-dinamica { height: 20px; margin-top: 0.1rem; }
   .tela-mixer .faixa-dinamica .leds { gap: 1px; }
-  .tela-mixer .faixa-dinamica .led { width: 14px; height: 9px; font-size: 0.5rem; }
+  .tela-mixer .faixa-dinamica .led { width: 16px; height: 11px; font-size: 0.58rem; }
 
   /* fader: trilho grosso e tampa larga com traço central */
   .tela-mixer .faixa-fader { gap: 0.2rem; }

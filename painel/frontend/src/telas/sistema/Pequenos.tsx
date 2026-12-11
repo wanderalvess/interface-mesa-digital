@@ -45,6 +45,32 @@ export function ModalEvolucao({ aoFechar }: { aoFechar: () => void }) {
   );
 }
 
+/** Mostra o CHANGELOG (markdown simples) como títulos e listas, sem os símbolos # e -. */
+function NotasDeVersao({ texto }: { texto: string }) {
+  const linhas = texto.split(/\r?\n/).filter((l) => l.trim() !== "");
+  const blocos: Array<{ titulo: string; itens: string[] }> = [];
+  for (const l of linhas) {
+    const t = l.trim();
+    if (/^##\s+/.test(t)) blocos.push({ titulo: t.replace(/^##\s+/, ""), itens: [] });
+    else if (/^#\s+/.test(t)) continue;
+    else if (/^[-*]\s+/.test(t)) {
+      if (blocos.length === 0) blocos.push({ titulo: "", itens: [] });
+      (blocos[blocos.length - 1] as { itens: string[] }).itens.push(t.replace(/^[-*]\s+/, "").replace(/\*\*/g, ""));
+    }
+  }
+  if (blocos.length === 0) return <pre class="notas">{texto}</pre>;
+  return (
+    <div class="notas-versao">
+      {blocos.map((b, i) => (
+        <section key={`${b.titulo}-${i}`}>
+          {b.titulo && <h3>{b.titulo}</h3>}
+          <ul>{b.itens.map((it, j) => <li key={j}>{it}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /** Notas de versão (o CHANGELOG do projeto) e a versão do painel. */
 export function ModalNovidades({ aoFechar }: { aoFechar: () => void }) {
   const carga = useCarga(() => api.novidades());
@@ -52,7 +78,7 @@ export function ModalNovidades({ aoFechar }: { aoFechar: () => void }) {
     <Modal aberto titulo="Novidades" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
       {carga.dados && <p class="suave">Versão do painel: {carga.dados.versao_painel || "—"}</p>}
       {carga.erro && <p class="msg-erro">Não foi possível carregar as novidades.</p>}
-      {carga.dados && (carga.dados.texto ? <pre class="notas">{carga.dados.texto}</pre> : <p>Sem notas de versão.</p>)}
+      {carga.dados && (carga.dados.texto ? <NotasDeVersao texto={carga.dados.texto} /> : <p>Sem notas de versão.</p>)}
     </Modal>
   );
 }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { estadoWs } from "../estado/controlador";
 import { cenaAtiva, ipMesa, mesaConectada } from "../estado/mesa";
 import { pedidosPendentes } from "../estado/monitor";
+import { secaoAjuda } from "../estado/ajuda";
 import { telaAtual } from "../estado/roteador";
 import { usuario } from "../estado/sessao";
 import { limparEstado, logarComo, mesaLida } from "../testes/util";
@@ -77,10 +78,12 @@ describe("tela Início", () => {
     expect(screen.getByRole("button", { name: /Sem conexão com o painel/ })).toBeTruthy();
   });
 
-  it("links da Ajuda offline", () => {
+  it("atalhos de ajuda abrem a tela Ajuda no assunto certo, sem sair do painel", async () => {
     logarComo("basico");
     render(<Inicio />);
-    const links = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    expect(links).toEqual(["/ajuda/passos.html", "/ajuda/problemas.html", "/ajuda/guia.html"]);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Problemas comuns" }));
+    expect(telaAtual.value).toBe("ajuda");
+    expect(secaoAjuda.value).toBe("problemas");
   });
 });
