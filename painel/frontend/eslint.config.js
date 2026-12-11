@@ -14,18 +14,4 @@ export default [
       eqeqeq: ["error", "always"],
     },
   },
-  // Front antigo (app.js, JS puro) — só enquanto ele existir. Roda com `npm run lint:legado`.
-  {
-    files: ["web/app.js"],
-    languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: { ...globals.browser } },
-    rules: {
-      "no-undef": "error",
-      "no-redeclare": "error",
-      "no-dupe-keys": "error",
-      "no-unreachable": "error",
-      "no-const-assign": "error",
-      "no-use-before-define": ["warn", { functions: false, variables: true }],
-      "no-unused-vars": ["warn", { args: "none" }],
-    },
-  },
 ];

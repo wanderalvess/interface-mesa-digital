@@ -15,6 +15,5 @@
   "servidor_web": {
     "host": "0.0.0.0",
     "porta": 8000
-  },
-  "front": "novo"
+  }
 }

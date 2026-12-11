@@ -2974,11 +2974,11 @@ async def cabecalhos_de_cache(request: Request, call_next):
 
 
 # ---------------------------------------------------------------------------
-# Qual front abre no endereço principal (migração para o front novo, em /novo/)
+# Endereço principal e atalhos antigos
 # ---------------------------------------------------------------------------
-# config.json: "front": "antigo" (padrão) ou "novo". Com "novo", o endereço principal e os
-# atalhos das abas levam para /novo/. Voltar atrás é só trocar para "antigo" e recarregar a
-# página: o redirecionamento é temporário (307), o navegador não o guarda.
+# O painel mora em /novo/. O front antigo (index.html, app.js e estilo.css na raiz) foi removido
+# na versão 1.13.0; o endereço principal e os atalhos das abas levam para /novo/. A chave "front"
+# do config.json não é mais lida (instalações antigas podem tê-la: é ignorada).
 
 TELA_DO_ATALHO = {
     "player": "media",
@@ -2992,46 +2992,25 @@ TELA_DO_ATALHO = {
 }
 
 
-def front_novo_ativo() -> bool:
-    """True quando o config.json manda abrir o front novo no endereço principal."""
-    return str(carregar_config().get("front", "antigo")).strip().lower() == "novo"
-
-
-def _index_antigo():
-    arquivo_index = DIR_WEB / "index.html"
-    if arquivo_index.exists():
-        return FileResponse(str(arquivo_index))
-    return JSONResponse(status_code=404, content={"erro": "index.html não encontrado"})
-
-
 @app.get("/", include_in_schema=False)
 @app.get("/index.html", include_in_schema=False)
 async def rota_raiz():
-    """Endereço principal: front antigo, ou o novo se o config.json pedir."""
-    if front_novo_ativo():
-        return RedirectResponse("/novo/", status_code=307)
-    return _index_antigo()
+    """Endereço principal: leva ao painel."""
+    return RedirectResponse("/novo/", status_code=307)
 
 
-# ---------------------------------------------------------------------------
-# Rotas diretas para abas da interface Web SPA
-# ---------------------------------------------------------------------------
-
-@app.get("/player")
-@app.get("/media")
-@app.get("/midia")
-@app.get("/mixer")
-@app.get("/sistema")
-@app.get("/cenas")
-@app.get("/retornos")
-@app.get("/grupos")
-async def rota_spa_navegador(request: Request):
-    """Permite acesso direto por URL às abas da SPA."""
-    # No front novo (config "front": "novo"), leva para a tela equivalente em /novo/.
-    if front_novo_ativo():
-        tela = TELA_DO_ATALHO.get(request.url.path.strip("/"), "mixer")
-        return RedirectResponse(f"/novo/#/{tela}", status_code=307)
-    return _index_antigo()
+@app.get("/player", include_in_schema=False)
+@app.get("/media", include_in_schema=False)
+@app.get("/midia", include_in_schema=False)
+@app.get("/mixer", include_in_schema=False)
+@app.get("/sistema", include_in_schema=False)
+@app.get("/cenas", include_in_schema=False)
+@app.get("/retornos", include_in_schema=False)
+@app.get("/grupos", include_in_schema=False)
+async def rota_atalho(request: Request):
+    """Atalhos antigos por URL: abrem a tela equivalente do painel."""
+    tela = TELA_DO_ATALHO.get(request.url.path.strip("/"), "mixer")
+    return RedirectResponse(f"/novo/#/{tela}", status_code=307)
 
 
 # Ajuda é pública e montada explicitamente

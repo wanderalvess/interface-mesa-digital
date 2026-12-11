@@ -2,7 +2,7 @@
   "name": "Mesa Digital AXIOS 24S",
   "short_name": "Mesa Digital",
   "description": "Painel de controle para a mesa de som digital Duonn AXIOS 24S",
-  "start_url": "/",
+  "start_url": "/novo/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0C0E12",

@@ -88,8 +88,9 @@ class TestAutenticacaoPin:
             assert resp_index.status_code == 200
 
             # Estáticos da tela
-            assert client.get("/estilo.css").status_code == 200
-            assert client.get("/app.js").status_code == 200
+            html = client.get("/novo/").text
+            for arquivo in (p for p in html.split('"') if p.startswith("/novo/assets/")):
+                assert client.get(arquivo).status_code == 200, arquivo
 
             # Endpoint público de diagnóstico (/api/info)
             resp_info = client.get("/api/info")

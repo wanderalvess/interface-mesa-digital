@@ -1,4 +1,4 @@
-"""Cabeçalhos de cache e a chave "front" do config.json (troca do front antigo pelo novo)."""
+"""Cabeçalhos de cache e o endereço principal (o front antigo saiu na 1.13.0; a raiz leva ao painel)."""
 import json
 
 import pytest
@@ -15,16 +15,6 @@ def client():
         yield c
 
 
-def definir_front(valor):
-    """Grava a chave "front" no config.json temporário do teste (ver conftest.py)."""
-    cfg = json.loads(api_mod.ARQ_CONFIG.read_text(encoding="utf-8"))
-    if valor is None:
-        cfg.pop("front", None)
-    else:
-        cfg["front"] = valor
-    api_mod.ARQ_CONFIG.write_text(json.dumps(cfg), encoding="utf-8")
-
-
 def asset_js_do_front_novo(client) -> str:
     html = client.get("/novo/").text
     return next(p for p in html.split('"') if p.startswith("/novo/assets/") and p.endswith(".js"))
@@ -32,7 +22,7 @@ def asset_js_do_front_novo(client) -> str:
 
 class TestCache:
     def test_paginas_revalidam_sempre(self, client):
-        for caminho in ["/", "/novo/", "/novo/sw.js", "/app.js", "/estilo.css", "/emergencia.html"]:
+        for caminho in ["/", "/novo/", "/novo/sw.js", "/sw.js", "/manifest.json", "/emergencia.html"]:
             r = client.get(caminho)
             assert r.status_code == 200, caminho
             assert r.headers["cache-control"] == CACHE_REVALIDAR, caminho
@@ -53,22 +43,16 @@ class TestCache:
         assert "cache-control" not in r.headers
 
 
-class TestTrocaDeFront:
-    def test_padrao_e_o_front_antigo(self, client):
-        definir_front(None)
-        r = client.get("/", follow_redirects=False)
-        assert r.status_code == 200
-        assert "view-mixer" in r.text  # index.html antigo
-        assert client.get("/mixer", follow_redirects=False).status_code == 200
+class TestEnderecoPrincipal:
+    """O front antigo foi removido na 1.13.0: a raiz e os atalhos levam sempre ao painel, com ou sem a chave "front"."""
 
-    @pytest.mark.parametrize("valor", ["antigo", "", "qualquer", "ANTIGO"])
-    def test_valor_diferente_de_novo_mantem_o_antigo(self, client, valor):
-        definir_front(valor)
-        assert client.get("/", follow_redirects=False).status_code == 200
-
-    @pytest.mark.parametrize("valor", ["novo", "Novo", " novo "])
-    def test_front_novo_redireciona_a_raiz(self, client, valor):
-        definir_front(valor)
+    @pytest.mark.parametrize("valor", [None, "antigo", "novo", "qualquer"])
+    def test_raiz_leva_ao_painel_e_ignora_a_chave_antiga(self, client, valor):
+        cfg = json.loads(api_mod.ARQ_CONFIG.read_text(encoding="utf-8"))
+        cfg.pop("front", None)
+        if valor is not None:
+            cfg["front"] = valor
+        api_mod.ARQ_CONFIG.write_text(json.dumps(cfg), encoding="utf-8")
         for caminho in ["/", "/index.html"]:
             r = client.get(caminho, follow_redirects=False)
             assert r.status_code == 307, caminho
@@ -79,20 +63,12 @@ class TestTrocaDeFront:
         [("/mixer", "mixer"), ("/midia", "media"), ("/media", "media"), ("/player", "media"),
          ("/sistema", "sistema"), ("/cenas", "cenas"), ("/retornos", "retornos"), ("/grupos", "grupos")],
     )
-    def test_front_novo_atalhos_abrem_a_tela_certa(self, client, atalho, tela):
-        definir_front("novo")
+    def test_atalhos_abrem_a_tela_certa(self, client, atalho, tela):
         r = client.get(atalho, follow_redirects=False)
         assert r.status_code == 307
         assert r.headers["location"] == f"/novo/#/{tela}"
 
-    def test_front_novo_nao_esconde_ajuda_nem_emergencia(self, client):
-        definir_front("novo")
+    def test_ajuda_e_emergencia_continuam(self, client):
         assert client.get("/emergencia.html", follow_redirects=False).status_code == 200
         assert client.get("/ajuda/", follow_redirects=False).status_code == 200
         assert client.get("/novo/", follow_redirects=False).status_code == 200
-
-    def test_voltar_atras_e_imediato(self, client):
-        definir_front("novo")
-        assert client.get("/", follow_redirects=False).status_code == 307
-        definir_front("antigo")
-        assert client.get("/", follow_redirects=False).status_code == 200
