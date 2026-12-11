@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.14.0 - 2026-12-11
+
+- build: front novo atualizado
+- feat(app): cenas, canais protegidos, macros e backup no app sem o PC; exportar arquivos funciona no APK
+- fix(app): Zerar ganhos do EQ da saída funciona no app sem o PC (antes chamava o servidor)
+
 ## 1.13.0 - 2026-12-11
 
 - feat: ícone único em grafite e azul (app Android, atalho do Windows, navegador e logotipo)
