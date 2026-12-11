@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.14.1 - 2026-12-11
+
+- build: front novo atualizado
+- fix(front): botões de 44 px nas telas de conteúdo e janelas no celular, janela mais alta no celular deitado e editor de macro arrumado
+
 ## 1.14.0 - 2026-12-11
 
 - build: front novo atualizado
