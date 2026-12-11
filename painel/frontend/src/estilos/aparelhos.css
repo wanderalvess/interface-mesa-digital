@@ -324,3 +324,21 @@
 /* Master ao lado: o valor em dB quebra em duas linhas ("−35,0" / "dB") quando não cabe, em vez de sair da coluna.
    No tablet, com a fonte do sistema maior, o R passava da borda da coluna. */
 .mixer-area > .faixa-master .fader-valor { white-space: normal; max-width: 100%; min-width: 0; line-height: 1.15; padding-inline: 0.1rem; overflow-wrap: anywhere; text-align: center; }
+
+/* Telas de conteúdo (as que rolam: Cenas, Configurações, Início, Ajuda…) e janelas: botões no tamanho de toque do padrão (44 px),
+   mesmo com a moldura compacta do celular. O aperto de 38 e 30 px acima vale só para as telas fixas do mixer, onde tudo precisa caber sem rolar. */
+.app-cheia:not(.app-fixo) > .conteudo .botao,
+.app-cheia:not(.app-fixo) > .conteudo .aba,
+.app-cheia:not(.app-fixo) > .conteudo .tema-botao,
+.modal .botao { min-height: var(--altura-min-toque); }
+.macro-passos .botao { min-width: var(--altura-min-toque); }
+.modal-fechar, .aviso-fechar { min-width: var(--altura-min-toque); min-height: var(--altura-min-toque); place-items: center; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-cheia:not(.app-fixo) > .conteudo .botao, .modal .botao { font-size: 0.88rem; padding-inline: 0.8rem; }
+  /* Celular deitado: a janela usa quase toda a altura e fica mais larga, para o conteúdo não virar uma fresta. */
+  .modal-fundo { padding: 0.4rem; }
+  .modal { width: min(100%, 640px); max-height: calc(100vh - 0.8rem); max-height: calc(100dvh - 0.8rem); }
+  .modal-topo { padding: 0.4rem 1rem 0.2rem; }
+  .modal-corpo { padding-bottom: 0.6rem; }
+  .modal-rodape { padding: 0.4rem 1rem 0.5rem; }
+}
