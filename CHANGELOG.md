@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.12.2 - 2026-12-10
+
+- feat(front): Ajuda dentro do painel (guias, passo a passo e glossário abrem embaixo, sem sair do app), Sistema e Retornos revisados, letras e toque ajustados
+- fix(front): Retornos sem rolagem de lado e com faixas largas no celular, título do EQ do canal, área de toque das bandas do EQ e botão de importar macro
+
 ## 1.12.1 - 2026-12-10
 
 - fix(front): botões desabilitados com cara de botão, seletor dos Pads no tamanho certo, rótulos dos envios do canal numa linha e salvar cena em destaque
