@@ -15,6 +15,24 @@ Estado em uma frase (2026-12-11, versão 1.12.2): o painel novo é o padrão das
 - **Tela de carregamento** segue o tema escolhido (era sempre âmbar, enquanto o app abre em grafite e azul).
 - **iPhone e iPad (preparo, sem aparelho para testar):** ícone e modo aplicativo ao "Adicionar à Tela de Início" e campos com 16 px só no Safari do iOS, para a página não dar zoom ao tocar num campo.
 
+### App sem o PC (2026-12-11, versão 1.14.0)
+A igreja usa só tablet e celular, sem o servidor do PC. O que existia só com o PC e passou a existir no app, guardado no aparelho:
+- **Cenas** (tela Cenas no app): salvar, carregar com os faders subindo em 3 s, renomear, excluir, exportar e importar. A cena do app **não mexe em 48 V, Hi-Z nem roteamento** (as mesmas exclusões das Configurações guardadas); o arquivo é o mesmo do painel do PC.
+- **Canais protegidos** nas cenas.
+- **Macros**, com os mesmos passos do PC (inclusive "Carregar cena") e Desfazer.
+- **Backup do app** em um arquivo (Configurações > Mesa): cenas, macros, presets, nomes e cores, configurações guardadas, visões e aparência. Perfis e PINs não entram. Restaurar não manda nada para a mesa.
+- **Aparência do mixer** (Normal, Analógico, Palco e tamanho) e **Catálogo visual**, em Configurações.
+- **RTA ao fundo** no EQ da saída, pelo microfone do aparelho.
+- **Procurar a mesa** na tela de conexão: tenta o endereço digitado, o do Wi-Fi da mesa e o do cabo. Não varre a rede.
+- **Exportar arquivos no APK**: o Android não baixa arquivos de dentro do app, então nenhuma exportação funcionava no tablet (presets, macros, configurações guardadas, registro). Agora o app abre a tela de compartilhar do Android. **Não testado em aparelho**: o código nativo só é compilado na geração do APK.
+- **Zerar ganhos do EQ da saída** no app chamava o servidor do PC e falhava; corrigido.
+
+Continua só com o PC: vários aparelhos ao mesmo tempo, Músicos no celular / Meu retorno, seguir outro aparelho e a medição com sweep. A mesa aceita uma conexão só; sem um ponto central não há como.
+
+A conferir no tablet: cena carregando na mesa real (canal 24 primeiro), exportar e importar pelo compartilhar do Android, RTA ao fundo e Procurar a mesa no Wi-Fi AXIOS24S.
+
+Próximo passo combinado: **Firebase por último** (conta, igreja e sincronização do que está acima).
+
 ### Recomendações para as decisões em aberto (2026-12-11)
 - **Cor única do app:** adotar o grafite e azul do tema Forge como identidade (é o que o app mostra desde a 1.12.0). A tela de carregamento já segue o tema. Falta só o **ícone do launcher**, ainda âmbar sobre preto: trocar exige regerar os ícones (`painel/app-android/gerar_icone.py`) e gerar um APK novo. Não foi trocado porque muda a cara do app na tela do aparelho: confirme antes.
 - **iOS / Safari:** não fazer app nativo (exige Mac, Xcode e conta Apple paga por ano). Usar o painel do PC no Safari, adicionado à Tela de Início. O preparo acima está feito; o resto depende de um iPhone na mão (tela cheia não existe no iPhone, só o modo aplicativo; conferir toque nos faders e reconexão do WebSocket ao desbloquear a tela).
@@ -187,7 +205,7 @@ Tudo o que ficou aberto na conversa do app no celular (Xiaomi, modo demonstraç�
 **Conferir no APK (pedido em 2026-12-05, quando a outra sessão terminar)**
 - [x] Conferido no tablet (APK 1.8.0-dev1, demonstração, 2026-12-05). **Funcionam no app:** "+ Visão" (cria e mostra a aba, guarda no aparelho); copiar EQ/gate/compressor para vários canais, com Desfazer ("Copiado do CH 1 para 1 canal"); o Modo Simples (menu "Volume e mute").
 - [x] Cor e ícone de instrumento por canal agora são guardados no aparelho no app direto (APK 1.8.0-dev2, conferido no tablet); também dá para salvar só o ícone, sem digitar nome.
-- [ ] **Não existem no app direto (dependem do servidor do PC):** canais protegidos nas cenas e Cenas (não existem no app); QR Code do painel e "seguir outro aparelho" (ficam em Sistema, que não existe no app); presets de canal (usam o servidor).
+- [~] **Não existem no app direto:** QR Code do painel e "seguir outro aparelho" (dependem do servidor do PC). Cenas, canais protegidos e macros passaram a existir no app em 2026-12-11; presets de canal já existiam (guardados no aparelho).
 - [x] Defeitos do mixer corrigidos e conferidos no tablet (2026-12-05): visão com um canal não estica mais (largura máxima de 200 px por canal), leituras L e R do Master separadas, botão invisível "topo-cena" não existe mais no app direto. Não conferidos: aparência Normal/Analógico/Palco e densidade, catálogo visual e RTA ao fundo no EQ Saída, e o celular.
 
 **Tablet Xiaomi, 1600×2560 (2026-12-05)**

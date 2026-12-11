@@ -1,3 +1,4 @@
+import { entregarArquivo } from "../componentes/entregarArquivo";
 import { useRef, useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
@@ -66,12 +67,7 @@ export function ConfiguracoesGuardadas() {
   };
 
   const exportar = (i: Instantaneo) => {
-    const url = URL.createObjectURL(new Blob([paraArquivo(i)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `mesa-${i.nome.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "config"}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void entregarArquivo(`mesa-${i.nome.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "config"}.json`, paraArquivo(i));
   };
 
   const importar = async (e: Event) => {

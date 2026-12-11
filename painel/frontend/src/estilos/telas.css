@@ -346,3 +346,5 @@ button.inicio-link-ajuda { background: none; border: 0; padding: 0; font: inheri
 .registro-filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 0.8rem; margin: 0.4rem 0; }
 .registro-filtros label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--texto-suave); }
 .registro-filtros .seletor, .registro-filtros .entrada-texto { width: auto; min-width: 9rem; }
+.backup-app-previa { display: grid; gap: 0.5rem; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--borda-suave); }
+.backup-app-previa h3 { margin: 0; font-size: 1rem; }

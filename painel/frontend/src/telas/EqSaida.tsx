@@ -1,6 +1,8 @@
 import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
 import type { LeituraRta } from "../api/tipos";
+import { FS_PADRAO, espectroTercoOitava } from "../dominio/rta";
+import { CapturaMicrofone } from "../estado/microfone";
 import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
@@ -31,7 +33,10 @@ const SECOES: ReadonlyArray<{ id: Secao; rotulo: string }> = [
 /** As quatro seções ficam todas montadas; só a escolhida aparece (assim nada perde o que estava sendo arrastado). */
 const secao = signal<Secao>("eq");
 
-/** RTA por trás da curva: só LÊ o RTA que já está ligado na tela Medição (não liga nem desliga nada). */
+/**
+ * RTA por trás da curva. Com o PC, só LÊ o RTA que já está ligado na tela Medição (não liga nem desliga nada).
+ * No app direto, usa o microfone do próprio aparelho enquanto o botão estiver ligado e o solta ao desligar ou sair da tela.
+ */
 function useRtaAoFundo(ligado: boolean): { leitura: LeituraRta | null; aviso: string } {
   const [leitura, setLeitura] = useState<LeituraRta | null>(null);
   const [aviso, setAviso] = useState("");
@@ -42,6 +47,25 @@ function useRtaAoFundo(ligado: boolean): { leitura: LeituraRta | null; aviso: st
       return;
     }
     let vivo = true;
+    if (modoDireto.peek()) {
+      const captura = new CapturaMicrofone();
+      let t: ReturnType<typeof setInterval> | null = null;
+      captura.iniciar().then(
+        () => {
+          if (!vivo) return void captura.parar();
+          t = setInterval(() => {
+            const e = espectroTercoOitava(captura.ler(), FS_PADRAO);
+            setLeitura({ centros: e.centros, db: e.db, pico_dbfs: e.pico_dbfs });
+          }, 250);
+        },
+        () => vivo && setAviso("Não foi possível ligar o microfone deste aparelho. Confira a permissão de microfone do app."),
+      );
+      return () => {
+        vivo = false;
+        if (t) clearInterval(t);
+        void captura.parar();
+      };
+    }
     const ler = async () => {
       try {
         const d = await api.rtaLer();
@@ -198,11 +222,9 @@ export function EqSaida() {
             <header class="cartao-cabecalho">
               <span class="suave">Arraste um ponto para cima ou para baixo para mudar o ganho.</span>
               <div class="linha">
-                {!modoDireto.value && (
-                  <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
-                    {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
-                  </button>
-                )}
+                <button type="button" class="botao botao-alternar" aria-pressed={mostrarRta} onClick={() => setMostrarRta(!mostrarRta)}>
+                  {mostrarRta ? "RTA ao fundo: ligado" : "Mostrar RTA ao fundo"}
+                </button>
                 <Botao disabled={travado} onClick={() => void zerar()}>
                   Zerar ganhos
                 </Botao>

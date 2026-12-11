@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { ErroApi, api } from "../api/rest";
+import { ErroApi } from "../api/rest";
 import type { Cena } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { confirmar } from "../componentes/Confirmacao";
 import { Modal } from "../componentes/Modal";
+import { entregarArquivo } from "../componentes/entregarArquivo";
+
 import { mensagemDe } from "../componentes/useCarga";
 import { canais48vDoErro, cenaDeArquivo, motivoMesaNaoPronta, nomeDoArquivoDeCena, podeCarregarCena, podeSalvarCena, textoAviso48v } from "../dominio/cenas";
 import { mostrarAviso } from "../estado/avisos";
+import { fonteCenas } from "../estado/cenasLocal";
+import { modoDireto } from "../estado/modoDireto";
 import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 import { Macros } from "./Macros";
@@ -45,7 +49,9 @@ function NomeDaCena({ titulo, rotuloBotao, inicial, aoFechar, aoConfirmar }: { t
       <form class="formulario" onSubmit={enviar}>
         {titulo === "Salvar nova cena" && (
           <p class="suave">
-            Guarda os ajustes atuais que o painel lê da mesa (faders, mutes, pan, ganho, 48 V, EQ, envios e outros). Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V muda pela sequência segura.
+            {modoDireto.value
+              ? "Guarda os ajustes atuais que o app lê da mesa (faders, mutes, pan, ganho, EQ, envios e outros). Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora. O 48 V não entra: ele fica como estiver."
+              : "Guarda os ajustes atuais que o painel lê da mesa (faders, mutes, pan, ganho, 48 V, EQ, envios e outros). Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V muda pela sequência segura."}
           </p>
         )}
         <CampoTexto rotulo="Nome da cena" value={nome} maxLength={35} onInput={(e) => setNome((e.target as HTMLInputElement).value)} />
@@ -97,21 +103,21 @@ export function Cenas() {
 
   // Atualiza ao abrir (o servidor também avisa por WebSocket quando algo muda).
   useEffect(() => {
-    api.cenas().then(
+    fonteCenas().cenas().then(
       (r) => {
         cenas.value = r.cenas;
         if (r.cena_ativa) cenaAtiva.value = r.cena_ativa;
       },
       () => undefined,
     );
-    api.protecaoCenas().then(
+    fonteCenas().protecaoCenas().then(
       (r) => setProtegidos(r.canais ?? []),
       () => undefined,
     );
   }, []);
 
   const recarregarLista = async () => {
-    const r = await api.cenas();
+    const r = await fonteCenas().cenas();
     cenas.value = r.cenas;
     cenaAtiva.value = r.cena_ativa || "";
   };
@@ -119,13 +125,8 @@ export function Cenas() {
   const campoArquivo = useRef<HTMLInputElement>(null);
   const exportarCena = async (nome: string) => {
     try {
-      const arq = await api.exportarCena(nome);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(arq, null, 2)], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nomeDoArquivoDeCena(nome);
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const arq = await fonteCenas().exportarCena(nome);
+      if ((await entregarArquivo(nomeDoArquivoDeCena(nome), JSON.stringify(arq, null, 2))) === "falhou") mostrarAviso("Não foi possível exportar a cena.", "erro");
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível exportar a cena."), "erro");
     }
@@ -135,7 +136,7 @@ export function Cenas() {
     if (!f) return;
     const cena = cenaDeArquivo(await f.text());
     if (!cena) return mostrarAviso("Este arquivo não é uma cena exportada pelo painel.", "erro");
-    const enviar = (substituir: boolean) => api.importarCena({ ...cena, substituir });
+    const enviar = (substituir: boolean) => fonteCenas().importarCena({ ...cena, substituir });
     try {
       let r;
       try {
@@ -147,7 +148,7 @@ export function Cenas() {
         r = await enviar(true);
       }
       await recarregarLista();
-      mostrarAviso(`Cena "${r.nome}" importada (${r.ajustes} ajustes${r.descartados ? `; ${r.descartados} que este painel não conhece ficaram de fora` : ""}). A mesa não mudou: carregue a cena quando quiser.`, "sucesso", 6000);
+      mostrarAviso(`Cena "${r.nome}" importada (${r.ajustes} ajustes${r.descartados ? `; ${r.descartados} que não foram reconhecidos ficaram de fora` : ""}). A mesa não mudou: carregue a cena quando quiser.`, "sucesso", 6000);
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível importar a cena."), "erro");
     }
@@ -166,7 +167,7 @@ export function Cenas() {
   const executarCarregar = async (nome: string, confirmar48v: boolean) => {
     setDialogo(null);
     try {
-      const r = await api.carregarCena(nome, confirmar48v);
+      const r = await fonteCenas().carregarCena(nome, confirmar48v);
       cenaAtiva.value = nome;
       const fixos = r?.canais_preservados ?? [];
       mostrarAviso(`Cena "${nome}" carregada.${fixos.length ? ` Canais protegidos ficaram como estavam: ${fixos.join(", ")}.` : ""}`, "sucesso");
@@ -180,7 +181,7 @@ export function Cenas() {
   const salvarComo = async (nome: string) => {
     if (!exigirMesa("salvar")) return;
     try {
-      await api.salvarCena(nome);
+      await fonteCenas().salvarCena(nome);
       cenaAtiva.value = nome;
       mostrarAviso(`Cena "${nome}" salva.`, "sucesso");
       setDialogo(null);
@@ -192,7 +193,7 @@ export function Cenas() {
 
   const renomear = async (antigo: string, novo: string) => {
     try {
-      await api.renomearCena(antigo, novo);
+      await fonteCenas().renomearCena(antigo, novo);
       if (cenaAtiva.value === antigo) cenaAtiva.value = novo;
       mostrarAviso(`Cena renomeada para "${novo}".`, "sucesso");
       setDialogo(null);
@@ -211,7 +212,7 @@ export function Cenas() {
     });
     if (!ok) return;
     try {
-      await api.excluirCena(nome);
+      await fonteCenas().excluirCena(nome);
       if (cenaAtiva.value === nome) cenaAtiva.value = "";
       mostrarAviso(`Cena "${nome}" excluída.`, "sucesso");
       await recarregarLista();
@@ -225,7 +226,9 @@ export function Cenas() {
       <header class="tela-cabecalho">
         <h1 id="titulo-cenas">Cenas</h1>
         <p class="suave">
-          Uma cena guarda tudo o que o painel lê da mesa. Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V passa pela sequência segura. Se a cena liga o 48 V, o painel pergunta antes se são microfones condensador.
+          {modoDireto.value
+            ? "Uma cena guarda o que o app lê da mesa e fica neste aparelho. Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora. A cena não mexe no 48 V, no Hi-Z nem no roteamento: esses ficam como estiverem."
+            : "Uma cena guarda tudo o que o painel lê da mesa. Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V passa pela sequência segura. Se a cena liga o 48 V, o painel pergunta antes se são microfones condensador."}
         </p>
       </header>
 
@@ -285,7 +288,7 @@ export function Cenas() {
       {salvar && (
         <p class="linha suave">
           <Botao onClick={() => campoArquivo.current?.click()}>Importar cena de arquivo…</Botao>
-          <span>Para trazer uma cena de outro painel. Importar só guarda a cena; a mesa não muda até você carregar.</span>
+          <span>Para trazer uma cena de outro aparelho ou do painel do PC. Importar só guarda a cena; a mesa não muda até você carregar.</span>
           <input ref={campoArquivo} class="visualmente-oculto" tabIndex={-1} type="file" accept=".json,application/json" aria-label="Importar cena" onChange={(e) => void importarCena((e.currentTarget as HTMLInputElement).files?.[0] ?? null)} />
         </p>
       )}

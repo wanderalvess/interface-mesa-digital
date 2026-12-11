@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { alteracoesParaCsv, filtrarAlteracoes, nomeDoArquivoCsv, pessoasDe, type Alteracao } from "../dominio/alteracoes";
 import { mostrarAviso } from "../estado/avisos";
 import { Botao } from "./Botao";
+import { entregarArquivo } from "./entregarArquivo";
 
 const POR_PAGINA = 30;
 
@@ -11,23 +12,9 @@ const quando = (t: number): string =>
 /** Entrega o CSV: compartilhar (celular e app) quando o aparelho oferece, senão baixar o arquivo. */
 async function exportar(lista: Alteracao[]): Promise<void> {
   const nome = nomeDoArquivoCsv();
-  const csv = alteracoesParaCsv(lista);
-  try {
-    const arquivo = new File([csv], nome, { type: "text/csv" });
-    if (typeof navigator.canShare === "function" && navigator.canShare({ files: [arquivo] })) {
-      await navigator.share({ files: [arquivo], title: "Registro de alterações" });
-      return;
-    }
-  } catch (e) {
-    if ((e as Error)?.name === "AbortError") return; // a pessoa fechou a folha de compartilhar
-  }
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nome;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  mostrarAviso(`Arquivo ${nome} salvo.`, "sucesso");
+  const r = await entregarArquivo(nome, alteracoesParaCsv(lista), "text/csv");
+  if (r === "baixado") mostrarAviso(`Arquivo ${nome} salvo.`, "sucesso");
+  else if (r === "falhou") mostrarAviso("Não foi possível exportar o registro.", "erro");
 }
 
 /** Lista do registro de alterações com filtro por pessoa e por dia e exportação. `registros` do mais novo para o mais antigo. */

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { api } from "../api/rest";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { confirmar } from "../componentes/Confirmacao";
 import { Modal } from "../componentes/Modal";
+import { entregarArquivo } from "../componentes/entregarArquivo";
+
 import { mensagemDe } from "../componentes/useCarga";
 import {
   MAX_PASSOS, MODELOS, comCenaPrimeiro, dbParaEnvio, dbParaFader, descreverPasso, lerDb, macroDeJson, macroParaJson, problemaDaMacro,
   type Macro, type MacroNova, type Passo,
 } from "../dominio/macros";
 import { mostrarAviso } from "../estado/avisos";
+import { fonteMacros } from "../estado/macrosLocal";
 import { cenas as cenasGuardadas, mesaConectada, modoDemo, nomeDoAux, nomeDoCanal } from "../estado/mesa";
 import { admin } from "../estado/sessao";
 
@@ -98,8 +100,8 @@ function Editor({ inicial, id, cenas, aoFechar, aoSalvar }: { inicial: MacroNova
     setOcupado(true);
     setErro("");
     try {
-      if (id) await api.editarMacro(id, { ...m, nome: m.nome.trim() });
-      else await api.criarMacro({ ...m, nome: m.nome.trim() });
+      if (id) await fonteMacros().editarMacro(id, { ...m, nome: m.nome.trim() });
+      else await fonteMacros().criarMacro({ ...m, nome: m.nome.trim() });
       mostrarAviso("Macro salva.", "sucesso");
       aoSalvar();
     } catch (e) {
@@ -160,7 +162,7 @@ export function Macros() {
 
   const carregar = async () => {
     try {
-      const r = await api.macros();
+      const r = await fonteMacros().macros();
       setLista(r.macros ?? []);
       setDesfazer(r.desfazer ?? null);
     } catch (e) {
@@ -181,7 +183,7 @@ export function Macros() {
     }
     setOcupado(m.id);
     try {
-      const r = await api.executarMacro(m.id);
+      const r = await fonteMacros().executarMacro(m.id);
       mostrarAviso(`Macro "${r.executada}" executada (${r.comandos} comandos).`, "sucesso");
       await carregar();
     } catch (e) {
@@ -192,7 +194,7 @@ export function Macros() {
   };
   const desfazerUltima = async () => {
     try {
-      const r = await api.desfazerMacro();
+      const r = await fonteMacros().desfazerMacro();
       mostrarAviso(`Macro "${r.desfeita}" desfeita.`, "sucesso");
       await carregar();
     } catch (e) {
@@ -202,19 +204,14 @@ export function Macros() {
   const excluir = async (m: Macro) => {
     if (!(await confirmar({ titulo: "Excluir macro?", texto: `A macro "${m.nome}" será apagada.`, confirmar: "Excluir", perigo: true }))) return;
     try {
-      await api.excluirMacro(m.id);
+      await fonteMacros().excluirMacro(m.id);
       await carregar();
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível excluir."), "erro");
     }
   };
-  const exportar = (m: Macro) => {
-    const url = URL.createObjectURL(new Blob([macroParaJson(m)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `macro-${m.nome.replace(/[^\w-]+/g, "_")}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const exportar = async (m: Macro) => {
+    if ((await entregarArquivo(`macro-${m.nome.replace(/[^\w-]+/g, "_")}.json`, macroParaJson(m))) === "falhou") mostrarAviso("Não foi possível exportar a macro.", "erro");
   };
   const importar = async (f: File | null) => {
     if (!f) return;

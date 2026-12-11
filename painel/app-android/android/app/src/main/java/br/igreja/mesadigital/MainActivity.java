@@ -1,16 +1,22 @@
 package br.igreja.mesadigital;
 
+import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -27,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         ajustarBarras();
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new PonteBarras(), "AndroidBarras");
+            getBridge().getWebView().addJavascriptInterface(new PonteArquivos(), "AndroidArquivos");
         }
     }
 
@@ -49,6 +56,43 @@ public class MainActivity extends BridgeActivity {
                 ctl.setAppearanceLightStatusBars(fundoClaro);
                 ctl.setAppearanceLightNavigationBars(fundoClaro);
             });
+        }
+    }
+
+    /**
+     * O WebView não baixa arquivos sozinho (o link de download do navegador não faz nada aqui). O front chama isto para
+     * exportar backup, cenas, presets, macros e o registro: grava o texto num arquivo temporário do app e abre a tela de
+     * compartilhar do Android, onde a pessoa escolhe salvar em Arquivos, no Drive, mandar por WhatsApp etc.
+     */
+    private class PonteArquivos {
+        @JavascriptInterface
+        public boolean compartilhar(String nome, String texto, String tipo) {
+            try {
+                String seguro = (nome == null ? "arquivo.txt" : nome).replaceAll("[^A-Za-z0-9._-]", "_");
+                if (seguro.isEmpty() || seguro.startsWith(".")) seguro = "arquivo" + seguro;
+                File pasta = new File(getCacheDir(), "exportados");
+                if (!pasta.exists() && !pasta.mkdirs()) return false;
+                File arquivo = new File(pasta, seguro);
+                try (FileOutputStream saida = new FileOutputStream(arquivo)) {
+                    saida.write((texto == null ? "" : texto).getBytes(StandardCharsets.UTF_8));
+                }
+                final Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", arquivo);
+                final String mime = (tipo == null || tipo.isEmpty()) ? "application/octet-stream" : tipo;
+                final String titulo = seguro;
+                runOnUiThread(() -> {
+                    Intent envio = new Intent(Intent.ACTION_SEND);
+                    envio.setType(mime);
+                    envio.putExtra(Intent.EXTRA_STREAM, uri);
+                    envio.putExtra(Intent.EXTRA_SUBJECT, titulo);
+                    envio.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    Intent escolha = Intent.createChooser(envio, titulo);
+                    escolha.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(escolha);
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
 

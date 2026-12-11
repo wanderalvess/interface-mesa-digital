@@ -5,7 +5,6 @@ import { EditorDeVisao } from "./EditorDeVisao";
 import { carregarVisualCanais } from "../estado/visualCanais";
 import { useLargura } from "../componentes/useLargura";
 import { telaBaixa } from "../estado/telaCheia";
-import { modoDireto } from "../estado/modoDireto";
 import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
@@ -278,7 +277,7 @@ export function Mixer() {
         <h1 id="titulo-mixer" class="so-leitor">
           Mixer
         </h1>
-        {!modoDireto.value && <span class="etiqueta etiqueta-cena">Cena: {cenaAtiva.value || "nenhuma"}</span>}
+        <span class="etiqueta etiqueta-cena">Cena: {cenaAtiva.value || "nenhuma"}</span>
         {somenteLeitura.value && <span class="etiqueta">{seguindo.value ? "Só olhando: você está seguindo outro aparelho" : "Só leitura: seu perfil não mexe na mesa"}</span>}
         {visiveis.length > 0 && <ResumoCanal />}
         <span class="mixer-topo-acoes">

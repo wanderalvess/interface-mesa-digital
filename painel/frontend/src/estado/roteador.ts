@@ -29,7 +29,7 @@ export const telaAtual = signal<Tela>("mixer");
 /** O perfil atual pode abrir esta tela? (Sistema é de todos.) */
 /** No modo direto (sem o PC) estas telas não existem: dependem do servidor, do áudio do PC ou de vários usuários. */
 // A Medição no modo direto só faz o RTA (microfone do próprio aparelho); o sweep continua exigindo o PC.
-export const TELAS_SO_COM_SERVIDOR: ReadonlyArray<Tela> = ["cenas", "meu_retorno", "sistema"];
+export const TELAS_SO_COM_SERVIDOR: ReadonlyArray<Tela> = ["meu_retorno", "sistema"];
 
 export function podeAbrir(tela: Tela): boolean {
   if (tela === "config" && !modoDireto.value) return false; // as configurações do aparelho só existem no app direto
