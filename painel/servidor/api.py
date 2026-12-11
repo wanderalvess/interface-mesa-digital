@@ -1537,7 +1537,7 @@ async def executar_macro(macro_id: str, _token: str = Depends(exigir_autenticaca
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
     logger.info("Macro '%s' executada (%s comandos).", macro.nome, resultado["comandos"])
-    _auditar(_token, f'Macro "{macro.nome}" executada ({resultado["comandos"]} comandos)')
+    _auditar(_token, f'Macro "{macro.nome}" executada ({resultado["comandos"]} comando{"" if resultado["comandos"] == 1 else "s"})')
     return {"sucesso": True, **resultado}
 
 

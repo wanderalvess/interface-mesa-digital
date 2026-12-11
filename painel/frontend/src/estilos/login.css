@@ -154,7 +154,7 @@
   .login-marca-rodape { display: none; }
 }
 /* Celular em pé: o formulário sobe, perto do topo, em vez de ficar no meio de uma tela vazia. */
-@media (max-width: 759px) and (orientation: portrait) {
+@media (max-width: 599px) and (orientation: portrait) {
   .login-caixa { align-self: start; padding-top: 1.5rem; }
 }
 
@@ -165,9 +165,13 @@
 @media (prefers-reduced-motion: reduce) { .ilustracao-animada .il-fader { animation: none; } }
 .login-ilustracao-celular { display: none; }
 /* Celular em pé: a ilustração fica no alto do formulário. */
-@media (max-width: 759px) and (orientation: portrait) {
+@media (max-width: 999px) and (orientation: portrait) {
   .login-ilustracao-celular { display: block; width: min(100%, 17rem); margin: 0 auto 0.5rem; }
   .login-ilustracao-celular .ilustracao { width: 100%; height: auto; }
+}
+/* Tablet em pé: a tela é alta, então o formulário fica no meio (não encostado no topo) e o desenho cresce. */
+@media (min-width: 600px) and (max-width: 999px) and (orientation: portrait) {
+  .login-ilustracao-celular { width: min(100%, 24rem); margin-bottom: 1rem; }
 }
 /* Celular deitado: a coluna da marca volta a mostrar a ilustração, com altura limitada. */
 @media (orientation: landscape) and (max-height: 520px) {

@@ -92,7 +92,7 @@ export function ConectarDireto() {
                   <span class="login-pulsa" aria-hidden="true" />
                   <span>
                     Procurando a mesa em {ipDireto.value}…
-                    {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se o celular está no Wi-Fi da mesa e se o endereço está certo.</small>}
+                    {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se este aparelho está no Wi-Fi da mesa e se o endereço está certo.</small>}
                   </span>
                 </p>
                 <Botao onClick={() => pararTempoReal()}>Cancelar</Botao>

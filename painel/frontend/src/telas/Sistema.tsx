@@ -16,6 +16,7 @@ import { ipMesa, modoDemo } from "../estado/mesa";
 import { instalado, instalar, origemSegura, podeInstalar } from "../estado/pwa";
 import { admin, usuario } from "../estado/sessao";
 import { rotuloPapel } from "../dominio/perfis";
+import { ModalRegistro } from "./sistema/Registro";
 import { ModalBackup } from "./sistema/Backup";
 import { ModalInterface } from "./sistema/Interface";
 import { ModalSeguir } from "./sistema/Seguir";
@@ -38,6 +39,7 @@ type Aberto =
   | "perfis"
   | "usuarios"
   | "backup"
+  | "registro"
   | "interface"
   | "seguir"
   | "catalogo"
@@ -410,6 +412,11 @@ export function Sistema() {
                   sub="Veja quem está usando o painel agora"
                   aoClicar={() => setAberto("conectados")}
                 />
+                <Item
+                  titulo="Registro de alterações"
+                  sub="Quem mexeu em quê e quando, com filtro por pessoa e por dia"
+                  aoClicar={() => setAberto("registro")}
+                />
               </div>
             </div>
           )}
@@ -585,6 +592,7 @@ export function Sistema() {
       {aberto === "perfis" && <ModalPerfis aoFechar={fechar} />}
       {aberto === "usuarios" && <ModalUsuarios aoFechar={fechar} />}
       {aberto === "backup" && <ModalBackup aoFechar={fechar} />}
+      {aberto === "registro" && <ModalRegistro aoFechar={fechar} />}
       {aberto === "interface" && <ModalInterface aoFechar={fechar} />}
       {aberto === "seguir" && <ModalSeguir aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}

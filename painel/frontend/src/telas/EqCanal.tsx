@@ -146,7 +146,7 @@ export function EqCanal() {
               aria-selected={ativa === String(n)}
               onClick={() => (bandaAtiva.value = String(n))}
             >
-              Banda {n}
+              <span class="eq-banda-palavra">Banda </span>{n}
             </button>
           ))}
         </div>

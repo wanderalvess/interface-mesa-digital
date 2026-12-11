@@ -9,7 +9,8 @@ import { mostrarAviso } from "../estado/avisos";
 import { iniciarTempoReal, sair } from "../estado/controlador";
 import { demoDireto, ipDireto, ipValido, ativarModoDireto } from "../estado/modoDireto";
 import { telaAcesa, mudarTelaAcesa, telaAcesaSuportada } from "../estado/telaAcesa";
-import { formatarQuando, limparRegistros, registros } from "../mesaDireta/auditoria";
+import { ListaAlteracoes } from "../componentes/ListaAlteracoes";
+import { limparRegistros, registros } from "../mesaDireta/auditoria";
 import {
   adicionarPerfil,
   definirPinDoPerfil,
@@ -207,13 +208,8 @@ function Sessao() {
   );
 }
 
-const mostrarTodos = signal(false);
-const POR_PAGINA = 30;
-
 function RegistroDeAlteracoes() {
   const todos = registros.value;
-  const recentes = [...todos].reverse();
-  const visiveis = mostrarTodos.value ? recentes : recentes.slice(0, POR_PAGINA);
   return (
     <section class="cartao">
       <header class="cartao-cabecalho">
@@ -221,27 +217,14 @@ function RegistroDeAlteracoes() {
         <span class="suave">{todos.length === 0 ? "vazio" : `${todos.length} registros`}</span>
       </header>
       <p class="suave">Quem mexeu em quê e quando. Fica só neste aparelho (guarda os últimos 500).</p>
-      {visiveis.length === 0 ? (
-        <p class="suave">Ainda não há alterações registradas.</p>
-      ) : (
-        <ul class="registro-lista" aria-label="Alterações registradas">
-          {visiveis.map((r, i) => (
-            <li key={`${r.t}-${i}`}>
-              <span class="registro-quando">{formatarQuando(r.t)}</span>
-              <strong>{r.quem}</strong>
-              <span>{r.acao}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div class="perfil-acoes">
-        {recentes.length > POR_PAGINA && (
-          <Botao onClick={() => (mostrarTodos.value = !mostrarTodos.value)}>{mostrarTodos.value ? "Mostrar só as últimas" : `Mostrar tudo (${recentes.length})`}</Botao>
-        )}
-        <Botao variante="perigo" disabled={todos.length === 0} onClick={limparRegistros}>
-          Limpar registro
-        </Botao>
-      </div>
+      <ListaAlteracoes
+        registros={[...todos].reverse()}
+        acoes={
+          <Botao variante="perigo" disabled={todos.length === 0} onClick={limparRegistros}>
+            Limpar registro
+          </Botao>
+        }
+      />
     </section>
   );
 }

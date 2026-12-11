@@ -45,7 +45,7 @@ function NovoPasso({ aoAdicionar, cenas }: { aoAdicionar: (p: Passo) => void; ce
   const num = (set: (n: number) => void) => (e: Event) => set(Number((e.currentTarget as HTMLSelectElement).value));
   return (
     <div class="macro-novo-passo">
-      <select aria-label="Tipo de passo" value={tipo} onChange={(e) => setTipo((e.currentTarget as HTMLSelectElement).value as TipoNovo)}>
+      <select class="seletor" aria-label="Tipo de passo" value={tipo} onChange={(e) => setTipo((e.currentTarget as HTMLSelectElement).value as TipoNovo)}>
         <option value="mute">Mutar / abrir canal</option>
         <option value="fader">Fader do canal</option>
         <option value="envio">Envio para retorno</option>
@@ -54,33 +54,33 @@ function NovoPasso({ aoAdicionar, cenas }: { aoAdicionar: (p: Passo) => void; ce
         <option value="cena">Carregar cena</option>
       </select>
       {tipo === "cena" && (
-        <select aria-label="Cena" value={cena || cenas[0] || ""} onChange={(e) => setCena((e.currentTarget as HTMLSelectElement).value)}>
+        <select class="seletor" aria-label="Cena" value={cena || cenas[0] || ""} onChange={(e) => setCena((e.currentTarget as HTMLSelectElement).value)}>
           {cenas.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       )}
       {(tipo === "mute" || tipo === "fader" || tipo === "envio") && (
-        <select aria-label="Canal" value={canal} onChange={num(setCanal)}>
+        <select class="seletor" aria-label="Canal" value={canal} onChange={num(setCanal)}>
           {CANAIS.map((c) => <option key={c} value={c}>{nomeDoCanal(c)}</option>)}
         </select>
       )}
       {tipo === "envio" && (
-        <select aria-label="Retorno" value={aux} onChange={num(setAux)}>
+        <select class="seletor" aria-label="Retorno" value={aux} onChange={num(setAux)}>
           {[1, 2, 3, 4, 5, 6, 7, 8].map((a) => <option key={a} value={a}>{nomeDoAux(a)}</option>)}
         </select>
       )}
       {tipo === "mute_group" && (
-        <select aria-label="Grupo" value={grupo} onChange={num(setGrupo)}>
+        <select class="seletor" aria-label="Grupo" value={grupo} onChange={num(setGrupo)}>
           {[1, 2, 3, 4].map((g) => <option key={g} value={g}>Grupo {g}</option>)}
         </select>
       )}
       {(tipo === "mute" || tipo === "mute_group") && (
-        <select aria-label="Ação" value={ligado ? "1" : "0"} onChange={(e) => setLigado((e.currentTarget as HTMLSelectElement).value === "1")}>
+        <select class="seletor" aria-label="Ação" value={ligado ? "1" : "0"} onChange={(e) => setLigado((e.currentTarget as HTMLSelectElement).value === "1")}>
           <option value="1">{tipo === "mute" ? "Mutar" : "Ativar"}</option>
           <option value="0">{tipo === "mute" ? "Abrir" : "Desativar"}</option>
         </select>
       )}
       {(tipo === "fader" || tipo === "envio") && (
-        <input aria-label="Nível em dB" inputMode="decimal" value={db} onInput={(e) => setDb((e.currentTarget as HTMLInputElement).value)} size={6} />
+        <input class="entrada-texto" aria-label="Nível em dB" inputMode="decimal" value={db} onInput={(e) => setDb((e.currentTarget as HTMLInputElement).value)} size={6} />
       )}
       <Botao onClick={adicionar}>Adicionar passo</Botao>
       {erro && <p class="msg-erro" role="alert">{erro}</p>}
@@ -135,8 +135,8 @@ function Editor({ inicial, id, cenas, aoFechar, aoSalvar }: { inicial: MacroNova
         {m.passos.map((p, i) => (
           <li key={i}>
             <span>{descreverPasso(p, nomeDoCanal, nomeDoAux)}</span>
-            <Botao aria-label={`Subir passo ${i + 1}`} disabled={i === 0} onClick={() => mover(i, -1)}>↑</Botao>
-            <Botao aria-label={`Descer passo ${i + 1}`} disabled={i === m.passos.length - 1} onClick={() => mover(i, 1)}>↓</Botao>
+            <Botao aria-label={`Subir passo ${i + 1}`} disabled={i === 0 || p.tipo === "cena" || m.passos[i - 1]?.tipo === "cena"} onClick={() => mover(i, -1)}>↑</Botao>
+            <Botao aria-label={`Descer passo ${i + 1}`} disabled={i === m.passos.length - 1 || p.tipo === "cena"} onClick={() => mover(i, 1)}>↓</Botao>
             <Botao variante="perigo" aria-label={`Remover passo ${i + 1}`} onClick={() => setM({ ...m, passos: m.passos.filter((_, k) => k !== i) })}>Remover</Botao>
           </li>
         ))}

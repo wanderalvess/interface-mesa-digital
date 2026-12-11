@@ -203,6 +203,9 @@ export const api = {
   backupRestaurar: (arquivo: Blob, itens: string) =>
     chamar<{ sucesso: boolean; restaurados: Record<string, number> }>("POST", `/api/backup/restaurar?itens=${encodeURIComponent(itens)}`, arquivo),
 
+  // Registro de alterações (só administrador). `t` vem em segundos.
+  auditoria: () => chamar<{ registros: { t: number; quem: string; acao: string }[]; limite: number }>("GET", "/api/auditoria"),
+  limparAuditoria: () => chamar<unknown>("DELETE", "/api/auditoria"),
   // Macros
   macros: () => chamar<RespostaMacros>("GET", "/api/macros"),
   criarMacro: (m: MacroNova) => chamar<{ macro: Macro }>("POST", "/api/macros", m),

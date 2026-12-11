@@ -66,6 +66,16 @@
   .curva-eq { height: clamp(150px, 42vh, 220px); }
   .eq-tela { gap: 0.4rem 0.6rem; }
   .eq-tela .cartao p.suave { display: none; }
+  /* EQ do canal: as seis abas cabem numa linha (só o número) e os três ajustes da banda aparecem sem rolar. */
+  .eq-tela > .eq-bandas { flex-wrap: nowrap; gap: 0.3rem; }
+  .eq-tela > .eq-bandas .aba { flex: 1 1 0; min-width: 0; padding-inline: 0.2rem; }
+  .eq-banda-palavra { display: none; }
+  .eq-tela > .cartao:last-child { padding-block: 0.45rem; }
+  .eq-tela > .cartao:last-child .cartao-cabecalho { margin-bottom: 0.1rem; }
+  .eq-tela > .cartao:last-child .ajuste-topo { font-size: 0.82rem; }
+  .eq-tela > .cartao:last-child .fader { height: 26px; }
+  .eq-tela > .cartao:last-child .ajuste { gap: 0; }
+  .tela:has(> .eq-tela) > .tela-cabecalho h1 { font-size: 1.15rem; }
 }
 
 
