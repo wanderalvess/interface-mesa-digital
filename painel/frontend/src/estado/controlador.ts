@@ -192,6 +192,13 @@ export async function canal48v(canal: number, ligar: boolean, confirmacao: boole
   await api.canal48v(canal, ligar, confirmacao);
 }
 
+/** Zera os ganhos do EQ da saída: no servidor do PC ou, no modo direto, direto na mesa. */
+export async function zerarEqMaster(): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.mesa.zerarGanhosEqMaster();
+  if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
+  await api.zerarEqMaster();
+}
+
 /** Renomeia um retorno: no servidor do PC ou, no modo direto, neste aparelho. */
 export async function renomearAux(aux: number, nome: string): Promise<void> {
   if (cliente instanceof TransporteDireto) return cliente.renomearAux(aux, nome);

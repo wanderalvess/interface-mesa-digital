@@ -12,6 +12,7 @@ import { EQ_GANHO_ZERO, FREQ_PADRAO_MASTER, dbParaGanho, ganhoParaDb, hzTexto, t
 import { IDS_GEQ_MASTER_ON, idEqMaster, idEqMasterBanda, idGeqMaster, idsCompSaida } from "../dominio/ids";
 import { textoGanhoComp, textoLigado, textoMs, textoRatio, textoThreshold } from "../dominio/retornos";
 import { api } from "../api/rest";
+import { zerarEqMaster } from "../estado/controlador";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
@@ -157,7 +158,7 @@ export function EqSaida() {
     });
     if (!ok) return;
     try {
-      await api.zerarEqMaster();
+      await zerarEqMaster();
       mostrarAviso("Ganhos do EQ da saída zerados (0,0 dB).", "sucesso");
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível zerar os ganhos."), "erro");

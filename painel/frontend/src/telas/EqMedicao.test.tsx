@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
-vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
+vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão",
+  // com o servidor do PC (o caso deste teste) o controlador repassa para a rota REST
+  zerarEqMaster: async () => { await (await import("../api/rest")).api.zerarEqMaster(); },
+}));
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { IDS_GEQ_MASTER_ON, idEqCanal, idEqMaster, idEqMasterBanda, idGeqMaster } from "../dominio/ids";
