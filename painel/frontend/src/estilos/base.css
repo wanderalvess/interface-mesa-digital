@@ -361,5 +361,10 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
   .app-barra .conteudo > *:not(.tela-mixer) > :first-child, .app-barra .tela-mixer > .mixer-linha-abas > .abas { margin-left: 0; }
   .app-barra .tela-digifx > .digifx-fixo { margin-top: 0; }
   .app-barra .tela-digifx > :first-child:not(.digifx-fixo) { margin-left: 0; }
-  .app-barra .folha-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+  .app-barra .folha-extras .tema-menu { top: auto; bottom: calc(100% + 0.4rem); right: auto; left: 0; max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); overflow-y: auto; }
+}
+
+/* iPhone e iPad: o Safari dá zoom na página ao tocar num campo com letra menor que 16 px. Só lá, os campos sobem para 16 px. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: max(16px, 1em); }
 }

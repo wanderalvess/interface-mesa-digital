@@ -7,27 +7,43 @@
     <title>Painel Mesa AXIOS 24S</title>
     <link rel="manifest" href="/novo/manifest.json" />
     <link rel="icon" href="/icone.png" />
+    <!-- iPhone e iPad (Safari): "Adicionar à Tela de Início" abre o painel como aplicativo, sem a barra do navegador. -->
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Mesa AXIOS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <style>
-      #splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 1.1rem; background: #0c0e12; color: #e8e6e1; font-family: system-ui, sans-serif; transition: opacity .35s ease; }
+      #splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 1.1rem; background: var(--sp-fundo, #0B0C0F); color: var(--sp-texto, #ECEEF2); font-family: system-ui, sans-serif; transition: opacity .35s ease; }
       #splash.some { opacity: 0; pointer-events: none; }
       #splash svg { width: 120px; height: 120px; }
       #splash .sp-f { animation: sp-mover 1.4s ease-in-out infinite alternate; transform-box: fill-box; }
       #splash .sp-f:nth-of-type(2) { animation-delay: -.45s; }
       #splash .sp-f:nth-of-type(3) { animation-delay: -.9s; }
       #splash b { font-size: 1.15rem; letter-spacing: .02em; }
-      #splash small { color: #9a9588; }
+      #splash small { opacity: 0.6; }
+      #splash .sp-f { fill: var(--sp-destaque, #4A66EC); }
+      #splash .sp-caixa { fill: var(--sp-card, #14161B); stroke: color-mix(in srgb, var(--sp-texto, #ECEEF2) 18%, transparent); }
+      #splash .sp-trilho { stroke: color-mix(in srgb, var(--sp-texto, #ECEEF2) 28%, transparent); }
       @keyframes sp-mover { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
       @media (prefers-reduced-motion: reduce) { #splash .sp-f { animation: none; } }
     </style>
   </head>
   <body>
+    <script>
+      // A tela de carregamento já nasce nas cores do tema escolhido (as mesmas de estado/tema.ts), em vez de sempre âmbar.
+      try {
+        var c = { forge: ["#0B0C0F", "#4A66EC", "#14161B", "#ECEEF2"], classico: ["#0B2236", "#1A74BC", "#11304A", "#E6F1FA"], palco: ["#0E131A", "#38BDF8", "#161D26", "#F1F5F9"], oceano: ["#09161A", "#2DD4BF", "#102228", "#ECF8F6"], ametista: ["#120F1C", "#A78BFA", "#1B1629", "#F3EFFC"], claro: ["#F2F5F8", "#0B6BCB", "#FFFFFF", "#121A23"] }[localStorage.getItem("tema_painel")];
+        if (c) ["fundo", "destaque", "card", "texto"].forEach(function (n, i) { document.documentElement.style.setProperty("--sp-" + n, c[i]); });
+      } catch (e) { /* sem armazenamento: cores do tema padrão */ }
+    </script>
     <div id="splash" aria-hidden="true">
       <svg viewBox="0 0 36 36" fill="none">
-        <rect x="1" y="1" width="34" height="34" rx="6" fill="#161a21" stroke="#2b323d" stroke-width="1.2" />
-        <path d="M10 8v20M18 8v20M26 8v20" stroke="#3f4856" stroke-width="1.4" stroke-linecap="round" />
-        <rect class="sp-f" x="7" y="20" width="6" height="4" rx="1" fill="#e09e3a" />
-        <rect class="sp-f" x="15" y="11" width="6" height="4" rx="1" fill="#e09e3a" />
-        <rect class="sp-f" x="23" y="16" width="6" height="4" rx="1" fill="#e09e3a" />
+        <rect class="sp-caixa" x="1" y="1" width="34" height="34" rx="6" stroke-width="1.2" />
+        <path class="sp-trilho" d="M10 8v20M18 8v20M26 8v20" stroke-width="1.4" stroke-linecap="round" />
+        <rect class="sp-f" x="7" y="20" width="6" height="4" rx="1" />
+        <rect class="sp-f" x="15" y="11" width="6" height="4" rx="1" />
+        <rect class="sp-f" x="23" y="16" width="6" height="4" rx="1" />
       </svg>
       <b>Mesa Digital AXIOS 24S</b>
       <small>Carregando…</small>

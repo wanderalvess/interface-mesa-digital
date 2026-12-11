@@ -31,3 +31,15 @@ describe("cenas", () => {
     expect(t).toContain("condensador");
   });
 });
+
+describe("cena em arquivo", () => {
+  it("lê o que o painel exporta e ignora o que não é número", async () => {
+    const { cenaDeArquivo, nomeDoArquivoDeCena } = await import("./cenas");
+    const c = cenaDeArquivo(JSON.stringify({ tipo: "cena-mesa-axios24s", nome: " Culto ", valores: { "12": 1000, abc: 3, "13": "x" }, nomes_canais: { "1": "Voz", "2": 5 } }));
+    expect(c).toEqual({ nome: "Culto", valores: { "12": 1000 }, nomes_canais: { "1": "Voz" } });
+    expect(cenaDeArquivo("{}")).toBeNull();
+    expect(cenaDeArquivo("não é json")).toBeNull();
+    expect(cenaDeArquivo(JSON.stringify({ nome: "x", valores: {} }))).toBeNull();
+    expect(nomeDoArquivoDeCena("Culto de Domingo à noite")).toBe("cena-culto-de-domingo-a-noite.json");
+  });
+});

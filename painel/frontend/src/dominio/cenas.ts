@@ -27,3 +27,31 @@ export function canais48vDoErro(status: number, corpo: unknown): number[] | null
 export function textoAviso48v(canais: number[]): string {
   return `Esta cena liga o 48 V nos canais ${canais.join(", ")}. Só confirme se TODOS são microfones condensador; microfone dinâmico ou de fita pode ser danificado.`;
 }
+
+/** Cena lida de um arquivo .json exportado por um painel. Devolve null se o arquivo não é uma cena. */
+export interface ArquivoDeCena {
+  nome: string;
+  valores: Record<string, number>;
+  nomes_canais: Record<string, string>;
+}
+export function cenaDeArquivo(texto: string): ArquivoDeCena | null {
+  try {
+    const o = JSON.parse(texto) as { nome?: unknown; valores?: unknown; nomes_canais?: unknown };
+    if (typeof o.nome !== "string" || !o.nome.trim() || !o.valores || typeof o.valores !== "object" || Array.isArray(o.valores)) return null;
+    const valores: Record<string, number> = {};
+    for (const [k, v] of Object.entries(o.valores as Record<string, unknown>)) {
+      if (/^\d+$/.test(k) && typeof v === "number" && Number.isInteger(v)) valores[k] = v;
+    }
+    if (Object.keys(valores).length === 0) return null;
+    const nomes: Record<string, string> = {};
+    if (o.nomes_canais && typeof o.nomes_canais === "object" && !Array.isArray(o.nomes_canais)) {
+      for (const [k, v] of Object.entries(o.nomes_canais as Record<string, unknown>)) if (typeof v === "string") nomes[k] = v;
+    }
+    return { nome: o.nome.trim().slice(0, 60), valores, nomes_canais: nomes };
+  } catch {
+    return null;
+  }
+}
+export function nomeDoArquivoDeCena(nome: string): string {
+  return `cena-${nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "sem-nome"}.json`;
+}

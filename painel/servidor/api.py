@@ -334,6 +334,15 @@ class ComandoSalvarCena(BaseModel):
     nome: str
 
 
+class ArquivoDeCena(BaseModel):
+    """Cena num arquivo .json, para levar a outro painel (pen drive, WhatsApp)."""
+
+    nome: str = Field(min_length=1, max_length=60)
+    valores: Dict[str, int] = Field(max_length=5000)
+    nomes_canais: Dict[str, str] = Field(default_factory=dict, max_length=64)
+    substituir: bool = False
+
+
 class ComandoCarregarCena(BaseModel):
     confirmar_48v: bool = False
 
@@ -2110,6 +2119,60 @@ async def _depois_de_carregar_cena(nome: str, res: dict) -> None:
         "nomes": nomes_canais,
         "canais_preservados": res.get("canais_preservados", []),
     })
+
+
+@app.get("/api/cenas/{nome}/exportar")
+async def exportar_cena_endpoint(nome: str, _token: str = Depends(exigir_autenticacao)):
+    """A cena como arquivo, para levar a outro painel. Não leva usuários, PIN nem nada além da própria cena."""
+    if not gerenciador_auth.verificar_permissao(_token, "cenas_salvar"):
+        raise HTTPException(status_code=403, detail="Você não tem permissão para exportar cenas.")
+    dados = gerenciador_cenas.obter_cena(nome)
+    if not dados:
+        raise HTTPException(status_code=404, detail=f"Cena '{nome}' não encontrada.")
+    return {
+        "tipo": "cena-mesa-axios24s",
+        "nome": dados.get("nome", nome),
+        "valores": dados.get("valores", {}),
+        "nomes_canais": dados.get("nomes_canais", {}),
+    }
+
+
+@app.post("/api/cenas/importar")
+async def importar_cena_endpoint(cmd: ArquivoDeCena, _token: str = Depends(exigir_autenticacao)):
+    """Guarda uma cena vinda de arquivo. Não mexe na mesa nem vira a cena em uso: carregar continua sendo um passo à parte.
+
+    Só entram parâmetros que este painel conhece e com valor dentro da faixa; o resto é descartado e contado.
+    """
+    if not gerenciador_auth.verificar_permissao(_token, "cenas_salvar"):
+        raise HTTPException(status_code=403, detail="Você não tem permissão para importar cenas.")
+    nome = cmd.nome.strip()
+    if not nome:
+        raise HTTPException(status_code=400, detail="A cena do arquivo não tem nome.")
+    valores: Dict[int, int] = {}
+    descartados = 0
+    for k, v in cmd.valores.items():
+        try:
+            pid = int(k)
+            validar_parametro(pid, int(v))
+        except (TypeError, ValueError):
+            descartados += 1
+            continue
+        valores[pid] = int(v)
+    if not valores:
+        raise HTTPException(status_code=400, detail="Este arquivo não tem nenhum ajuste que este painel reconheça.")
+    if gerenciador_cenas.obter_cena(nome) is not None and not cmd.substituir:
+        raise HTTPException(status_code=409, detail=f"Já existe uma cena chamada '{nome}'.")
+    nomes = {str(k)[:8]: str(v)[:30] for k, v in cmd.nomes_canais.items()}
+    em_uso = gerenciador_cenas.cena_ativa
+    res = gerenciador_cenas.salvar_cena(nome, valores, nomes)
+    gerenciador_cenas._salvar_cena_ativa(em_uso)  # importar não troca a cena em uso
+    _auditar(_token, f'Cena "{nome}" importada de arquivo')
+    await manager.broadcast({
+        "tipo": "cenas_atualizadas",
+        "cena_ativa": gerenciador_cenas.cena_ativa,
+        "cenas": gerenciador_cenas.listar_cenas(),
+    })
+    return {"sucesso": True, "nome": res["nome"], "ajustes": len(valores), "descartados": descartados}
 
 
 @app.post("/api/cenas/{nome}/carregar")

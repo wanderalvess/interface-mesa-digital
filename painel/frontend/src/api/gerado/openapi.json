@@ -41,6 +41,44 @@
         "title": "AjustesCanal",
         "type": "object"
       },
+      "ArquivoDeCena": {
+        "description": "Cena num arquivo .json, para levar a outro painel (pen drive, WhatsApp).",
+        "properties": {
+          "nome": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "nomes_canais": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 64,
+            "title": "Nomes Canais",
+            "type": "object"
+          },
+          "substituir": {
+            "default": false,
+            "title": "Substituir",
+            "type": "boolean"
+          },
+          "valores": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "maxProperties": 5000,
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "nome",
+          "valores"
+        ],
+        "title": "ArquivoDeCena",
+        "type": "object"
+      },
       "BandaEq": {
         "properties": {
           "freq_hz": {
@@ -1894,6 +1932,43 @@
         "summary": "Salvar Cena Atual"
       }
     },
+    "/api/cenas/importar": {
+      "post": {
+        "description": "Guarda uma cena vinda de arquivo. Não mexe na mesa nem vira a cena em uso: carregar continua sendo um passo à parte.\n\nSó entram parâmetros que este painel conhece e com valor dentro da faixa; o resto é descartado e contado.",
+        "operationId": "importar_cena_endpoint_api_cenas_importar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArquivoDeCena"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Importar Cena Endpoint"
+      }
+    },
     "/api/cenas/protecao": {
       "get": {
         "description": "Canais com cadeado: carregar cena não mexe neles.",
@@ -2072,6 +2147,44 @@
           }
         },
         "summary": "Carregar Cena Endpoint"
+      }
+    },
+    "/api/cenas/{nome}/exportar": {
+      "get": {
+        "description": "A cena como arquivo, para levar a outro painel. Não leva usuários, PIN nem nada além da própria cena.",
+        "operationId": "exportar_cena_endpoint_api_cenas__nome__exportar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exportar Cena Endpoint"
       }
     },
     "/api/cenas/{nome}/renomear": {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { ErroApi, api } from "../api/rest";
 import type { Cena } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
@@ -6,7 +6,7 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { confirmar } from "../componentes/Confirmacao";
 import { Modal } from "../componentes/Modal";
 import { mensagemDe } from "../componentes/useCarga";
-import { canais48vDoErro, motivoMesaNaoPronta, podeCarregarCena, podeSalvarCena, textoAviso48v } from "../dominio/cenas";
+import { canais48vDoErro, cenaDeArquivo, motivoMesaNaoPronta, nomeDoArquivoDeCena, podeCarregarCena, podeSalvarCena, textoAviso48v } from "../dominio/cenas";
 import { mostrarAviso } from "../estado/avisos";
 import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
@@ -116,6 +116,43 @@ export function Cenas() {
     cenaAtiva.value = r.cena_ativa || "";
   };
 
+  const campoArquivo = useRef<HTMLInputElement>(null);
+  const exportarCena = async (nome: string) => {
+    try {
+      const arq = await api.exportarCena(nome);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(arq, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeDoArquivoDeCena(nome);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível exportar a cena."), "erro");
+    }
+  };
+  const importarCena = async (f: File | null) => {
+    if (campoArquivo.current) campoArquivo.current.value = "";
+    if (!f) return;
+    const cena = cenaDeArquivo(await f.text());
+    if (!cena) return mostrarAviso("Este arquivo não é uma cena exportada pelo painel.", "erro");
+    const enviar = (substituir: boolean) => api.importarCena({ ...cena, substituir });
+    try {
+      let r;
+      try {
+        r = await enviar(false);
+      } catch (e) {
+        if (!(e instanceof ErroApi) || e.status !== 409) throw e;
+        const ok = await confirmar({ titulo: `Substituir a cena "${cena.nome}"?`, texto: "Já existe uma cena com esse nome. A do arquivo fica no lugar dela.", confirmar: "Substituir", perigo: true });
+        if (!ok) return;
+        r = await enviar(true);
+      }
+      await recarregarLista();
+      mostrarAviso(`Cena "${r.nome}" importada (${r.ajustes} ajustes${r.descartados ? `; ${r.descartados} que este painel não conhece ficaram de fora` : ""}). A mesa não mudou: carregue a cena quando quiser.`, "sucesso", 6000);
+    } catch (e) {
+      mostrarAviso(mensagemDe(e, "Não foi possível importar a cena."), "erro");
+    }
+  };
+
   const exigirMesa = (acao: "carregar" | "salvar"): boolean => {
     const motivo = motivoMesaNaoPronta(acao, mesaConectada.value, estadoLido.value);
     if (motivo) mostrarAviso(motivo, "aviso");
@@ -222,6 +259,7 @@ export function Cenas() {
                   </Botao>
                 )}
                 {salvar && <Botao onClick={() => setDialogo({ tipo: "renomear", cena: c.nome })}>Renomear</Botao>}
+                {salvar && <Botao aria-label={`Exportar cena ${c.nome}`} onClick={() => void exportarCena(c.nome)}>Exportar</Botao>}
                 {!emUso && salvar && (
                   <Botao variante="perigo" aria-label={`Excluir cena ${c.nome}`} onClick={() => void excluir(c.nome)}>
                     Excluir
@@ -243,6 +281,13 @@ export function Cenas() {
         >
           + Salvar posição atual como nova cena
         </Botao>
+      )}
+      {salvar && (
+        <p class="linha suave">
+          <Botao onClick={() => campoArquivo.current?.click()}>Importar cena de arquivo…</Botao>
+          <span>Para trazer uma cena de outro painel. Importar só guarda a cena; a mesa não muda até você carregar.</span>
+          <input ref={campoArquivo} class="visualmente-oculto" tabIndex={-1} type="file" accept=".json,application/json" aria-label="Importar cena" onChange={(e) => void importarCena((e.currentTarget as HTMLInputElement).files?.[0] ?? null)} />
+        </p>
       )}
 
       {dialogo?.tipo === "carregar" && (
