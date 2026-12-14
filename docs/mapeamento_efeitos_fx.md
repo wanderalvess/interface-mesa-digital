@@ -1,32 +1,25 @@
-# Efeitos dos retornos FX1 / FX2 (mapeado em 2026-12-14, PARCIAL)
+# Efeitos dos retornos FX1 / FX2 (mapeado em 2026-12-14)
 
-Feito com o app original (navegador controlado pelo Playwright, uma única conexão, cadeado `D:\Temp\mesa_lock`), gravando todos os quadros do WebSocket e relendo os IDs depois de cada clique. Caixas desligadas.
+Feito com o app original (navegador controlado por Playwright, uma única conexão, cadeado `D:\Temp\mesa_lock`), gravando os quadros do WebSocket e relendo os IDs depois de cada ação. Caixas desligadas. Tudo restaurado e conferido por leitura (ver "Estado final").
 
-## Resultado
+## 1. Tipo e parâmetros (confiança alta)
 
-| O que | FX1 | FX2 | Confiança |
-|---|---|---|---|
-| **Tipo do efeito** | `0x0B7B` = **1..16** | `0x0BA8` = **17..32** (16 + n) | alta (testei os 16 tipos de cada um, clicando no app e lendo) |
-| Parâmetro 1 | `0x0B7C` | `0x0BA9` | alta |
-| Parâmetro 2 | `0x0B7D` | `0x0BAA` | alta |
-| Parâmetro 3/4 (se existirem) | `0x0B7E`, `0x0B7F` | `0x0BAB`, `0x0BAC` | sempre 0 em todos os 16 tipos: **não há 3º parâmetro** visível na tela |
-| Espelho do índice do tipo (1..16) | `0x0C19` | `0x0C1A` | média (visto mudar junto; ver também `docs/mapeamento_restante.md`) |
-
-FX2 = FX1 + 0x2D, como o resto do bloco. Trocar o tipo **grava os valores guardados daquele tipo** em p1/p2 (a mesa guarda um par por tipo; tabelas em `0x0C7B + 5(n−1)` para o FX1 e `0x0D1C + 5(n−1)` para o FX2, segundo `docs/mapeamento_restante.md`).
-
-**Os dois retornos têm bancos de efeitos diferentes** (tipos 1 a 9 iguais, 10 a 16 mudam):
-
-| n | FX1 (valor 1..16) | FX2 (valor 17..32) |
+| O que | FX1 | FX2 |
 |---|---|---|
-| 1 | REVERB HALL | REVERB HALL |
-| 2 | REVERB ROOM | REVERB ROOM |
-| 3 | REVERB PLATE | REVERB PLATE |
-| 4 | REVERB VOCAL1 | REVERB VOCAL1 |
-| 5 | REVERB VOCAL2 | REVERB VOCAL2 |
-| 6 | VOCAL ECHO1 | VOCAL ECHO1 |
-| 7 | VOCAL ECHO2 | VOCAL ECHO2 |
-| 8 | DELAY1 | DELAY1 |
-| 9 | DELAY2 | DELAY2 |
+| **Tipo do efeito** | `0x0B7B` = **1..16** | `0x0BA8` = **17..32** (16 + n) |
+| Parâmetro 1 | `0x0B7C` | `0x0BA9` |
+| Parâmetro 2 | `0x0B7D` | `0x0BAA` |
+| Parâmetros 3/4 | `0x0B7E`, `0x0B7F` | `0x0BAB`, `0x0BAC` (sempre 0: **não há 3º parâmetro**) |
+| Espelho do índice 1..16 | `0x0C19` | `0x0C1A` (só o app/mesa mexe; escrever pelo protocolo não troca o tipo, ver abaixo) |
+| Valores guardados por tipo `[n, p1, p2,…]` | `0x0C7B + 5(n−1)` | `0x0D1C + 5(n−1)` |
+
+FX2 = FX1 + 0x2D. Ao trocar o tipo pelo app, a mesa carrega os valores guardados do tipo novo em p1/p2 e grava os do tipo antigo na tabela. Escrever só `0x0B7B` pelo protocolo muda o tipo, mas não atualiza o espelho nem a tabela; para mexer em valores "guardados" use o app (clicar no tipo, ajustar, trocar de tipo).
+
+**Os retornos têm bancos diferentes** (tipos 1 a 9 iguais, 10 a 16 mudam):
+
+| n | FX1 (1..16) | FX2 (17..32) |
+|---|---|---|
+| 1 a 9 | REVERB HALL, ROOM, PLATE, VOCAL1, VOCAL2, VOCAL ECHO1, VOCAL ECHO2, DELAY1, DELAY2 | iguais |
 | 10 | MOD.DELAY | EARLY REF. |
 | 11 | REVERB GATE | GATE REVERB |
 | 12 | PITCH CHANGE | VOCAL DOUBLER |
@@ -35,40 +28,66 @@ FX2 = FX1 + 0x2D, como o resto do bloco. Trocar o tipo **grava os valores guarda
 | 15 | FLANGE | DISTORTION |
 | 16 | TREMOLO | TAP DELAY |
 
-Botão **EFFECT TYPES** (e o quadro PEQ da tela): não gerou nenhum quadro de escrita nos cliques feitos (só abrir a tela EFFECT); o botão parece só abrir a tela, não é um ID.
+O botão **EFFECT TYPES** não enviou nenhum comando (só mostra a lista).
 
-## Parâmetros por tipo (valor bruto → o que a tela mostra)
+### Faixas e unidades (valor bruto mínimo..máximo medido arrastando o fader do app; passo = 1 unidade bruta)
 
-Valores que a mesa carregou ao trocar para cada tipo (p1 / p2), com a leitura da tela:
-
-| Tipos | p1 | p2 |
+| Tipos | p1 (`0x0B7C` / `0x0BA9`) | p2 (`0x0B7D` / `0x0BAA`) |
 |---|---|---|
-| 1 a 5 (reverbs) | **PREDELAY** em ms, valor = ms (30, 0, 8, 0, 0) | **DURATION** em décimos de segundo, valor/10 s (78 = 7,8 s; 80 = 8,0 s) |
-| 6 a 10 (ecos/delays) | **ECHO DELAY**: tela mostra **valor × 5 ms** (30 → 150 ms) | **ECHO REPEAT** em % (50 = 50%) |
-| FX1 11 (REVERB GATE) | 78 → "7,8 s" | 50 → 50% |
-| FX1 12 (PITCH CHANGE) | 35 → "SLOPE 35" (sem unidade) | 50 → DEPTH 50% |
-| FX1 13 a 16 | 25 / 35 / 35 / 35 → FREQUENCY em Hz | 50 → DEPTH 50% |
-| FX2 26 (EARLY REF.) | 70 → "7,0 s" | 50 |
-| FX2 27 (GATE REVERB) | 78 → "7,8 s" | 50 |
-| FX2 28 a 32 | 25, 35, 30, 35, 30 (Hz nos que mostram Hz; os de 30 aparecem como 150 ms) | 50 |
+| 1 a 5 (reverbs; FX1 e FX2) | **PREDELAY** 0..30 → ms (valor = ms) | **DURATION** 0..100 → 0,0..10,0 s (valor ÷ 10) |
+| 6, 7 (VOCAL ECHO1/2) | **ECHO DELAY** 0..68 → 0..340 ms (**valor × 5 ms**) | **ECHO REPEAT** 0..100 → % |
+| 8, 9 (DELAY1/2) | 0..135 → 0..675 ms (× 5) | 0..100 → % |
+| FX1 10 MOD.DELAY | 0..135 → 0..675 ms (× 5) | 0..100 → % |
+| FX1 11 REVERB GATE | 0..100 → 0,0..10,0 s (÷ 10) | 0..100 → % (rótulo do app repete "ECHO DELAY") |
+| FX1 12 PITCH CHANGE | 0..63 (sem unidade; rótulo "SLOPE") | 0..100 → % (DEPTH) |
+| FX1 13 CHORUS | 0..42 → Hz (FREQUENCY) | 0..100 → % |
+| FX1 14 PHASER / 15 FLANGE | 0..63 → Hz | 0..100 → % |
+| FX1 16 TREMOLO | 0..127 → Hz | 0..100 → % |
+| FX2 26 EARLY REF. | 0..100 → 0,0..10,0 s (÷ 10) | 0..100 → % |
+| FX2 27 GATE REVERB | 0..100 → 0,0..10,0 s | 0..100 → % |
+| FX2 28 VOCAL DOUBLER | 0..42 → Hz | 0..100 → % |
+| FX2 29 FLANGE | 0..63 → Hz | 0..100 → % |
+| FX2 30 SYMPHONIC | 0..42 → 0..210 ms (× 5) | 0..100 → % |
+| FX2 31 DISTORTION | 0..63 → Hz | 0..100 → % |
+| FX2 32 TAP DELAY | 0..135 → 0..675 ms (× 5) | 0..100 → % |
 
-Faixas medidas arrastando o fader grande do app e lendo o ID (mínimo → máximo): reverbs 1 a 3, p1 (predelay) **0 → 30**, p2 (duration) **0 → 100** (0,0 a 10,0 s). Passo: 1 unidade do valor bruto. Para os demais tipos a varredura de faixas **não terminou** (ver abaixo).
+Valores guardados de fábrica (p1 / p2): tipos 1..5 = 30/78, 0/78, 8/80, 0/78, 0/78; ecos 6..9 = 30/50; FX1 10 = 30/50, 11 = 78/50, 12 = 35/50, 13 = 25/50, 14..16 = 35/50; FX2 26 = 70/50, 27 = 78/50, 28 = 25/50, 29 = 35/50, 30 = 30/50, 31 = 35/50, 32 = 30/50 (p2 do 32 estava em 78 de fábrica e ficou 78 de novo).
 
-**Aviso de tela do app original:** no FX2 os rótulos dos parâmetros 10 a 16 vêm da tabela do FX1 (ex.: o TAP DELAY do FX2 mostra "FREQUENCY / DEPTH") enquanto a unidade segue o tipo real. Por isso os nomes dos parâmetros dos tipos FX2 10–16 não são confiáveis; os números brutos são.
+**Aviso:** no FX2, os **rótulos** dos parâmetros dos tipos 26..32 vêm da tabela do FX1 (ex.: o TAP DELAY do FX2 mostra "FREQUENCY/DEPTH"); a unidade e a faixa seguem o tipo real. Os nomes desses parâmetros não são confiáveis, os números sim. As unidades Hz de FX2 28/29/31 e a de FX1 12 ("sem unidade") são o que a tela mostrou.
 
-## Estado inicial (para restaurar)
+## 2. TAP TEMPO (botão TAP, tipos 6 a 10 do FX1; confiança média)
 
-- **FX1: tipo 9 (DELAY2), `0x0B7C` = 30 (ECHO DELAY 150 ms), `0x0B7D` = 50 (ECHO REPEAT 50%).**
-- **FX2: tipo 17 (1. REVERB HALL), `0x0BA9` = 30, `0x0BAA` = 78.** (Conferido na tela do app: "1. REVERB HALL", 30 ms, 7,8 s.)
+Dois toques no TAP gravam em p1 (`0x0B7C`) o **intervalo entre os toques ÷ 5 ms**. Teste: toques com ≈ 0,66 s de intervalo gravaram `0x0B7C` = 133 (665 ms, bate com o ×5). Com ≈ 1,1 s entre os toques **nada foi gravado** (acima do alcance do tempo, que no máximo é 675 ms nos delays). Valor restaurado a 30 e conferido. TAP do FX2 (tipo 32) não foi testado, mas a escala do tipo 32 é a mesma (× 5, máx 675 ms).
 
-## Pendências / o que NÃO ficou mapeado
+## 3. PEQ do retorno FX (confiança alta)
 
-- **A mesa NÃO está restaurada**: a conexão caiu no meio da varredura de faixas (alguém tirou o cadeado `mesa_lock` e a porta 8088 passou a recusar conexão; precisa reiniciar a mesa). Último estado conhecido: FX1 no tipo 5 com predelay 0 (ou o que a varredura deixou), FX2 no tipo 32 (TAP DELAY, 30/50). Restaurar: FX1 → tipo 9, `0x0B7C`=30, `0x0B7D`=50; FX2 → tipo 17, `0x0BA9`=30, `0x0BAA`=78, e conferir por leitura. Os valores por tipo ficam guardados na mesa, então ela só volta ao estado certo clicando no tipo e conferindo p1/p2.
-- Faixas de p1/p2 dos tipos 4 a 16 (FX1) e 17 a 32 (FX2) e a escala dos tipos de modulação/pitch.
-- **PEQ do retorno FX**: provavelmente `0x0B61..0x0B7A` (FX1) e `0x0B8E..0x0BA7` (FX2) (mesmo formato do PEQ de saída: pares freq/ganho/Q), só hipótese pela foto antiga, **não testado**.
-- **TAP TEMPO** (botão TAP nos tipos 6 a 10, ecos): não testado; ao apertar deve só gravar o p1 (tempo).
-- Fotos usadas: `base.json` (app fechado, antes) e as da pasta `D:\Temp\claude\s\193637720581\scratchpad`.
+Mesmo desenho do EQ do canal (ver `PROTOCOLO.md`), a partir de `0x0B61` no FX1 e `0x0B8E` no FX2 (+0x2D). Tela do app: **BYPASS, RESET, HP e LP (FREQ, FILTER, SLOPE), 4 bandas LOW / L MID / H MID / HIGH (FREQ, GAIN, Q)**. Os IDs têm 5 bandas (a 5ª, `0x0B77..0x0B7A`, não aparece na tela).
 
-## Incidente (cuidado ao repetir)
+| Função | FX1 | FX2 |
+|---|---|---|
+| **BYPASS** (1 = EQ ativo; clicar em BYPASS grava 0) | `0x0B61` | `0x0B8E` |
+| (provável canal L/R-link, lê 1) | `0x0B62` | `0x0B8F` |
+| HP tipo/filtro (lê 20) | `0x0B63` | `0x0B90` |
+| **HP freq** (bit 15 ligado = desligado; 32964 = OFF) | `0x0B64` | `0x0B91` |
+| HP inclinação/slope (lê 21) | `0x0B65` | `0x0B92` |
+| **LP freq** (20600 = OFF) | `0x0B66` | `0x0B93` |
+| Banda b (1..4): tipo (lê 7) | `0x0B67 + 4(b−1)` | `0x0B94 + 4(b−1)` |
+| Banda b: **freq** | `0x0B68 + 4(b−1)` | `0x0B95 + 4(b−1)` |
+| Banda b: **ganho** | `0x0B69 + 4(b−1)` | `0x0B96 + 4(b−1)` |
+| Banda b: **Q** | `0x0B6A + 4(b−1)` | `0x0B97 + 4(b−1)` |
 
-Cliquei na seta esquerda do seletor de canal estando no FX1 e fui parar na tela do **DIGI** (INPUT DIGI): alguns cliques e arrastos caíram em controles do DIGI e o fader dele (`0x061C`/`0x065A`) foi para 0. Restaurado para 1232 (3,2 dB, valor original da foto base) e conferido; nenhum outro ID do DIGI mudou na comparação completa. Sempre tirar um print antes de clicar para conferir em qual tela está.
+Medido no FX1 (LOW) arrastando o fader: **ganho 380..620** (500 = 0 dB, ±12 dB, 0,1 dB por unidade); **freq**: valores com bit 15 ligado em 0,1 Hz (33568 = 80,0 Hz; 32965 = 19,7 Hz) e acima de 1 kHz em Hz (20000 = 20 kHz); **Q 60..2808** (100 = 1,00); HP freq chegou a 20000 no topo. No FX2 foram confirmados o BYPASS (`0x0B8E` 1→0) e o ganho da banda 1 (`0x0B96` 500→620). Valores de fábrica lidos: bandas em 80 Hz / 400 Hz / 2,5 kHz / 12 kHz, ganho 500, Q 100, HP e LP desligados. Os botões FILTER (BUTTERWORTH) e SLOPE (24 dB) e RESET não foram testados individualmente; `0x0B63`/`0x0B65` (e +0x2D) são os candidatos. Tudo restaurado e conferido (bloco igual ao original).
+
+## 4. Estado final e incidentes
+
+- Restaurado e conferido por leitura: **FX1 tipo 9 (DELAY2), `0x0B7C` = 30, `0x0B7D` = 50; FX2 tipo 17 (REVERB HALL), `0x0BA9` = 30, `0x0BAA` = 78**; espelhos `0x0C19` = 9, `0x0C1A` = 1; fader do DIGI `0x061C`/`0x065A` = 1232; tabelas de valores guardados por tipo do FX1 e do FX2 iguais às originais (as do FX1 tipos 1, 2, 3, 5, 6 e 8 tinham sido alteradas por varreduras interrompidas e foram refeitas pelo app, clicando em cada tipo, ajustando e trocando de tipo).
+- Perguntas em aberto: o **MUTE GROUP 4 aparece aceso no FX1** (não no FX2) desde a volta da mesa; eu não cliquei ali (só arrastei o fader da direita e cliquei na área dos parâmetros), é provável que tenha vindo de outra sessão; conferir no app se isso é desejado.
+- Incidente: um clique na seta de canal fora da tela EFFECT me levou à tela do DIGI e o fader dele foi a 0; restaurado a 1232. Sempre tirar print antes de clicar.
+- Travamentos: a porta 8088 recusou conexão duas vezes (reconexões do navegador de controle quando a ligação caiu); resolvido reiniciando a mesa. O cadeado `mesa_lock` chegou a sumir com a conexão aberta (outra sessão o removeu).
+
+## 5. O que ficou sem mapear
+
+- Botões FILTER e SLOPE do HP/LP do PEQ do FX e o RESET.
+- TAP do FX2; o limite exato do intervalo aceito pelo TAP (entre 0,7 e 1,1 s).
+- Nomes reais dos parâmetros do FX2 (tipos 26..32) e do FX1 tipo 12 (a tela só mostra rótulos reaproveitados).
+- Passo fino: a roda do app anda em passos não exatos (80,0 → 80,2 Hz), não conferido o passo mínimo aceito por escrita.
