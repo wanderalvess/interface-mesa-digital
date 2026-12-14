@@ -10,7 +10,7 @@ import { CurvaEq, corDaBanda } from "../componentes/CurvaEq";
 import { Geq } from "../componentes/Geq";
 import { mensagemDe } from "../componentes/useCarga";
 import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
-import { EQ_GANHO_ZERO, FREQ_PADRAO_MASTER, dbParaGanho, ganhoParaDb, hzTexto, type BandaEq } from "../dominio/eq";
+import { EQ_GANHO_ZERO, FREQ_PADRAO_MASTER, dbParaGanho, ganhoParaDb, hzDaMesa, hzTexto, type BandaEq } from "../dominio/eq";
 import { IDS_GEQ_MASTER_ON, idEqMaster, idEqMasterBanda, idGeqMaster, idsCompSaida } from "../dominio/ids";
 import { textoGanhoComp, textoLigado, textoMs, textoRatio, textoThreshold } from "../dominio/retornos";
 import { api } from "../api/rest";
@@ -102,7 +102,7 @@ function bandasMaster(): BandaEq[] {
     const f = valorDe(idEqMasterBanda(ladoLeitura(), "freq", b)).value;
     const g = valorDe(idEqMasterBanda(ladoLeitura(), "ganho", b)).value;
     const q = valorDe(idEqMasterBanda(ladoLeitura(), "q", b)).value;
-    return { b, f: f === undefined ? FREQ_PADRAO_MASTER[b - 1]! : f & 0x7fff, gDb: ganhoParaDb(g ?? EQ_GANHO_ZERO), q: (q ?? 100) / 100 };
+    return { b, f: f === undefined ? FREQ_PADRAO_MASTER[b - 1]! : hzDaMesa(f), gDb: ganhoParaDb(g ?? EQ_GANHO_ZERO), q: (q ?? 100) / 100 };
   });
 }
 
@@ -154,8 +154,8 @@ export function EqSaida() {
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa)
   const hpV = valorDe(idEqMaster(ladoLeitura(), "hp")).value;
   const lpV = valorDe(idEqMaster(ladoLeitura(), "lp")).value;
-  const hp = hpV === undefined ? 20 : hpV & 0x7fff;
-  const lp = lpV === undefined ? 20000 : lpV & 0x7fff;
+  const hp = hpV === undefined ? 20 : hzDaMesa(hpV);
+  const lp = lpV === undefined ? 20000 : hzDaMesa(lpV);
   const atraso = valorDe(idEqMaster(ladoLeitura(), "delay")).value;
   const bandas = bandasMaster();
   const ativa = bandaAtiva.value;

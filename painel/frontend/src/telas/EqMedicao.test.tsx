@@ -64,6 +64,18 @@ describe("EQ da saída", () => {
     expect(screen.getByText("+3,0 dB")).toBeTruthy();
   });
 
+  it("mostra as frequências lidas da mesa: banda 1 = 33398 é 63 Hz e HP/LP de fábrica aparecem desligados", async () => {
+    valorDe(idEqMasterBanda("l", "freq", 1)).value = 33398;
+    valorDe(idEqMaster("l", "hp")).value = 32964;
+    valorDe(idEqMaster("l", "lp")).value = 20600;
+    comConfirmacao(<EqSaida />);
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Banda 1" }));
+    expect(screen.getAllByText("63 Hz").length).toBeGreaterThan(0);
+    expect(screen.queryByText("630 Hz")).toBeNull();
+    expect(screen.getAllByText("Desligado").length).toBeGreaterThanOrEqual(2);
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Banda 3" })); // a banda ativa é um sinal do módulo: volta ao padrão
+  });
+
   it("seletor de lado: escolhendo R, ganho, bypass e GEQ só mexem no R", async () => {
     comConfirmacao(<EqSaida />);
     const u = userEvent.setup();
