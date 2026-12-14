@@ -113,3 +113,13 @@ Depois de 9 conexões do app + 9 varreduras seguidas (≈ 12 s entre elas, num t
 2. **Efeitos**: tipo `0x0B7B` (FX1, 1..16) e `0x0BA8` (FX2, 17..32); parâmetros `0x0B7C/0x0B7D` e `0x0BA9/0x0BAA`.
 3. **Gerador de sinal**: bloco `0x0ACD..0x0ADE` (freq `0x0AD3`, volume `0x0AD4`, modo em `0x0AD0..0x0AD2`).
 4. Tabelas de roteamento INPUT/OUTPUT continuam hipótese.
+
+## 5. PHANTOM GROUP (2026-12-14, pertinência mapeada; ON não testado)
+Tela SYSTEM > PHANTOM GROUP: 4 grupos, cada um com os 24 canais para marcar e um botão ON; mais ALL ON / ALL OFF. Testei **só marcar canais** (sem apertar ON, nenhum amplificador ligado); o 48 V do CH24 (`0x05D3`) ficou em 0 em todas as fotos.
+| Teste | Mudou |
+|---|---|
+| Grupo 1 + CH24 | `0x0C08` 0 → 128 |
+| Grupo 2 + CH24 e CH1 | `0x0C0A` 0 → 1 (CH1), `0x0C0B` 0 → 128 (CH24) |
+Layout (mesmo desenho das máscaras do DCA): grupo k (1..4): **`0x0C07 + 3(k−1)` = máscara dos canais 1..16** (bit canal−1) e **`0x0C08 + 3(k−1)` = canais 17..24** (bit canal−17). O ID anterior de cada grupo (`0x0C06 + 3(k−1)`, ou seja `0x0C06`, `0x0C09`, `0x0C0C`, `0x0C0F`) é o provável **botão ON do grupo**; **não foi testado porque ligaria 48 V** nos canais do grupo. Grupo 3 e 4 por analogia (não testados). Tudo devolvido: foto final sem diferença nesses IDs (`mr_ph_fim`).
+Para testar o ON com segurança: CH24 mutado, nada ligado nele, você olhando o LED/48 V na mesa, grupo 1 com só o CH24; escrever/ligar, conferir `0x05D3` = 1 e desligar. Preciso do seu OK para isso.
+Nota: durante este teste outra sessão mexeu nos efeitos (`0x0B7B`, `0x0B7C`, `0x0B7D`, `0x0C19`, `0x0C7D`, `0x0C81`); esses diffs não são meus e não os revertei.
