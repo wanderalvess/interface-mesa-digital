@@ -61,6 +61,10 @@ export function nivelDaFonte(msg: { [chave: string]: unknown } | null, fonte: st
     const m = Array.isArray(msg.master) ? msg.master : [0, 0];
     return limitar01(m[fonte === "master_l" ? 0 : 1]);
   }
+  if (fonte === "fx1" || fonte === "fx2") {
+    const fx = (msg.fx ?? {}) as Record<string, unknown>;
+    return limitar01(fx[fonte.slice(2)]);
+  }
   if (/^aux[1-8]$/.test(fonte)) {
     const aux = (msg.aux ?? {}) as Record<string, unknown>;
     return limitar01(aux[fonte.slice(3)]);

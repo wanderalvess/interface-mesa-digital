@@ -50,7 +50,12 @@ export function medidoresNormalizados(medidores: ReadonlyMap<number, number>): M
   for (let k = 1; k <= 8; k++) aux[String(k)] = normalizarNivel(byteDoAux(medidores, k));
   const mst = medidores.get(0x002f);
   const master: [number, number] = mst === undefined ? [0, 0] : [normalizarNivel(mst & 0xff), normalizarNivel((mst >> 8) & 0xff)];
-  return { tipo: "medidores", canais, digi: lr, aux, master };
+  const fx: Record<string, number> = {};
+  for (const n of [1, 2]) {
+    const v = medidores.get(0x0028 + n);
+    fx[String(n)] = v === undefined ? 0 : normalizarNivel(Math.max(v & 0xff, (v >> 8) & 0xff));
+  }
+  return { tipo: "medidores", canais, digi: lr, aux, master, fx };
 }
 
 export interface OpcoesTransporte {

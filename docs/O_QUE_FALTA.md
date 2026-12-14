@@ -250,3 +250,5 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - [x] Nome do canal visível nos Retornos (vertical em faixa estreita); aba DIGI no Mixer; aba MASTER em Retornos (envio de cada canal e do DIGI para o Master); GEQ sempre cabe na largura (sem rolagem lateral); Bluetooth com medidor em Mídia; guia de uso dos efeitos em DIGI e FX; **Configurações guardadas** (Configurações > Mesa): guardar, repor, desfazer, exportar e importar tudo o que o app leu da mesa (sem 48 V, Hi-Z, roteamento).
 - [ ] **Testar na mesa (amplificadores desligados):** envios do DIGI para AUX1–8 e MAIN (IDs `0x061D..0x0625`, lidos mas nunca escritos), aba MASTER, Repor configuração.
 - [ ] **Precisam da mesa:** medidor de sinal dos AUX e do Master (só há medidores de entrada mapeados), HP do EQ editável (F2), versão de 32 canais (outro protocolo). O "Master passando da tela" não reproduzi em 1024×768, 844×390 e 390×844: preciso saber em qual aparelho/tela acontece.
+
+- Medidor do retorno FX (0x0029 FX1, 0x002A FX2) aparece nas faixas FX1/FX2 da tela DIGI/FX (2026-12-14). Ainda não conferido ao vivo na tela.

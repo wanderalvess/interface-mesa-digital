@@ -139,7 +139,7 @@ def test_medidores_dos_aux_ficam_em_0x2b_a_0x2e():
     assert IDS_MEDIDORES_AUX == [0x2B, 0x2C, 0x2D, 0x2E]
     assert [id_medidor_aux(k) for k in range(1, 9)] == [0x2B, 0x2B, 0x2C, 0x2C, 0x2D, 0x2D, 0x2E, 0x2E]
     assert all(eh_id_medidor(p) for p in IDS_MEDIDORES_AUX)
-    assert not eh_id_medidor(0x2A) and not eh_id_medidor(0x30)
+    assert not eh_id_medidor(0x28) and not eh_id_medidor(0x30)
     assert eh_id_medidor(0x2F) and 0x2F in IDS_MEDIDORES_LEITURA
     assert set(IDS_MEDIDORES) <= set(IDS_MEDIDORES_LEITURA)
     assert all(eh_id_permitido(p) is False for p in IDS_MEDIDORES_AUX)
@@ -397,3 +397,17 @@ def test_api_websocket_transmite_medidores(client):
         assert not any(getattr(w, "scope", {}).get("client") == getattr(ws, "scope", {}).get("client")
                        for w in api_mod.manager.ouvintes_mixer)
 
+
+
+def test_medidores_do_fx_ficam_em_0x29_e_0x2a():
+    from painel.servidor.protocolo import IDS_MEDIDORES_FX, IDS_MEDIDORES_LEITURA, eh_id_medidor, id_medidor_fx
+
+    assert IDS_MEDIDORES_FX == [0x29, 0x2A]
+    assert [id_medidor_fx(1), id_medidor_fx(2)] == [0x29, 0x2A]
+    assert all(eh_id_medidor(i) and i in IDS_MEDIDORES_LEITURA for i in IDS_MEDIDORES_FX)
+    for n in (0, 3):
+        try:
+            id_medidor_fx(n)
+        except ValueError:
+            continue
+        raise AssertionError("FX fora de 1..2 devia dar ValueError")

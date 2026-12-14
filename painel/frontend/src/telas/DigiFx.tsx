@@ -163,6 +163,7 @@ export function DigiFx() {
             rotuloFader={`Fader do FX${n}`}
             idsMute={[idFxMute(n)]}
             rotuloMute={`Mute do FX${n}`}
+            medidor={`fx${n}`}
             envio={(a) => ({
               id: idFxEnvioAux(n, a),
               rotulo: `Envio do FX${n} para o AUX ${a}`,

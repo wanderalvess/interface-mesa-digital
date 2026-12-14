@@ -51,6 +51,7 @@ from painel.servidor.protocolo import (
     IDS_MEDIDORES_LEITURA,
     id_medidor_aux,
     ID_MEDIDOR_MASTER,
+    id_medidor_fx,
     MUTE_ABERTO,
     MUTE_MUTADO,
     NUM_BANDAS_EQ_CANAL,
@@ -1180,6 +1181,15 @@ class ClienteMesa:
             return BYTE_SEM_SINAL
         return extrair_byte_canal(self.medidores.get(id_medidor_aux(k)), k)
 
+    def nivel_fx(self, n: int) -> int:
+        """Byte de nível do retorno FX n (1..2); 181 = sem sinal. Usa o maior entre os dois bytes."""
+        if not self.conectado and not self.permitir_estado_local:
+            return BYTE_SEM_SINAL
+        import time as _time
+        if self.conectado and (_time.time() - self._tempo_ultima_resposta_medidores > self.TIMEOUT_RESPOSTA_MEDIDORES):
+            return BYTE_SEM_SINAL
+        return max(extrair_bytes_digi(self.medidores.get(id_medidor_fx(n))))
+
     def nivel_master(self) -> Tuple[int, int]:
         """Bytes (L, R) do medidor do Master (ID 0x002F); 181 = sem sinal."""
         if not self.conectado and not self.permitir_estado_local:
@@ -1219,4 +1229,5 @@ class ClienteMesa:
             "digi": [normalizar_nivel(digi_l), normalizar_nivel(digi_r)],
             "aux": {str(k): normalizar_nivel(self.nivel_aux(k)) for k in range(1, 9)},
             "master": [normalizar_nivel(b) for b in self.nivel_master()],
+            "fx": {str(n): normalizar_nivel(self.nivel_fx(n)) for n in (1, 2)},
         }

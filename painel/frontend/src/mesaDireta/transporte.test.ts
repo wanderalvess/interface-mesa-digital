@@ -3,6 +3,7 @@ import ids from "../api/gerado/ids-protocolo.json";
 import type { MensagemServidor } from "../api/tipos";
 import type { SocketMesa } from "./cliente";
 import { calcularCrc, decodificarQuadro, paraHex, TIPO_ESCRITA, TIPO_MUDANCA } from "./quadros";
+import { nivelDaFonte } from "../dominio/medidores";
 import { byteDoAux, byteDoCanal, medidoresNormalizados, normalizarNivel, TransporteDireto } from "./transporte";
 
 class SocketFalso implements SocketMesa {
@@ -88,6 +89,14 @@ describe("medidores", () => {
     expect(r.tipo).toBe("medidores");
     expect((r.canais as Record<string, number>)["1"]).toBeCloseTo(0.6818, 4);
     expect(Object.keys(r.canais as object)).toHaveLength(24);
+  });
+
+  it("FX: 0x0029 e 0x002A, usa o maior dos dois bytes; sem leitura fica em 0", () => {
+    const m = new Map([[0x0029, 0xfffc]]);
+    const fx = medidoresNormalizados(m).fx as Record<string, number>;
+    expect(fx["1"]).toBeGreaterThan(0.9);
+    expect(fx["2"]).toBe(0);
+    expect(nivelDaFonte({ fx: { "1": 0.5, "2": 0.25 } }, "fx2")).toBe(0.25);
   });
 
   it("AUX: dois por ID (0x002B..0x002E), ímpar no byte baixo e par no alto; sem leitura é sem sinal", () => {

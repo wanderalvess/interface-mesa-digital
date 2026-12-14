@@ -253,7 +253,10 @@ ID_MEDIDOR_AUX_FIM = 0x002E
 IDS_MEDIDORES_AUX = list(range(ID_MEDIDOR_AUX_INICIO, ID_MEDIDOR_AUX_FIM + 1))  # 0x002B..0x002E (4 IDs, AUX 1..8)
 # Medidor do Master (2026-12-14): L = byte baixo, R = byte alto. Cai ao mutar o DIGI; não depende do fader do Master.
 ID_MEDIDOR_MASTER = 0x002F
-IDS_MEDIDORES_LEITURA = IDS_MEDIDORES + IDS_MEDIDORES_AUX + [ID_MEDIDOR_MASTER]
+# Medidor dos retornos FX (2026-12-14, ver docs/mapeamento_medidor_fx.md): FX1 = 0x0029, FX2 = 0x002A (byte baixo e alto iguais; pré-fader do retorno).
+ID_MEDIDOR_FX_INICIO = 0x0029
+IDS_MEDIDORES_FX = [0x0029, 0x002A]
+IDS_MEDIDORES_LEITURA = IDS_MEDIDORES + IDS_MEDIDORES_FX + IDS_MEDIDORES_AUX + [ID_MEDIDOR_MASTER]
 BYTE_SEM_SINAL = 181
 BYTE_PICO_MAX = 240
 # Calibração (2026-11-13, comparando o byte bruto com o medidor do app original, ±2 dB):
@@ -267,7 +270,14 @@ VALOR_MEDIDOR_SEM_SINAL = 0xB5B5
 
 def eh_id_medidor(pid: int) -> bool:
     """Verifica se o ID pertence aos medidores de nível (0x0002..0x000E e dos AUX 0x002B..0x002E)."""
-    return ID_MEDIDOR_INICIO <= pid <= ID_MEDIDOR_FIM or ID_MEDIDOR_AUX_INICIO <= pid <= ID_MEDIDOR_AUX_FIM or pid == ID_MEDIDOR_MASTER
+    return ID_MEDIDOR_INICIO <= pid <= ID_MEDIDOR_FIM or ID_MEDIDOR_AUX_INICIO <= pid <= ID_MEDIDOR_AUX_FIM or pid == ID_MEDIDOR_MASTER or pid in IDS_MEDIDORES_FX
+
+
+def id_medidor_fx(n: int) -> int:
+    """Retorna o ID do medidor do retorno FX n (1..2)."""
+    if n not in (1, 2):
+        raise ValueError(f"FX {n} inválido. Deve ser 1 ou 2.")
+    return ID_MEDIDOR_FX_INICIO + (n - 1)
 
 
 def id_medidor_canal(canal: int) -> int:
