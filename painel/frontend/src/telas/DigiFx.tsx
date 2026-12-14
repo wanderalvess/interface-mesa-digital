@@ -1,5 +1,9 @@
 import { Fader } from "../componentes/Fader";
+import { Botao } from "../componentes/Botao";
 import { Medidor } from "../componentes/Medidor";
+import { Modal } from "../componentes/Modal";
+import { useState } from "preact/hooks";
+import { EfeitoFx } from "./EfeitoFx";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import {
   idDigiFader,
@@ -42,6 +46,8 @@ interface FaixaProps {
   /** Envio para o AUX a (1–8). `tambem` = o mesmo valor no outro lado do estéreo (DIGI). */
   envio?: (a: number) => { id: number; rotulo: string; tambem?: number[] };
   medidor?: string;
+  /** Abre a janela do efeito e do EQ (só nos retornos FX). */
+  aoAbrirEfeito?: () => void;
 }
 
 /** DIGI e retornos de FX como faixas, no padrão da mesa: fader, mute e envios para os AUX na mesma faixa. */
@@ -55,6 +61,7 @@ function FaixaRetorno({
   rotuloMute,
   envio,
   medidor,
+  aoAbrirEfeito,
 }: FaixaProps) {
   const lido = estadoLido.value;
   return (
@@ -77,6 +84,11 @@ function FaixaRetorno({
           <strong>{titulo}</strong>
         </div>
         <BotaoMute ids={idsMute} rotulo={rotuloMute} />
+        {aoAbrirEfeito && (
+          <Botao onClick={aoAbrirEfeito} aria-label={`Efeito e EQ do ${titulo}`}>
+            Efeito e EQ
+          </Botao>
+        )}
       </div>
       {envio ? (
         <div
@@ -116,6 +128,7 @@ function FaixaRetorno({
 }
 
 export function DigiFx() {
+  const [efeito, setEfeito] = useState<number | null>(null);
   return (
     <section class="tela tela-fixa tela-digifx" aria-labelledby="titulo-digifx">
       <h1 id="titulo-digifx" class="so-leitor">
@@ -164,6 +177,7 @@ export function DigiFx() {
             idsMute={[idFxMute(n)]}
             rotuloMute={`Mute do FX${n}`}
             medidor={`fx${n}`}
+            aoAbrirEfeito={() => setEfeito(n)}
             envio={(a) => ({
               id: idFxEnvioAux(n, a),
               rotulo: `Envio do FX${n} para o AUX ${a}`,
@@ -171,6 +185,11 @@ export function DigiFx() {
           />
         ))}
       </div>
+      {efeito !== null && (
+        <Modal aberto titulo={`Efeito e EQ do FX${efeito}`} aoFechar={() => setEfeito(null)} acoes={<Botao onClick={() => setEfeito(null)}>Fechar</Botao>}>
+          <EfeitoFx n={efeito} />
+        </Modal>
+      )}
     </section>
   );
 }

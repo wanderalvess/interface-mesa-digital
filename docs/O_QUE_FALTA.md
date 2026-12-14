@@ -252,3 +252,5 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - [ ] **Precisam da mesa:** medidor de sinal dos AUX e do Master (só há medidores de entrada mapeados), HP do EQ editável (F2), versão de 32 canais (outro protocolo). O "Master passando da tela" não reproduzi em 1024×768, 844×390 e 390×844: preciso saber em qual aparelho/tela acontece.
 
 - Medidor do retorno FX (0x0029 FX1, 0x002A FX2) aparece nas faixas FX1/FX2 da tela DIGI/FX (2026-12-14). Ainda não conferido ao vivo na tela.
+
+- Efeito e EQ dos retornos FX no painel (2026-12-14): botão "Efeito e EQ" nas faixas FX1/FX2 da tela DIGI/FX (parâmetros 1 e 2, TAP TEMPO, PEQ de 4 bandas, HP e LP). O tipo do efeito e o filtro/inclinação do HP e LP continuam só no app original. Ainda não testado na mesa real pela tela.

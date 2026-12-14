@@ -9,7 +9,20 @@ const aux = ids.aux as unknown as Canal;
 const geqAux = ids.aux.geq as number[][];
 const dca = ids.dca as Canal;
 const muteGroup = ids.mute_group as Canal;
-const fx = ids.fx as { fader: number[]; mute: number[]; aux: number[][] };
+const fx = ids.fx as unknown as {
+  fader: number[];
+  mute: number[];
+  aux: number[][];
+  tipo: number[];
+  p1: number[];
+  p2: number[];
+  peq_bypass: number[];
+  peq_hp: number[];
+  peq_lp: number[];
+  peq_freq: number[][];
+  peq_ganho: number[][];
+  peq_q: number[][];
+};
 
 function pegar(lista: number[] | undefined, n: number, nome: string): number {
   const v = lista?.[n - 1];
@@ -45,6 +58,14 @@ export const idDigiEnvioMain = (lado: 0 | 1): number => pegar(ids.digi.main, lad
 /** Retorno FX n (1 ou 2). */
 export const idFxFader = (n: number): number => pegar(fx.fader, n, "fx.fader");
 export const idFxMute = (n: number): number => pegar(fx.mute, n, "fx.mute");
+export const idFxTipo = (n: number): number => pegar(fx.tipo, n, "fx.tipo");
+export const idFxP1 = (n: number): number => pegar(fx.p1, n, "fx.p1");
+export const idFxP2 = (n: number): number => pegar(fx.p2, n, "fx.p2");
+export const idFxPeqBypass = (n: number): number => pegar(fx.peq_bypass, n, "fx.peq_bypass");
+export const idFxPeqHp = (n: number): number => pegar(fx.peq_hp, n, "fx.peq_hp");
+export const idFxPeqLp = (n: number): number => pegar(fx.peq_lp, n, "fx.peq_lp");
+export const idFxPeq = (n: number, campo: "freq" | "ganho" | "q", banda: number): number =>
+  pegar(fx[`peq_${campo}`][n - 1], banda, `fx${n}.peq_${campo}`);
 export const idFxEnvioAux = (n: number, a: number): number => pegar(fx.aux[n - 1], a, `fx${n}.aux`);
 
 export const idEqCanal = (c: number, campo: "tipo" | "freq" | "ganho" | "q", banda: number): number => idCanal(c, `eq_${campo}_${banda}`);

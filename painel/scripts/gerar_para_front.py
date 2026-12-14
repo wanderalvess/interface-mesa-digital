@@ -122,6 +122,15 @@ def ids_protocolo() -> dict:
             "fader": [nome("FX{}_FADER", n) for n in (1, 2)],
             "mute": [nome("FX{}_MUTE", n) for n in (1, 2)],
             "aux": [[por_nome[f"FX{n}_AUX{k}"] for k in aux] for n in (1, 2)],
+            "tipo": [nome("FX{}_FX_TIPO", n) for n in (1, 2)],
+            "p1": [nome("FX{}_FX_P1", n) for n in (1, 2)],
+            "p2": [nome("FX{}_FX_P2", n) for n in (1, 2)],
+            "peq_bypass": [nome("FX{}_PEQFX_BYPASS", n) for n in (1, 2)],
+            "peq_hp": [nome("FX{}_PEQFX_HP", n) for n in (1, 2)],
+            "peq_lp": [nome("FX{}_PEQFX_LP", n) for n in (1, 2)],
+            "peq_freq": [[por_nome[f"FX{n}_PEQFX_FREQ_{b}"] for b in range(1, 5)] for n in (1, 2)],
+            "peq_ganho": [[por_nome[f"FX{n}_PEQFX_GANHO_{b}"] for b in range(1, 5)] for n in (1, 2)],
+            "peq_q": [[por_nome[f"FX{n}_PEQFX_Q_{b}"] for b in range(1, 5)] for n in (1, 2)],
         },
     }
 

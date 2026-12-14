@@ -1201,6 +1201,26 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         for d in (12, 13):
             mapa[F + d] = ParametroInfo(id=F + d, canal=cn, tipo=f"solo_{d}", min_val=0, max_val=1200,
                                         nome=f"FX{n}_SOLO_{d}", descricao=f"Solo do FX{n} (1200 = ligado)", somente_leitura=True)
+        # Efeito e PEQ do retorno (mapeado em 2026-12-14, ver docs/mapeamento_efeitos_fx.md; FX2 = FX1 + 0x2D).
+        # O TIPO do efeito (0x0B7B / 0x0BA8) NÃO é liberado: escrever só nele não atualiza o espelho nem a tabela de valores guardados.
+        def _fx(pid, tipo, mn, mx, desc, ro=False, cn=cn, n=n):
+            mapa[pid] = ParametroInfo(id=pid, canal=cn, tipo=tipo, min_val=mn, max_val=mx,
+                                      nome=f"FX{n}_{tipo.upper()}", descricao=desc, somente_leitura=ro)
+        P0 = 0x0B7C + 0x2D * (n - 1)
+        _fx(P0 - 1, "fx_tipo", 0, 65535, f"Tipo do efeito do FX{n} (1..16 no FX1, 17..32 no FX2)", True)
+        _fx(P0, "fx_p1", 0, 135, f"Parâmetro 1 do efeito do FX{n} (tempo, predelay ou frequência; depende do tipo)")
+        _fx(P0 + 1, "fx_p2", 0, 100, f"Parâmetro 2 do efeito do FX{n} (repetição, duração ou profundidade; depende do tipo)")
+        Q = 0x0B61 + 0x2D * (n - 1)
+        _fx(Q, "peqfx_bypass", 0, 1, f"PEQ do retorno FX{n} (1 = EQ ativo)")
+        _fx(Q + 3, "peqfx_hp", 0, 65535, f"Corta-graves do retorno FX{n} (20..20000 Hz; bit 15 = desligado)")
+        _fx(Q + 5, "peqfx_lp", 0, 65535, f"Corta-agudos do retorno FX{n} (20..20000 Hz; bit 15 = desligado)")
+        IDS_EQ_CANAL_FREQ.add(Q + 3)
+        IDS_EQ_CANAL_FREQ.add(Q + 5)
+        for b in range(4):
+            _fx(Q + 7 + 4 * b, f"peqfx_freq_{b + 1}", 0, 65535, f"PEQ do retorno FX{n}, banda {b + 1}: frequência (bit 15 preservado)")
+            IDS_EQ_CANAL_FREQ.add(Q + 7 + 4 * b)
+            _fx(Q + 8 + 4 * b, f"peqfx_ganho_{b + 1}", EQ_CANAL_GANHO_MIN, EQ_CANAL_GANHO_MAX, f"PEQ do retorno FX{n}, banda {b + 1}: ganho (380..620)")
+            _fx(Q + 9 + 4 * b, f"peqfx_q_{b + 1}", EQ_CANAL_Q_MIN, EQ_CANAL_Q_MAX, f"PEQ do retorno FX{n}, banda {b + 1}: Q")
 
     return mapa
 

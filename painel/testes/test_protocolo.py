@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1885  # 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 1921  # 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1085,3 +1085,22 @@ class TestAuxMasterFader:
         for k in range(1, 9):
             p = PARAMETROS_PERMITIDOS[BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER * (k - 1)]
             assert p.canal == f"auxm{k}" and p.max_val == 1300 and not p.somente_leitura
+
+
+def test_efeito_e_peq_dos_retornos_fx_liberados_sem_o_tipo():
+    from painel.servidor.protocolo import validar_parametro
+
+    for pid, valor in ((0x0B7C, 30), (0x0B7D, 50), (0x0BA9, 30), (0x0BAA, 78), (0x0B61, 0), (0x0B8E, 1), (0x0B69, 500), (0x0B96, 620), (0x0B6A, 100)):
+        validar_parametro(pid, valor)
+    for pid in (0x0B7B, 0x0BA8):  # o tipo do efeito é só leitura
+        try:
+            validar_parametro(pid, 9)
+        except ValueError:
+            continue
+        raise AssertionError("o tipo do efeito não pode ser escrito")
+    try:
+        validar_parametro(0x0B69, 700)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("ganho fora de 380..620 devia ser rejeitado")
