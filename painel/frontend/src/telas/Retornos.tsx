@@ -31,6 +31,7 @@ import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/me
 import { modoDireto } from "../estado/modoDireto";
 import { admin, permissoes } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
+import { PeqAux } from "./PeqAux";
 
 const banco = signal<Banco>("1");
 /** Só para os testes: volta à escolha inicial (AUX 1, banco 1–8). */
@@ -74,6 +75,7 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
         })}
       </dl>
       <Geq titulo="Equalizador gráfico (GEQ)" sub="15 bandas, ±12 dB. Vale só para este retorno." idsBanda={(b) => [idGeqAux(k, b)]} idsOn={[idGeqAuxOn(k)]} />
+      <PeqAux k={k} />
     </Modal>
   );
 }

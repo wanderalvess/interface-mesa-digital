@@ -51,6 +51,12 @@ export const idEqCanal = (c: number, campo: "tipo" | "freq" | "ganho" | "q", ban
 
 /** GEQ do retorno (15 bandas). */
 export const idGeqAux = (k: number, banda: number): number => pegar(geqAux[k - 1], banda, `aux${k}.geq`);
+/** EQ paramétrico do retorno: HP, LP e 7 bandas (freq, ganho, Q). */
+export const idHpAux = (k: number): number => pegar(aux.hp, k, "aux.hp");
+export const idLpAux = (k: number): number => pegar(aux.lp, k, "aux.lp");
+const peqAux = ids.aux as unknown as Record<string, number[][]>;
+export const idPeqAux = (k: number, campo: "freq" | "ganho" | "q", banda: number): number =>
+  pegar(peqAux[`peq_${campo}`]?.[k - 1], banda, `aux${k}.peq_${campo}`);
 export const idGeqAuxOn = (k: number): number => pegar(aux.geq_on, k, "aux.geq_on");
 
 /** Hi-Z e origem (entrada analógica ou retorno USB) só existem nos canais 1 e 2. */
