@@ -175,6 +175,7 @@ function FaixaAux({ k }: { k: number }) {
       </button>
       <div class="faixa-fader">
         <Fader id={idAux(k, "master_fader")} rotulo={`Volume do AUX ${k}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
+        <Medidor fonte={`aux${k}`} rotulo={`Nível do AUX ${k}`} />
       </div>
       <div class="faixa-botoes">
         <BotaoMute ids={[idAux(k, "mute")]} rotulo={`Mutar AUX ${k}`} desabilitado={travado} />
@@ -373,7 +374,7 @@ export function Mixer() {
           }}
         />
       )}
-      {detalhada && visiveis.length > 0 && <FaixaMedidores canais={visiveis} comDigi={podeMaster} />}
+      {detalhada && visiveis.length > 0 && <FaixaMedidores comDigi={podeMaster} />}
     </section>
   );
 }

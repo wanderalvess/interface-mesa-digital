@@ -3,7 +3,7 @@ import ids from "../api/gerado/ids-protocolo.json";
 import type { MensagemServidor } from "../api/tipos";
 import type { SocketMesa } from "./cliente";
 import { calcularCrc, decodificarQuadro, paraHex, TIPO_ESCRITA, TIPO_MUDANCA } from "./quadros";
-import { byteDoCanal, medidoresNormalizados, normalizarNivel, TransporteDireto } from "./transporte";
+import { byteDoAux, byteDoCanal, medidoresNormalizados, normalizarNivel, TransporteDireto } from "./transporte";
 
 class SocketFalso implements SocketMesa {
   binaryType = "blob";
@@ -88,6 +88,23 @@ describe("medidores", () => {
     expect(r.tipo).toBe("medidores");
     expect((r.canais as Record<string, number>)["1"]).toBeCloseTo(0.6818, 4);
     expect(Object.keys(r.canais as object)).toHaveLength(24);
+  });
+
+  it("AUX: dois por ID (0x002B..0x002E), ímpar no byte baixo e par no alto; sem leitura é sem sinal", () => {
+    const m = new Map([
+      [0x002b, 0xf0fc],
+      [0x002e, 0xb5ee],
+    ]);
+    expect(byteDoAux(m, 1)).toBe(0xfc);
+    expect(byteDoAux(m, 2)).toBe(0xf0);
+    expect(byteDoAux(m, 3)).toBe(181);
+    expect(byteDoAux(m, 7)).toBe(0xee);
+    expect(byteDoAux(m, 8)).toBe(0xb5);
+    const r = medidoresNormalizados(m);
+    const aux = r.aux as Record<string, number>;
+    expect(Object.keys(aux)).toHaveLength(8);
+    expect(aux["1"]).toBeCloseTo(0.6818, 4);
+    expect(aux["3"]).toBe(0);
   });
 });
 

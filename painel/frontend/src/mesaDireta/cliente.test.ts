@@ -160,14 +160,14 @@ describe("leitura do estado", () => {
     await vi.advanceTimersByTimeAsync(0);
     ultimo().enviados.length = 0;
     await vi.advanceTimersByTimeAsync(2500);
-    const pedidos = new Set(decodificados(ultimo()).flatMap((x) => x.ids).filter((i) => i > 14));
+    const pedidos = new Set(decodificados(ultimo()).flatMap((x) => x.ids).filter((i) => i > 14 && !IDS_MEDIDORES.includes(i)));
     expect([...pedidos].sort((a, b) => a - b)).toEqual(faltam);
     // chegou o resto: a leitura para de pedir
     ultimo().receber(quadro(TIPO_CONSULTA, faltam.map((id) => [id, 1] as [number, number])));
     await vi.advanceTimersByTimeAsync(2500);
     ultimo().enviados.length = 0;
     await vi.advanceTimersByTimeAsync(3000);
-    expect(decodificados(ultimo()).flatMap((x) => x.ids).filter((i) => i > 14)).toEqual([]);
+    expect(decodificados(ultimo()).flatMap((x) => x.ids).filter((i) => i > 14 && !IDS_MEDIDORES.includes(i))).toEqual([]);
     c.parar();
   });
 

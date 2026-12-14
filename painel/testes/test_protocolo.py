@@ -204,11 +204,31 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1701  # 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 1885  # 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
             assert info.min_val <= info.max_val
+
+    def test_eq_aux_escrita_liberada(self):
+        """EQ dos AUX (confirmado na mesa real em 2026-12-14): HP, LP, PEQ e bypass gravam; fora da faixa é recusado."""
+        from painel.servidor.protocolo import validar_parametro
+        for k in (1, 8):
+            F = 0x068C + 0x6D * (k - 1)
+            validar_parametro(F + 0xF, 1)
+            validar_parametro(F + 0x12, 100)
+            validar_parametro(F + 0x12, 0x8000 | 196)
+            validar_parametro(F + 0x14, 20000)
+            validar_parametro(F + 0x16, 1000)
+            validar_parametro(F + 0x17 + 4 * 6, 620)
+            validar_parametro(F + 0x18, 100)
+            for pid, ruim in ((F + 0x12, 500), (F + 0x14, 10), (F + 0x17, 700), (F + 0x17 + 4, 300), (F + 0x18, 5), (F + 0x16, 30000)):
+                with pytest.raises(ValueError):
+                    validar_parametro(pid, ruim)
+            # tipo da banda (F+0x15) e GEQ tipo/freq/Q continuam fora da lista
+            for pid in (F + 0x15, F + 0x31, F + 0x32, F + 0x34, F + 0x13):
+                with pytest.raises(ValueError):
+                    validar_parametro(pid, 1)
 
     def test_atraso_do_canal_faixa_e_conversoes(self):
         """Valida endereçamento de atraso (0x005C), faixa 0..100 (10,0 ms, máximo real da mesa) e conversão 0,1 ms."""

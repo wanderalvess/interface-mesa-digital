@@ -116,14 +116,15 @@ export function ConectarDireto() {
                     {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se este aparelho está no Wi-Fi da mesa e se o endereço está certo.</small>}
                   </span>
                 </p>
-                <Botao onClick={() => pararTempoReal()}>Cancelar</Botao>
+                {/* key: sem ela o Preact reaproveita este botão como o "Conectar" (type=submit) e o clique que cancela acaba enviando o formulário e reconecta. */}
+                <Botao key="cancelar" onClick={() => pararTempoReal()}>Cancelar</Botao>
               </>
             ) : (
               <>
-                <Botao variante="primario" type="submit" class="login-entrar" disabled={!valido}>
+                <Botao key="conectar" variante="primario" type="submit" class="login-entrar" disabled={!valido}>
                   Conectar
                 </Botao>
-                <Botao ocupado={procurando.value} onClick={() => void procurar()}>
+                <Botao key="procurar" ocupado={procurando.value} onClick={() => void procurar()}>
                   Procurar a mesa
                 </Botao>
                 {achado.value && <p class="suave" role="status">{achado.value}</p>}

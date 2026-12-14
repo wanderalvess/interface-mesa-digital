@@ -247,6 +247,13 @@ ID_MEDIDOR_INICIO = 0x0002
 ID_MEDIDOR_FIM = 0x000E
 ID_MEDIDOR_DIGI = 0x000E
 IDS_MEDIDORES = list(range(ID_MEDIDOR_INICIO, ID_MEDIDOR_FIM + 1))  # 0x0002..0x000E (13 IDs)
+# Medidores dos AUX (CONFIRMADO na mesa real em 2026-12-14): dois AUX por ID, AUX ímpar = byte baixo, AUX par = byte alto.
+ID_MEDIDOR_AUX_INICIO = 0x002B
+ID_MEDIDOR_AUX_FIM = 0x002E
+IDS_MEDIDORES_AUX = list(range(ID_MEDIDOR_AUX_INICIO, ID_MEDIDOR_AUX_FIM + 1))  # 0x002B..0x002E (4 IDs, AUX 1..8)
+# Medidor do Master (2026-12-14): L = byte baixo, R = byte alto. Cai ao mutar o DIGI; não depende do fader do Master.
+ID_MEDIDOR_MASTER = 0x002F
+IDS_MEDIDORES_LEITURA = IDS_MEDIDORES + IDS_MEDIDORES_AUX + [ID_MEDIDOR_MASTER]
 BYTE_SEM_SINAL = 181
 BYTE_PICO_MAX = 240
 # Calibração (2026-11-13, comparando o byte bruto com o medidor do app original, ±2 dB):
@@ -259,8 +266,8 @@ VALOR_MEDIDOR_SEM_SINAL = 0xB5B5
 
 
 def eh_id_medidor(pid: int) -> bool:
-    """Verifica se o ID pertence aos medidores de nível (0x0002..0x000E)."""
-    return ID_MEDIDOR_INICIO <= pid <= ID_MEDIDOR_FIM
+    """Verifica se o ID pertence aos medidores de nível (0x0002..0x000E e dos AUX 0x002B..0x002E)."""
+    return ID_MEDIDOR_INICIO <= pid <= ID_MEDIDOR_FIM or ID_MEDIDOR_AUX_INICIO <= pid <= ID_MEDIDOR_AUX_FIM or pid == ID_MEDIDOR_MASTER
 
 
 def id_medidor_canal(canal: int) -> int:
@@ -268,6 +275,13 @@ def id_medidor_canal(canal: int) -> int:
     if not (1 <= canal <= TOTAL_CANAIS):
         raise ValueError(f"Canal {canal} inválido. Deve ser entre 1 e {TOTAL_CANAIS}.")
     return ID_MEDIDOR_INICIO + (canal - 1) // 2
+
+
+def id_medidor_aux(k: int) -> int:
+    """ID do medidor do AUX k (1..8): dois AUX por ID, AUX ímpar = byte baixo, AUX par = byte alto."""
+    if not (1 <= k <= 8):
+        raise ValueError(f"AUX {k} inválido. Deve ser entre 1 e 8.")
+    return ID_MEDIDOR_AUX_INICIO + (k - 1) // 2
 
 
 def extrair_byte_canal(valor_16bit: Optional[int], canal: int) -> int:
@@ -1127,7 +1141,17 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         _add(F + 12, "solo_a", 0, 1200, f"Solo do AUX {k} (1200 = ligado)", True)
         _add(F + 13, "solo_b", 0, 1200, f"Solo do AUX {k} (1200 = ligado)", True)
         _add(F + 0xE, "geq_on", 0, 1, f"GEQ do AUX {k} ligado")
-        _add(F + 0xF, "eq_bypass", 0, 1, f"Bypass do EQ do AUX {k}", True)
+        # Escrita do EQ do AUX CONFIRMADA na mesa real em 2026-12-14 (AUX 8: escrever, ler de volta e restaurar; ver docs/mapeamento_eq_aux.md).
+        # A mesa não limita as faixas; os limites abaixo são do painel. O sentido do bypass (F+0xF) ainda não foi conferido na tela.
+        _add(F + 0xF, "eq_bypass", 0, 1, f"Bypass do EQ do AUX {k} (sentido a confirmar; no MAIN 0 = bypass ligado)")
+        _add(F + 0x12, "hp_freq", 0, 65535, f"Corta-graves (HP) do AUX {k} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; bit 15 = desligado)")
+        _add(F + 0x14, "lp_freq", 0, 65535, f"Corta-agudos (LP) do AUX {k} ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; bit 15 = desligado)")
+        IDS_EQ_CANAL_FREQ.add(F + 0x14)
+        for b in range(NUM_BANDAS_EQ_MASTER):
+            _add(F + 0x16 + 4 * b, f"peq_freq_{b + 1}", 0, 65535, f"PEQ do AUX {k}, banda {b + 1}: frequência ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; bit 15 preservado)")
+            IDS_EQ_CANAL_FREQ.add(F + 0x16 + 4 * b)
+            _add(F + 0x17 + 4 * b, f"peq_ganho_{b + 1}", EQ_CANAL_GANHO_MIN, EQ_CANAL_GANHO_MAX, f"PEQ do AUX {k}, banda {b + 1}: ganho (380..620)")
+            _add(F + 0x18 + 4 * b, f"peq_q_{b + 1}", EQ_CANAL_Q_MIN, EQ_CANAL_Q_MAX, f"PEQ do AUX {k}, banda {b + 1}: Q (10..1000)")
         for b in range(NUM_BANDAS_GEQ):
             _add(F + 0x33 + 4 * b, "geq_ganho", GEQ_GANHO_MIN, GEQ_GANHO_MAX, f"GEQ do AUX {k}, banda {b + 1} (380..620)")
 

@@ -71,6 +71,19 @@ describe("modo direto", () => {
     expect(await screen.findByText(/procurando a mesa em 10\.0\.0\.7/i)).toBeTruthy();
   });
 
+  it("Cancelar para de procurar e volta ao formulário, sem reconectar sozinho", async () => {
+    // Regressão: o Preact reaproveitava o botão Cancelar como o "Conectar" (type=submit); o clique que cancelava enviava o formulário e reconectava.
+    const u = userEvent.setup();
+    render(<ConectarDireto />);
+    await u.click(screen.getByRole("button", { name: "Conectar" }));
+    expect(await screen.findByText(/procurando a mesa em/i)).toBeTruthy();
+    expect(WsFalso.todos).toHaveLength(1);
+    await u.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(await screen.findByRole("button", { name: "Conectar" })).toBeTruthy();
+    expect(screen.queryByText(/procurando a mesa em/i)).toBeNull();
+    expect(WsFalso.todos).toHaveLength(1);
+  });
+
   it("esconde as telas que dependem do servidor, mas deixa o mixer", () => {
     logarComo("admin");
     expect(podeAbrir("cenas")).toBe(true);

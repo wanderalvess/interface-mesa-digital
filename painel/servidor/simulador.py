@@ -25,6 +25,7 @@ from painel.servidor.protocolo import (
     BYTE_SEM_SINAL,
     ID_MEDIDOR_DIGI,
     IDS_MEDIDORES,
+    IDS_MEDIDORES_LEITURA,
     VALOR_MEDIDOR_SEM_SINAL,
     eh_id_medidor,
     eh_id_permitido,
@@ -189,7 +190,7 @@ class SimuladorMesa:
                 self.estado[pid] = 0    # Fader em zero, mute em zero, ganho zero
 
         # Medidores de nível: padrão 0xB5B5 (cada byte = 181 = sem sinal)
-        for pid in IDS_MEDIDORES:
+        for pid in IDS_MEDIDORES_LEITURA:
             self.medidores[pid] = VALOR_MEDIDOR_SEM_SINAL
 
     def definir_nivel_canal(self, canal: int, byte_valor: int) -> None:
@@ -221,7 +222,7 @@ class SimuladorMesa:
 
     def zerar_medidores(self) -> None:
         """Restaura todos os medidores para sem sinal (0xB5B5)."""
-        for pid in IDS_MEDIDORES:
+        for pid in IDS_MEDIDORES_LEITURA:
             self.medidores[pid] = VALOR_MEDIDOR_SEM_SINAL
 
     def _log(self, mensagem: str) -> None:

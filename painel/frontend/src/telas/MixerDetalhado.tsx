@@ -14,7 +14,6 @@ import { irPara } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { Confirma48v, desligar48v } from "./Canal";
 
-const CANAIS = 24;
 
 function Botao48v({ c, desabilitado }: { c: number; desabilitado: boolean }) {
   const [modal, setModal] = useState(false);
@@ -117,22 +116,27 @@ export function FaixaDetalhada({ c }: { c: number }) {
   );
 }
 
-/** Faixa de medidores de todos os canais, sempre visível embaixo (como na mesa). */
-export function FaixaMedidores({ canais, comDigi }: { canais: number[]; comDigi: boolean }) {
-  const todos = canais.length ? canais : Array.from({ length: CANAIS }, (_, i) => i + 1);
+/** Faixa de medidores dos AUX 1..8 e do Master L/R, sempre visível embaixo (os canais já têm medidor na própria faixa). */
+export function FaixaMedidores({ comDigi }: { comDigi: boolean }) {
   return (
-    <div class="faixa-medidores" role="group" aria-label="Medidores de todos os canais">
-      {todos.map((c) => (
-        <button key={c} type="button" class={`med-celula${canalSelecionado.value === c ? " med-selecionada" : ""}`} onClick={() => (canalSelecionado.value = c)} aria-label={`Selecionar o canal ${c}`}>
-          <span class="med-num">{c}</span>
-          <Medidor fonte={String(c)} rotulo={`Nível do canal ${c}`} />
-        </button>
+    <div class="faixa-medidores" role="group" aria-label="Medidores dos AUX e do Master">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+        <div key={`aux${k}`} class="med-celula">
+          <span class="med-num">AUX {k}</span>
+          <Medidor fonte={`aux${k}`} rotulo={`Nível do AUX ${k}`} />
+        </div>
       ))}
       {comDigi && (
-        <div class="med-celula">
-          <span class="med-num">DIGI</span>
-          <Medidor fonte="digi" rotulo="Nível do DIGI" />
-        </div>
+        <>
+          <div class="med-celula">
+            <span class="med-num">M L</span>
+            <Medidor fonte="master_l" rotulo="Nível do Master L" />
+          </div>
+          <div class="med-celula">
+            <span class="med-num">M R</span>
+            <Medidor fonte="master_r" rotulo="Nível do Master R" />
+          </div>
+        </>
       )}
     </div>
   );

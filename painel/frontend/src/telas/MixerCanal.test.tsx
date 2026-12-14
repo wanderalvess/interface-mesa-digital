@@ -129,8 +129,8 @@ describe("Mixer: visão detalhada (como a mesa)", () => {
     expect(screen.getByRole("button", { name: /^48 V do canal 1/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mutar canal 1" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Solo do canal 1" })).toBeTruthy();
-    // a faixa de medidores de todos os canais fica sempre visível
-    expect(screen.getByRole("group", { name: "Medidores de todos os canais" })).toBeTruthy();
+    // a faixa de medidores dos AUX e do Master fica sempre visível
+    expect(screen.getByRole("group", { name: "Medidores dos AUX e do Master" })).toBeTruthy();
   });
 
   it("cada canal mostra o EQ em miniatura e as luzes de gate e compressor, como a mesa", () => {
@@ -188,7 +188,7 @@ describe("Mixer: visão detalhada (como a mesa)", () => {
     largura(600);
     logarComo("operador");
     montar("mixer");
-    expect(screen.queryByRole("group", { name: "Medidores de todos os canais" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Medidores dos AUX e do Master" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Visão do mixer" })).toBeNull();
   });
 });

@@ -30,7 +30,9 @@ const eqR = ids.eq_master.r;
 /** EQ da saída: o que se escreve em L vale também em R (e vice-versa), sempre juntos. */
 const ESPELHADOS_L = new Set<number>([eqL.bypass, ...eqL.ganho]);
 const ESPELHADOS_R = new Set<number>([eqR.bypass, ...eqR.ganho]);
-export const IDS_MEDIDORES = Array.from({ length: 13 }, (_, i) => 2 + i); // 0x0002..0x000E
+/** Medidores: canais e DIGI em 0x0002..0x000E; AUX 1..8 em 0x002B..0x002E (dois por ID: ímpar = byte baixo; confirmado em 2026-12-14). */
+export const IDS_MEDIDORES = [...Array.from({ length: 13 }, (_, i) => 2 + i), 0x2b, 0x2c, 0x2d, 0x2e, 0x2f];
+const ehIdMedidor = (id: number): boolean => (id >= 2 && id <= 14) || (id >= 0x2b && id <= 0x2f);
 const ABERTO = 1;
 
 export class MesaDesconectadaError extends Error {
@@ -454,7 +456,7 @@ export class ClienteMesaDireta {
     for (const q of lerQuadros(bytes)) {
       if (q.tipo !== TIPO_ESCRITA && q.tipo !== TIPO_MUDANCA && q.tipo !== TIPO_CONSULTA) continue;
       for (const [id, valor] of q.pares) {
-        if (id >= 2 && id <= 14) {
+        if (ehIdMedidor(id)) {
           this.medidores.set(id, valor);
         } else if (infoDe(id)) {
           const antigo = this.estado.get(id);

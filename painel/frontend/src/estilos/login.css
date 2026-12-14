@@ -198,3 +198,103 @@
 .login-alt { min-height: 48px; padding: 0.5rem 0.9rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-suave); font: inherit; font-size: 0.95rem; line-height: 1.25; text-align: center; cursor: pointer; }
 .login-alt:hover { background: var(--bg-card-hover); color: var(--texto-principal); }
 @media (orientation: landscape) and (max-height: 520px) { .login-alternativas { grid-template-columns: 1fr 1fr; padding-top: 0.5rem; } .login-alt { min-height: 40px; font-size: 0.8rem; } }
+
+/* ======================================================================
+   Redesenho da entrada (cartão elevado, fundo com luz suave, botão com presença).
+   Só usa variáveis de tema; vale para Forge, Clássico, Palco, Oceano, Ametista e Claro.
+   ====================================================================== */
+.login-lado {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(70% 55% at 50% 0%, color-mix(in srgb, var(--cor-destaque) 16%, transparent), transparent 70%),
+    radial-gradient(60% 45% at 100% 100%, color-mix(in srgb, var(--cor-destaque) 8%, transparent), transparent 70%),
+    var(--bg-principal);
+}
+/* grade fina de "mesa" ao fundo, apagando para as bordas */
+.login-lado::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(var(--borda-suave) 1px, transparent 1px), linear-gradient(90deg, var(--borda-suave) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.35;
+  -webkit-mask-image: radial-gradient(60% 55% at 50% 45%, #000, transparent 100%);
+  mask-image: radial-gradient(60% 55% at 50% 45%, #000, transparent 100%);
+  pointer-events: none;
+}
+.login .login-caixa {
+  position: relative;
+  padding: 1.6rem 1.4rem 1.4rem;
+  gap: 1rem;
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  border: 1px solid var(--borda-suave);
+  border-radius: 20px;
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset, 0 24px 60px -20px rgba(0, 0, 0, 0.55), 0 0 0 1px color-mix(in srgb, var(--cor-destaque) 6%, transparent);
+  backdrop-filter: blur(6px);
+}
+/* fio de luz no topo do cartão */
+.login .login-caixa::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cor-destaque), transparent);
+  opacity: 0.8;
+}
+.login .login-caixa h1 { font-size: 1.7rem; line-height: 1.15; }
+.login .login-caixa > .suave { font-size: 0.95rem; line-height: 1.45; margin-top: -0.35rem; }
+.login-marca-celular { margin-bottom: 0.1rem; font-size: 1rem; color: var(--texto-suave); }
+
+/* botão principal: mais presença, com brilho do tema */
+.login .login-entrar {
+  min-height: 50px;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cor-destaque) 88%, #fff) 0%, var(--cor-destaque) 100%);
+  box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--cor-destaque) 70%, transparent), 0 1px 0 color-mix(in srgb, #fff 25%, transparent) inset;
+}
+.login .login-entrar:disabled { background: var(--desab-bg); box-shadow: none; }
+.login .login-campos .botao:not(.login-entrar) { min-height: 48px; border-radius: 12px; }
+
+/* campos um pouco mais altos e legíveis */
+.login .campo-caixa { min-height: 50px; border-radius: 12px; }
+.login .campo-rotulo { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.02em; color: var(--texto-suave); }
+
+/* outras formas de entrar: discretas, em vez de uma pilha de botões pesados */
+.login-alternativas { margin-top: 0.25rem; padding-top: 0.9rem; gap: 0.4rem; }
+.login-alt { min-height: 46px; background: transparent; border-color: var(--borda-suave); border-radius: 12px; font-size: 0.92rem; }
+.login-alt:hover { border-color: var(--borda-controle); background: color-mix(in srgb, var(--cor-destaque) 7%, transparent); }
+
+/* nota de "um controle por vez" e estados: combinam com o cartão */
+.nota-controle { border: 1px solid color-mix(in srgb, var(--cor-aviso) 22%, transparent); }
+.login-esperando { border-radius: 12px; }
+
+/* celular em pé: cartão ocupa a largura, sem moldura pesada */
+@media (max-width: 599px) {
+  .login-lado { padding: 0.5rem 0.85rem 1.25rem; }
+  .login .login-caixa { padding: 1.25rem 1.1rem 1.1rem; border-radius: 18px; }
+  .login .login-caixa h1 { font-size: 1.5rem; }
+}
+/* tablet e notebook: cartão maior e centrado */
+@media (min-width: 600px) {
+  .login .login-caixa { padding: 2.1rem 2rem 1.8rem; gap: 1.1rem; }
+}
+@media (min-width: 600px) and (max-width: 999px) {
+  .login .login-caixa { width: min(100%, 31rem); }
+  .login .login-caixa h1 { font-size: 2rem; }
+}
+/* celular deitado: sem enfeite, tudo precisa caber */
+@media (orientation: landscape) and (max-height: 520px) {
+  .login .login-caixa { padding: 0.8rem 1rem; gap: 0.5rem; border-radius: 14px; box-shadow: none; backdrop-filter: none; }
+  .login .login-caixa::before, .login-lado::before { display: none; }
+  .login .login-entrar { min-height: 44px; }
+  .login .campo-caixa { min-height: 44px; }
+}
+@media (prefers-reduced-transparency: reduce) { .login .login-caixa { backdrop-filter: none; background: var(--bg-card); } }

@@ -195,6 +195,11 @@
   .app:not(.app-cheia) .menu { padding-block: 0.2rem; }
   .app:not(.app-cheia) .menu .aba, .app:not(.app-cheia) .menu button { min-height: 38px; }
   .app:not(.app-cheia) > .conteudo { padding-block: 0.3rem; }
+  .app:not(.app-cheia) .tela-mixer .mixer-topo .botao, .app:not(.app-cheia) .tela-mixer .aba { min-height: 38px; }
+}
+/* A linha única (abas + Detalhada/Geral + ações) só cabe a partir de ~1280 px: entre 1100 e 1279 px (tablet deitado) o "Abrir canal"
+   ficava por baixo do "+ Visão". Nessa faixa a barra volta a quebrar em duas linhas, como abaixo de 1100 px. */
+@media (min-width: 1280px) {
   .app:not(.app-cheia) .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; }
   .app:not(.app-cheia) .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; }
   .app:not(.app-cheia) .tela-mixer > .mixer-linha-abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
@@ -202,7 +207,6 @@
   .app:not(.app-cheia) .tela-mixer > .faixa-medidores { grid-column: 1 / -1; grid-row: 3; }
   .app:not(.app-cheia) .tela-mixer > .mixer-topo .etiqueta { display: none; }
   .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: none; }
-  .app:not(.app-cheia) .tela-mixer .mixer-topo .botao, .app:not(.app-cheia) .tela-mixer .aba { min-height: 38px; }
 }
 
 /* Abas, "+ Visão" e "Silenciar tudo" da barra do mixer: todos com a MESMA altura, em qualquer tela (antes variava de 30 a 40 px

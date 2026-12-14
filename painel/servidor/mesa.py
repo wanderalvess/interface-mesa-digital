@@ -48,6 +48,9 @@ from painel.servidor.protocolo import (
     IDS_EQ_MAIN_L_GRAVAVEIS,
     IDS_EQ_MAIN_R_GRAVAVEIS,
     IDS_MEDIDORES,
+    IDS_MEDIDORES_LEITURA,
+    id_medidor_aux,
+    ID_MEDIDOR_MASTER,
     MUTE_ABERTO,
     MUTE_MUTADO,
     NUM_BANDAS_EQ_CANAL,
@@ -424,7 +427,7 @@ class ClienteMesa:
         
         Pedido estritamente de leitura (tipo 0x06), nunca escreve.
         """
-        quadro_med = quadro_leitura(IDS_MEDIDORES)
+        quadro_med = quadro_leitura(IDS_MEDIDORES_LEITURA)
         try:
             while self._ativo and self.conectado:
                 import time as _time
@@ -1168,6 +1171,24 @@ class ClienteMesa:
         v = self.medidores.get(pid)
         return extrair_byte_canal(v, canal)
 
+    def nivel_aux(self, k: int) -> int:
+        """Byte de nível do AUX k (1..8); 181 = sem sinal. Dois AUX por ID (ímpar = byte baixo)."""
+        if not self.conectado and not self.permitir_estado_local:
+            return BYTE_SEM_SINAL
+        import time as _time
+        if self.conectado and (_time.time() - self._tempo_ultima_resposta_medidores > self.TIMEOUT_RESPOSTA_MEDIDORES):
+            return BYTE_SEM_SINAL
+        return extrair_byte_canal(self.medidores.get(id_medidor_aux(k)), k)
+
+    def nivel_master(self) -> Tuple[int, int]:
+        """Bytes (L, R) do medidor do Master (ID 0x002F); 181 = sem sinal."""
+        if not self.conectado and not self.permitir_estado_local:
+            return (BYTE_SEM_SINAL, BYTE_SEM_SINAL)
+        import time as _time
+        if self.conectado and (_time.time() - self._tempo_ultima_resposta_medidores > self.TIMEOUT_RESPOSTA_MEDIDORES):
+            return (BYTE_SEM_SINAL, BYTE_SEM_SINAL)
+        return extrair_bytes_digi(self.medidores.get(ID_MEDIDOR_MASTER))
+
     def nivel_digi(self) -> Tuple[int, int]:
         """Devolve os bytes (L, R) do canal digital DIGI (ID 0x000E).
 
@@ -1186,7 +1207,7 @@ class ClienteMesa:
         """Retorna os níveis normalizados (0.0..1.0) para todos os canais e DIGI.
 
         Formato da API WebSocket:
-        {"canais": {"1": 0.42, ..., "24": 0.0}, "digi": [0.3, 0.3]}
+        {"canais": {"1": 0.42, ..., "24": 0.0}, "digi": [0.3, 0.3], "aux": {"1": 0.2, ..., "8": 0.0}}
         """
         canais_dict = {
             str(c): normalizar_nivel(self.nivel_canal(c))
@@ -1196,4 +1217,6 @@ class ClienteMesa:
         return {
             "canais": canais_dict,
             "digi": [normalizar_nivel(digi_l), normalizar_nivel(digi_r)],
+            "aux": {str(k): normalizar_nivel(self.nivel_aux(k)) for k in range(1, 9)},
+            "master": [normalizar_nivel(b) for b in self.nivel_master()],
         }

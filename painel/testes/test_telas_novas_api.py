@@ -150,7 +150,6 @@ def test_valores_fora_da_faixa_dao_400(pid, valor):
     F(1) + 5,                      # atraso do AUX
     F(1) + 7, F(1) + 8, F(1) + 9, F(1) + 10, F(1) + 11,   # comp ratio..ganho do AUX
     F(1) + 12, F(1) + 13,          # solo do AUX
-    F(1) + 0xF,                    # bypass do EQ do AUX
     0x0B5F, 0x0B60,                # solo do FX1
     ID_COMP_SAIDA_L_ON + 1,        # ratio do compressor da saída
     ID_COMP_SAIDA_L_ON + OFFSET_COMP_SAIDA_R + 1,

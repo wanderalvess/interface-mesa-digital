@@ -33,13 +33,24 @@ export function byteDoCanal(medidores: ReadonlyMap<number, number>, canal: numbe
   return canal % 2 === 1 ? v & 0xff : (v >> 8) & 0xff;
 }
 
+/** AUX ímpar = byte baixo do ID 0x002B+(k-1)/2; AUX par = byte alto. */
+export function byteDoAux(medidores: ReadonlyMap<number, number>, k: number): number {
+  const v = medidores.get(0x002b + Math.floor((k - 1) / 2));
+  if (v === undefined) return BYTE_SEM_SINAL;
+  return k % 2 === 1 ? v & 0xff : (v >> 8) & 0xff;
+}
+
 export function medidoresNormalizados(medidores: ReadonlyMap<number, number>): MsgMedidores {
   const canais: Record<string, number> = {};
   for (let c = 1; c <= TOTAL_CANAIS; c++) canais[String(c)] = normalizarNivel(byteDoCanal(medidores, c));
   const digi = medidores.get(ID_MEDIDOR_DIGI);
   const lr: [number, number] =
     digi === undefined ? [0, 0] : [normalizarNivel(digi & 0xff), normalizarNivel((digi >> 8) & 0xff)];
-  return { tipo: "medidores", canais, digi: lr };
+  const aux: Record<string, number> = {};
+  for (let k = 1; k <= 8; k++) aux[String(k)] = normalizarNivel(byteDoAux(medidores, k));
+  const mst = medidores.get(0x002f);
+  const master: [number, number] = mst === undefined ? [0, 0] : [normalizarNivel(mst & 0xff), normalizarNivel((mst >> 8) & 0xff)];
+  return { tipo: "medidores", canais, digi: lr, aux, master };
 }
 
 export interface OpcoesTransporte {

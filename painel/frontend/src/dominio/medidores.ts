@@ -48,7 +48,7 @@ export const posDoDb = (db: number): number => (db - DB_MIN) / (DB_MAX - DB_MIN)
 
 export const estourou = (m: EstadoMedidor, agora: number): boolean => agora < m.clipAte;
 
-/** Lê o nível de uma fonte na mensagem "medidores": "1".."24", "digi" (maior entre L e R), "digi_l", "digi_r". */
+/** Lê o nível de uma fonte na mensagem "medidores": "1".."24", "aux1".."aux8", "digi" (maior entre L e R), "digi_l", "digi_r". */
 export function nivelDaFonte(msg: { [chave: string]: unknown } | null, fonte: string): number {
   if (!msg) return 0;
   if (fonte.startsWith("digi")) {
@@ -56,6 +56,14 @@ export function nivelDaFonte(msg: { [chave: string]: unknown } | null, fonte: st
     if (fonte === "digi_l") return limitar01(d[0]);
     if (fonte === "digi_r") return limitar01(d[1]);
     return Math.max(limitar01(d[0]), limitar01(d[1]));
+  }
+  if (fonte === "master_l" || fonte === "master_r") {
+    const m = Array.isArray(msg.master) ? msg.master : [0, 0];
+    return limitar01(m[fonte === "master_l" ? 0 : 1]);
+  }
+  if (/^aux[1-8]$/.test(fonte)) {
+    const aux = (msg.aux ?? {}) as Record<string, unknown>;
+    return limitar01(aux[fonte.slice(3)]);
   }
   const canais = (msg.canais ?? {}) as Record<string, unknown>;
   return limitar01(canais[fonte]);

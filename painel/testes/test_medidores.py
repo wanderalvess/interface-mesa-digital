@@ -132,6 +132,22 @@ def test_protocolo_normalizacao_escala():
     assert normalizar_nivel(230) < normalizar_nivel(240) < normalizar_nivel(250)
 
 
+def test_medidores_dos_aux_ficam_em_0x2b_a_0x2e():
+    """Medidores dos AUX (confirmado na mesa real em 2026-12-14): dois por ID, AUX ímpar = byte baixo."""
+    from painel.servidor.protocolo import IDS_MEDIDORES_AUX, IDS_MEDIDORES_LEITURA, eh_id_medidor, id_medidor_aux
+
+    assert IDS_MEDIDORES_AUX == [0x2B, 0x2C, 0x2D, 0x2E]
+    assert [id_medidor_aux(k) for k in range(1, 9)] == [0x2B, 0x2B, 0x2C, 0x2C, 0x2D, 0x2D, 0x2E, 0x2E]
+    assert all(eh_id_medidor(p) for p in IDS_MEDIDORES_AUX)
+    assert not eh_id_medidor(0x2A) and not eh_id_medidor(0x30)
+    assert eh_id_medidor(0x2F) and 0x2F in IDS_MEDIDORES_LEITURA
+    assert set(IDS_MEDIDORES) <= set(IDS_MEDIDORES_LEITURA)
+    assert all(eh_id_permitido(p) is False for p in IDS_MEDIDORES_AUX)
+    for k in (0, 9):
+        with pytest.raises(ValueError):
+            id_medidor_aux(k)
+
+
 def test_medidores_nao_sao_parametros_de_escrita():
     """Garante que IDs de medidores não entram na lista de escrita nem em eh_id_permitido."""
     for pid in IDS_MEDIDORES:
