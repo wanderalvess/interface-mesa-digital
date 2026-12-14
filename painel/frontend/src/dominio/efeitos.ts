@@ -63,3 +63,31 @@ export function temTap(n: number, tipo: number | undefined): boolean {
 export function valorDoTap(ms: number, max = 135): number {
   return Math.max(0, Math.min(max, Math.round(ms / 5)));
 }
+
+/**
+ * Frequência das bandas do PEQ do retorno FX. Abaixo de 100 Hz a mesa guarda com o bit 15 ligado e em décimos de hertz
+ * (33568 = 80,0 Hz); de 100 Hz para cima, em Hz inteiros (400, 2500, 12000).
+ */
+export function hzDaBandaFx(v: number): number {
+  return v & 0x8000 ? (v & 0x7fff) / 10 : v;
+}
+
+export function valorDaBandaFx(hz: number): number {
+  const h = Math.max(20, Math.min(20000, hz));
+  return h < 100 ? 0x8000 | Math.round(h * 10) : Math.round(h);
+}
+
+export function textoHzFx(hz: number): string {
+  const inteiro = Number.isInteger(hz) ? String(hz) : hz.toFixed(1).replace(".", ",");
+  return hz >= 1000 ? `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1).replace(".", ",")} kHz` : `${inteiro} Hz`;
+}
+
+/** HP/LP do PEQ do retorno FX só para leitura: HP desligado = 32964 (19,6 Hz); LP desligado = 20600 (acima de 20 kHz). */
+export function textoFiltroFx(v: number | undefined, hp: boolean): string {
+  if (v === undefined) return "—";
+  if (hp) {
+    const hz = hzDaBandaFx(v);
+    return hz < 20 ? "desligado" : textoHzFx(hz);
+  }
+  return v > 20000 ? "desligado" : textoHzFx(v);
+}

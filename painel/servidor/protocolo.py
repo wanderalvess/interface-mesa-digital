@@ -1212,10 +1212,8 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         _fx(P0 + 1, "fx_p2", 0, 100, f"Parâmetro 2 do efeito do FX{n} (repetição, duração ou profundidade; depende do tipo)")
         Q = 0x0B61 + 0x2D * (n - 1)
         _fx(Q, "peqfx_bypass", 0, 1, f"PEQ do retorno FX{n} (1 = EQ ativo)")
-        _fx(Q + 3, "peqfx_hp", 0, 65535, f"Corta-graves do retorno FX{n} (20..20000 Hz; bit 15 = desligado)")
-        _fx(Q + 5, "peqfx_lp", 0, 65535, f"Corta-agudos do retorno FX{n} (20..20000 Hz; bit 15 = desligado)")
-        IDS_EQ_CANAL_FREQ.add(Q + 3)
-        IDS_EQ_CANAL_FREQ.add(Q + 5)
+        _fx(Q + 3, "peqfx_hp", 0, 65535, f"Corta-graves do retorno FX{n} (somente leitura: regra de ligar/desligar não confirmada)", True)
+        _fx(Q + 5, "peqfx_lp", 0, 65535, f"Corta-agudos do retorno FX{n} (somente leitura: regra de ligar/desligar não confirmada)", True)
         for b in range(4):
             _fx(Q + 7 + 4 * b, f"peqfx_freq_{b + 1}", 0, 65535, f"PEQ do retorno FX{n}, banda {b + 1}: frequência (bit 15 preservado)")
             IDS_EQ_CANAL_FREQ.add(Q + 7 + 4 * b)

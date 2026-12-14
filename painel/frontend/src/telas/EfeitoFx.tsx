@@ -1,29 +1,19 @@
 import { useRef, useState } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
-import { nomeDoEfeito, paramsDoEfeito, temTap, valorDoTap } from "../dominio/efeitos";
-import { bandaDesligada, freqComBit, freqDoX, hzTexto, xDaFreq } from "../dominio/eq";
+import { hzDaBandaFx, nomeDoEfeito, paramsDoEfeito, temTap, textoFiltroFx, textoHzFx, valorDaBandaFx, valorDoTap } from "../dominio/efeitos";
+import { freqDoX, xDaFreq } from "../dominio/eq";
 import { idFxP1, idFxP2, idFxPeq, idFxPeqBypass, idFxPeqHp, idFxPeqLp, idFxTipo } from "../dominio/ids";
 import { definir } from "../estado/comandos";
-import { estadoLido, lerValor, valorDe } from "../estado/mesa";
+import { estadoLido, valorDe } from "../estado/mesa";
 
 const ABAS = ["HP", "LP", "LOW", "L MID", "H MID", "HIGH"];
 
-function Chave({ id, rotulo, desabilitado }: { id: number; rotulo: string; desabilitado: boolean }) {
-  const v = valorDe(id).value;
-  const ligado = v !== undefined && !bandaDesligada(v);
+/** Frequência de uma banda do PEQ (80,0 Hz fica guardado como 33568: bit 15 + décimos de hertz). */
+function FreqBandaFx({ id, desabilitado }: { id: number; desabilitado: boolean }) {
   return (
-    <button type="button" class="botao botao-alternar" aria-pressed={ligado} disabled={desabilitado || v === undefined}
-      onClick={() => v !== undefined && definir(id, ligado ? v | 0x8000 : v & 0x7fff)}>
-      {rotulo}: {v === undefined ? "—" : ligado ? "ligado" : "desligado"}
-    </button>
-  );
-}
-
-function FreqAjuste({ id, rotulo, desabilitado }: { id: number; rotulo: string; desabilitado: boolean }) {
-  return (
-    <Ajuste id={id} rotulo={rotulo} min={0} max={1000} daMesa={(v) => xDaFreq(v & 0x7fff, 1000)}
-      paraMesa={(p) => freqComBit(freqDoX(p, 1000), lerValor(id))} texto={(v) => hzTexto(v & 0x7fff)} desabilitado={desabilitado} />
+    <Ajuste id={id} rotulo="Frequência" min={0} max={1000} daMesa={(v) => xDaFreq(hzDaBandaFx(v), 1000)}
+      paraMesa={(p) => valorDaBandaFx(freqDoX(p, 1000))} texto={(v) => textoHzFx(hzDaBandaFx(v))} desabilitado={desabilitado} />
   );
 }
 
@@ -91,19 +81,15 @@ function PeqFx({ n }: { n: number }) {
           </button>
         ))}
       </div>
-      {aba === "HP" ? (
-        <>
-          <Chave id={idFxPeqHp(n)} rotulo="Corta-graves" desabilitado={travado} />
-          <FreqAjuste id={idFxPeqHp(n)} rotulo="Frequência do corta-graves" desabilitado={travado} />
-        </>
-      ) : aba === "LP" ? (
-        <>
-          <Chave id={idFxPeqLp(n)} rotulo="Corta-agudos" desabilitado={travado} />
-          <FreqAjuste id={idFxPeqLp(n)} rotulo="Frequência do corta-agudos" desabilitado={travado} />
-        </>
+      {aba === "HP" || aba === "LP" ? (
+        <p aria-live="polite">
+          {aba === "HP" ? "Corta-graves" : "Corta-agudos"}: <strong>{textoFiltroFx(valorDe(aba === "HP" ? idFxPeqHp(n) : idFxPeqLp(n)).value, aba === "HP")}</strong>
+          <br />
+          <small class="suave">Só leitura: o painel ainda não escreve nos filtros do retorno FX (a regra de ligar e desligar não foi confirmada). Use o app original.</small>
+        </p>
       ) : (
         <>
-          <FreqAjuste id={idFxPeq(n, "freq", b)} rotulo="Frequência" desabilitado={travado} />
+          <FreqBandaFx id={idFxPeq(n, "freq", b)} desabilitado={travado} />
           <Ajuste id={idFxPeq(n, "ganho", b)} rotulo="Ganho da banda" min={380} max={620} texto={eqGanhoParaDbTexto} desabilitado={travado} />
           <Ajuste id={idFxPeq(n, "q", b)} rotulo="Largura (Q)" min={10} max={1000} step={5} texto={eqQParaTexto} desabilitado={travado} />
         </>
