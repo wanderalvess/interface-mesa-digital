@@ -165,7 +165,6 @@ export class ClienteMesaDireta {
   definir(id: number, valor: number, espelhar = true): void {
     const info = infoDe(id);
     let v = valor;
-    if (info?.freqEqCanal) v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
     const ehEnvio = info !== undefined && /^(aux|fx|envio_aux)/.test(info.tipo);
     if (ehEnvio) v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
     validarParametro(id, ehEnvio ? v & 0x7fff : v);

@@ -102,13 +102,12 @@ describe("EQ da saída", () => {
 });
 
 describe("EQ do canal", () => {
-  it("mudar a frequência preserva o bit de banda desligada", () => {
-    valorDe(idEqCanal(1, "freq", 3)).value = 0x8000 | 1000;
+  it("mudar a frequência escreve o valor no formato da mesa (sem manter o bit 15 de antes)", () => {
+    valorDe(idEqCanal(1, "freq", 3)).value = 0x8000 | 800; // 80 Hz
     comConfirmacao(<EqCanal />);
     fireEvent.input(screen.getByLabelText(/^Frequência/), { target: { value: "1000" } });
     const chamada = enviarFalso.mock.calls.map((c) => c[0] as { id: number; valor: number }).find((m) => m.id === idEqCanal(1, "freq", 3));
-    expect(chamada!.valor & 0x8000).toBe(0x8000);
-    expect(chamada!.valor & 0x7fff).toBe(20000);
+    expect(chamada!.valor).toBe(20000);
   });
 
   it("zerar ganhos pergunta antes e manda o comando do canal", async () => {

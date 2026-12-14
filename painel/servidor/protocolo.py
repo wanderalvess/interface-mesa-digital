@@ -1614,9 +1614,22 @@ def db_para_eq_ganho(db: float) -> int:
     return max(EQ_GANHO_MIN, min(EQ_GANHO_MAX, val))
 
 
-def eq_freq_para_hz(valor: int) -> int:
-    """Extrai a frequência em Hz do EQ, mascarando o bit 15 (valor & 0x7FFF)."""
-    return valor & 0x7FFF
+def eq_freq_para_hz(valor: int):
+    """Frequência em Hz de uma banda do EQ.
+
+    Abaixo de 100 Hz a mesa guarda com o bit 15 ligado e em décimos de hertz (33568 = 80,0 Hz, conferido no app original
+    em 2026-12-14); de 100 Hz para cima, em Hz inteiros. Devolve int quando a frequência é inteira, senão float.
+    """
+    if valor & 0x8000:
+        hz = (valor & 0x7FFF) / 10
+        return int(hz) if hz == int(hz) else hz
+    return valor
+
+
+def eq_hz_para_freq(hz: float) -> int:
+    """Valor a escrever na mesa para uma frequência de banda do EQ (inverso de `eq_freq_para_hz`)."""
+    h = max(EQ_CANAL_FREQ_MIN, min(EQ_CANAL_FREQ_MAX, hz))
+    return 0x8000 | round(h * 10) if h < 100 else round(h)
 
 
 def eq_q_para_fator(valor: int) -> float:

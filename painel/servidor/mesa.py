@@ -521,10 +521,7 @@ class ClienteMesa:
         Garante máx. ~20 msgs/s por ID, agrupando valores intermediários rápidos.
         Se espelhar=True e o parâmetro for do EQ Master L/R, escreve em ambos os lados.
         """
-        # Se for frequência do EQ do canal, preserva o bit 15 (filtro desligado)
-        if pid in IDS_EQ_CANAL_FREQ:
-            atual = self.estado.get(pid, 0)
-            valor = (valor & 0x7FFF) | (atual & 0x8000)
+        # Frequência do EQ: o bit 15 faz parte do valor (abaixo de 100 Hz = bit 15 + décimos de Hz), então vai como veio.
 
         # Envios AUX/FX: o bit 15 da palavra é o PRE/POS do envio (confirmado na mesa real em
         # 2026-11-13). Ao mexer só no nível, preserva o PRE/POS que a mesa já tem.
@@ -880,7 +877,7 @@ class ClienteMesa:
                 "tipo": self.estado.get(id_t, 0),
                 "freq_hz": eq_freq_para_hz(raw_freq),
                 "freq_raw": raw_freq,
-                "desligado": bool(raw_freq & 0x8000),
+                "desligado": False,  # o bit 15 é parte da frequência (décimos de Hz), não "banda desligada"
                 "ganho_db": eq_ganho_para_db(raw_ganho),
                 "ganho_raw": raw_ganho,
                 "q": eq_q_para_fator(raw_q),

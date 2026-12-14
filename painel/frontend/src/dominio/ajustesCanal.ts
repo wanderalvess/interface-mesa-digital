@@ -3,6 +3,7 @@
 // O teste ajustesCanal.test.ts confere que dá os mesmos números do servidor para todos os presets de fábrica.
 // Por construção só toca EQ, gate e compressor: nunca ganho, fader, pan, mute, 48 V nem envios.
 import type { AjustesCanal } from "../api/tipos";
+import { hzDaMesa, valorDeHz } from "./eq";
 import { idCanal, idEqCanal } from "./ids";
 
 export interface Escrita {
@@ -37,7 +38,7 @@ export function paraEscritas(canal: number, a: AjustesCanal): Escrita[] {
   const e: Escrita[] = [];
   a.eq.slice(0, NUM_BANDAS).forEach((banda, i) => {
     const b = i + 1;
-    e.push({ id: idEqCanal(canal, "freq", b), valor: limitar(inteiro(banda.freq_hz), FREQ_MIN, FREQ_MAX) });
+    e.push({ id: idEqCanal(canal, "freq", b), valor: valorDeHz(limitar(inteiro(banda.freq_hz), FREQ_MIN, FREQ_MAX)) });
     e.push({ id: idEqCanal(canal, "ganho", b), valor: limitar(inteiro(500 + banda.ganho_db * 10), 380, 620) });
     e.push({ id: idEqCanal(canal, "q", b), valor: limitar(inteiro(banda.q * 100), Q_MIN, Q_MAX) });
   });
@@ -73,7 +74,7 @@ export function deLeitura(canal: number, ler: (id: number) => number | undefined
   const eq = [];
   for (let b = 1; b <= NUM_BANDAS; b++) {
     eq.push({
-      freq_hz: limitar(v(idEqCanal(canal, "freq", b)) & 0x7fff, FREQ_MIN, FREQ_MAX),
+      freq_hz: limitar(Math.round(hzDaMesa(v(idEqCanal(canal, "freq", b)))), FREQ_MIN, FREQ_MAX),
       ganho_db: limitar((v(idEqCanal(canal, "ganho", b)) - 500) / 10, -12, 12),
       q: limitar(v(idEqCanal(canal, "q", b)) / 100, Q_MIN / 100, Q_MAX / 100),
     });

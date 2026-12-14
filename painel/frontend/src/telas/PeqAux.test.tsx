@@ -31,11 +31,17 @@ describe("PeqAux", () => {
     expect(JSON.stringify(enviarFalso.mock.calls)).toContain(`${idPeqAux(8, "ganho", 1)}`);
   });
 
-  it("o corta-graves desligado (bit 15) liga limpando o bit e guarda a frequência", async () => {
+  it("o corta-graves de fábrica (32964 = 19,6 Hz) aparece como desligado, só leitura", async () => {
     const u = userEvent.setup();
     render(<PeqAux k={8} />);
     await u.click(screen.getByRole("tab", { name: "HP" }));
-    await u.click(screen.getByRole("button", { name: /Corta-graves: desligado/ }));
-    expect(valorDe(idHpAux(8)).value).toBe(196);
+    expect(screen.getByText("desligado")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Corta-graves/ })).toBeNull();
+  });
+
+  it("frequência abaixo de 100 Hz (33568) aparece como 80 Hz", () => {
+    valorDe(idPeqAux(8, "freq", 1)).value = 33568;
+    render(<PeqAux k={8} />);
+    expect(screen.getByText("80 Hz")).toBeTruthy();
   });
 });

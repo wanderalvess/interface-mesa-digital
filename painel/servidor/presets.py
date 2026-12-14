@@ -78,7 +78,7 @@ def para_parametros(canal: int, a: AjustesCanal) -> List[Tuple[int, int]]:
     """(id, valor) na ordem de escrita: primeiro os valores, por último liga/desliga."""
     pares: List[Tuple[int, int]] = []
     for b, banda in enumerate(a.eq, start=1):
-        pares.append((P.obter_id_eq_canal(canal, "freq", b), int(banda.freq_hz)))
+        pares.append((P.obter_id_eq_canal(canal, "freq", b), P.eq_hz_para_freq(banda.freq_hz)))
         pares.append((P.obter_id_eq_canal(canal, "ganho", b), int(round(500 + banda.ganho_db * 10))))
         pares.append((P.obter_id_eq_canal(canal, "q", b), int(round(banda.q * 100))))
     pares.append((P.obter_id(canal, "gate_threshold"), int(round(-a.gate.threshold_db))))
@@ -99,11 +99,11 @@ def de_parametros(canal: int, estado: Dict[int, int]) -> AjustesCanal:
     """Lê os ajustes atuais do canal a partir do estado da mesa (valores fora da faixa são limitados)."""
     eq = []
     for b in range(1, NUM_BANDAS + 1):
-        freq = estado.get(P.obter_id_eq_canal(canal, "freq", b), 1000) & 0x7FFF
+        freq = P.eq_freq_para_hz(estado.get(P.obter_id_eq_canal(canal, "freq", b), 1000))
         ganho = estado.get(P.obter_id_eq_canal(canal, "ganho", b), 500)
         q = estado.get(P.obter_id_eq_canal(canal, "q", b), 100)
         eq.append(BandaEq(
-            freq_hz=int(_limitar(freq, P.EQ_CANAL_FREQ_MIN, P.EQ_CANAL_FREQ_MAX)),
+            freq_hz=int(_limitar(freq, P.EQ_CANAL_FREQ_MIN, P.EQ_CANAL_FREQ_MAX) + 0.5),
             ganho_db=_limitar((ganho - 500) / 10, -12, 12),
             q=_limitar(q / 100, P.EQ_CANAL_Q_MIN / 100, P.EQ_CANAL_Q_MAX / 100),
         ))

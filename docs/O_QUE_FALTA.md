@@ -254,3 +254,5 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - Medidor do retorno FX (0x0029 FX1, 0x002A FX2) aparece nas faixas FX1/FX2 da tela DIGI/FX (2026-12-14). Ainda não conferido ao vivo na tela.
 
 - Efeito e EQ dos retornos FX no painel (2026-12-14): botão "Efeito e EQ" nas faixas FX1/FX2 da tela DIGI/FX (parâmetros 1 e 2, TAP TEMPO, PEQ de 4 bandas, HP e LP). O tipo do efeito e o filtro/inclinação do HP e LP continuam só no app original. Ainda não testado na mesa real pela tela.
+
+- Frequência das bandas do EQ (canal, AUX, FX) corrigida em 2026-12-14: abaixo de 100 Hz é bit 15 + décimos de Hz. Ainda sem confirmar na mesa real pela tela: escrever uma banda abaixo de 100 Hz (confirmar no app original que 80 Hz fica em 33568). O EQ de saída (Master) ainda lê `valor & 0x7FFF`: conferir se o Master usa a mesma regra. HP e LP dos AUX e dos FX ficaram só leitura até confirmar como a mesa liga e desliga. O HP do canal continua com a regra antiga (bit 15 = desligado).

@@ -9,9 +9,10 @@ import {
   bandaDesligada,
   EQ_GANHO_ZERO,
   dbParaGanho,
-  freqComBit,
   freqDoX,
+  hzDaMesa,
   hzTexto,
+  valorDeHz,
   xDaFreq,
 } from "../dominio/eq";
 import { idCanal, idEqCanal } from "../dominio/ids";
@@ -35,8 +36,7 @@ export function CurvaEqDoCanal({ c }: { c: number }) {
   const hp = hpDoCanal(c);
   const arrastar = (banda: number, hz: number, db: number) => {
     if (travado) return;
-    const idF = idEqCanal(c, "freq", banda);
-    definir(idF, freqComBit(hz, lerValor(idF)));
+    definir(idEqCanal(c, "freq", banda), valorDeHz(hz));
     definir(idEqCanal(c, "ganho", banda), dbParaGanho(db));
   };
   return (
@@ -70,8 +70,7 @@ export function EqCanal() {
 
   const arrastar = (banda: number, hz: number, db: number) => {
     if (travado) return;
-    const idF = idEqCanal(c, "freq", banda);
-    definir(idF, freqComBit(hz, lerValor(idF)));
+    definir(idEqCanal(c, "freq", banda), valorDeHz(hz));
     definir(idEqCanal(c, "ganho", banda), dbParaGanho(db));
   };
 
@@ -195,14 +194,9 @@ export function EqCanal() {
                 rotulo="Frequência"
                 min={0}
                 max={1000}
-                daMesa={(v) => xDaFreq(v & 0x7fff, 1000)}
-                paraMesa={(p) =>
-                  freqComBit(
-                    freqDoX(p, 1000),
-                    lerValor(idEqCanal(c, "freq", b)),
-                  )
-                }
-                texto={(v) => hzTexto(v & 0x7fff)}
+                daMesa={(v) => xDaFreq(hzDaMesa(v), 1000)}
+                paraMesa={(p) => valorDeHz(freqDoX(p, 1000))}
+                texto={(v) => hzTexto(hzDaMesa(v))}
                 desabilitado={travado}
               />
               <Ajuste

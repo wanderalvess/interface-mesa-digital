@@ -180,9 +180,15 @@ class TestAplicar:
         # logo em seguida fica agendado e chega um instante depois.
         time.sleep(0.4)
         voltou = {pid: mesa.estado.get(pid) for pid in ids}
-        # A frequência do EQ guarda o bit 15 (banda desligada) e o servidor o preserva.
+        # A frequência do EQ abaixo de 100 Hz guarda bit 15 + décimos de Hz: o Desfazer devolve a mesma frequência
+        # (o simulador começa com 63 "solto", que a mesa real guardaria como 0x8000 + 630).
+        from painel.servidor.protocolo import PARAMETROS_PERMITIDOS, eq_freq_para_hz
+
         for pid in ids:
-            assert voltou[pid] & 0x7FFF == original[pid] & 0x7FFF, hex(pid)
+            if PARAMETROS_PERMITIDOS[pid].tipo.startswith("eq_freq"):
+                assert eq_freq_para_hz(voltou[pid]) == eq_freq_para_hz(original[pid]), hex(pid)
+            else:
+                assert voltou[pid] == original[pid], hex(pid)
 
     @pytest.mark.parametrize("quem", ["vol", "mus"])
     def test_perfis_sem_eq_e_dinamica_nao_aplicam(self, clientes, quem):

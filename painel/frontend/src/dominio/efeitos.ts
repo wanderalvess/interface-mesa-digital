@@ -64,18 +64,11 @@ export function valorDoTap(ms: number, max = 135): number {
   return Math.max(0, Math.min(max, Math.round(ms / 5)));
 }
 
-/**
- * Frequência das bandas do PEQ do retorno FX. Abaixo de 100 Hz a mesa guarda com o bit 15 ligado e em décimos de hertz
- * (33568 = 80,0 Hz); de 100 Hz para cima, em Hz inteiros (400, 2500, 12000).
- */
-export function hzDaBandaFx(v: number): number {
-  return v & 0x8000 ? (v & 0x7fff) / 10 : v;
-}
+import { hzDaMesa, valorDeHz } from "./eq";
 
-export function valorDaBandaFx(hz: number): number {
-  const h = Math.max(20, Math.min(20000, hz));
-  return h < 100 ? 0x8000 | Math.round(h * 10) : Math.round(h);
-}
+/** Frequência das bandas do PEQ do retorno FX (mesma regra do EQ do canal; ver `hzDaMesa`). */
+export const hzDaBandaFx = hzDaMesa;
+export const valorDaBandaFx = valorDeHz;
 
 export function textoHzFx(hz: number): string {
   const inteiro = Number.isInteger(hz) ? String(hz) : hz.toFixed(1).replace(".", ",");

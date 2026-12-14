@@ -1,4 +1,4 @@
-import { BIT_DESLIGADA, EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, bandaDesligada, ganhoParaDb, type BandaEq } from "../dominio/eq";
+import { BIT_DESLIGADA, EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, bandaDesligada, ganhoParaDb, hzDaMesa, type BandaEq } from "../dominio/eq";
 import { idCanal, idEqCanal } from "../dominio/ids";
 import { valorDe } from "./mesa";
 
@@ -12,10 +12,9 @@ export function bandasDoCanal(c: number): BandaEq[] {
     const q = valorDe(idEqCanal(c, "q", b)).value;
     return {
       b,
-      f: rawF === undefined ? FREQ_PADRAO_CANAL[b - 1]! : rawF & 0x7fff,
+      f: rawF === undefined ? FREQ_PADRAO_CANAL[b - 1]! : hzDaMesa(rawF),
       gDb: ganhoParaDb(g ?? EQ_GANHO_ZERO),
       q: (q ?? 100) / 100,
-      desligada: bandaDesligada(rawF),
     };
   });
 }

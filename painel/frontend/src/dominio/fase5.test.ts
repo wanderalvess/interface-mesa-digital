@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandaDesligada, caminhoCurva, dbDoY, dbParaGanho, freqComBit, freqDoX, ganhoEqEm, geqTextoDb, hzTexto, xDaFreq, yDoDb } from "./eq";
+import { bandaDesligada, caminhoCurva, dbDoY, dbParaGanho, freqComBit, freqDoX, ganhoEqEm, geqTextoDb, hzDaMesa, hzTexto, valorDeHz, xDaFreq, yDoDb } from "./eq";
 import { atualizarMedidor, estourou, medidorVazio, nivelDaFonte, nivelTexto } from "./medidores";
 import { bancosDeCanais, canaisVisiveis, faseTexto, panTexto, permissaoDoCampo, podeAbrirCanal, podeNoCanalTela, rotuloBanco, tamanhoBanco } from "./mixer";
 import { permissoesPadraoDoPapel } from "./perfis";
@@ -40,7 +40,11 @@ describe("EQ", () => {
     expect(dbParaGanho(-40)).toBe(380);
   });
 
-  it("mudar a frequência preserva o bit de banda desligada", () => {
+  it("frequência da banda: abaixo de 100 Hz = bit 15 + décimos de Hz; HP/LP ainda preservam o bit antigo", () => {
+    expect(valorDeHz(80)).toBe(33568);
+    expect(valorDeHz(400)).toBe(400);
+    expect(hzDaMesa(33568)).toBe(80);
+    expect(hzDaMesa(400)).toBe(400);
     expect(freqComBit(1000, 0x8000 | 400)).toBe(0x8000 | 1000);
     expect(freqComBit(1000, 400)).toBe(1000);
     expect(freqComBit(5, undefined)).toBe(20);

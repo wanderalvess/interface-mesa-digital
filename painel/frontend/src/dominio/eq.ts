@@ -66,7 +66,22 @@ export function dbDoY(y: number, topo: number, base: number, faixaDb = 15): numb
   return ((meio - y) / ((base - topo) / 2)) * faixaDb;
 }
 
-/** Frequência nova preservando o bit 15 (banda ligada/desligada) que a mesa já tinha. */
+/**
+ * Frequência de uma banda do EQ (canal, AUX e retorno FX). Abaixo de 100 Hz a mesa guarda o valor com o bit 15 ligado e em
+ * décimos de hertz (33568 = 80,0 Hz, conferido arrastando o fader do app em 2026-12-14); de 100 Hz para cima, em Hz inteiros
+ * (400, 2500, 12000). O bit 15 NÃO quer dizer "banda desligada" (a banda tem só o bypass geral do EQ).
+ */
+export function hzDaMesa(valor: number): number {
+  return valor & BIT_DESLIGADA ? (valor & 0x7fff) / 10 : valor;
+}
+
+/** Valor a escrever na mesa para uma frequência em Hz (20 a 20000), no mesmo formato que o app original usa. */
+export function valorDeHz(hz: number): number {
+  const h = Math.max(EQ_FREQ_MIN, Math.min(EQ_FREQ_MAX, hz));
+  return h < 100 ? BIT_DESLIGADA | Math.round(h * 10) : Math.round(h);
+}
+
+/** Só para o HP/LP: frequência nova preservando o bit 15 que a mesa já tinha (nas bandas use `valorDeHz`). */
 export function freqComBit(hz: number, atual: number | undefined): number {
   const f = Math.round(Math.max(EQ_FREQ_MIN, Math.min(EQ_FREQ_MAX, hz)));
   return (f & 0x7fff) | ((atual ?? 0) & BIT_DESLIGADA);
@@ -84,7 +99,8 @@ export function geqTextoDb(valor: number): string {
 }
 
 export function hzTexto(hz: number): string {
-  return hz >= 1000 ? `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1).replace(".", ",")} kHz` : `${hz} Hz`;
+  if (hz >= 1000) return `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1).replace(".", ",")} kHz`;
+  return `${Number.isInteger(hz) ? hz : hz.toFixed(1).replace(".", ",")} Hz`;
 }
 
 /** Caminho SVG da curva (d), com `passos` pontos. */

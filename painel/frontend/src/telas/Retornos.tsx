@@ -50,7 +50,7 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
     ["Ganho", idAux(k, "comp_ganho"), textoGanhoComp],
   ];
   return (
-    <Modal aberto titulo={`Ajustes do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+    <Modal aberto larga titulo={`Ajustes do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
       <h3>Compressor do retorno</h3>
       <button
         type="button"

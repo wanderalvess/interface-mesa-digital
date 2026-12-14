@@ -183,6 +183,8 @@ a { color: var(--cor-destaque-fg); }
   border: 1px solid var(--borda-suave);
   border-radius: var(--raio-card);
 }
+/* Janela larga (EQ do AUX e do efeito): sem isso o GEQ de 15 bandas vira uma fresta. */
+.modal.modal-larga { width: min(100%, 940px); }
 .modal-topo { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 1rem 1rem 0.5rem; }
 .modal-fechar { border: 0; background: transparent; color: var(--texto-secundario); cursor: pointer; display: grid; min-width: 36px; min-height: 36px; place-items: center; }
 .modal-corpo { padding: 0.5rem 1rem 1rem; overflow: auto; flex: 1 1 auto; }

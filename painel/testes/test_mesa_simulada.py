@@ -587,8 +587,8 @@ async def test_chaves_do_canal_gate_fase_compressor_simulada():
 
 
 @pytest.mark.asyncio
-async def test_eq_canal_preserva_bit_15_e_zerar_ganhos():
-    """Valida que escrita de frequência preserva bit 15 e zeramento de ganhos do canal."""
+async def test_eq_canal_frequencia_sem_preservar_bit_15_e_zerar_ganhos():
+    """Valida que a frequência é escrita como veio (bit 15 faz parte do valor) e o zeramento de ganhos do canal."""
     porta = obter_porta_teste()
     async with SimuladorMesa(host="127.0.0.1", porta=porta, timeout_batimento=None) as sim:
         async with ClienteMesa(ip="127.0.0.1", porta=porta, reconexao_inicial=0.2) as cliente:
@@ -611,15 +611,13 @@ async def test_eq_canal_preserva_bit_15_e_zerar_ganhos():
             await asyncio.sleep(0.06)
             assert sim.estado[id_f2] == 1000
 
-            # 2. Escrita de frequência quando bit 15 está LIGADO (filtro desligado)
-            # Ao escrever 1500, deve preservar o bit 15 ligado (0x8000 | 1500 = 34268)
-            sim.estado[id_f2] = 0x8000 | 400
-            cliente.estado[id_f2] = 0x8000 | 400
+            # 2. O bit 15 faz parte da frequência (abaixo de 100 Hz: bit 15 + décimos de Hz). O servidor não o preserva mais:
+            # o valor vai como veio (1500 Hz escritos sobre 80 Hz = 33568 ficam 1500, não 0x8000 | 1500).
+            sim.estado[id_f2] = 0x8000 | 800
+            cliente.estado[id_f2] = 0x8000 | 800
             await cliente.definir(id_f2, 1500)
             await asyncio.sleep(0.06)
-            assert sim.estado[id_f2] == (0x8000 | 1500)
-            assert sim.estado[id_f2] & 0x8000 == 0x8000
-            assert sim.estado[id_f2] & 0x7FFF == 1500
+            assert sim.estado[id_f2] == 1500
 
             # 3. Zerar ganhos do EQ do canal
             await cliente.definir(id_g1, 560)  # +6.0 dB

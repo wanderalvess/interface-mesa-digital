@@ -338,6 +338,7 @@
   /* Celular deitado: a janela usa quase toda a altura e fica mais larga, para o conteúdo não virar uma fresta. */
   .modal-fundo { padding: 0.4rem; }
   .modal { width: min(100%, 640px); max-height: calc(100vh - 0.8rem); max-height: calc(100dvh - 0.8rem); }
+  .modal.modal-larga { width: min(100%, 940px); }
   .modal-topo { padding: 0.4rem 1rem 0.2rem; }
   .modal-corpo { padding-bottom: 0.6rem; }
   .modal-rodape { padding: 0.4rem 1rem 0.5rem; }

@@ -79,11 +79,13 @@ describe("deLeitura: o caminho de volta (Desfazer)", () => {
     expect(paraEscritas(5, lido!)).toEqual(paraEscritas(5, p.ajustes));
   });
 
-  it("ignora o bit 15 da frequência do EQ (tipo do filtro)", () => {
+  it("frequência abaixo de 100 Hz: bit 15 + décimos de Hz (33568 = 80 Hz), de 100 Hz para cima em Hz", () => {
     const m = mesa(2, dados.presets[0]!.ajustes);
     const idFreq = paraEscritas(2, dados.presets[0]!.ajustes)[0]!.id;
-    m.set(idFreq, (m.get(idFreq) ?? 0) | 0x8000);
-    expect(deLeitura(2, (id) => m.get(id))!.eq[0]!.freq_hz).toBe(100);
+    m.set(idFreq, 33568);
+    expect(deLeitura(2, (id) => m.get(id))!.eq[0]!.freq_hz).toBe(80);
+    m.set(idFreq, 400);
+    expect(deLeitura(2, (id) => m.get(id))!.eq[0]!.freq_hz).toBe(400);
   });
 
   it("devolve null se a mesa ainda não informou algum valor (sem Desfazer inventado)", () => {

@@ -768,9 +768,9 @@ def test_eq_conversoes():
     assert db_para_eq_ganho(-15.0) == 380
     assert db_para_eq_ganho(15.0) == 620
 
-    # Frequência com bit 15
+    # Frequência: bit 15 = décimos de Hz (abaixo de 100 Hz)
     assert eq_freq_para_hz(825) == 825
-    assert eq_freq_para_hz(0x8339) == 825
+    assert eq_freq_para_hz(0x8339) == 82.5
     assert eq_freq_para_hz(0x0190) == 400
     assert eq_freq_para_hz(0x09C4) == 2500
 
@@ -1104,3 +1104,30 @@ def test_efeito_e_peq_dos_retornos_fx_liberados_sem_o_tipo():
         pass
     else:
         raise AssertionError("ganho fora de 380..620 devia ser rejeitado")
+
+
+def test_frequencia_do_eq_abaixo_de_100_hz_usa_bit_15_e_decimos_de_hz():
+    from painel.servidor.protocolo import eq_freq_para_hz, eq_hz_para_freq
+
+    assert eq_freq_para_hz(33568) == 80
+    assert eq_freq_para_hz(0x8339) == 82.5
+    assert eq_freq_para_hz(400) == 400
+    assert eq_freq_para_hz(12000) == 12000
+    assert eq_hz_para_freq(80) == 33568
+    assert eq_hz_para_freq(99.9) == 0x8000 | 999
+    assert eq_hz_para_freq(100) == 100
+    assert eq_hz_para_freq(10) == 0x8000 | 200  # abaixo do mínimo: limita a 20 Hz
+    assert eq_hz_para_freq(40000) == 20000
+
+
+def test_frequencia_do_eq_abaixo_de_100_hz_usa_bit_15_e_decimos_de_hz():
+    from painel.servidor.protocolo import eq_freq_para_hz, eq_hz_para_freq
+
+    assert eq_freq_para_hz(33568) == 80
+    assert eq_freq_para_hz(400) == 400
+    assert eq_freq_para_hz(12000) == 12000
+    assert eq_hz_para_freq(80) == 33568
+    assert eq_hz_para_freq(99.9) == 0x8000 | 999
+    assert eq_hz_para_freq(100) == 100
+    assert eq_hz_para_freq(10) == 0x8000 | 200  # abaixo do mínimo: limita a 20 Hz
+    assert eq_hz_para_freq(40000) == 20000

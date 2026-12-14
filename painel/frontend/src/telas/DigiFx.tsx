@@ -186,7 +186,7 @@ export function DigiFx() {
         ))}
       </div>
       {efeito !== null && (
-        <Modal aberto titulo={`Efeito e EQ do FX${efeito}`} aoFechar={() => setEfeito(null)} acoes={<Botao onClick={() => setEfeito(null)}>Fechar</Botao>}>
+        <Modal aberto larga titulo={`Efeito e EQ do FX${efeito}`} aoFechar={() => setEfeito(null)} acoes={<Botao onClick={() => setEfeito(null)}>Fechar</Botao>}>
           <EfeitoFx n={efeito} />
         </Modal>
       )}
