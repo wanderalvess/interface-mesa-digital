@@ -55,9 +55,9 @@ Valores guardados de fábrica (p1 / p2): tipos 1..5 = 30/78, 0/78, 8/80, 0/78, 0
 
 **Aviso:** no FX2, os **rótulos** dos parâmetros dos tipos 26..32 vêm da tabela do FX1 (ex.: o TAP DELAY do FX2 mostra "FREQUENCY/DEPTH"); a unidade e a faixa seguem o tipo real. Os nomes desses parâmetros não são confiáveis, os números sim. As unidades Hz de FX2 28/29/31 e a de FX1 12 ("sem unidade") são o que a tela mostrou.
 
-## 2. TAP TEMPO (botão TAP, tipos 6 a 10 do FX1; confiança média)
+## 2. TAP TEMPO (botão TAP, tipos 6 a 10 do FX1 e 6 a 9 do FX2; confiança média)
 
-Dois toques no TAP gravam em p1 (`0x0B7C`) o **intervalo entre os toques ÷ 5 ms**. Teste: toques com ≈ 0,66 s de intervalo gravaram `0x0B7C` = 133 (665 ms, bate com o ×5). Com ≈ 1,1 s entre os toques **nada foi gravado** (acima do alcance do tempo, que no máximo é 675 ms nos delays). Valor restaurado a 30 e conferido. TAP do FX2 (tipo 32) não foi testado, mas a escala do tipo 32 é a mesma (× 5, máx 675 ms).
+Dois toques no TAP gravam em p1 (`0x0B7C` no FX1, `0x0BA9` no FX2) o **intervalo entre os toques ÷ 5 ms**, limitado ao máximo do tipo (135 = 675 ms nos delays). FX1: intervalo ≈ 0,66 s gravou 133 (665 ms, bate com o ×5). FX2 (tipo 24, DELAY1): toques com intervalo na faixa de ≈ 0,7 a 0,9 s gravaram **135** (máximo, 675 ms); toques muito rápidos (≈ 0,25 a 0,45 s) e muito lentos (≥ ≈ 1 s) **não gravaram nada** (fora da janela aceita pela mesa). Ou seja, o TAP vale para intervalos de cerca de 0,5 a 0,9 s; a janela exata não foi medida (o clique do Playwright tem tempo de toque variável, então os intervalos acima são aproximados). Valor restaurado a 30 e conferido.
 
 ## 3. PEQ do retorno FX (confiança alta)
 
@@ -76,7 +76,22 @@ Mesmo desenho do EQ do canal (ver `PROTOCOLO.md`), a partir de `0x0B61` no FX1 e
 | Banda b: **ganho** | `0x0B69 + 4(b−1)` | `0x0B96 + 4(b−1)` |
 | Banda b: **Q** | `0x0B6A + 4(b−1)` | `0x0B97 + 4(b−1)` |
 
-Medido no FX1 (LOW) arrastando o fader: **ganho 380..620** (500 = 0 dB, ±12 dB, 0,1 dB por unidade); **freq**: valores com bit 15 ligado em 0,1 Hz (33568 = 80,0 Hz; 32965 = 19,7 Hz) e acima de 1 kHz em Hz (20000 = 20 kHz); **Q 60..2808** (100 = 1,00); HP freq chegou a 20000 no topo. No FX2 foram confirmados o BYPASS (`0x0B8E` 1→0) e o ganho da banda 1 (`0x0B96` 500→620). Valores de fábrica lidos: bandas em 80 Hz / 400 Hz / 2,5 kHz / 12 kHz, ganho 500, Q 100, HP e LP desligados. Os botões FILTER (BUTTERWORTH) e SLOPE (24 dB) e RESET não foram testados individualmente; `0x0B63`/`0x0B65` (e +0x2D) são os candidatos. Tudo restaurado e conferido (bloco igual ao original).
+Medido no FX1 (LOW) arrastando o fader: **ganho 380..620** (500 = 0 dB, ±12 dB, 0,1 dB por unidade); **freq**: valores com bit 15 ligado em 0,1 Hz (33568 = 80,0 Hz; 32965 = 19,7 Hz) e acima de 1 kHz em Hz (20000 = 20 kHz); **Q 60..2808** (100 = 1,00); HP freq chegou a 20000 no topo. No FX2 foram confirmados o BYPASS (`0x0B8E` 1→0) e o ganho da banda 1 (`0x0B96` 500→620).
+
+**FILTER e SLOPE do HP e do LP (mapeados em 2026-12-14; FX1 e FX2 idênticos, FX2 = +0x2D):** o ID **`0x0B63` (FX1) / `0x0B90` (FX2)** codifica o filtro e a inclinação do **HP**, o ID **`0x0B65` / `0x0B92`** os do **LP** (os IDs `0x0B64`/`0x0B66` são só as frequências). Cada clique em FILTER passa BUTTERWORTH → BESSEL → LINKWITZ-RILEY → BUTTERWORTH; cada clique em SLOPE alterna 24 dB ↔ 12 dB.
+
+| | HP (`0x0B63`) | LP (`0x0B65`) |
+|---|---|---|
+| BUTTERWORTH, 24 dB (de fábrica) | 20 | 21 |
+| BESSEL, 24 dB | 22 | 23 |
+| LINKWITZ-RILEY, 24 dB | 24 | 25 |
+| BUTTERWORTH, 12 dB | 8 | 9 |
+| BESSEL, 12 dB | 10 | (provável 11) |
+| LINKWITZ-RILEY, 12 dB | 12 | (provável 13) |
+
+Fórmula: valor = (24 dB ? 20 : 8) + 2 × filtro (0 Butterworth, 1 Bessel, 2 Linkwitz-Riley) (+1 no LP). O LP em 12 dB foi visto só em Butterworth (9) e os outros dois por extensão da fórmula.
+
+**RESET do PEQ do FX:** alterei por protocolo o ganho/Q/frequência da banda 1, a 4ª banda, o filtro/slope do HP e do LP e o BYPASS, e o RESET devolveu **todos** os 26 IDs ao valor de fábrica (bypass = 1 ativo, filtros Butterworth 24 dB, 80/400/2500/12000/20000 Hz, ganho 500, Q 100, HP/LP desligados), idêntico ao original. No FX2 o RESET também voltou o ganho de 600 para 500. Só o bloco do PEQ mudou. Em seguida tudo foi conferido igual ao original (nos dois retornos).
 
 ## 4. Estado final e incidentes
 
@@ -87,7 +102,7 @@ Medido no FX1 (LOW) arrastando o fader: **ganho 380..620** (500 = 0 dB, ±12 dB,
 
 ## 5. O que ficou sem mapear
 
-- Botões FILTER e SLOPE do HP/LP do PEQ do FX e o RESET.
-- TAP do FX2; o limite exato do intervalo aceito pelo TAP (entre 0,7 e 1,1 s).
+- Janela exata de intervalo aceita pelo TAP (só se sabe que ≈ 0,66–0,9 s grava, ≈ 1 s ou mais e < ≈ 0,45 s não).
+- LP em 12 dB nos filtros BESSEL e LINKWITZ-RILEY (só extrapolado).
 - Nomes reais dos parâmetros do FX2 (tipos 26..32) e do FX1 tipo 12 (a tela só mostra rótulos reaproveitados).
 - Passo fino: a roda do app anda em passos não exatos (80,0 → 80,2 Hz), não conferido o passo mínimo aceito por escrita.
