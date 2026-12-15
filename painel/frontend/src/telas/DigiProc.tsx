@@ -4,7 +4,7 @@ import { Botao } from "../componentes/Botao";
 import { CurvaCompressor } from "../componentes/CurvaCompressor";
 import { ratioDaMesa } from "../dominio/compressor";
 import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compGanhoParaDb, compRatioParaTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto, gateThresholdParaDb } from "../dominio/db";
-import { freqDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
+import { hzDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
 import { idDigiProc } from "../dominio/ids";
 import { faseTexto, panTexto } from "../dominio/mixer";
 import { definir } from "../estado/comandos";
@@ -143,7 +143,7 @@ function Eq({ lido }: { lido: boolean }) {
           min={0}
           max={1000}
           daMesa={(v) => xDaFreq(hzDaMesa(v), 1000)}
-          paraMesa={(p) => valorDeHz(freqDoX(p, 1000))}
+          paraMesa={(p) => valorDeHz(hzDoX(p, 1000))}
           texto={(v) => hzTexto(hzDaMesa(v))}
           desabilitado={!lido}
         />

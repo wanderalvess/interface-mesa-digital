@@ -50,6 +50,12 @@ export function xDaFreq(f: number, largura: number): number {
   return Math.max(0, Math.min(largura, p * largura));
 }
 
+/** Igual a `freqDoX`, sem arredondar para Hz inteiro: os sliders usam esta e deixam `valorDeHz` arredondar (décimos de Hz abaixo de 100 Hz). Com Hz inteiro, um passo do teclado perto de 74 Hz voltava ao mesmo valor e o controle não saía do lugar. */
+export function hzDoX(x: number, largura: number): number {
+  const p = Math.max(0, Math.min(1, x / largura));
+  return Math.pow(10, Math.log10(EQ_FREQ_MIN) + p * 3);
+}
+
 export function freqDoX(x: number, largura: number): number {
   const p = Math.max(0, Math.min(1, x / largura));
   return Math.round(Math.pow(10, Math.log10(EQ_FREQ_MIN) + p * 3));

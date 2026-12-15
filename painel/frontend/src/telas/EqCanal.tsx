@@ -8,7 +8,7 @@ import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import {
   EQ_GANHO_ZERO,
   dbParaGanho,
-  freqDoX,
+  hzDoX,
   hzDaMesa,
   hzTexto,
   valorDeHz,
@@ -229,7 +229,7 @@ export function EqCanal() {
                 min={0}
                 max={1000}
                 daMesa={(v) => xDaFreq(hzDaMesa(v), 1000)}
-                paraMesa={(p) => valorDeHz(freqDoX(p, 1000))}
+                paraMesa={(p) => valorDeHz(hzDoX(p, 1000))}
                 texto={(v) => hzTexto(hzDaMesa(v))}
                 desabilitado={travado}
               />

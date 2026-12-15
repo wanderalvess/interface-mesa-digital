@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
-import { freqDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
+import { hzDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
 import { idHpAux, idHpModoAux, idLpAux, idLpModoAux, idPeqAux } from "../dominio/ids";
 import { estadoLido } from "../estado/mesa";
 import { FiltroPassa } from "./FiltroPassa";
@@ -33,7 +33,7 @@ export function PeqAux({ k }: { k: number }) {
             min={0}
             max={1000}
             daMesa={(v) => xDaFreq(hzDaMesa(v), 1000)}
-            paraMesa={(p) => valorDeHz(freqDoX(p, 1000))}
+            paraMesa={(p) => valorDeHz(hzDoX(p, 1000))}
             texto={(v) => hzTexto(hzDaMesa(v))}
             desabilitado={travado}
           />
