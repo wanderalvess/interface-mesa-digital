@@ -274,3 +274,4 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - O botão SLOPE do app só alterna 12 dB e 24 dB. Os IDs 0x05F6 e 0x05F7 (valor 1) seguem sem explicação.
 - Estado do CH24 restaurado e conferido por leitura (0x05F8 = 20, 0x05FA = 21). O painel ainda não escolhe tipo nem inclinação: falta implementar (e testar nos AUX e nos FX, que podem ter bases diferentes).
 
+- Tipo e inclinação do HP/LP mapeados em 2026-12-14 para AUX 8 (`0x0998`/`0x099A`), Master L (`0x0A05`/`0x0A07`) e FX1/FX2 (`0x0B63`/`0x0B65`, `0x0B90`/`0x0B92`), mesma regra do CH24 (valor = 2×tipo + base 20/8 HP, 21/9 LP); tudo restaurado e conferido. Falta o Master R e os AUX 1-7 (por passo `0x6D`, não conferidos). Detalhes em `docs/mapeamento_tipo_inclinacao_hplp.md`.
