@@ -34,3 +34,6 @@ IDs: ativar `0x0BF1, 0x0BF6, 0x0BFB, 0x0C00`; low `0x0BF2, 0x0BF7, 0x0BFC, 0x0C0
 - Grupos 1 a 3 para DIGI/FX/AUX: mesma estrutura por analogia, não testados.
 - `base+4`: função desconhecida.
 - Para tirar o G4 do DIGI/FX1/AUX8/LEFT basta desmarcar os botões no app (ou escrever 0 em `0x0C02` e `0x0C03`); não fiz isso por não ser o pedido.
+
+## Atualização: G4 limpo (2026-12-15, a pedido do usuário)
+Escritos `0x0C02 = 0` e `0x0C03 = 0` (quadros `8007030c020000ef7d` e `8007030c0300002f2c`). Leitura depois: `0x0C02 = 0`, `0x0C03 = 0`; os demais IDs `0x0BF1..0x0C05` ficaram iguais (G1 low 6, G2 low 48, G3 low 72). O DIGI/FX1/AUX8/LEFT não pertencem mais a nenhum grupo de mute.
