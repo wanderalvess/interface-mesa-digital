@@ -105,12 +105,12 @@ export function validarParametro(id: number, valor: number): void {
     if (hz < EQ_CANAL_FREQ_MIN || hz > EQ_CANAL_FREQ_MAX) throw new Error(`Frequência ${hz} Hz fora da faixa permitida.`);
     return;
   }
-  if (tipo === "hp_freq") {
+  if (tipo === "hp_freq" || tipo === "peqfx_hp") {
     const hz = hzDaMesa(valor);
     if (valor !== HP_DESLIGADO && (hz < HP_CANAL_FREQ_MIN || hz > HP_CANAL_FREQ_MAX)) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-graves.`);
     return;
   }
-  if (tipo === "lp_freq") {
+  if (tipo === "lp_freq" || tipo === "peqfx_lp") {
     const hz = hzDaMesa(valor);
     if (valor !== LP_DESLIGADO && (hz < EQ_CANAL_FREQ_MIN || hz > EQ_CANAL_FREQ_MAX)) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-agudos.`);
     return;

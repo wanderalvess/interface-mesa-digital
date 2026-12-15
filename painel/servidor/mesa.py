@@ -203,6 +203,10 @@ class ClienteMesa:
                 self.estado[pid] = 100
             elif pinfo.tipo in ("eq_hp", "hp_freq"):
                 self.estado[pid] = 80 if pinfo.tipo == "hp_freq" else 20
+            elif pinfo.tipo in ("lp_freq", "peqfx_lp"):
+                self.estado[pid] = 20600  # LP desligado de fábrica
+            elif pinfo.tipo == "peqfx_hp":
+                self.estado[pid] = 32964  # HP desligado de fábrica
             elif pinfo.tipo == "eq_lp":
                 self.estado[pid] = 20000
             elif pinfo.tipo == "eq_bypass":

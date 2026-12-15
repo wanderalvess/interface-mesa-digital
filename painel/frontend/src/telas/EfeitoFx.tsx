@@ -1,7 +1,8 @@
 import { useRef, useState } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
-import { hzDaBandaFx, nomeDoEfeito, paramsDoEfeito, temTap, textoFiltroFx, textoHzFx, valorDaBandaFx, valorDoTap } from "../dominio/efeitos";
+import { hzDaBandaFx, nomeDoEfeito, paramsDoEfeito, temTap, textoHzFx, valorDaBandaFx, valorDoTap } from "../dominio/efeitos";
+import { FiltroPassa } from "./FiltroPassa";
 import { freqDoX, xDaFreq } from "../dominio/eq";
 import { idFxP1, idFxP2, idFxPeq, idFxPeqBypass, idFxPeqHp, idFxPeqLp, idFxTipo } from "../dominio/ids";
 import { definir } from "../estado/comandos";
@@ -82,11 +83,7 @@ function PeqFx({ n }: { n: number }) {
         ))}
       </div>
       {aba === "HP" || aba === "LP" ? (
-        <p aria-live="polite">
-          {aba === "HP" ? "Corta-graves" : "Corta-agudos"}: <strong>{textoFiltroFx(valorDe(aba === "HP" ? idFxPeqHp(n) : idFxPeqLp(n)).value, aba === "HP")}</strong>
-          <br />
-          <small class="suave">Só leitura: o painel ainda não escreve nos filtros do retorno FX (a regra de ligar e desligar não foi confirmada). Use o app original.</small>
-        </p>
+        <FiltroPassa id={aba === "HP" ? idFxPeqHp(n) : idFxPeqLp(n)} hp={aba === "HP"} travado={travado} />
       ) : (
         <>
           <FreqBandaFx id={idFxPeq(n, "freq", b)} desabilitado={travado} />

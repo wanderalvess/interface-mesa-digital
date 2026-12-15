@@ -1,5 +1,5 @@
 import { EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, ganhoParaDb, hzDaMesa, type BandaEq } from "../dominio/eq";
-import { HP_DESLIGADO, HP_MAX, HP_MIN, hpHz, hpLigado, hpParaMesa } from "../dominio/filtros";
+import { HP_DESLIGADO, HP_MAX, HP_MIN, hpHz, hpLigado, hpParaMesa, lpHz, lpLigado } from "../dominio/filtros";
 import { idCanal, idEqCanal } from "../dominio/ids";
 import { valorDe } from "./mesa";
 
@@ -28,6 +28,12 @@ export function bandasDoCanal(c: number): BandaEq[] {
 export function hpDoCanal(c: number): number {
   const raw = valorDe(idCanal(c, "hp_freq")).value;
   return hpLigado(raw) ? hpHz(raw!) : HP_MIN;
+}
+
+/** Corta-agudos (LP) do canal em Hz; 20000 = sem corta-agudos (desligado ou ainda não lido). */
+export function lpDoCanal(c: number): number {
+  const raw = valorDe(idCanal(c, "lp_freq")).value;
+  return lpLigado(raw) ? lpHz(raw!) : 20000;
 }
 
 /** O corta-graves do canal está ligado? (false também enquanto a mesa não informou.) */

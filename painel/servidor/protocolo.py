@@ -85,6 +85,7 @@ COMP_GANHO_MIN = 1080    # -12,0 dB (# TODO-CONFIRMAR)
 COMP_GANHO_MAX = 1320    # +12,0 dB (# TODO-CONFIRMAR)
 COMP_GANHO_ZERO = 1200   # 0,0 dB
 
+BASE_CANAL_LP_FREQ = 0x0069   # Corta-agudos (LP) do canal (CH24 = 0x05FB, conferido na mesa em 2026-12-14): ligado até 20000 Hz, 20600 = desligado
 BASE_CANAL_HP_FREQ = 0x0067   # Corta-graves (HP) do canal: frequência em Hz; bit 15 ligado = filtro desligado
 BASE_CANAL_EQ_BANDA = 0x006A  # Banda b (1..5): tipo=0x006A+4(b-1), freq=+1, ganho=+2, Q=+3
 NUM_BANDAS_EQ_CANAL = 5
@@ -740,6 +741,19 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
+        # Corta-agudos (LP) do canal: mesma regra do HP (ver HP_DESLIGADO/LP_DESLIGADO). Gravação confirmada na mesa real.
+        id_lp = BASE_CANAL_LP_FREQ + offset
+        mapa[id_lp] = ParametroInfo(
+            id=id_lp,
+            canal=canal,
+            tipo="lp_freq",
+            min_val=0,
+            max_val=65535,
+            nome=f"CH{canal}_LP_FREQ",
+            descricao=f"Filtro Corta-agudos (LP) do Canal {canal} ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; 20600 = desligado)",
+            somente_leitura=False,
+        )
+
         # 5 Bandas Paramétricas do Canal
         for b in range(1, NUM_BANDAS_EQ_CANAL + 1):
             base_b = BASE_CANAL_EQ_BANDA + 4 * (b - 1) + offset
@@ -1216,8 +1230,8 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         _fx(P0 + 1, "fx_p2", 0, 100, f"Parâmetro 2 do efeito do FX{n} (repetição, duração ou profundidade; depende do tipo)")
         Q = 0x0B61 + 0x2D * (n - 1)
         _fx(Q, "peqfx_bypass", 0, 1, f"PEQ do retorno FX{n} (1 = EQ ativo)")
-        _fx(Q + 3, "peqfx_hp", 0, 65535, f"Corta-graves do retorno FX{n} (somente leitura: regra de ligar/desligar não confirmada)", True)
-        _fx(Q + 5, "peqfx_lp", 0, 65535, f"Corta-agudos do retorno FX{n} (somente leitura: regra de ligar/desligar não confirmada)", True)
+        _fx(Q + 3, "peqfx_hp", 0, 65535, f"Corta-graves do retorno FX{n} (20..400 Hz; 32964 = desligado)")
+        _fx(Q + 5, "peqfx_lp", 0, 65535, f"Corta-agudos do retorno FX{n} (20..20000 Hz; 20600 = desligado)")
         for b in range(4):
             _fx(Q + 7 + 4 * b, f"peqfx_freq_{b + 1}", 0, 65535, f"PEQ do retorno FX{n}, banda {b + 1}: frequência (bit 15 preservado)")
             IDS_EQ_CANAL_FREQ.add(Q + 7 + 4 * b)
@@ -1262,7 +1276,7 @@ def validar_parametro(param_id: int, valor: int) -> None:
             )
         return
 
-    if pinfo.tipo == "hp_freq":
+    if pinfo.tipo in ("hp_freq", "peqfx_hp"):
         hz = eq_freq_para_hz(valor)
         if valor != HP_DESLIGADO and not (HP_CANAL_FREQ_MIN <= hz <= HP_CANAL_FREQ_MAX):
             raise ValueError(
@@ -1271,7 +1285,7 @@ def validar_parametro(param_id: int, valor: int) -> None:
             )
         return
 
-    if pinfo.tipo == "lp_freq":
+    if pinfo.tipo in ("lp_freq", "peqfx_lp"):
         hz = eq_freq_para_hz(valor)
         if valor != LP_DESLIGADO and not (EQ_CANAL_FREQ_MIN <= hz <= EQ_CANAL_FREQ_MAX):
             raise ValueError(
@@ -1387,6 +1401,8 @@ def obter_id(canal: int | str, tipo: str) -> int:
             return BASE_ATRASO + offset
         elif tipo_norm in ("hp", "hp_freq", "eq_hp"):
             return BASE_CANAL_HP_FREQ + offset
+        elif tipo_norm in ("lp", "lp_freq", "eq_lp"):
+            return BASE_CANAL_LP_FREQ + offset
         elif tipo_norm.startswith("eq_") or tipo_norm.startswith("eq"):
             # Ex: eq_tipo_1, eq_freq_2, eq_ganho_3, eq_q_4, ou eq_1_ganho
             partes = tipo_norm.split("_")

@@ -20,8 +20,9 @@ import { mostrarAviso } from "../estado/avisos";
 import { canalSelecionado } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
-import { HP_DESLIGADO, HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, hpLigadoDoCanal, hpParaLigar, hpParaMesa, hpSemLeitura, lembrarHp } from "../estado/eqCanal";
+import { HP_DESLIGADO, HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, lpDoCanal, hpLigadoDoCanal, hpParaLigar, hpParaMesa, hpSemLeitura, lembrarHp } from "../estado/eqCanal";
 import { hpHz } from "../dominio/filtros";
+import { FiltroPassa } from "./FiltroPassa";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
@@ -63,6 +64,7 @@ export function EqCanal() {
   const travado = !pode || !lido;
   const bandas = bandasDoCanal(c);
   const hp = hpDoCanal(c);
+  const lp = lpDoCanal(c);
   const hpSem = hpSemLeitura(c);
   const hpLigado = hpLigadoDoCanal(c);
   if (hpLigado) lembrarHp(c, hp);
@@ -114,6 +116,7 @@ export function EqCanal() {
           <CurvaEq
             bandas={bandas}
             hp={hp}
+            lp={lp}
             ativa={ativa}
             aoEscolher={(x) => (bandaAtiva.value = x)}
             aoArrastar={travado ? undefined : arrastar}
@@ -135,6 +138,16 @@ export function EqCanal() {
             onClick={() => (bandaAtiva.value = "H")}
           >
             HP
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="aba"
+            style={{ "--cor-banda": "var(--texto-secundario)" }}
+            aria-selected={ativa === "L"}
+            onClick={() => (bandaAtiva.value = "L")}
+          >
+            LP
           </button>
           {BANDAS.map((n) => (
             <button
@@ -179,6 +192,11 @@ export function EqCanal() {
               <p class="suave">
                 Tira o grave abaixo da frequência escolhida (ronco de palco, pancada no microfone). Para voz, algo entre 80 e 120 Hz costuma servir. Ao ligar de novo, o painel volta à última frequência usada (a mesa não guarda a frequência de um filtro desligado).
               </p>
+            </>
+          ) : ativa === "L" ? (
+            <>
+              <FiltroPassa id={idCanal(c, "lp_freq")} hp={false} travado={travado} />
+              <p class="suave">Tira o agudo acima da frequência escolhida (chiado, microfone com muito brilho). Desligado, a mesa não guarda a frequência: ao ligar de novo o painel volta à última usada.</p>
             </>
           ) : (
             <>

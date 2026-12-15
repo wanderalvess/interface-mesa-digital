@@ -41,6 +41,8 @@ export function estadoInicialSimulado(): Map<number, number> {
     else if (t.startsWith("eq_freq_")) v = (info.freqEqCanal ? FREQ_EQ_CANAL : FREQ_EQ_MASTER)[Number(t.split("_")[2])] ?? 1000;
     else if (t.startsWith("eq_q_")) v = 100;
     else if (t === "hp_freq") v = 80;
+    else if (t === "lp_freq" || t === "peqfx_lp") v = 20600;
+    else if (t === "peqfx_hp") v = 32964;
     else if (t === "eq_hp") v = 20;
     else if (t === "eq_lp") v = 20000;
     else if (t === "gate_threshold") v = 80;

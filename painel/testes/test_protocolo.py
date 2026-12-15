@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1921  # 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 1945  # 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1148,3 +1148,20 @@ def test_hp_e_lp_regra_de_ligar_e_desligar_confirmada_na_mesa():
     for ruim in (19, 20001, 0x8000 | 100):
         with pytest.raises(ValueError):
             validar_escrita(lp, ruim)
+
+
+def test_hp_lp_dos_fx_e_lp_do_canal_gravaveis_com_a_regra_confirmada():
+    from painel.servidor.protocolo import HP_DESLIGADO, LP_DESLIGADO, obter_id, validar_parametro
+
+    assert obter_id(24, "lp_freq") == 0x05FB  # CH24 lido na mesa em 2026-12-14
+    assert obter_id(1, "lp_freq") == 0x0069
+    for pid in (0x0B64, 0x0B91):  # HP do PEQ do FX1 e do FX2
+        for ok in (100, 0x8000 | 250, HP_DESLIGADO):
+            validar_parametro(pid, ok)
+        with pytest.raises(ValueError):
+            validar_parametro(pid, 401)
+    for pid in (0x0B66, 0x0B93, 0x05FB):  # LP do PEQ do FX1, do FX2 e do CH24
+        for ok in (8000, 20000, LP_DESLIGADO):
+            validar_parametro(pid, ok)
+        with pytest.raises(ValueError):
+            validar_parametro(pid, 20001)
