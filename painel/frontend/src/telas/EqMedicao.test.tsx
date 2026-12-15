@@ -9,7 +9,7 @@ vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarF
 }));
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
-import { IDS_GEQ_MASTER_ON, idEqCanal, idEqMaster, idEqMasterBanda, idGeqMaster } from "../dominio/ids";
+import { IDS_GEQ_MASTER_ON, idCanal, idEqCanal, idEqMaster, idEqMasterBanda, idGeqMaster } from "../dominio/ids";
 import { reiniciarCanal } from "../estado/canal";
 import { valorDe } from "../estado/mesa";
 import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
@@ -90,6 +90,18 @@ describe("EQ da saída", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("l", "hp_modo"), valor: 22 });
     expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idEqMaster("r", "hp") }));
     await u.click(screen.getByRole("button", { name: "L + R" })); // devolve o padrão para os outros testes
+  });
+
+  it("EQ do canal: o botão de bypass grava 0/1 no ID do canal (CH1 = 0x0064) e mostra o estado", async () => {
+    valorDe(idCanal(1, "eq_bypass")).value = 1;
+    comConfirmacao(<EqCanal />);
+    const u = userEvent.setup();
+    expect(idCanal(1, "eq_bypass")).toBe(0x0064);
+    await u.click(screen.getByRole("button", { name: "EQ ativo" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0064, valor: 0 });
+    valorDe(idCanal(1, "eq_bypass")).value = 0;
+    await u.click(await screen.findByRole("button", { name: "EQ desligado (bypass)" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0064, valor: 1 });
   });
 
   it("seletor de lado: escolhendo R, ganho, bypass e GEQ só mexem no R", async () => {

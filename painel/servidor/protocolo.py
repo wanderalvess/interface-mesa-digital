@@ -86,6 +86,7 @@ COMP_GANHO_MAX = 1320    # +12,0 dB (# TODO-CONFIRMAR)
 COMP_GANHO_ZERO = 1200   # 0,0 dB
 
 BASE_CANAL_LP_FREQ = 0x0069   # Corta-agudos (LP) do canal (CH24 = 0x05FB, conferido na mesa em 2026-12-14): ligado até 20000 Hz, 20600 = desligado
+BASE_CANAL_EQ_BYPASS = 0x0064  # Bypass do EQ do canal (0 = bypass ligado, 1 = EQ ativo; mapeado na mesa real em 2026-12-15)
 BASE_CANAL_HP_FREQ = 0x0067   # Corta-graves (HP) do canal: frequência em Hz; bit 15 ligado = filtro desligado
 BASE_CANAL_EQ_BANDA = 0x006A  # Banda b (1..5): tipo=0x006A+4(b-1), freq=+1, ganho=+2, Q=+3
 NUM_BANDAS_EQ_CANAL = 5
@@ -728,6 +729,19 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             max_val=COMP_GANHO_MAX,
             nome=f"CH{canal}_COMP_GANHO",
             descricao=f"Ganho de saída (make-up) do Compressor do Canal {canal} (1080..1320, 1200=0dB)",
+            somente_leitura=False,
+        )
+
+        # Bypass do EQ do canal (botão BYPASS da tela do PEQ): 0 = bypass ligado, 1 = EQ ativo
+        id_eqb = BASE_CANAL_EQ_BYPASS + offset
+        mapa[id_eqb] = ParametroInfo(
+            id=id_eqb,
+            canal=canal,
+            tipo="eq_bypass",
+            min_val=0,
+            max_val=1,
+            nome=f"CH{canal}_EQ_BYPASS",
+            descricao=f"Bypass do EQ do Canal {canal} (0 = bypass ligado, 1 = EQ ativo)",
             somente_leitura=False,
         )
 
@@ -1462,6 +1476,8 @@ def obter_id(canal: int | str, tipo: str) -> int:
             return BASE_FX2 + offset
         elif tipo_norm in ("atraso", "delay"):
             return BASE_ATRASO + offset
+        elif tipo_norm in ("eq_bypass", "bypass_eq"):
+            return BASE_CANAL_EQ_BYPASS + offset
         elif tipo_norm in ("hp", "hp_freq", "eq_hp"):
             return BASE_CANAL_HP_FREQ + offset
         elif tipo_norm in ("lp", "lp_freq", "eq_lp"):

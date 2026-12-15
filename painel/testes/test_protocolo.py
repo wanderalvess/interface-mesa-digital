@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2017  # 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2041  # 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1236,3 +1236,15 @@ def test_tipo_e_inclinacao_do_hp_e_lp_dos_aux_e_fx():
     assert PARAMETROS_PERMITIDOS[0x099B].tipo == "lp_freq"
     assert PARAMETROS_PERMITIDOS[0x0B64].tipo == "peqfx_hp"
     assert PARAMETROS_PERMITIDOS[0x0B93].tipo == "peqfx_lp"
+
+
+def test_bypass_do_eq_do_canal_ids_e_valores():
+    from painel.servidor.protocolo import obter_id, validar_parametro
+
+    assert obter_id(1, "eq_bypass") == 0x0064
+    assert obter_id(24, "eq_bypass") == 0x05F6  # confirmado tocando BYPASS no app original (CH24)
+    for c in (1, 24):
+        validar_parametro(obter_id(c, "eq_bypass"), 0)
+        validar_parametro(obter_id(c, "eq_bypass"), 1)
+        with pytest.raises(ValueError):
+            validar_parametro(obter_id(c, "eq_bypass"), 2)

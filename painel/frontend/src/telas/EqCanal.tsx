@@ -68,6 +68,9 @@ export function EqCanal() {
   const hpSem = hpSemLeitura(c);
   const hpLigado = hpLigadoDoCanal(c);
   if (hpLigado) lembrarHp(c, hp);
+  const idEqBypass = idCanal(c, "eq_bypass");
+  const bypassV = valorDe(idEqBypass).value;
+  const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa em 2026-12-15)
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
 
@@ -104,9 +107,20 @@ export function EqCanal() {
             CH {c} · {nomeDoCanal(c)}
           </h1>
         </div>
-        <Botao disabled={travado} onClick={() => void zerar()}>
-          Zerar ganhos
-        </Botao>
+        <div class="linha">
+          <button
+            type="button"
+            class="botao botao-alternar"
+            aria-pressed={eqAtivo}
+            disabled={travado || bypassV === undefined}
+            onClick={() => definir(idEqBypass, eqAtivo ? 0 : 1)}
+          >
+            {eqAtivo ? "EQ ativo" : "EQ desligado (bypass)"}
+          </button>
+          <Botao disabled={travado} onClick={() => void zerar()}>
+            Zerar ganhos
+          </Botao>
+        </div>
       </header>
 
       <AbasCanais visiveis={visiveis} c={c} />
