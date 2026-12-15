@@ -304,3 +304,9 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 4. **IDs sem dono:** `0x05F7`, `0x05F4`, `0x0614`, `0x0632`, `0x0635`; `0x0C75` (o app escreveu 1 e 0 sozinho, função desconhecida).
 5. **Decisões suas:** destino do `apk/` e dos dois `.mp4` (ficam fora dos commits); testar o app Android; autorizar o teste do 48 V; roteamento USB Out (F6) para gravar no PC.
 6. **Instabilidades conhecidas:** `perfis.test.ts`, `test_websocket_dca_e_mute_group_comandos` e o teste do bypass em `EqMedicao.test.tsx` falham de vez em quando com a máquina carregada; passam ao repetir. Vitest às vezes não sobe os workers: usar `--pool=threads`. A porta 8088 da mesa recusou conexão após várias recargas do app original: se acontecer, reiniciar a mesa.
+
+**Revisão visual e do que estava mapeado sem tela (2026-12-15, noite, testada só no servidor de teste com mesa simulada; nada novo escrito na mesa real):**
+- **Grupos de mute:** o mesmo cartão dos canais agora também tem DIGI, FX1, FX2 e AUX 1 a 8 (bits 8..15 da máscara alta e 0..3 da máscara `base+2`; os bits 4 e 5 nunca são mexidos). A confirmação de "Ativar" lista também esses itens. Só o grupo 4 foi confirmado na mesa; 1 a 3 valem por analogia. **Testar na mesa antes de usar num culto.**
+- **DIGI:** a janela "Gate, comp e EQ" ganhou a aba "Entrada" (pan, atraso e fase, IDs já confirmados em 2026-11-14; L e R juntos) e foi rearrumada para caber em 1366x768 sem rolar (compressor com a curva ao lado dos ajustes, EQ em três colunas: banda, corta-graves, corta-agudos).
+- **Decisão de desenho:** a janela (modal) continua, como no "Efeito e EQ" dos FX; os três blocos da tela DIGI e FX já ocupam a largura e a altura inteiras, então abas na própria tela não cabem.
+- **Ainda mapeado e sem tela:** `eq_tipo` das bandas (só leitura), link de canais/main, solo dos AUX (só leitura), comp de saída ligado/ratio no EQ Saída, tipo do efeito FX (só leitura).

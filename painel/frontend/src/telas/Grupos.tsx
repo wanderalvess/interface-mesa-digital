@@ -3,7 +3,7 @@ import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
 import { faderParaDbTexto } from "../dominio/db";
-import { CANAIS, TOTAL_GRUPOS, alternarNaMascara, canaisDoGrupo, podeUsarDca, podeUsarMuteGroups, textoAtivarMuteGroup, textoSelecionados } from "../dominio/grupos";
+import { CANAIS, ITENS_MUTE_EXTRA, TOTAL_GRUPOS, alternarItemNaMascara, alternarNaMascara, canaisDoGrupo, itemNoGrupo, itensDoGrupo, podeUsarDca, podeUsarMuteGroups, textoAtivarMuteGroup, textoSelecionados } from "../dominio/grupos";
 import { idDca, idMuteGroup } from "../dominio/ids";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
@@ -43,6 +43,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
     if (!foi) return;
     valorDe(idBaixa).value = 0;
     valorDe(idAlta).value = 0;
+    if (tipo === "mg") definir(idMuteGroup(k, "mask_aux"), valorDe(idMuteGroup(k, "mask_aux")).value === undefined ? 0 : (valorDe(idMuteGroup(k, "mask_aux")).value! & ~0x0f));
     mostrarAviso(`${nome} limpo: nenhum canal associado.`, "sucesso", 2000);
   };
 
@@ -59,6 +60,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
           </button>
         ))}
       </div>
+      {tipo === "mg" && <GradeExtras k={k} />}
       <Botao variante="perigo" disabled={!lido || marcados.length === 0} onClick={() => void limpar()}>
         Limpar este grupo
       </Botao>
@@ -118,6 +120,7 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
   const idAtivar = idMuteGroup(n, "ativar");
   const ativo = valorDe(idAtivar).value === 1; // 1 = grupo ativo (canais mutados)
   const canais = canaisDoGrupo(valorDe(idMuteGroup(n, "mask_baixa")).value, valorDe(idMuteGroup(n, "mask_alta")).value);
+  const extras = itensDoGrupo(valorDe(idMuteGroup(n, "mask_alta")).value, valorDe(idMuteGroup(n, "mask_aux")).value);
 
   const alternar = async () => {
     if (ativo) {
@@ -128,7 +131,7 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
     // Ativar muta canais de verdade: pede confirmação com a lista do que vai calar.
     const ok = await confirmar({
       titulo: `Ativar grupo de mute ${n}?`,
-      texto: textoAtivarMuteGroup(n, canais, nomeDoCanal),
+      texto: textoAtivarMuteGroup(n, canais, nomeDoCanal, extras.map((i) => i.rotulo)),
       confirmar: "Ativar e mutar",
       perigo: true,
     });
@@ -160,6 +163,36 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
         </button>
       </div>
     </li>
+  );
+}
+
+/** DIGI, FX e AUX no grupo de mute (dentro do mesmo cartão dos canais). Escreve as máscaras inteiras (lê, muda o bit, grava), sem tocar nos outros bits. */
+function GradeExtras({ k }: { k: number }) {
+  const idAlta = idMuteGroup(k, "mask_alta");
+  const idAux = idMuteGroup(k, "mask_aux");
+  const alta = valorDe(idAlta).value;
+  const aux = valorDe(idAux).value;
+  const lido = estadoLido.value && alta !== undefined && aux !== undefined;
+  const alternar = (chave: string) => {
+    const item = ITENS_MUTE_EXTRA.find((i) => i.chave === chave)!;
+    const nova = alternarItemNaMascara(item, alta, aux);
+    if (nova.alta !== (alta ?? 0)) definir(idAlta, nova.alta);
+    if (nova.aux !== (aux ?? 0)) definir(idAux, nova.aux);
+  };
+  return (
+    <>
+      <header class="cartao-cabecalho">
+        <h2>DIGI, FX e AUX neste grupo</h2>
+        <span class="suave">{textoSelecionados(itensDoGrupo(alta, aux).length)}</span>
+      </header>
+      <div class="grade-canais" role="group" aria-label={`DIGI, FX e AUX do grupo de mute ${k}`}>
+        {ITENS_MUTE_EXTRA.map((i) => (
+          <button key={i.chave} type="button" class="canal-grupo" aria-pressed={itemNoGrupo(i, alta, aux)} disabled={!lido} onClick={() => alternar(i.chave)}>
+            {i.rotulo}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 

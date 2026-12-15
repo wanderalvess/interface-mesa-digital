@@ -1,18 +1,56 @@
 import { useState } from "preact/hooks";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
+import { Botao } from "../componentes/Botao";
 import { CurvaCompressor } from "../componentes/CurvaCompressor";
 import { ratioDaMesa } from "../dominio/compressor";
-import { compGanhoParaDb, compRatioParaTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto, gateThresholdParaDb } from "../dominio/db";
+import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compGanhoParaDb, compRatioParaTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto, gateThresholdParaDb } from "../dominio/db";
 import { freqDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
 import { idDigiProc } from "../dominio/ids";
+import { faseTexto, panTexto } from "../dominio/mixer";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
 import { FiltroPassa } from "./FiltroPassa";
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
 const msTexto = (v: number): string => `${(v / 10).toFixed(1).replace(".", ",")} ms`;
-const ABAS = ["Gate", "Compressor", "EQ"] as const;
+const ABAS = ["Entrada", "Gate", "Compressor", "EQ"] as const;
 const BANDAS = [1, 2, 3, 4];
+
+function Entrada({ lido }: { lido: boolean }) {
+  const atraso = valorDe(idDigiProc("atraso")).value;
+  const fase = valorDe(idDigiProc("fase")).value;
+  const passoAtraso = (delta: number) => {
+    if (atraso === undefined) return;
+    definir(idDigiProc("atraso"), Math.max(0, Math.min(ATRASO_CANAL_MAX, atraso + delta)));
+  };
+  return (
+    <section class="cartao">
+      <h2>Entrada do DIGI</h2>
+      <Ajuste id={idDigiProc("pan")} rotulo="Panorâmico (pan)" min={0} max={200} texto={panTexto} desabilitado={!lido} />
+      <div class="linha-passos">
+        <span>Atraso</span>
+        <Botao aria-label="Diminuir 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-10)}>
+          −1
+        </Botao>
+        <Botao aria-label="Diminuir 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-1)}>
+          −0,1
+        </Botao>
+        <output class="ajuste-valor">{atraso === undefined ? "—" : atrasoParaMsTexto(atraso)}</output>
+        <Botao aria-label="Aumentar 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(1)}>
+          +0,1
+        </Botao>
+        <Botao aria-label="Aumentar 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(10)}>
+          +1
+        </Botao>
+      </div>
+      <div class="linha">
+        <button type="button" class="botao botao-alternar" aria-pressed={fase === 0} disabled={!lido || fase === undefined} onClick={() => fase !== undefined && definir(idDigiProc("fase"), fase === 1 ? 0 : 1)}>
+          {faseTexto(fase)}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 function Gate({ lido }: { lido: boolean }) {
   return (
@@ -45,14 +83,16 @@ function Compressor({ lido }: { lido: boolean }) {
         <h2>Compressor</h2>
         <Interruptor ids={[idDigiProc("compressor")]} rotulo="Ligar o compressor do DIGI" desabilitado={!lido} />
       </header>
+      <div class="digi-comp-corpo">
       <CurvaCompressor
         limiarDb={compThresholdParaDb(valorDe(idDigiProc("comp_threshold")).value ?? 0)}
         ratio={ratioDaMesa(valorDe(idDigiProc("comp_ratio")).value ?? 100)}
         ganhoDb={compGanhoParaDb(valorDe(idDigiProc("comp_ganho")).value)}
         ligado={Boolean(valorDe(idDigiProc("compressor")).value)}
       />
-      <Ajuste id={idDigiProc("comp_threshold")} rotulo="Limiar" min={-60} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={dbParaCompThreshold} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
-      <Ajuste
+        <div class="digi-comp-ajustes">
+          <Ajuste id={idDigiProc("comp_threshold")} rotulo="Limiar" min={-60} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={dbParaCompThreshold} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
+          <Ajuste
         id={idDigiProc("comp_ratio")}
         rotulo="Razão (ratio)"
         min={100}
@@ -62,9 +102,11 @@ function Compressor({ lido }: { lido: boolean }) {
         texto={compRatioParaTexto}
         desabilitado={!lido}
       />
-      <Ajuste id={idDigiProc("comp_attack")} rotulo="Ataque" min={10} max={1000} step={5} texto={msTexto} desabilitado={!lido} />
-      <Ajuste id={idDigiProc("comp_release")} rotulo="Liberação" min={100} max={20000} step={100} texto={msTexto} desabilitado={!lido} />
-      <Ajuste id={idDigiProc("comp_ganho")} rotulo="Ganho de saída" min={1080} max={1320} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_attack")} rotulo="Ataque" min={10} max={1000} step={5} texto={msTexto} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_release")} rotulo="Liberação" min={100} max={20000} step={100} texto={msTexto} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_ganho")} rotulo="Ganho de saída" min={1080} max={1320} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
+        </div>
+      </div>
     </section>
   );
 }
@@ -74,7 +116,7 @@ function Eq({ lido }: { lido: boolean }) {
   const bypassV = valorDe(idDigiProc("eq_bypass")).value;
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (como no canal e no Master)
   return (
-    <>
+    <div class="digi-proc-eq">
       <section class="cartao">
         <header class="cartao-cabecalho">
           <h2>Equalizador do DIGI</h2>
@@ -108,19 +150,21 @@ function Eq({ lido }: { lido: boolean }) {
         <Ajuste id={idDigiProc(`eq_ganho_${banda}`)} rotulo="Ganho da banda" min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={!lido} />
         <Ajuste id={idDigiProc(`eq_q_${banda}`)} rotulo="Largura (Q)" min={10} max={1000} step={5} texto={eqQParaTexto} desabilitado={!lido} />
       </section>
-      <section class="cartao">
-        <FiltroPassa id={idDigiProc("hp_freq")} idModo={idDigiProc("hp_modo")} hp travado={!lido} />
-      </section>
-      <section class="cartao">
-        <FiltroPassa id={idDigiProc("lp_freq")} idModo={idDigiProc("lp_modo")} hp={false} travado={!lido} />
-      </section>
-    </>
+      <div class="digi-proc-filtros">
+        <section class="cartao">
+          <FiltroPassa id={idDigiProc("hp_freq")} idModo={idDigiProc("hp_modo")} hp travado={!lido} />
+        </section>
+        <section class="cartao">
+          <FiltroPassa id={idDigiProc("lp_freq")} idModo={idDigiProc("lp_modo")} hp={false} travado={!lido} />
+        </section>
+      </div>
+    </div>
   );
 }
 
 /** Gate, compressor e EQ do DIGI (entrada digital, estéreo). Cada ajuste vai para o L e o R juntos, como no app original. */
 export function DigiProc() {
-  const [aba, setAba] = useState<(typeof ABAS)[number]>("Gate");
+  const [aba, setAba] = useState<(typeof ABAS)[number]>("Entrada");
   const lido = estadoLido.value;
   return (
     <div class="digi-proc">
@@ -131,8 +175,8 @@ export function DigiProc() {
           </button>
         ))}
       </div>
-      <p class="suave">Vale para o DIGI L e R juntos. Mude devagar com a mídia tocando: o som muda na hora.</p>
-      {aba === "Gate" ? <Gate lido={lido} /> : aba === "Compressor" ? <Compressor lido={lido} /> : <Eq lido={lido} />}
+      <p class="suave digi-proc-aviso">Vale para o DIGI L e R juntos. Mude devagar com a mídia tocando: o som muda na hora.</p>
+      {aba === "Entrada" ? <Entrada lido={lido} /> : aba === "Gate" ? <Gate lido={lido} /> : aba === "Compressor" ? <Compressor lido={lido} /> : <Eq lido={lido} />}
     </div>
   );
 }

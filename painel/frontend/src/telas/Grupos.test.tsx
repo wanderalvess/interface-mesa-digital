@@ -94,6 +94,37 @@ describe("Grupos de mute", () => {
     expect(screen.getByText("1 selecionado")).toBeTruthy();
   });
 
+  it("DIGI entra no grupo ligando os dois lados e preserva os outros bits", async () => {
+    valorDe(idMuteGroup(2, "mask_alta")).value = 0x8005; // CH17, CH19 e AUX4 já no grupo
+    valorDe(idMuteGroup(2, "mask_aux")).value = 0x30; // bits 4 e 5 (incertos) ligados
+    await abrirMute();
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Editar os canais do grupo de mute 2" }));
+    await u.click(screen.getByRole("button", { name: "DIGI" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idMuteGroup(2, "mask_alta"), valor: 0x8305 });
+    expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idMuteGroup(2, "mask_aux") }));
+  });
+
+  it("AUX 6 mexe só no bit 1 da máscara dos AUX 5 a 8, sem tocar nos bits 4 e 5", async () => {
+    valorDe(idMuteGroup(1, "mask_alta")).value = 0;
+    valorDe(idMuteGroup(1, "mask_aux")).value = 0x30;
+    await abrirMute();
+    await userEvent.setup().click(screen.getByRole("button", { name: "AUX 6" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idMuteGroup(1, "mask_aux"), valor: 0x32 });
+    expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idMuteGroup(1, "mask_alta") }));
+  });
+
+  it("ativar lista também DIGI, FX e AUX que vão calar", async () => {
+    valorDe(idMuteGroup(1, "ativar")).value = 0;
+    valorDe(idMuteGroup(1, "mask_baixa")).value = 0;
+    valorDe(idMuteGroup(1, "mask_alta")).value = 0x0700; // DIGI e FX1
+    valorDe(idMuteGroup(1, "mask_aux")).value = 0;
+    await abrirMute();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Grupo 1: inativo" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Ativar grupo de mute 1?" });
+    expect(within(dialogo).getByText(/DIGI, FX1/)).toBeTruthy();
+  });
+
   it("limpar o grupo também pede confirmação", async () => {
     valorDe(idMuteGroup(1, "mask_baixa")).value = 1;
     await abrirMute();

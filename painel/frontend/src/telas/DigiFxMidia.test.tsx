@@ -146,4 +146,19 @@ describe("Processamento do DIGI (gate, compressor, EQ)", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0634, valor: 0 });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0672, valor: 0 });
   });
+
+  it("a aba Entrada move atraso e fase do DIGI nos dois lados", async () => {
+    logarComo("operador");
+    valorDe(idDigiProc("atraso")).value = 5;
+    valorDe(idDigiProc("fase")).value = 1;
+    render(<DigiFx />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Gate, comp e EQ do DIGI" }));
+    await u.click(screen.getByRole("button", { name: "Aumentar 1 ms" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x062c, valor: 15 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x066a, valor: 15 });
+    await u.click(screen.getByRole("button", { name: /Fase: normal/ }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0619, valor: 0 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0657, valor: 0 });
+  });
 });

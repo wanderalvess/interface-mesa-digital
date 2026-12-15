@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2113  # 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2117  # 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1273,3 +1273,15 @@ def test_processamento_do_digi_ids_e_pares_l_r():
     # 0x0614, 0x0632 e 0x0635 não têm dono conhecido: não podem ser gravados.
     for pid in (0x0614, 0x0632, 0x0635, 0x0652, 0x0670, 0x0673):
         assert pid not in P
+
+
+def test_mute_group_mask_aux_e_mask_alta_de_16_bits():
+    from painel.servidor.protocolo import obter_id_mute_group, validar_parametro
+
+    # base do grupo k = 0x0BF1 + 5*(k-1): +1 CH1..16, +2 CH17..24 e DIGI/FX/AUX1..4, +3 AUX5..8 (mesa real, grupo 4, 2026-12-15)
+    assert obter_id_mute_group(4, "mask_aux") == 0x0C03
+    assert obter_id_mute_group(1, "mask_aux") == 0x0BF4
+    validar_parametro(0x0C03, 0x0F)
+    validar_parametro(0x0C02, 0xFF00 | 0x0F)
+    with pytest.raises(ValueError):
+        validar_parametro(0x0C03, 256)

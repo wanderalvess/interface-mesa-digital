@@ -46,7 +46,7 @@ export const idAux = (k: number, campo: CampoAux): number => pegar(aux[campo], k
 export type CampoDca = "liga" | "fader" | "mask_baixa" | "mask_alta";
 export const idDca = (k: number, campo: CampoDca): number => pegar(dca[campo], k, `dca.${campo}`);
 
-export type CampoMuteGroup = "ativar" | "mask_baixa" | "mask_alta";
+export type CampoMuteGroup = "ativar" | "mask_baixa" | "mask_alta" | "mask_aux";
 export const idMuteGroup = (k: number, campo: CampoMuteGroup): number => pegar(muteGroup[campo], k, `mute_group.${campo}`);
 
 /** DIGI estéreo: lado 0 = L, 1 = R. */

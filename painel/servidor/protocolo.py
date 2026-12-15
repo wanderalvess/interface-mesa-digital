@@ -219,7 +219,8 @@ PASSO_MUTE_GROUP = 5
 BASE_MUTE_GROUP_ATIVAR = 0x0BF1 # CONFIRMADO na mesa real (2026-11-12): ativar grupo (0 = inativo, 1 = ativo/mutado)
 OFFSET_MUTE_GROUP_ATIVAR = -1 # 0x0BF1 + 5*(k-1)
 OFFSET_MUTE_GROUP_MASK_LOW = 0   # 0x0BF2 + 5*(k-1): canais 1..16 (bit canal-1, 0..65535)
-OFFSET_MUTE_GROUP_MASK_HIGH = 1  # 0x0BF3 + 5*(k-1): canais 17..24 (bit canal-17, 0..255)
+OFFSET_MUTE_GROUP_MASK_HIGH = 1  # 0x0BF3 + 5*(k-1): bits 0..7 = canais 17..24; bits 8..15 = DIGI L+R (8,9), FX1 (10), FX2 (11), AUX1..4 (12..15)
+OFFSET_MUTE_GROUP_MASK_AUX = 2   # 0x0BF4 + 5*(k-1): bits 0..3 = AUX5..8 (confirmado no grupo 4 em 2026-12-15; bits 4 e 5 incertos, preservar)
 
 IDS_MUTE_GROUP_ATIVAR: tuple[int, ...] = tuple(BASE_MUTE_GROUP_ATIVAR + PASSO_MUTE_GROUP * (k - 1) for k in range(1, NUM_MUTE_GROUPS + 1))
 IDS_MUTE_GROUP_MASK_LOW: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_LOW for k in range(1, NUM_MUTE_GROUPS + 1))
@@ -1148,6 +1149,18 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             descricao=f"Máscara dos canais 17..24 no Grupo de Mute {k} (bits 0..7; bits 8..15 = DIGI, FX1, FX2 e AUX1..4: preservar)",
             somente_leitura=False,
         )
+        # Máscara AUX5..8 (bits 0..3)
+        id_maux = base_k + OFFSET_MUTE_GROUP_MASK_AUX
+        mapa[id_maux] = ParametroInfo(
+            id=id_maux,
+            canal=f"mg{k}",
+            tipo="mask_aux",
+            min_val=0,
+            max_val=255,
+            nome=f"MG{k}_MASK_AUX5_8",
+            descricao=f"Máscara dos AUX 5..8 no Grupo de Mute {k} (bits 0..3; bits 4 e 5 incertos: preservar)",
+            somente_leitura=False,
+        )
 
     # Parâmetros de Mídia & Gravação (Confirmados na mesa real, 2026-11-13)
     mapa[ID_MEDIA_STATUS] = ParametroInfo(
@@ -1675,6 +1688,8 @@ def obter_id_mute_group(grupo_num: int, tipo: str) -> int:
         return base_k + OFFSET_MUTE_GROUP_MASK_LOW
     elif tipo_l in ("mask_high", "mask_17_24", "mask_high_17_24", "ch17_24"):
         return base_k + OFFSET_MUTE_GROUP_MASK_HIGH
+    elif tipo_l in ("mask_aux", "mask_aux5_8", "aux5_8"):
+        return base_k + OFFSET_MUTE_GROUP_MASK_AUX
     raise ValueError(f"Tipo de parâmetro Grupo de Mute '{tipo}' desconhecido.")
 
 

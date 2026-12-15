@@ -36,7 +36,7 @@ def ids_protocolo() -> dict:
     digi_proc: dict[str, list[int]] = {}
     for pid in sorted(P.PARAMETROS_PERMITIDOS):
         info = P.PARAMETROS_PERMITIDOS[pid]
-        if info.canal == "digi" and info.tipo not in ("mute", "fader", "pan", "atraso", "fase", "envio_main") and not info.tipo.startswith("envio_aux"):
+        if info.canal == "digi" and info.tipo not in ("mute", "fader", "envio_main") and not info.tipo.startswith("envio_aux"):
             digi_proc.setdefault(info.tipo, []).append(pid)
     tipos_canal = (
         "fader", "mute", "pan", "ganho", "fase", "48v", "main_l", "main_r", "fx1", "fx2", "atraso", "solo",
@@ -114,6 +114,7 @@ def ids_protocolo() -> dict:
             "ativar": [P.obter_id_mute_group(k, "ativar") for k in grupos],
             "mask_baixa": [P.obter_id_mute_group(k, "mask_low") for k in grupos],
             "mask_alta": [P.obter_id_mute_group(k, "mask_high") for k in grupos],
+            "mask_aux": [P.obter_id_mute_group(k, "mask_aux") for k in grupos],
         },
         "master": {
             "fader_l": P.ID_MASTER_FADER_L,
