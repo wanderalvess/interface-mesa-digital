@@ -290,3 +290,17 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - Na mesma olhada, o MUTE GROUP 4 aparece aceso na tela do DIGI do app original.
 
 - Mute groups de DIGI/FX/AUX mapeados (2026-12-15, docs/mapeamento_mute_groups.md): bits 8..15 de base+2 e bits 0..5 de base+3 (base = 0x0BF1+5(k-1)); G4 aceso no DIGI/FX1 é sobra de teste antigo (0x0C02=1792, 0x0C03=24); cuidado: o painel não pode escrever mask_high só com 8 bits.
+
+## Estado em 2026-12-15 (fim do dia) e o que fica para amanhã
+
+**Feito hoje (tudo commitado, sem push):** tipo/inclinação do HP/LP (canais, AUX, FX, Master) no painel e testado na mesa; HP/LP do EQ de saída liberados (L e R); bypass do EQ do canal (`0x0064`, 0 = bypass); **processamento do DIGI no painel** (DIGI e FX > "Gate, comp e EQ": gate, compressor, EQ de 4 bandas, bypass, HP/LP com tipo e inclinação; L e R gravados juntos, `d991020`); mapa dos grupos de mute de DIGI/FX/AUX (`docs/mapeamento_mute_groups.md`; G4 aceso era sobra de teste antigo, já zerado).
+
+**Correção de hoje:** a máscara alta dos grupos de mute (`MGk_MASK_CH17_24`) aceitava só 0..255, mas os bits 8..15 são DIGI, FX1, FX2 e AUX1..4. Agora aceita 0..65535 (o painel já alterna só o bit do canal e preserva o resto).
+
+**Para amanhã, em ordem sugerida:**
+1. **Testar na mesa o resto do DIGI pelo painel:** só o ON do compressor e o tipo do HP foram escritos. Falta gate, ataque/ratio do compressor, bandas do EQ, bypass e conferir por leitura que o R acompanha o L. Um por vez, restaurando.
+2. **Grupos de mute no painel:** mostrar/editar DIGI, FX1, FX2 e AUX1..8 nos grupos de mute (bits 8..15 de base+2 e 0..3 de base+3, base = `0x0BF1 + 5·(k−1)`). Antes, escolher se o painel deve incluir isso (hoje só mostra canais 1..24). Grupos 1..3 só por analogia ao 4; bits 4/5 de base+3 (LEFT/RIGHT) incertos.
+3. **Pendrive/mídia:** a mesa reconhece o pendrive (Recorder/Ready), mas o Player mostra 0/0 MP3. Conferir arquivos MP3 simples na raiz e repetir a captura; depois calibrar os botões do painel (o app usa quadro tipo `0x72`, o painel usa `0xF2`; códigos nunca calibrados).
+4. **IDs sem dono:** `0x05F7`, `0x05F4`, `0x0614`, `0x0632`, `0x0635`; `0x0C75` (o app escreveu 1 e 0 sozinho, função desconhecida).
+5. **Decisões suas:** destino do `apk/` e dos dois `.mp4` (ficam fora dos commits); testar o app Android; autorizar o teste do 48 V; roteamento USB Out (F6) para gravar no PC.
+6. **Instabilidades conhecidas:** `perfis.test.ts`, `test_websocket_dca_e_mute_group_comandos` e o teste do bypass em `EqMedicao.test.tsx` falham de vez em quando com a máquina carregada; passam ao repetir. Vitest às vezes não sobe os workers: usar `--pool=threads`. A porta 8088 da mesa recusou conexão após várias recargas do app original: se acontecer, reiniciar a mesa.

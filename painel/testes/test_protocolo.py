@@ -479,8 +479,9 @@ class TestMapaIDs:
 
         validar_parametro(0x0BF3, 128)  # CH24 no MG 1
         validar_parametro(0x0BF3, 255)
+        validar_parametro(0x0BF3, 0x0F00)  # bits 8..15 = DIGI, FX e AUX1..4 (mesa real, 2026-12-15)
         with pytest.raises(ValueError):
-            validar_parametro(0x0BF3, 256)
+            validar_parametro(0x0BF3, 65536)
 
 
 class TestMontagemQuadros:

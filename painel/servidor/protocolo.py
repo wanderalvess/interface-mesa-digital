@@ -1143,9 +1143,9 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             canal=f"mg{k}",
             tipo="mask_high",
             min_val=0,
-            max_val=255,
+            max_val=65535,
             nome=f"MG{k}_MASK_CH17_24",
-            descricao=f"Máscara dos canais 17..24 no Grupo de Mute {k} (bit canal-17)",
+            descricao=f"Máscara dos canais 17..24 no Grupo de Mute {k} (bits 0..7; bits 8..15 = DIGI, FX1, FX2 e AUX1..4: preservar)",
             somente_leitura=False,
         )
 
