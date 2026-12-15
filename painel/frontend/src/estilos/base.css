@@ -191,7 +191,7 @@ a { color: var(--cor-destaque-fg); }
 .modal-rodape { flex: none; display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1rem 1rem; border-top: 1px solid var(--borda-suave); }
 
 /* ---------- casca do app ---------- */
-.app { min-height: 100%; display: flex; flex-direction: column; }
+.app { min-height: 100%; min-height: 100dvh; display: flex; flex-direction: column; } /* 100dvh: em telas curtas (Mídia, Sistema) a barra de baixo no celular não sobe junto com o conteúdo */
 .app > .conteudo { flex: 1; }
 .topo {
   display: flex;
