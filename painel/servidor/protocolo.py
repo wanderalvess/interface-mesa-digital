@@ -438,8 +438,8 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
     """Gera a lista permitida de todos os parâmetros conhecidos da mesa."""
     mapa: Dict[int, ParametroInfo] = {}
 
-    # Canais 1 a 24
-    for canal in range(1, TOTAL_CANAIS + 1):
+    # Canais 1 a 24 (e 25/26 = DIGI L/R, mesmo layout; os que não valem para o DIGI saem no filtro logo depois do laço)
+    for canal in range(1, TOTAL_CANAIS + 3):
         offset = PASSO_CANAL * (canal - 1)
 
         # 48 V (Phantom Power) - CONFIRMADO: 1 = ligado, 0 = desligado
@@ -847,6 +847,33 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
                 descricao=f"Largura (Q) da Banda {b} do EQ do Canal {canal} (10..1000 = 0,10 a 10,00)",
                 somente_leitura=False,
             )
+
+    # DIGI L/R = "canais" 25 e 26 (mapeado e conferido no app original em 2026-12-15): só ficam o gate, o compressor,
+    # o bypass do EQ, o HP/LP (modo e frequência) e as 5 bandas do EQ; o resto (mute, fader, pan, envios…) o DIGI registra abaixo.
+    tipos_digi = {
+        "gate", "gate_threshold", "gate_attack", "gate_decay", "gate_hold",
+        "compressor", "comp_ratio", "comp_attack", "comp_release", "comp_threshold", "comp_ganho",
+        "eq_bypass", "hp_freq", "lp_freq", "hp_modo", "lp_modo",
+    } | {f"eq_{c}_{b}" for c in ("tipo", "freq", "ganho", "q") for b in range(1, NUM_BANDAS_EQ_CANAL + 1)}
+    for pid, info in list(mapa.items()):
+        if info.canal not in (TOTAL_CANAIS + 1, TOTAL_CANAIS + 2):
+            continue
+        del mapa[pid]
+        if info.tipo not in tipos_digi:
+            continue
+        lado = "L" if info.canal == TOTAL_CANAIS + 1 else "R"
+        mapa[pid] = ParametroInfo(
+            id=pid,
+            canal="digi",
+            tipo=info.tipo,
+            min_val=info.min_val,
+            max_val=info.max_val,
+            nome=info.nome.replace(f"CH{info.canal}_", f"DIGI_{lado}_", 1),
+            descricao=info.descricao.replace(f"Canal {info.canal}", f"DIGI {lado}"),
+            somente_leitura=info.somente_leitura,
+        )
+        if info.tipo.startswith("eq_freq_"):
+            IDS_EQ_CANAL_FREQ.add(pid)
 
     # Master L/R
     mapa[ID_MASTER_FADER_L] = ParametroInfo(

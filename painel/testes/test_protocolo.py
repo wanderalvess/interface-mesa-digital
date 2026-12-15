@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2041  # 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2113  # 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1248,3 +1248,27 @@ def test_bypass_do_eq_do_canal_ids_e_valores():
         validar_parametro(obter_id(c, "eq_bypass"), 1)
         with pytest.raises(ValueError):
             validar_parametro(obter_id(c, "eq_bypass"), 2)
+
+
+def test_processamento_do_digi_ids_e_pares_l_r():
+    from painel.servidor.protocolo import PARAMETROS_PERMITIDOS as P, validar_parametro
+
+    # DIGI L = canal 25 (base 0x0600 + ...), DIGI R = L + 0x3E; conferido contra as telas do app original em 2026-12-15.
+    esperado = {
+        0x0612: "gate", 0x0613: "gate_threshold", 0x0615: "gate_attack", 0x0616: "gate_decay", 0x0617: "gate_hold",
+        0x062D: "compressor", 0x062E: "comp_ratio", 0x062F: "comp_attack", 0x0630: "comp_release",
+        0x0631: "comp_threshold", 0x0633: "comp_ganho", 0x0634: "eq_bypass",
+        0x0636: "hp_modo", 0x0637: "hp_freq", 0x0638: "lp_modo", 0x0639: "lp_freq", 0x063B: "eq_freq_1",
+    }
+    for pid, tipo in esperado.items():
+        for off, lado in ((0, "L"), (0x3E, "R")):
+            info = P[pid + off]
+            assert info.canal == "digi" and info.tipo == tipo and not info.somente_leitura, (hex(pid + off), info)
+            assert info.nome.startswith(f"DIGI_{lado}_")
+    validar_parametro(0x062D, 1)
+    validar_parametro(0x066B, 0)
+    with pytest.raises(ValueError):
+        validar_parametro(0x062D, 2)
+    # 0x0614, 0x0632 e 0x0635 não têm dono conhecido: não podem ser gravados.
+    for pid in (0x0614, 0x0632, 0x0635, 0x0652, 0x0670, 0x0673):
+        assert pid not in P

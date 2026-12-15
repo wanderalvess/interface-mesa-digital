@@ -57,6 +57,12 @@ export const idDigiEnvioAux = (lado: 0 | 1, k: number): number => pegar(ids.digi
 /** Envio do DIGI para o MAIN. */
 export const idDigiEnvioMain = (lado: 0 | 1): number => pegar(ids.digi.main, lado + 1, "digi.main");
 
+/** Processamento do DIGI (gate, compressor, EQ, HP/LP): o ID do lado L; o do R é o par em `espelhoDigi`. */
+const digiProc = ids.digi.proc as unknown as Record<string, number[]>;
+export const idDigiProc = (tipo: string): number => pegar(digiProc[tipo], 1, `digi.proc.${tipo}`);
+/** ID do L -> ID do R. O app original grava os dois lados no mesmo quadro; `definir` repete a escrita no par. */
+export const espelhoDigi: ReadonlyMap<number, number> = new Map(Object.values(digiProc).map((par) => [par[0]!, par[1]!] as const));
+
 /** Retorno FX n (1 ou 2). */
 export const idFxFader = (n: number): number => pegar(fx.fader, n, "fx.fader");
 export const idFxMute = (n: number): number => pegar(fx.mute, n, "fx.mute");

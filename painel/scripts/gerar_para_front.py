@@ -32,6 +32,12 @@ def ids_protocolo() -> dict:
         return por_nome[padrao.format(n)]
 
     canais = range(1, P.TOTAL_CANAIS + 1)
+    # Processamento do DIGI (gate, compressor, EQ, HP/LP): tipo -> [ID do L, ID do R]; as telas gravam os dois juntos.
+    digi_proc: dict[str, list[int]] = {}
+    for pid in sorted(P.PARAMETROS_PERMITIDOS):
+        info = P.PARAMETROS_PERMITIDOS[pid]
+        if info.canal == "digi" and info.tipo not in ("mute", "fader", "pan", "atraso", "fase", "envio_main") and not info.tipo.startswith("envio_aux"):
+            digi_proc.setdefault(info.tipo, []).append(pid)
     tipos_canal = (
         "fader", "mute", "pan", "ganho", "fase", "48v", "main_l", "main_r", "fx1", "fx2", "atraso", "solo",
         "gate", "gate_threshold", "gate_attack", "gate_decay", "gate_hold", "compressor", "comp_ratio", "comp_attack", "comp_release", "comp_threshold",
@@ -120,6 +126,7 @@ def ids_protocolo() -> dict:
             "mute": [por_nome["DIGI_L_MUTE"], por_nome["DIGI_R_MUTE"]],
             "aux": [[por_nome[f"DIGI_{l}_AUX{k}"] for k in aux] for l in ("L", "R")],
             "main": [por_nome["DIGI_L_MAIN"], por_nome["DIGI_R_MAIN"]],
+            "proc": digi_proc,
         },
         "media": {"modo": por_nome["MEDIA_MODO"]},
         "fx": {

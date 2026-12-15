@@ -1,4 +1,5 @@
 import { mostrarAviso } from "./avisos";
+import { espelhoDigi } from "../dominio/ids";
 import { AVISO_SEM_CONEXAO, conexaoAberta, enviar } from "./controlador";
 import { valorDe } from "./mesa";
 
@@ -27,6 +28,9 @@ export function definir(id: number, valor: number): void {
     return;
   }
   valorDe(id).value = valor;
+  // DIGI: o app original grava L e R juntos; quem escreve o lado L leva o R junto.
+  const par = espelhoDigi.get(id);
+  if (par !== undefined) definir(par, valor);
   let fila = filas.get(id);
   if (!fila) {
     fila = { ultimoEnvio: -Infinity };

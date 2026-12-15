@@ -3,6 +3,7 @@ import { Botao } from "../componentes/Botao";
 import { Medidor } from "../componentes/Medidor";
 import { Modal } from "../componentes/Modal";
 import { useState } from "preact/hooks";
+import { DigiProc } from "./DigiProc";
 import { EfeitoFx } from "./EfeitoFx";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import {
@@ -48,6 +49,8 @@ interface FaixaProps {
   medidor?: string;
   /** Abre a janela do efeito e do EQ (só nos retornos FX). */
   aoAbrirEfeito?: () => void;
+  /** Texto do botão que abre a janela (padrão "Efeito e EQ"; no DIGI, "Gate, comp e EQ"). */
+  textoAcao?: string;
 }
 
 /** DIGI e retornos de FX como faixas, no padrão da mesa: fader, mute e envios para os AUX na mesma faixa. */
@@ -62,6 +65,7 @@ function FaixaRetorno({
   envio,
   medidor,
   aoAbrirEfeito,
+  textoAcao = "Efeito e EQ",
 }: FaixaProps) {
   const lido = estadoLido.value;
   return (
@@ -85,8 +89,8 @@ function FaixaRetorno({
         </div>
         <BotaoMute ids={idsMute} rotulo={rotuloMute} />
         {aoAbrirEfeito && (
-          <Botao onClick={aoAbrirEfeito} aria-label={`Efeito e EQ do ${titulo}`}>
-            Efeito e EQ
+          <Botao onClick={aoAbrirEfeito} aria-label={`${textoAcao} do ${titulo}`}>
+            {textoAcao}
           </Botao>
         )}
       </div>
@@ -129,6 +133,7 @@ function FaixaRetorno({
 
 export function DigiFx() {
   const [efeito, setEfeito] = useState<number | null>(null);
+  const [digiProc, setDigiProc] = useState(false);
   return (
     <section class="tela tela-fixa tela-digifx" aria-labelledby="titulo-digifx">
       <h1 id="titulo-digifx" class="so-leitor">
@@ -161,6 +166,8 @@ export function DigiFx() {
           idsMute={[idDigiMute(0), idDigiMute(1)]}
           rotuloMute="Mute do DIGI"
           medidor="digi"
+          aoAbrirEfeito={() => setDigiProc(true)}
+          textoAcao="Gate, comp e EQ"
           envio={(a) => ({
             id: idDigiEnvioAux(0, a),
             tambem: [idDigiEnvioAux(1, a)],
@@ -185,6 +192,11 @@ export function DigiFx() {
           />
         ))}
       </div>
+      {digiProc && (
+        <Modal aberto larga titulo="Gate, compressor e EQ do DIGI" aoFechar={() => setDigiProc(false)} acoes={<Botao onClick={() => setDigiProc(false)}>Fechar</Botao>}>
+          <DigiProc />
+        </Modal>
+      )}
       {efeito !== null && (
         <Modal aberto larga titulo={`Efeito e EQ do FX${efeito}`} aoFechar={() => setEfeito(null)} acoes={<Botao onClick={() => setEfeito(null)}>Fechar</Botao>}>
           <EfeitoFx n={efeito} />

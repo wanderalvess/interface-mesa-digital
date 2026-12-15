@@ -6,7 +6,7 @@ const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() =>
 vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
 import { valorParaPosicao } from "../dominio/fader";
-import { ID_MEDIA_MODO, idDigiFader, idDigiMute, idFxEnvioAux, idFxMute } from "../dominio/ids";
+import { ID_MEDIA_MODO, espelhoDigi, idDigiFader, idDigiMute, idDigiProc, idFxEnvioAux, idFxMute } from "../dominio/ids";
 import { reiniciarComandos } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
 import { comandoDeMidiaExecutado } from "../estado/midia";
@@ -118,5 +118,32 @@ describe("Mídia", () => {
     estadoLido.value = false;
     render(<Midia />);
     expect((screen.getByRole("button", { name: "Reproduzir ou pausar" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("Processamento do DIGI (gate, compressor, EQ)", () => {
+  it("o botão do compressor grava L e R no mesmo valor", async () => {
+    logarComo("operador");
+    valorDe(idDigiProc("compressor")).value = 0;
+    valorDe(espelhoDigi.get(idDigiProc("compressor"))!).value = 0;
+    render(<DigiFx />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Gate, comp e EQ do DIGI" }));
+    await u.click(screen.getByRole("tab", { name: "Compressor" }));
+    await u.click(screen.getByRole("switch", { name: "Ligar o compressor do DIGI" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x062d, valor: 1 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x066b, valor: 1 });
+  });
+
+  it("o bypass do EQ do DIGI: 1 = ativo, clicar grava 0 nos dois lados", async () => {
+    logarComo("operador");
+    valorDe(idDigiProc("eq_bypass")).value = 1;
+    render(<DigiFx />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Gate, comp e EQ do DIGI" }));
+    await u.click(screen.getByRole("tab", { name: "EQ" }));
+    await u.click(screen.getByRole("button", { name: "EQ ativo" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0634, valor: 0 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0672, valor: 0 });
   });
 });
