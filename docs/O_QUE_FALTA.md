@@ -267,3 +267,10 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - Testado pela tela do painel na mesa real em 2026-12-14 (uma gravação por vez, espera entre elas): HP do CH24 liga (100 Hz), muda para 80 Hz e desliga; HP do AUX 8 liga (100 Hz), muda para 150 Hz e desliga; LP do AUX 8 liga (8 kHz), muda para 5 kHz e desliga. Tudo restaurado e conferido por leitura (HP 32964, LP 20600). Ainda sem teste: HP/LP dos FX (seguem só leitura).
 - HP/LP dos retornos FX e LP do canal liberados e testados pela tela na mesa real em 2026-12-14: HP e LP do FX1 (liga, muda frequência, desliga), HP e LP do FX2 (liga e desliga) e LP do CH24 (liga, 10 kHz, desliga). Tudo restaurado e conferido por leitura (HP 32964, LP 20600 nos IDs 0x0B64, 0x0B66, 0x0B91, 0x0B93, 0x05F9 e 0x05FB). Resta o HP/LP do Master (o painel só escreve ganhos no EQ de saída) e o tipo/inclinação dos filtros (IDs 0x05F8/0x05FA, sem mapear).
 
+## Tipo e inclinação do HP/LP: mapeados (2026-12-14, CH24, tocando no app original e lendo os quadros enviados)
+- Os dois ficam num ID só por filtro: HP = canal 0x05F8 (CH24; base 0x0066 + 62 x (canal - 1)), LP = 0x05FA (HP + 2). Valor = 2 x tipo + base, com tipo 0 = Butterworth, 1 = Bessel, 2 = Linkwitz-Riley.
+- HP: 12 dB -> base 8 (Butterworth 8, Bessel 10, Linkwitz-Riley 12); 24 dB -> base 20 (20, 22, 24). Fábrica: 20 (Butterworth 24 dB).
+- LP: o mesmo com o bit baixo ligado: 12 dB -> 9, 11, 13; 24 dB -> 21, 23, 25. Fábrica: 21.
+- O botão SLOPE do app só alterna 12 dB e 24 dB. Os IDs 0x05F6 e 0x05F7 (valor 1) seguem sem explicação.
+- Estado do CH24 restaurado e conferido por leitura (0x05F8 = 20, 0x05FA = 21). O painel ainda não escolhe tipo nem inclinação: falta implementar (e testar nos AUX e nos FX, que podem ter bases diferentes).
+
