@@ -48,3 +48,15 @@ Em cada tela do app original, liguei e desliguei o botão MUTE GROUP 4 (grupo 4,
 | AUX3 | `0x4000` (bit 14) `8007030c0240002f4c` | 0 |
 | AUX4 | `0x8000` (bit 15) `8007030c0280002f1c` | 0 |
 Leitura final de `0x0BF1..0x0C05` idêntica à de antes dos testes (G4 todo 0). Continuam só por analogia: AUX5..8 e RIGHT em `base+3` (AUX8 e LEFT já tinham evidência) e os grupos 1 a 3.
+
+## Confirmação de AUX5..8 e situação de LEFT/RIGHT (2026-12-15)
+Grupo 4, `base+3 = 0x0C03`, partindo de 0; botão MUTE GROUP 4 em cada tela de AUX:
+| Item | Ligar | Desligar |
+|---|---|---|
+| AUX5 | `0x0C03 = 0x0001` (bit 0) `8007030c030001efed` | 0 |
+| AUX6 | `0x0002` (bit 1) `8007030c030002eead` | 0 |
+| AUX7 | `0x0004` (bit 2) `8007030c030004ec2d` | 0 |
+| AUX8 | `0x0008` (bit 3) `8007030c030008e92d` | 0 |
+- As telas LEFT e RIGHT (aba MAIN) **não têm botões de MUTE GROUP**. Logo "bit 4 = LEFT, bit 5 = RIGHT" fica **incerto**: o bit 4 apareceu ligado num teste antigo, sem saber qual tela o acionou; o bit 5 nunca foi visto.
+- Navegando por engano o app escreveu `0x0C75 = 1` e depois `0x0C75 = 0` (sem relação com os grupos; função desconhecida). Leitura final: `0x0C73..0x0C77` = 0.
+- Depois de tudo, leitura de `0x0BF1..0x0C05` idêntica à de antes (G4 todo 0; G1 6, G2 48, G3 72). A porta 8088 recusou conexão por alguns minutos após fechar o app e voltou sozinha.
