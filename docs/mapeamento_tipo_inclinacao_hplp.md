@@ -30,13 +30,21 @@ Fábrica: HP 20, LP 21 (Butterworth, 24 dB). O botão FILTER avança um tipo por
 | FX1 (PEQ) | `0x0B63` | `0x0B65` | `0x0B64` | `0x0B66` |
 | FX2 (PEQ) | `0x0B90` | `0x0B92` | `0x0B91` | `0x0B93` |
 | **Master L** | **`0x0A05`** | **`0x0A07`** | `0x0A06` | `0x0A08` |
+| **Master R** | **`0x0A72`** | **`0x0A74`** | `0x0A73` | `0x0A75` |
+| **AUX 1** | **`0x069D`** | **`0x069F`** | `0x069E` | `0x06A0` |
+| **AUX 2** | **`0x070A`** | **`0x070C`** | `0x070B` | `0x070D` |
+| **AUX 3** | **`0x0777`** | **`0x0779`** | `0x0778` | `0x077A` |
+| **AUX 4** | **`0x07E4`** | **`0x07E6`** | `0x07E5` | `0x07E7` |
+| **AUX 5** | **`0x0851`** | **`0x0853`** | `0x0852` | `0x0854` |
+| **AUX 6** | **`0x08BE`** | **`0x08C0`** | `0x08BF` | `0x08C1` |
+| **AUX 7** | **`0x092B`** | **`0x092D`** | `0x092C` | `0x092E` |
 
-Os demais AUX seguem o passo `0x6D` (AUX k = AUX 8 − `0x6D·(8−k)`, como as frequências em `mapeamento_hp_lp.md`), **não conferido** fora do AUX 8.
+**AUX 1 a 7 e Master R (testados no mesmo dia):** em cada um dei 3 cliques em FILTER e 2 em SLOPE no HP e no LP e li no log as escritas: HP 22, 24, 20 e 8, 20; LP 23, 25, 21 e 9, 21, nos IDs da tabela (AUX k = AUX 1 + `0x6D·(k−1)`; Master R = Master L + `0x6D`). Nada espelhou em outro canal (o botão LINK AUX1&2 não copiou a escrita: só o ID do AUX aberto foi escrito). Restaurados e conferidos por leitura (HP 20, LP 21 em todos).
 
 ## Evidência (escritas vistas no log, ID e valor)
 
 - **AUX 8**, HP: três cliques em FILTER escreveram `0x0998` = 22, 24, 20; dois em SLOPE: 8 (Butterworth 12 dB), 20. LP: FILTER `0x099A` = 23, 25, 21; SLOPE 9, 21.
-- **Master L (tela MAIN, aba LEFT)**, HP: FILTER `0x0A05` = 22, 24, 20; SLOPE 8, 20. LP: FILTER `0x0A07` = 23, 25, 21; SLOPE 9, 21. Não testei a aba RIGHT (provável outro bloco; sem confirmação).
+- **Master L (tela MAIN, aba LEFT)**, HP: FILTER `0x0A05` = 22, 24, 20; SLOPE 8, 20. LP: FILTER `0x0A07` = 23, 25, 21; SLOPE 9, 21. 
 - **FX1/FX2**: já mapeados em `mapeamento_efeitos_fx.md` (mesma sessão de 2026-12-14, mesma fórmula). Nesta sessão só reli os IDs por protocolo (valem 20/21 na fábrica). O LP em 12 dB só foi visto ao vivo em Butterworth (9); 11 e 13 são extensão da fórmula, confirmada de ponta a ponta no AUX 8 e no Master (LP 12 dB só Butterworth também), então 11 e 13 seguem como "provável".
 - Os valores 12 dB de Bessel/Linkwitz-Riley (10/12 no HP, 11/13 no LP) vêm da combinação das duas regras (FILTER e SLOPE são independentes no HP do CH24, onde foram confirmados).
 
