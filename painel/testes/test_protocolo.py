@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1993  # 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2013  # 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1185,3 +1185,35 @@ def test_tipo_e_inclinacao_do_hp_e_lp_do_canal():
                     validar_parametro(pid, v)
     assert HP_MODOS_VALIDOS == (8, 10, 12, 20, 22, 24)
     assert LP_MODOS_VALIDOS == (9, 11, 13, 21, 23, 25)
+
+
+def test_tipo_e_inclinacao_do_hp_e_lp_dos_aux_e_fx():
+    from painel.servidor.protocolo import HP_MODOS_VALIDOS, LP_MODOS_VALIDOS, PARAMETROS_PERMITIDOS, validar_parametro
+
+    esperados = {}
+    hp_aux = [0x069D + 0x6D * (k - 1) for k in range(1, 9)]
+    for k, hp in enumerate(hp_aux, start=1):
+        esperados[hp] = ("hp_modo", f"auxm{k}", hp + 1)  # frequência = modo + 1
+        esperados[hp + 2] = ("lp_modo", f"auxm{k}", hp + 3)
+    assert hp_aux[7] == 0x0998
+    for n, hp in ((1, 0x0B63), (2, 0x0B90)):
+        esperados[hp] = ("hp_modo", f"fx{n}", hp + 1)
+        esperados[hp + 2] = ("lp_modo", f"fx{n}", hp + 3)
+    assert len(esperados) == 20
+    for pid, (tipo, canal, freq) in esperados.items():
+        info = PARAMETROS_PERMITIDOS[pid]
+        assert (info.tipo, info.canal, info.somente_leitura) == (tipo, canal, False)
+        # o ID da frequência vizinho é o HP/LP já mapeado
+        assert PARAMETROS_PERMITIDOS[freq].tipo in ("hp_freq", "lp_freq", "peqfx_hp", "peqfx_lp")
+        validos = HP_MODOS_VALIDOS if tipo == "hp_modo" else LP_MODOS_VALIDOS
+        for v in range(0, 40):
+            if v in validos:
+                validar_parametro(pid, v)
+            else:
+                with pytest.raises(ValueError):
+                    validar_parametro(pid, v)
+    # não colide: cada ID de modo aparece uma única vez no mapa e os tipos dos AUX/FX existentes continuam intactos
+    assert PARAMETROS_PERMITIDOS[0x0999].tipo == "hp_freq"
+    assert PARAMETROS_PERMITIDOS[0x099B].tipo == "lp_freq"
+    assert PARAMETROS_PERMITIDOS[0x0B64].tipo == "peqfx_hp"
+    assert PARAMETROS_PERMITIDOS[0x0B93].tipo == "peqfx_lp"

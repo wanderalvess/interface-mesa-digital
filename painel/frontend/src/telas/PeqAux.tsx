@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import { freqDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
-import { idHpAux, idLpAux, idPeqAux } from "../dominio/ids";
+import { idHpAux, idHpModoAux, idLpAux, idLpModoAux, idPeqAux } from "../dominio/ids";
 import { estadoLido } from "../estado/mesa";
 import { FiltroPassa } from "./FiltroPassa";
 
@@ -24,7 +24,7 @@ export function PeqAux({ k }: { k: number }) {
         ))}
       </div>
       {aba === "HP" || aba === "LP" ? (
-        <FiltroPassa id={aba === "HP" ? idHpAux(k) : idLpAux(k)} hp={aba === "HP"} travado={travado} />
+        <FiltroPassa id={aba === "HP" ? idHpAux(k) : idLpAux(k)} hp={aba === "HP"} travado={travado} idModo={aba === "HP" ? idHpModoAux(k) : idLpModoAux(k)} />
       ) : (
         <>
           <Ajuste

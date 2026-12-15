@@ -19,6 +19,8 @@ const fx = ids.fx as unknown as {
   peq_bypass: number[];
   peq_hp: number[];
   peq_lp: number[];
+  hp_modo: number[];
+  lp_modo: number[];
   peq_freq: number[][];
   peq_ganho: number[][];
   peq_q: number[][];
@@ -64,6 +66,8 @@ export const idFxP2 = (n: number): number => pegar(fx.p2, n, "fx.p2");
 export const idFxPeqBypass = (n: number): number => pegar(fx.peq_bypass, n, "fx.peq_bypass");
 export const idFxPeqHp = (n: number): number => pegar(fx.peq_hp, n, "fx.peq_hp");
 export const idFxPeqLp = (n: number): number => pegar(fx.peq_lp, n, "fx.peq_lp");
+export const idFxPeqHpModo = (n: number): number => pegar(fx.hp_modo, n, "fx.hp_modo");
+export const idFxPeqLpModo = (n: number): number => pegar(fx.lp_modo, n, "fx.lp_modo");
 export const idFxPeq = (n: number, campo: "freq" | "ganho" | "q", banda: number): number =>
   pegar(fx[`peq_${campo}`][n - 1], banda, `fx${n}.peq_${campo}`);
 export const idFxEnvioAux = (n: number, a: number): number => pegar(fx.aux[n - 1], a, `fx${n}.aux`);
@@ -75,6 +79,8 @@ export const idGeqAux = (k: number, banda: number): number => pegar(geqAux[k - 1
 /** EQ paramétrico do retorno: HP, LP e 7 bandas (freq, ganho, Q). */
 export const idHpAux = (k: number): number => pegar(aux.hp, k, "aux.hp");
 export const idLpAux = (k: number): number => pegar(aux.lp, k, "aux.lp");
+export const idHpModoAux = (k: number): number => pegar(aux.hp_modo, k, "aux.hp_modo");
+export const idLpModoAux = (k: number): number => pegar(aux.lp_modo, k, "aux.lp_modo");
 const peqAux = ids.aux as unknown as Record<string, number[][]>;
 export const idPeqAux = (k: number, campo: "freq" | "ganho" | "q", banda: number): number =>
   pegar(peqAux[`peq_${campo}`]?.[k - 1], banda, `aux${k}.peq_${campo}`);

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
 vi.mock("../estado/controlador", () => ({ enviar: (m: unknown) => enviarFalso(m), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
-import { idFxP1, idFxPeq, idFxPeqBypass, idFxTipo } from "../dominio/ids";
+import { idFxP1, idFxPeq, idFxPeqBypass, idFxPeqHpModo, idFxPeqLpModo, idFxTipo } from "../dominio/ids";
 import { reiniciarComandos } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 import { limparEstado, logarComo, mesaLida } from "../testes/util";
@@ -45,6 +45,23 @@ describe("EfeitoFx", () => {
     render(<EfeitoFx n={1} />);
     await u.click(screen.getByRole("button", { name: /EQ: ativo/ }));
     expect(valorDe(idFxPeqBypass(1)).value).toBe(0);
+  });
+
+  it("tipo do HP do FX2 e inclinação do LP do FX1 escrevem nos IDs do modo", async () => {
+    const u = userEvent.setup();
+    valorDe(idFxPeqHpModo(2)).value = 20;
+    render(<EfeitoFx n={2} />);
+    await u.click(screen.getByRole("tab", { name: "HP" }));
+    await u.selectOptions(screen.getByLabelText(/Tipo do corta-graves/), "1");
+    expect(JSON.stringify(enviarFalso.mock.calls.at(-1))).toContain(`${idFxPeqHpModo(2)}`);
+    expect(JSON.stringify(enviarFalso.mock.calls.at(-1))).toContain("22");
+    cleanup();
+    valorDe(idFxPeqLpModo(1)).value = 21;
+    render(<EfeitoFx n={1} />);
+    await u.click(screen.getByRole("tab", { name: "LP" }));
+    await u.selectOptions(screen.getByLabelText(/Inclinação do corta-agudos/), "12");
+    expect(JSON.stringify(enviarFalso.mock.calls.at(-1))).toContain(`${idFxPeqLpModo(1)}`);
+    expect(JSON.stringify(enviarFalso.mock.calls.at(-1))).toContain("9");
   });
 
   it("o TAP não aparece em efeito sem eco", () => {

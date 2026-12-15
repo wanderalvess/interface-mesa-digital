@@ -4,7 +4,7 @@ import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import { hzDaBandaFx, nomeDoEfeito, paramsDoEfeito, temTap, textoHzFx, valorDaBandaFx, valorDoTap } from "../dominio/efeitos";
 import { FiltroPassa } from "./FiltroPassa";
 import { freqDoX, xDaFreq } from "../dominio/eq";
-import { idFxP1, idFxP2, idFxPeq, idFxPeqBypass, idFxPeqHp, idFxPeqLp, idFxTipo } from "../dominio/ids";
+import { idFxP1, idFxP2, idFxPeq, idFxPeqBypass, idFxPeqHp, idFxPeqHpModo, idFxPeqLp, idFxPeqLpModo, idFxTipo } from "../dominio/ids";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
 
@@ -83,7 +83,7 @@ function PeqFx({ n }: { n: number }) {
         ))}
       </div>
       {aba === "HP" || aba === "LP" ? (
-        <FiltroPassa id={aba === "HP" ? idFxPeqHp(n) : idFxPeqLp(n)} hp={aba === "HP"} travado={travado} />
+        <FiltroPassa id={aba === "HP" ? idFxPeqHp(n) : idFxPeqLp(n)} hp={aba === "HP"} travado={travado} idModo={aba === "HP" ? idFxPeqHpModo(n) : idFxPeqLpModo(n)} />
       ) : (
         <>
           <FreqBandaFx id={idFxPeq(n, "freq", b)} desabilitado={travado} />

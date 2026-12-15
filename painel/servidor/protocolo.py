@@ -1203,6 +1203,9 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         _add(F + 0xF, "eq_bypass", 0, 1, f"Bypass do EQ do AUX {k} (sentido a confirmar; no MAIN 0 = bypass ligado)")
         _add(F + 0x12, "hp_freq", 0, 65535, f"Corta-graves (HP) do AUX {k} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; 32964 = desligado)")
         _add(F + 0x14, "lp_freq", 0, 65535, f"Corta-agudos (LP) do AUX {k} ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; 20600 = desligado)")
+        # Tipo/inclinação do HP e do LP do AUX (ID da frequência - 1; mapeado em 2026-12-14, docs/mapeamento_tipo_inclinacao_hplp.md).
+        _add(F + 0x11, "hp_modo", 8, 24, f"Tipo e inclinação do HP do AUX {k} (2*tipo + 8 para 12 dB ou + 20 para 24 dB)")
+        _add(F + 0x13, "lp_modo", 9, 25, f"Tipo e inclinação do LP do AUX {k} (2*tipo + 9 para 12 dB ou + 21 para 24 dB)")
         for b in range(NUM_BANDAS_EQ_MASTER):
             _add(F + 0x16 + 4 * b, f"peq_freq_{b + 1}", 0, 65535, f"PEQ do AUX {k}, banda {b + 1}: frequência ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; bit 15 preservado)")
             IDS_EQ_CANAL_FREQ.add(F + 0x16 + 4 * b)
@@ -1259,6 +1262,8 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         Q = 0x0B61 + 0x2D * (n - 1)
         _fx(Q, "peqfx_bypass", 0, 1, f"PEQ do retorno FX{n} (1 = EQ ativo)")
         _fx(Q + 3, "peqfx_hp", 0, 65535, f"Corta-graves do retorno FX{n} (20..400 Hz; 32964 = desligado)")
+        _fx(Q + 2, "hp_modo", 8, 24, f"Tipo e inclinação do HP do retorno FX{n} (2*tipo + 8 para 12 dB ou + 20 para 24 dB)")
+        _fx(Q + 4, "lp_modo", 9, 25, f"Tipo e inclinação do LP do retorno FX{n} (2*tipo + 9 para 12 dB ou + 21 para 24 dB)")
         _fx(Q + 5, "peqfx_lp", 0, 65535, f"Corta-agudos do retorno FX{n} (20..20000 Hz; 20600 = desligado)")
         for b in range(4):
             _fx(Q + 7 + 4 * b, f"peqfx_freq_{b + 1}", 0, 65535, f"PEQ do retorno FX{n}, banda {b + 1}: frequência (bit 15 preservado)")
