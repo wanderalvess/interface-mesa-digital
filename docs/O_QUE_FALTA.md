@@ -256,3 +256,11 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - Efeito e EQ dos retornos FX no painel (2026-12-14): botão "Efeito e EQ" nas faixas FX1/FX2 da tela DIGI/FX (parâmetros 1 e 2, TAP TEMPO, PEQ de 4 bandas, HP e LP). O tipo do efeito e o filtro/inclinação do HP e LP continuam só no app original. Ainda não testado na mesa real pela tela.
 
 - Frequência das bandas do EQ (canal, AUX, FX) corrigida em 2026-12-14: abaixo de 100 Hz é bit 15 + décimos de Hz. Confirmado na mesa real em 2026-12-14 (CH24, banda 1, lendo o app original): 33568 = 80.0 Hz, 0x8000+900 = 90.0 Hz, 0x8000+1500 = 150 Hz, e o valor solto 90 também aparece como 90.0 Hz (os dois formatos valem). Banda restaurada em 33568 e conferida por leitura. O app original só mostra o valor novo depois de recarregar a página. O EQ de saída (Master) usa a mesma regra (conferido por leitura em 2026-12-14: banda 1 = 33398 = 63,0 Hz) e também foi corrigido; o HP/LP do Master de fábrica (32964 e 20600/20001) aparecem como desligados. HP e LP dos AUX e dos FX ficaram só leitura até confirmar como a mesa liga e desliga. O HP do canal continua com a regra antiga (bit 15 = desligado).
+
+## HP e LP: regra confirmada na mesa real (2026-12-14, CH24, lendo o app original)
+- Não existe chave liga/desliga separada: o filtro está ligado quando a frequência está na faixa útil e "desligado" quando tem o valor especial.
+- LP (0x05FB): 8000 = 8 kHz ligado; 20000 = 20 kHz ligado; 20001 = OFF; 20600 = OFF (fábrica).
+- HP (0x05F9, mesma codificação do EQ): 100 = 100 Hz ligado; bit 15 + 250 = 25,0 Hz ligado; bit 15 + 199 = 19,9 Hz ligado; 32964 (bit 15 + 196 = 19,6 Hz) = OFF (fábrica). O limite exato entre 19,6 e 19,9 Hz não foi medido; para desligar, gravar 32964.
+- Os IDs 0x05F8 e 0x05FA (valores 20 e 21 de fábrica; provavelmente tipo e inclinação) continuam sem mapear e não foram escritos.
+- Cuidado: recarregar o app original várias vezes seguidas derrubou a porta 8088 (precisou reiniciar a mesa). Fazer uma gravação, fechar o navegador, esperar ~20 s e reabrir.
+
