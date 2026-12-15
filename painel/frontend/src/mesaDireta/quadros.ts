@@ -60,7 +60,7 @@ type Info = [tipo: string, min: number, max: number, somenteLeitura: number, fre
 const PERMITIDOS = parametros as unknown as Record<string, Info>;
 
 export const COMP_RATIO_MIN = 100;
-export const COMP_RATIO_MAX_NUMERICO = 2024;
+export const COMP_RATIO_MAX_NUMERICO = 5999;
 export const COMP_RATIO_INFINITY = 6000;
 export const EQ_CANAL_FREQ_MIN = 20;
 export const EQ_CANAL_FREQ_MAX = 20000;

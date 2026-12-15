@@ -85,7 +85,7 @@ export function dbParaCompThreshold(db: unknown, limiteDb = 60): number {
 }
 
 export function compRatioParaTexto(valor: number): string {
-  if (valor > 2024) return "∞";
+  if (valor > 5999) return "∞";
   const n = valor / 100;
   if (Number.isInteger(n)) return `1 : ${n}`;
   return `1 : ${n.toFixed(2).replace(/\.?0+$/, "")}`;

@@ -3,9 +3,9 @@
 
 export const FAIXA_DB = { min: -60, max: 0 } as const;
 
-/** Razão da mesa (100 = 1:1, 2025 em diante = ∞) para número. */
+/** Razão da mesa (100 = 1:1, 6000 = ∞, o resto é 1:valor/100) para número. */
 export function ratioDaMesa(valor: number): number {
-  if (valor > 2024) return Infinity;
+  if (valor > 5999) return Infinity;
   return Math.max(1, valor / 100);
 }
 

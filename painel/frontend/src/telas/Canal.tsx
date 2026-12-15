@@ -278,7 +278,7 @@ function Dinamica({ c }: { c: number }) {
           rotulo="Razão (ratio)"
           min={100}
           max={2025}
-          daMesa={(v) => (v > 2024 ? 2025 : v)}
+          daMesa={(v) => (v > 5999 ? 2025 : Math.min(v, 2024))}
           paraMesa={(p) => (p >= 2025 ? 6000 : Math.round(p))}
           texto={compRatioParaTexto}
           desabilitado={!lido}

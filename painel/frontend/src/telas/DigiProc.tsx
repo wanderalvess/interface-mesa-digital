@@ -97,7 +97,7 @@ function Compressor({ lido }: { lido: boolean }) {
         rotulo="Razão (ratio)"
         min={100}
         max={2025}
-        daMesa={(v) => (v >= 6000 ? 2025 : Math.min(v, 2024))}
+        daMesa={(v) => (v > 5999 ? 2025 : Math.min(v, 2024))}
         paraMesa={(p) => (p >= 2025 ? 6000 : Math.round(p))}
         texto={compRatioParaTexto}
         desabilitado={!lido}

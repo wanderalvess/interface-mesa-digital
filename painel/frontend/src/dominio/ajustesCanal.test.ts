@@ -52,7 +52,7 @@ describe("limites: valor fora da faixa da mesa nunca é enviado como veio", () =
     const e = paraEscritas(1, absurdo);
     expect(e.filter((x) => x.valor < 0 || x.valor > 0xffff)).toEqual([]);
     expect(valorDe(e, idCanal(1, "gate_threshold"))).toBe(80);
-    expect(valorDe(e, idCanal(1, "comp_ratio"))).toBe(2024);
+    expect(valorDe(e, idCanal(1, "comp_ratio"))).toBe(5999);
     expect(valorDe(e, idCanal(1, "comp_ganho"))).toBe(1320);
     expect(valorDe(e, idCanal(1, "comp_threshold"))).toBe(0x8000 | 600);
     expect(valorDe(e, idCanal(1, "comp_attack"))).toBe(10);

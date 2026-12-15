@@ -791,7 +791,7 @@
           },
           "ratio": {
             "description": "1:N; ignorado se ratio_infinito",
-            "maximum": 20.24,
+            "maximum": 59.99,
             "minimum": 1.0,
             "title": "Ratio",
             "type": "number"

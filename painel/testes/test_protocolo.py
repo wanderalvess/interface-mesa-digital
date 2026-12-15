@@ -898,7 +898,7 @@ def test_compressor_attack_release_ganho_limites():
 
 
 def test_compressor_ratio_conversoes_e_limites():
-    """Valida pontos reais de ratio, rejeição fora de 100..2024 e != 6000."""
+    """Valida pontos reais de ratio, rejeição fora de 100..5999 e != 6000."""
     from painel.servidor.protocolo import (
         BASE_COMP_RATIO,
         comp_ratio_para_texto,
@@ -913,24 +913,22 @@ def test_compressor_ratio_conversoes_e_limites():
     assert comp_ratio_para_texto(1602) == "1 : 16.02"
     assert comp_ratio_para_texto(2024) == "1 : 20.24"
     assert comp_ratio_para_texto(6000) == "∞"
-    assert comp_ratio_para_texto(2025) == "∞"
+    assert comp_ratio_para_texto(3100) == "1 : 31"
+    assert comp_ratio_para_texto(5999) == "1 : 59.99"
 
     # Validação
     id_ratio = BASE_COMP_RATIO
     validar_parametro(id_ratio, 100)
     validar_parametro(id_ratio, 110)
     validar_parametro(id_ratio, 2024)
+    validar_parametro(id_ratio, 2025)
+    validar_parametro(id_ratio, 3100)
+    validar_parametro(id_ratio, 5999)
     validar_parametro(id_ratio, 6000)
 
-    # Fora de 100..2024 e != 6000: rejeitado
+    # Fora de 100..5999 e != 6000: rejeitado
     with pytest.raises(ValueError):
         validar_parametro(id_ratio, 99)
-    with pytest.raises(ValueError):
-        validar_parametro(id_ratio, 2025)
-    with pytest.raises(ValueError):
-        validar_parametro(id_ratio, 3000)
-    with pytest.raises(ValueError):
-        validar_parametro(id_ratio, 5999)
     with pytest.raises(ValueError):
         validar_parametro(id_ratio, 6001)
 

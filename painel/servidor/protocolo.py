@@ -62,14 +62,14 @@ BASE_FX2 = 0x005A         # Envio FX 2 (0..1200)
 BASE_ATRASO = 0x005C      # CONFIRMADO na mesa real (2026-11-12): atraso do canal, unidade 0,1 ms (100 = 10,0 ms)
 ATRASO_CANAL_MAX = 100    # CONFIRMADO na mesa real (2026-11-12): o app limita o atraso do canal a 10,0 ms (valor 100)
 BASE_COMPRESSOR = 0x005D  # CONFIRMADO na mesa real (2026-11-12): 1 = LIGADO, 0 = desligado
-BASE_COMP_RATIO = 0x005E  # CONFIRMADO na mesa real (2026-11-12): 100 = 1:1, 2024 = 1:20.24, >2024 = Infinity (máx 6000)
+BASE_COMP_RATIO = 0x005E  # CONFIRMADO na mesa real (2026-11-12): 100 = 1:1, 2024 = 1:20.24; a mesa guarda também 2025..5999 como razão numérica (3100 = 1:31 no app original, visto em 2026-12-15); 6000 = Infinity
 BASE_COMP_ATTACK = 0x005F # 0,1 ms (10..1000 = 1,0..100,0 ms) (# TODO-CONFIRMAR)
 BASE_COMP_RELEASE = 0x0060 # 0,1 ms (100..20000 = 10,0..2000,0 ms) (# TODO-CONFIRMAR)
 BASE_COMP_THRESHOLD = 0x0061 # 0,1 dB com bit 15 = sinal negativo (-60,0..0,0 dB) (# TODO-CONFIRMAR)
 BASE_COMP_GANHO = 0x0063  # 0,1 dB, 1200 = 0 dB (1080..1320 = -12..+12 dB) (# TODO-CONFIRMAR)
 
 COMP_RATIO_MIN = 100
-COMP_RATIO_MAX_NUMERICO = 2024
+COMP_RATIO_MAX_NUMERICO = 5999  # razão numérica = valor/100; 2025..5999 vistos na mesa (3100 = 1:31); 6000 = ∞
 COMP_RATIO_INFINITY = 6000
 
 COMP_ATTACK_MIN = 10     # 1,0 ms (# TODO-CONFIRMAR)
@@ -668,7 +668,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
-        # Ratio do Compressor (100..2024 e 6000) - CONFIRMADO: 0x005E
+        # Ratio do Compressor (100..5999 e 6000) - CONFIRMADO: 0x005E
         id_comp_ratio = BASE_COMP_RATIO + offset
         mapa[id_comp_ratio] = ParametroInfo(
             id=id_comp_ratio,
@@ -677,7 +677,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             min_val=COMP_RATIO_MIN,
             max_val=COMP_RATIO_INFINITY,
             nome=f"CH{canal}_COMP_RATIO",
-            descricao=f"Ratio do Compressor do Canal {canal} (100..2024 = 1:1..1:20.24, 6000=Infinity)",
+            descricao=f"Ratio do Compressor do Canal {canal} (100..5999 = 1:1..1:59.99, 6000=Infinity)",
             somente_leitura=False,
         )
 
@@ -1418,8 +1418,7 @@ def validar_parametro(param_id: int, valor: int) -> None:
                 "Solo aceita apenas 0 (desligado) ou 1200 (ligado)."
             )
     elif pinfo.tipo == "comp_ratio":
-        # Ratio aceita 100..2024 (1:1 a 1:20.24) e 6000 (Infinity).
-        # Rejeitar 2025..5999, < 100 e > 6000.
+        # Ratio aceita 100..5999 (razão numérica) e 6000 (Infinity). Rejeita < 100 e > 6000.
         if not ((COMP_RATIO_MIN <= valor <= COMP_RATIO_MAX_NUMERICO) or valor == COMP_RATIO_INFINITY):
             raise ValueError(
                 f"Valor {valor} fora da faixa permitida para {pinfo.nome}. "

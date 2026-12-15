@@ -84,7 +84,8 @@ describe("compressor", () => {
   it("razão", () => {
     expect(compRatioParaTexto(400)).toBe("1 : 4");
     expect(compRatioParaTexto(150)).toBe("1 : 1.5");
-    expect(compRatioParaTexto(3000)).toBe("∞");
+    expect(compRatioParaTexto(3100)).toBe("1 : 31");
+    expect(compRatioParaTexto(6000)).toBe("∞");
   });
 });
 
