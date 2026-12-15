@@ -37,3 +37,14 @@ IDs: ativar `0x0BF1, 0x0BF6, 0x0BFB, 0x0C00`; low `0x0BF2, 0x0BF7, 0x0BFC, 0x0C0
 
 ## Atualização: G4 limpo (2026-12-15, a pedido do usuário)
 Escritos `0x0C02 = 0` e `0x0C03 = 0` (quadros `8007030c020000ef7d` e `8007030c0300002f2c`). Leitura depois: `0x0C02 = 0`, `0x0C03 = 0`; os demais IDs `0x0BF1..0x0C05` ficaram iguais (G1 low 6, G2 low 48, G3 low 72). O DIGI/FX1/AUX8/LEFT não pertencem mais a nenhum grupo de mute.
+
+## Confirmação de FX2 e AUX1..4 (2026-12-15)
+Em cada tela do app original, liguei e desliguei o botão MUTE GROUP 4 (grupo 4, `base+2 = 0x0C02`, começando de 0). Quadros capturados:
+| Item | Ligar | Desligar |
+|---|---|---|
+| FX2 | `0x0C02 = 0x0800` (bit 11) `8007030c0208002f7a` | `0x0C02 = 0` |
+| AUX1 | `0x1000` (bit 12) `8007030c0210002f70` | 0 |
+| AUX2 | `0x2000` (bit 13) `8007030c0220002f64` | 0 |
+| AUX3 | `0x4000` (bit 14) `8007030c0240002f4c` | 0 |
+| AUX4 | `0x8000` (bit 15) `8007030c0280002f1c` | 0 |
+Leitura final de `0x0BF1..0x0C05` idêntica à de antes dos testes (G4 todo 0). Continuam só por analogia: AUX5..8 e RIGHT em `base+3` (AUX8 e LEFT já tinham evidência) e os grupos 1 a 3.
