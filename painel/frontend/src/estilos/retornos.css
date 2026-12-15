@@ -27,7 +27,8 @@
 .faixa-aux-geral .faixa-fader { min-height: 0; }
 /* celular deitado (pouca altura): o escolher-retorno e os bancos de canais ficam na mesma linha */
 @media (max-height: 520px) {
-  .tela-retornos > .barra-fixa { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; }
+  .tela-retornos > .barra-fixa { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; scrollbar-width: none; }
+  .tela-retornos > .barra-fixa::-webkit-scrollbar { display: none; }
   .tela-retornos > .barra-fixa .abas { flex: none; flex-wrap: nowrap; }
   .tela-retornos > .barra-fixa .aba { padding-inline: 0.55rem; }
   .retornos-fixo { min-height: 230px; }
@@ -49,6 +50,9 @@
 /* Celular deitado: botões do retorno em 2 colunas, para o fader do AUX ter altura. */
 @media (orientation: landscape) and (max-height: 520px) {
   .faixa-aux { flex-basis: 150px; }
+  .tela-retornos .retornos-fixo { min-height: 230px; } /* sobrepõe o piso de 360px do celular: a faixa usa só a altura que sobra */
+  .tela-retornos .faixa-envio .faixa-cabecalho { min-height: 74px; } /* nome na vertical um pouco mais curto: os 4 botões do AUX cabem sem rolar a tela */
+  .tela-retornos .faixa-envio .faixa-nome { max-height: 52px; }
   .faixa-aux-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
   .faixa-aux-acoes .botao { min-height: 32px; font-size: 0.65rem; padding-inline: 0.1rem; }
 }
