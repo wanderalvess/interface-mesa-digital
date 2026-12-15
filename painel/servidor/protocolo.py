@@ -104,6 +104,10 @@ HP_CANAL_FREQ_MAX = 400
 # 20600 (qualquer valor acima de 20000) significa "desligado".
 HP_DESLIGADO = 0x8000 | 196
 LP_DESLIGADO = 20600
+# Tipo e inclinação do HP/LP do canal (confirmado na mesa real, CH24): um ID por filtro, valor = 2*tipo + base,
+# tipo 0=Butterworth, 1=Bessel, 2=Linkwitz-Riley. HP: base 8 (12 dB) ou 20 (24 dB); LP: base 9 (12 dB) ou 21 (24 dB).
+HP_MODOS_VALIDOS = (8, 10, 12, 20, 22, 24)
+LP_MODOS_VALIDOS = (9, 11, 13, 21, 23, 25)
 
 # IDs do Master L/R
 ID_MASTER_FADER_L = 0x09F4
@@ -754,6 +758,30 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
+        # Tipo/inclinação do HP e do LP (ID da frequência - 1).
+        id_hp_modo = id_hp - 1
+        mapa[id_hp_modo] = ParametroInfo(
+            id=id_hp_modo,
+            canal=canal,
+            tipo="hp_modo",
+            min_val=8,
+            max_val=24,
+            nome=f"CH{canal}_HP_MODO",
+            descricao=f"Tipo e inclinação do HP do Canal {canal} (2*tipo + 8 para 12 dB ou + 20 para 24 dB)",
+            somente_leitura=False,
+        )
+        id_lp_modo = id_lp - 1
+        mapa[id_lp_modo] = ParametroInfo(
+            id=id_lp_modo,
+            canal=canal,
+            tipo="lp_modo",
+            min_val=9,
+            max_val=25,
+            nome=f"CH{canal}_LP_MODO",
+            descricao=f"Tipo e inclinação do LP do Canal {canal} (2*tipo + 9 para 12 dB ou + 21 para 24 dB)",
+            somente_leitura=False,
+        )
+
         # 5 Bandas Paramétricas do Canal
         for b in range(1, NUM_BANDAS_EQ_CANAL + 1):
             base_b = BASE_CANAL_EQ_BANDA + 4 * (b - 1) + offset
@@ -1294,6 +1322,14 @@ def validar_parametro(param_id: int, valor: int) -> None:
             )
         return
 
+    if pinfo.tipo in ("hp_modo", "lp_modo"):
+        validos = HP_MODOS_VALIDOS if pinfo.tipo == "hp_modo" else LP_MODOS_VALIDOS
+        if valor not in validos:
+            raise ValueError(
+                f"Valor {valor} inválido para {pinfo.nome}. Valores aceitos: {', '.join(map(str, validos))}."
+            )
+        return
+
     if pinfo.tipo == "solo":
         if valor not in (0, 1200):
             raise ValueError(
@@ -1403,6 +1439,10 @@ def obter_id(canal: int | str, tipo: str) -> int:
             return BASE_CANAL_HP_FREQ + offset
         elif tipo_norm in ("lp", "lp_freq", "eq_lp"):
             return BASE_CANAL_LP_FREQ + offset
+        elif tipo_norm == "hp_modo":
+            return BASE_CANAL_HP_FREQ - 1 + offset
+        elif tipo_norm == "lp_modo":
+            return BASE_CANAL_LP_FREQ - 1 + offset
         elif tipo_norm.startswith("eq_") or tipo_norm.startswith("eq"):
             # Ex: eq_tipo_1, eq_freq_2, eq_ganho_3, eq_q_4, ou eq_1_ganho
             partes = tipo_norm.split("_")

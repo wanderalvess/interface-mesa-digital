@@ -22,7 +22,7 @@ import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { HP_DESLIGADO, HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, lpDoCanal, hpLigadoDoCanal, hpParaLigar, hpParaMesa, hpSemLeitura, lembrarHp } from "../estado/eqCanal";
 import { hpHz } from "../dominio/filtros";
-import { FiltroPassa } from "./FiltroPassa";
+import { FiltroPassa, ModoFiltro } from "./FiltroPassa";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
@@ -189,13 +189,14 @@ export function EqCanal() {
                 texto={(v) => (hpLigado ? hzTexto(hpHz(v)) : "desligado")}
                 desabilitado={travado || !hpLigado}
               />
+              <ModoFiltro idModo={idCanal(c, "hp_modo")} hp travado={travado} />
               <p class="suave">
                 Tira o grave abaixo da frequência escolhida (ronco de palco, pancada no microfone). Para voz, algo entre 80 e 120 Hz costuma servir. Ao ligar de novo, o painel volta à última frequência usada (a mesa não guarda a frequência de um filtro desligado).
               </p>
             </>
           ) : ativa === "L" ? (
             <>
-              <FiltroPassa id={idCanal(c, "lp_freq")} hp={false} travado={travado} />
+              <FiltroPassa id={idCanal(c, "lp_freq")} hp={false} travado={travado} idModo={idCanal(c, "lp_modo")} />
               <p class="suave">Tira o agudo acima da frequência escolhida (chiado, microfone com muito brilho). Desligado, a mesa não guarda a frequência: ao ligar de novo o painel volta à última usada.</p>
             </>
           ) : (

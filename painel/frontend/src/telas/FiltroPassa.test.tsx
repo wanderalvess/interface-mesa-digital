@@ -43,3 +43,37 @@ describe("FiltroPassa", () => {
     expect((screen.getByLabelText("Frequência do corta-agudos") as HTMLInputElement).disabled).toBe(true);
   });
 });
+
+describe("tipo e inclinação do filtro do canal", () => {
+  const ultimo = () => JSON.stringify(enviarFalso.mock.calls.at(-1));
+
+  it("sem idModo não há seletores (AUX/FX ficam como estão)", () => {
+    valorDe(idFxPeqHp(1)).value = 100;
+    render(<FiltroPassa id={idFxPeqHp(1)} hp travado={false} />);
+    expect(screen.queryByLabelText(/Tipo do/)).toBeNull();
+  });
+
+  it("seletores desabilitados enquanto o valor não foi lido", () => {
+    render(<FiltroPassa id={idCanal(24, "hp_freq")} hp travado={false} idModo={idCanal(24, "hp_modo")} />);
+    expect((screen.getByLabelText(/Tipo do corta-graves/) as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/Inclinação do corta-graves/) as HTMLSelectElement).disabled).toBe(true);
+  });
+
+  it("mudar o tipo do HP preserva a inclinação (20 = Butterworth 24 dB -> Bessel 24 dB = 22)", async () => {
+    valorDe(idCanal(24, "hp_freq")).value = 100;
+    valorDe(idCanal(24, "hp_modo")).value = 20;
+    render(<FiltroPassa id={idCanal(24, "hp_freq")} hp travado={false} idModo={idCanal(24, "hp_modo")} />);
+    await userEvent.setup().selectOptions(screen.getByLabelText(/Tipo do corta-graves/), "1");
+    expect(ultimo()).toContain(`${idCanal(24, "hp_modo")}`);
+    expect(ultimo()).toContain("22");
+  });
+
+  it("mudar a inclinação do LP preserva o tipo (23 = Bessel 24 dB -> Bessel 12 dB = 11)", async () => {
+    valorDe(idCanal(24, "lp_freq")).value = 8000;
+    valorDe(idCanal(24, "lp_modo")).value = 23;
+    render(<FiltroPassa id={idCanal(24, "lp_freq")} hp={false} travado={false} idModo={idCanal(24, "lp_modo")} />);
+    await userEvent.setup().selectOptions(screen.getByLabelText(/Inclinação do corta-agudos/), "12");
+    expect(ultimo()).toContain(`${idCanal(24, "lp_modo")}`);
+    expect(ultimo()).toContain("11");
+  });
+});

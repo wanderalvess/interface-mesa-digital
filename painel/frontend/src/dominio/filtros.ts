@@ -28,3 +28,25 @@ export function textoFiltro(v: number | undefined, hp: boolean): string {
   if (hz >= 1000) return `${(hz / 1000).toFixed(1).replace(".", ",").replace(",0", "")} kHz`;
   return `${String(Number(hz.toFixed(1))).replace(".", ",")} Hz`;
 }
+
+// Tipo e inclinação do HP/LP do canal (confirmado na mesa real, CH24): um valor só por filtro = 2*tipo + base.
+// HP: base 8 (12 dB) ou 20 (24 dB); LP: base 9 (12 dB) ou 21 (24 dB).
+export const TIPOS_FILTRO = ["Butterworth", "Bessel", "Linkwitz-Riley"] as const;
+export const INCLINACOES_FILTRO = [12, 24] as const;
+export type InclinacaoFiltro = (typeof INCLINACOES_FILTRO)[number];
+const baseModo = (hp: boolean, inclinacao: InclinacaoFiltro): number => (hp ? 8 : 9) + (inclinacao === 24 ? 12 : 0);
+
+/** Valor válido do tipo/inclinação (undefined se for um valor que a mesa não usa). */
+export function modoValido(valor: number | undefined, hp: boolean): boolean {
+  if (valor === undefined) return false;
+  return [12, 24].some((i) => {
+    const d = valor - baseModo(hp, i as InclinacaoFiltro);
+    return d >= 0 && d <= 4 && d % 2 === 0;
+  });
+}
+export const inclinacaoDoModo = (valor: number, hp: boolean): InclinacaoFiltro => (valor >= baseModo(hp, 24) ? 24 : 12);
+/** 0 = Butterworth, 1 = Bessel, 2 = Linkwitz-Riley. */
+export const tipoDoModo = (valor: number, hp: boolean): number => (valor - baseModo(hp, inclinacaoDoModo(valor, hp))) / 2;
+export const modoParaMesa = (tipo: number, inclinacao: InclinacaoFiltro, hp: boolean): number => 2 * tipo + baseModo(hp, inclinacao);
+export const textoTipoFiltro = (tipo: number): string => TIPOS_FILTRO[tipo] ?? "—";
+export const textoInclinacaoFiltro = (inclinacao: InclinacaoFiltro): string => `${inclinacao} dB`;

@@ -68,6 +68,8 @@ export const EQ_CANAL_FREQ_MAX = 20000;
 export const HP_CANAL_FREQ_MIN = 20;
 export const HP_CANAL_FREQ_MAX = 400;
 /** Valores que a mesa usa para "filtro desligado" (confirmado na mesa real em 2026-12-14). */
+export const HP_MODOS_VALIDOS: readonly number[] = [8, 10, 12, 20, 22, 24];
+export const LP_MODOS_VALIDOS: readonly number[] = [9, 11, 13, 21, 23, 25];
 export const HP_DESLIGADO = 0x8000 | 196;
 export const LP_DESLIGADO = 20600;
 
@@ -113,6 +115,11 @@ export function validarParametro(id: number, valor: number): void {
   if (tipo === "lp_freq" || tipo === "peqfx_lp") {
     const hz = hzDaMesa(valor);
     if (valor !== LP_DESLIGADO && (hz < EQ_CANAL_FREQ_MIN || hz > EQ_CANAL_FREQ_MAX)) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-agudos.`);
+    return;
+  }
+  if (tipo === "hp_modo" || tipo === "lp_modo") {
+    const validos = tipo === "hp_modo" ? HP_MODOS_VALIDOS : LP_MODOS_VALIDOS;
+    if (!validos.includes(valor)) throw new Error(`Valor ${valor} inválido para tipo/inclinação do filtro.`);
     return;
   }
   if (tipo === "solo") {

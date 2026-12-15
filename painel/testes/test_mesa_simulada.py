@@ -390,7 +390,7 @@ async def test_leitura_inicial_marca_estado_como_lido():
         async with ClienteMesa(
             ip="127.0.0.1", porta=porta, intervalo_batimento=0.5, reconexao_inicial=0.2
         ) as cliente:
-            for _ in range(60):
+            for _ in range(200):
                 if cliente.estado_lido():
                     break
                 await asyncio.sleep(0.05)

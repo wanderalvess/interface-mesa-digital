@@ -756,7 +756,7 @@ def validar_permissao_parametro(token: str, param_id: int) -> bool:
             return gerenciador_auth.verificar_permissao(token, "ajustes_canal", canal)
         if tipo in ("48v", "ganho", "fase", "hiz", "origem"):
             return gerenciador_auth.verificar_permissao(token, "preamp", canal)
-        elif tipo.startswith("eq_") or tipo in ("hp_freq", "lp_freq"):
+        elif tipo.startswith("eq_") or tipo in ("hp_freq", "lp_freq", "hp_modo", "lp_modo"):
             return gerenciador_auth.verificar_permissao(token, "equalizador", canal)
         elif tipo.startswith("comp_") or tipo.startswith("gate") or tipo in ("compressor", "gate"):
             return gerenciador_auth.verificar_permissao(token, "dinamica", canal)

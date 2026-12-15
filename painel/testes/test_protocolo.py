@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 1945  # 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 1993  # 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -340,9 +340,9 @@ class TestMapaIDs:
         for fora in (19, 401, 0x8000 | 4010, 20000):  # 0x8000|4010 = 401,0 Hz (bit 15 = décimos de Hz)
             with pytest.raises(ValueError, match="fora da faixa"):
                 validar_parametro(0x0067, fora)
-        # o vizinho 0x68 (inclinação/tipo, não confirmado) continua fora da lista
-        with pytest.raises(ValueError, match="lista permitida"):
-            validar_parametro(0x0068, 21)
+        # o vizinho 0x68 é o tipo/inclinação do LP (gravável desde 2026-12-14); 0x66 é o do HP
+        validar_parametro(0x0068, 21)
+        validar_parametro(0x0066, 20)
 
         # 3. Tipo é somente leitura
         info_t1 = obter_parametro(0x006A)
@@ -1165,3 +1165,23 @@ def test_hp_lp_dos_fx_e_lp_do_canal_gravaveis_com_a_regra_confirmada():
             validar_parametro(pid, ok)
         with pytest.raises(ValueError):
             validar_parametro(pid, 20001)
+
+
+def test_tipo_e_inclinacao_do_hp_e_lp_do_canal():
+    from painel.servidor.protocolo import HP_MODOS_VALIDOS, LP_MODOS_VALIDOS, PARAMETROS_PERMITIDOS, obter_id, validar_parametro
+
+    assert obter_id(24, "hp_modo") == 0x05F8
+    assert obter_id(24, "lp_modo") == 0x05FA
+    assert obter_id(1, "hp_modo") == 0x0066
+    assert obter_id(1, "lp_modo") == 0x0068
+    assert PARAMETROS_PERMITIDOS[0x05F8].tipo == "hp_modo"
+    assert PARAMETROS_PERMITIDOS[0x05FA].tipo == "lp_modo"
+    for pid, validos in ((0x05F8, HP_MODOS_VALIDOS), (0x05FA, LP_MODOS_VALIDOS)):
+        for v in range(0, 40):
+            if v in validos:
+                validar_parametro(pid, v)
+            else:
+                with pytest.raises(ValueError):
+                    validar_parametro(pid, v)
+    assert HP_MODOS_VALIDOS == (8, 10, 12, 20, 22, 24)
+    assert LP_MODOS_VALIDOS == (9, 11, 13, 21, 23, 25)
