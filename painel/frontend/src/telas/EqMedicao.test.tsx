@@ -72,8 +72,24 @@ describe("EQ da saída", () => {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Banda 1" }));
     expect(screen.getAllByText("63 Hz").length).toBeGreaterThan(0);
     expect(screen.queryByText("630 Hz")).toBeNull();
-    expect(screen.getAllByText("Desligado").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Corta-graves: desligado/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Corta-agudos: desligado/).length).toBeGreaterThan(0);
     await userEvent.setup().click(screen.getByRole("tab", { name: "Banda 3" })); // a banda ativa é um sinal do módulo: volta ao padrão
+  });
+
+  it("filtros do Master: liga o HP em 100 Hz e muda o tipo, só no lado escolhido (L); em L+R ficam travados", async () => {
+    valorDe(idEqMaster("l", "hp")).value = 32964;
+    valorDe(idEqMaster("l", "hp_modo")).value = 20;
+    comConfirmacao(<EqSaida />);
+    const u = userEvent.setup();
+    expect((screen.getByRole("button", { name: "Corta-graves: desligado" }) as HTMLButtonElement).disabled).toBe(true); // L+R: travado
+    await u.click(screen.getByRole("button", { name: "L" }));
+    await u.click(screen.getByRole("button", { name: "Corta-graves: desligado" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("l", "hp"), valor: 100 });
+    fireEvent.change(screen.getByLabelText(/Tipo do corta-graves/), { target: { value: "1" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("l", "hp_modo"), valor: 22 });
+    expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idEqMaster("r", "hp") }));
+    await u.click(screen.getByRole("button", { name: "L + R" })); // devolve o padrão para os outros testes
   });
 
   it("seletor de lado: escolhendo R, ganho, bypass e GEQ só mexem no R", async () => {

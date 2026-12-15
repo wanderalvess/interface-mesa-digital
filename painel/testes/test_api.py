@@ -173,12 +173,12 @@ class TestEndpointsRest:
         assert r_zerar.json()["sucesso"] is True
 
     def test_recusa_escrita_somente_leitura_api(self, client):
-        """IDs somente leitura (HP, LP, freq, Q) são recusados na API; o atraso da saída agora é gravável."""
-        from painel.servidor.protocolo import ID_MASTER_EQ_L_DELAY, ID_MASTER_EQ_L_HP
+        """IDs somente leitura (freq e Q das bandas do Master) são recusados na API; o atraso da saída agora é gravável."""
+        from painel.servidor.protocolo import ID_MASTER_EQ_L_DELAY, obter_id
         assert client.post("/api/definir", json={"id": ID_MASTER_EQ_L_DELAY, "valor": 5}).status_code == 200
         assert client.post("/api/definir", json={"id": ID_MASTER_EQ_L_DELAY, "valor": 500}).status_code == 400
 
-        r_hp = client.post("/api/definir", json={"id": ID_MASTER_EQ_L_HP, "valor": 80})
+        r_hp = client.post("/api/definir", json={"id": obter_id("master", "eq_freq_1_l"), "valor": 80})
         assert r_hp.status_code == 400
         assert "somente leitura" in r_hp.json()["detail"]
 

@@ -90,10 +90,10 @@ export const idGeqAuxOn = (k: number): number => pegar(aux.geq_on, k, "aux.geq_o
 export const idHiz = (c: number): number | undefined => (ids.hiz as Record<string, number>)[String(c)];
 export const idOrigem = (c: number): number | undefined => (ids.origem as Record<string, number>)[String(c)];
 
-type LadoEq = { bypass: number; delay: number; hp: number; lp: number; freq: number[]; ganho: number[]; q: number[] };
+type LadoEq = { bypass: number; delay: number; hp: number; lp: number; hp_modo: number; lp_modo: number; freq: number[]; ganho: number[]; q: number[] };
 const eqMaster = ids.eq_master as Record<"l" | "r", LadoEq>;
 /** EQ da saída principal: lado "l" ou "r". */
-export const idEqMaster = (lado: "l" | "r", campo: "bypass" | "delay" | "hp" | "lp"): number => eqMaster[lado][campo];
+export const idEqMaster = (lado: "l" | "r", campo: "bypass" | "delay" | "hp" | "lp" | "hp_modo" | "lp_modo"): number => eqMaster[lado][campo];
 export const idEqMasterBanda = (lado: "l" | "r", campo: "freq" | "ganho" | "q", banda: number): number => pegar(eqMaster[lado][campo], banda, `eq_master.${campo}`);
 
 /** GEQ da saída principal (15 bandas, L e R). */

@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2013  # 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2017  # 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -685,6 +685,7 @@ def test_conversao_envio_porcentagem():
 def test_eq_master_ids_e_somente_leitura():
     from painel.servidor.protocolo import (
         obter_id,
+        obter_id_eq_master,
         obter_parametro,
         validar_parametro,
         ID_MASTER_EQ_L_DELAY,
@@ -712,15 +713,33 @@ def test_eq_master_ids_e_somente_leitura():
     with pytest.raises(ValueError):
         validar_parametro(ID_MASTER_EQ_L_BYPASS, 2)
 
-    # Atraso da saída: gravável de 0 a 100 (0,1 ms por passo; confirmado em 2026-12-05). HP e LP seguem SOMENTE LEITURA
+    # Atraso da saída: gravável de 0 a 100 (0,1 ms por passo; confirmado em 2026-12-05)
     validar_parametro(ID_MASTER_EQ_L_DELAY, 100)
     validar_parametro(ID_MASTER_EQ_R_DELAY, 0)
     with pytest.raises(ValueError):
         validar_parametro(ID_MASTER_EQ_L_DELAY, 101)
-    with pytest.raises(ValueError, match="somente leitura"):
-        validar_parametro(ID_MASTER_EQ_L_HP, 80)
-    with pytest.raises(ValueError, match="somente leitura"):
-        validar_parametro(ID_MASTER_EQ_L_LP, 12000)
+    # HP e LP do Master: graváveis com a mesma regra dos canais (liga 20..400 Hz / 32964 desliga; LP 20..20000 / 20600 desliga)
+    for hp_id, lp_id in ((ID_MASTER_EQ_L_HP, ID_MASTER_EQ_L_LP), (ID_MASTER_EQ_R_HP, ID_MASTER_EQ_R_LP)):
+        validar_parametro(hp_id, 80)
+        validar_parametro(hp_id, 32964)
+        validar_parametro(lp_id, 12000)
+        validar_parametro(lp_id, 20600)
+        for ruim in (19, 401, 32000):
+            with pytest.raises(ValueError):
+                validar_parametro(hp_id, ruim)
+        with pytest.raises(ValueError):
+            validar_parametro(lp_id, 20001)
+    # tipo/inclinação: ID da frequência - 1 (mapeado na mesa real em 2026-12-14); só os 6 valores de cada
+    assert [obter_id_eq_master(c, lado=l) for l in "lr" for c in ("hp_modo", "lp_modo")] == [0x0A05, 0x0A07, 0x0A72, 0x0A74]
+    for l in "lr":
+        for v in (8, 10, 12, 20, 22, 24):
+            validar_parametro(obter_id_eq_master("hp_modo", lado=l), v)
+        for v in (9, 11, 13, 21, 23, 25):
+            validar_parametro(obter_id_eq_master("lp_modo", lado=l), v)
+        with pytest.raises(ValueError):
+            validar_parametro(obter_id_eq_master("hp_modo", lado=l), 9)
+        with pytest.raises(ValueError):
+            validar_parametro(obter_id_eq_master("lp_modo", lado=l), 20)
 
     # 7 bandas do Master L e R
     for b in range(1, 8):

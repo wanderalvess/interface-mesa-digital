@@ -157,17 +157,15 @@ class SimuladorMesa:
             elif pinfo.tipo.startswith("eq_q_"):
                 self.estado[pid] = 100   # Q = 1.00
             elif pinfo.tipo in ("eq_hp", "hp_freq"):
-                self.estado[pid] = 80 if pinfo.tipo == "hp_freq" else 20
+                self.estado[pid] = 80 if pinfo.tipo == "hp_freq" else 32964
             elif pinfo.tipo == "hp_modo":
                 self.estado[pid] = 20  # Butterworth 24 dB (fábrica)
             elif pinfo.tipo == "lp_modo":
                 self.estado[pid] = 21  # Butterworth 24 dB (fábrica)
-            elif pinfo.tipo in ("lp_freq", "peqfx_lp"):
+            elif pinfo.tipo in ("lp_freq", "peqfx_lp", "eq_lp"):
                 self.estado[pid] = 20600  # LP desligado de fábrica
             elif pinfo.tipo == "peqfx_hp":
                 self.estado[pid] = 32964  # HP desligado de fábrica
-            elif pinfo.tipo == "eq_lp":
-                self.estado[pid] = 20000 # 20 kHz
             elif pinfo.tipo == "eq_bypass":
                 self.estado[pid] = 1     # 1 = EQ ativo (0 = bypass ligado)
             elif pinfo.tipo == "gate_threshold":

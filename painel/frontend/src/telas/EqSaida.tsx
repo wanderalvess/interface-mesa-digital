@@ -8,8 +8,10 @@ import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq, corDaBanda } from "../componentes/CurvaEq";
 import { Geq } from "../componentes/Geq";
+import { FiltroPassa } from "./FiltroPassa";
 import { mensagemDe } from "../componentes/useCarga";
 import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
+import { hpHz, hpLigado, lpHz, lpLigado } from "../dominio/filtros";
 import { EQ_GANHO_ZERO, FREQ_PADRAO_MASTER, dbParaGanho, ganhoParaDb, hzDaMesa, hzTexto, type BandaEq } from "../dominio/eq";
 import { IDS_GEQ_MASTER_ON, idEqMaster, idEqMasterBanda, idGeqMaster, idsCompSaida } from "../dominio/ids";
 import { textoGanhoComp, textoLigado, textoMs, textoRatio, textoThreshold } from "../dominio/retornos";
@@ -144,6 +146,13 @@ function CompSaida({ travado }: { travado: boolean }) {
   );
 }
 
+/** Corta-graves/corta-agudos da saída: um lado por vez (L ou R); com L+R escolhido ficam travados para não gravar num lado só sem querer. */
+function FiltroEscrita({ hp, travado }: { hp: boolean; travado: boolean }) {
+  const id = idEqMaster(ladoLeitura(), hp ? "hp" : "lp");
+  const idModo = idEqMaster(ladoLeitura(), hp ? "hp_modo" : "lp_modo");
+  return <FiltroPassa id={id} idModo={idModo} hp={hp} travado={travado || lado.value === "lr"} />;
+}
+
 /** EQ da saída principal: 7 bandas (só o ganho muda daqui), bypass, filtros, GEQ e compressor. Escolha L, R ou L+R (os dois juntos). */
 export function EqSaida() {
   const [mostrarRta, setMostrarRta] = useState(false);
@@ -154,8 +163,8 @@ export function EqSaida() {
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa)
   const hpV = valorDe(idEqMaster(ladoLeitura(), "hp")).value;
   const lpV = valorDe(idEqMaster(ladoLeitura(), "lp")).value;
-  const hp = hpV === undefined ? 20 : hzDaMesa(hpV);
-  const lp = lpV === undefined ? 20000 : hzDaMesa(lpV);
+  const hp = hpV === undefined || !hpLigado(hpV) ? 20 : hpHz(hpV);
+  const lp = lpV === undefined || !lpLigado(lpV) ? 20000 : lpHz(lpV);
   const atraso = valorDe(idEqMaster(ladoLeitura(), "delay")).value;
   const bandas = bandasMaster();
   const ativa = bandaAtiva.value;
@@ -309,17 +318,13 @@ export function EqSaida() {
           </section>
           <section class="cartao">
             <h2>Filtros</h2>
-            <dl class="saida-leituras">
-              <div class="leitura">
-                <dt>Corta-graves (HP)</dt>
-                <dd>{hp <= 20 ? "Desligado" : hzTexto(hp)}</dd>
-              </div>
-              <div class="leitura">
-                <dt>Corta-agudos (LP)</dt>
-                <dd>{lp >= 20000 ? "Desligado" : hzTexto(lp)}</dd>
-              </div>
-            </dl>
-            <p class="suave">Os filtros são só mostrados aqui; o ajuste é feito na própria mesa.</p>
+            <p class="suave">
+              {lado.value === "lr"
+                ? "Escolha L ou R para mudar os filtros: cada lado é ajustado separadamente (aqui aparece o L)."
+                : `Lado ${ladoLeitura().toUpperCase()}. Corta o grave ou o agudo da saída principal: mude devagar com a música tocando.`}
+            </p>
+            <FiltroEscrita hp travado={travado} />
+            <FiltroEscrita hp={false} travado={travado} />
           </section>
         </div>
       </div>

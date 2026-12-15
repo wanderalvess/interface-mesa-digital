@@ -123,15 +123,15 @@ OFFSET_MASTER_R = 0x006D
 # MAIN L
 ID_MASTER_EQ_L_DELAY = 0x09F9   # Atraso da saída MAIN L (somente leitura). CONFIRMADO 2026-12-05: unidade 0,1 ms, máximo 100 (= 10,0 ms)
 ID_MASTER_EQ_L_BYPASS = 0x0A03  # Bypass do EQ MAIN L. CONFIRMADO na mesa real (2026-11-12): 0 = bypass LIGADO, 1 = EQ ativo
-ID_MASTER_EQ_L_HP = 0x0A06      # Filtro corta-graves (HP) frequência (somente leitura)
-ID_MASTER_EQ_L_LP = 0x0A08      # Filtro corta-agudos (LP) frequência (somente leitura)
+ID_MASTER_EQ_L_HP = 0x0A06      # Filtro corta-graves (HP) frequência (modo = ID - 1 = 0x0A05)
+ID_MASTER_EQ_L_LP = 0x0A08      # Filtro corta-agudos (LP) frequência (modo = ID - 1 = 0x0A07)
 BASE_MASTER_EQ_L_BANDA = 0x0A09 # Banda b (1..7): tipo=0x0A09+4(b-1), freq=+1, ganho=+2, Q=+3
 
 # MAIN R (L + 0x006D)
 ID_MASTER_EQ_R_DELAY = 0x0A66   # Atraso da saída MAIN R (somente leitura)
 ID_MASTER_EQ_R_BYPASS = 0x0A70  # Bypass do EQ MAIN R. CONFIRMADO na mesa real (2026-11-12): 0 = bypass LIGADO, 1 = EQ ativo
-ID_MASTER_EQ_R_HP = 0x0A73      # Filtro corta-graves (HP) frequência (somente leitura)
-ID_MASTER_EQ_R_LP = 0x0A75      # Filtro corta-agudos (LP) frequência (somente leitura)
+ID_MASTER_EQ_R_HP = 0x0A73      # Filtro corta-graves (HP) frequência (modo = 0x0A72)
+ID_MASTER_EQ_R_LP = 0x0A75      # Filtro corta-agudos (LP) frequência (modo = 0x0A74)
 BASE_MASTER_EQ_R_BANDA = 0x0A76 # Banda b (1..7): tipo=0x0A76+4(b-1), freq=+1, ganho=+2, Q=+3
 
 NUM_BANDAS_EQ_MASTER = 7
@@ -915,7 +915,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
-        # HP freq (corta-graves, somente leitura)
+        # HP freq (corta-graves): 32964 = desligado, 20..400 Hz ligado (mesma regra dos canais)
         id_hp = ID_MASTER_EQ_L_HP + off_lado
         mapa[id_hp] = ParametroInfo(
             id=id_hp,
@@ -924,11 +924,11 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             min_val=20,
             max_val=65535,
             nome=f"MASTER_EQ_HP_{sufixo}",
-            descricao=f"Frequência corta-graves (HP) Master {sufixo} (somente leitura)",
-            somente_leitura=True,
+            descricao=f"Frequência corta-graves (HP) Master {sufixo} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; {HP_DESLIGADO} = desligado)",
+            somente_leitura=False,
         )
 
-        # LP freq (corta-agudos, somente leitura)
+        # LP freq (corta-agudos): 20600 = desligado
         id_lp = ID_MASTER_EQ_L_LP + off_lado
         mapa[id_lp] = ParametroInfo(
             id=id_lp,
@@ -937,8 +937,30 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             min_val=20,
             max_val=65535,
             nome=f"MASTER_EQ_LP_{sufixo}",
-            descricao=f"Frequência corta-agudos (LP) Master {sufixo} (somente leitura)",
-            somente_leitura=True,
+            descricao=f"Frequência corta-agudos (LP) Master {sufixo} ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; {LP_DESLIGADO} = desligado)",
+            somente_leitura=False,
+        )
+
+        # Tipo/inclinação do HP e do LP (ID da frequência - 1), mapeado em 2026-12-14.
+        mapa[id_hp - 1] = ParametroInfo(
+            id=id_hp - 1,
+            canal=lado,
+            tipo="hp_modo",
+            min_val=8,
+            max_val=24,
+            nome=f"MASTER_EQ_HP_MODO_{sufixo}",
+            descricao=f"Tipo e inclinação do HP do Master {sufixo} (2*tipo + 8 para 12 dB ou + 20 para 24 dB)",
+            somente_leitura=False,
+        )
+        mapa[id_lp - 1] = ParametroInfo(
+            id=id_lp - 1,
+            canal=lado,
+            tipo="lp_modo",
+            min_val=9,
+            max_val=25,
+            nome=f"MASTER_EQ_LP_MODO_{sufixo}",
+            descricao=f"Tipo e inclinação do LP do Master {sufixo} (2*tipo + 9 para 12 dB ou + 21 para 24 dB)",
+            somente_leitura=False,
         )
 
         # 7 Bandas Paramétricas
@@ -1309,7 +1331,7 @@ def validar_parametro(param_id: int, valor: int) -> None:
             )
         return
 
-    if pinfo.tipo in ("hp_freq", "peqfx_hp"):
+    if pinfo.tipo in ("hp_freq", "peqfx_hp", "eq_hp"):
         hz = eq_freq_para_hz(valor)
         if valor != HP_DESLIGADO and not (HP_CANAL_FREQ_MIN <= hz <= HP_CANAL_FREQ_MAX):
             raise ValueError(
@@ -1318,7 +1340,7 @@ def validar_parametro(param_id: int, valor: int) -> None:
             )
         return
 
-    if pinfo.tipo in ("lp_freq", "peqfx_lp"):
+    if pinfo.tipo in ("lp_freq", "peqfx_lp", "eq_lp"):
         hz = eq_freq_para_hz(valor)
         if valor != LP_DESLIGADO and not (EQ_CANAL_FREQ_MIN <= hz <= EQ_CANAL_FREQ_MAX):
             raise ValueError(
@@ -1515,6 +1537,14 @@ def obter_id(canal: int | str, tipo: str) -> int:
             return ID_MASTER_EQ_R_BYPASS
 
         # HP / LP
+        if tipo_norm in ("hp_modo", "eq_hp_modo", "hp_modo_l", "eq_hp_modo_l"):
+            return ID_MASTER_EQ_L_HP - 1
+        elif tipo_norm in ("hp_modo_r", "eq_hp_modo_r"):
+            return ID_MASTER_EQ_R_HP - 1
+        if tipo_norm in ("lp_modo", "eq_lp_modo", "lp_modo_l", "eq_lp_modo_l"):
+            return ID_MASTER_EQ_L_LP - 1
+        elif tipo_norm in ("lp_modo_r", "eq_lp_modo_r"):
+            return ID_MASTER_EQ_R_LP - 1
         if tipo_norm in ("hp", "eq_hp", "hp_l", "eq_hp_l"):
             return ID_MASTER_EQ_L_HP
         elif tipo_norm in ("hp_r", "eq_hp_r"):
@@ -1548,7 +1578,7 @@ def obter_id_eq_master(tipo: str, banda: int = 1, lado: str = "l") -> int:
     """
     tipo_l = tipo.lower()
     lado_l = lado.lower()
-    if tipo_l in ("bypass", "delay", "hp", "lp"):
+    if tipo_l in ("bypass", "delay", "hp", "lp", "hp_modo", "lp_modo"):
         return obter_id("master", f"eq_{tipo_l}_{lado_l}")
     return obter_id("master", f"eq_{tipo_l}_{banda}_{lado_l}")
 

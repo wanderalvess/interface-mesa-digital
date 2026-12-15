@@ -81,6 +81,8 @@ def ids_protocolo() -> dict:
                 "delay": P.obter_id_eq_master("delay", lado=lado),
                 "hp": P.obter_id_eq_master("hp", lado=lado),
                 "lp": P.obter_id_eq_master("lp", lado=lado),
+                "hp_modo": P.obter_id_eq_master("hp_modo", lado=lado),
+                "lp_modo": P.obter_id_eq_master("lp_modo", lado=lado),
                 "freq": [P.obter_id_eq_master("freq", b, lado) for b in bandas_master],
                 "ganho": [P.obter_id_eq_master("ganho", b, lado) for b in bandas_master],
                 "q": [P.obter_id_eq_master("q", b, lado) for b in bandas_master],
