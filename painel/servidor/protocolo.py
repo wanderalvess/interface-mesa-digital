@@ -98,6 +98,11 @@ EQ_CANAL_FREQ_MAX = 20000     # 20000 Hz
 # Corta-graves do canal: faixa conservadora. Acima de 400 Hz o filtro já come a voz; o painel não manda mais que isso.
 HP_CANAL_FREQ_MIN = 20
 HP_CANAL_FREQ_MAX = 400
+# HP e LP (regra confirmada na mesa real em 2026-12-14, CH24): não há chave de liga/desliga. O HP usa a mesma codificação das
+# bandas (bit 15 + décimos de Hz abaixo de 100 Hz) e 32964 (19,6 Hz) significa "desligado"; o LP fica ligado até 20000 Hz e
+# 20600 (qualquer valor acima de 20000) significa "desligado".
+HP_DESLIGADO = 0x8000 | 196
+LP_DESLIGADO = 20600
 
 # IDs do Master L/R
 ID_MASTER_FADER_L = 0x09F4
@@ -731,7 +736,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             min_val=0,
             max_val=65535,
             nome=f"CH{canal}_HP_FREQ",
-            descricao=f"Filtro Corta-graves (HP) do Canal {canal} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; bit 15 = desligado)",
+            descricao=f"Filtro Corta-graves (HP) do Canal {canal} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; 32964 = desligado)",
             somente_leitura=False,
         )
 
@@ -1154,9 +1159,8 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         # Escrita do EQ do AUX CONFIRMADA na mesa real em 2026-12-14 (AUX 8: escrever, ler de volta e restaurar; ver docs/mapeamento_eq_aux.md).
         # A mesa não limita as faixas; os limites abaixo são do painel. O sentido do bypass (F+0xF) ainda não foi conferido na tela.
         _add(F + 0xF, "eq_bypass", 0, 1, f"Bypass do EQ do AUX {k} (sentido a confirmar; no MAIN 0 = bypass ligado)")
-        _add(F + 0x12, "hp_freq", 0, 65535, f"Corta-graves (HP) do AUX {k} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; bit 15 = desligado)")
-        _add(F + 0x14, "lp_freq", 0, 65535, f"Corta-agudos (LP) do AUX {k} ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; bit 15 = desligado)")
-        IDS_EQ_CANAL_FREQ.add(F + 0x14)
+        _add(F + 0x12, "hp_freq", 0, 65535, f"Corta-graves (HP) do AUX {k} ({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz; 32964 = desligado)")
+        _add(F + 0x14, "lp_freq", 0, 65535, f"Corta-agudos (LP) do AUX {k} ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; 20600 = desligado)")
         for b in range(NUM_BANDAS_EQ_MASTER):
             _add(F + 0x16 + 4 * b, f"peq_freq_{b + 1}", 0, 65535, f"PEQ do AUX {k}, banda {b + 1}: frequência ({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz; bit 15 preservado)")
             IDS_EQ_CANAL_FREQ.add(F + 0x16 + 4 * b)
@@ -1259,11 +1263,20 @@ def validar_parametro(param_id: int, valor: int) -> None:
         return
 
     if pinfo.tipo == "hp_freq":
-        hz = valor & 0x7FFF
-        if not (HP_CANAL_FREQ_MIN <= hz <= HP_CANAL_FREQ_MAX):
+        hz = eq_freq_para_hz(valor)
+        if valor != HP_DESLIGADO and not (HP_CANAL_FREQ_MIN <= hz <= HP_CANAL_FREQ_MAX):
             raise ValueError(
                 f"Frequência {hz} Hz fora da faixa permitida para {pinfo.nome} "
-                f"({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz)."
+                f"({HP_CANAL_FREQ_MIN}..{HP_CANAL_FREQ_MAX} Hz, ou {HP_DESLIGADO} para desligar)."
+            )
+        return
+
+    if pinfo.tipo == "lp_freq":
+        hz = eq_freq_para_hz(valor)
+        if valor != LP_DESLIGADO and not (EQ_CANAL_FREQ_MIN <= hz <= EQ_CANAL_FREQ_MAX):
+            raise ValueError(
+                f"Frequência {hz} Hz fora da faixa permitida para {pinfo.nome} "
+                f"({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz, ou {LP_DESLIGADO} para desligar)."
             )
         return
 

@@ -1,4 +1,5 @@
-import { BIT_DESLIGADA, EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, bandaDesligada, ganhoParaDb, hzDaMesa, type BandaEq } from "../dominio/eq";
+import { EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, ganhoParaDb, hzDaMesa, type BandaEq } from "../dominio/eq";
+import { HP_DESLIGADO, HP_MAX, HP_MIN, hpHz, hpLigado, hpParaMesa } from "../dominio/filtros";
 import { idCanal, idEqCanal } from "../dominio/ids";
 import { valorDe } from "./mesa";
 
@@ -20,27 +21,34 @@ export function bandasDoCanal(c: number): BandaEq[] {
 }
 
 /**
- * Corta-graves (HP) do canal em Hz; 20 = sem corta-graves.
- * O bit 15 ligado quer dizer filtro DESLIGADO (confirmado na mesa): a frequência continua guardada, mas o filtro não atua.
- * Antes este bit era ignorado e um HP desligado aparecia na curva como se estivesse cortando.
+ * Corta-graves (HP) do canal em Hz; 20 = sem corta-graves (desligado ou ainda não lido).
+ * Regra confirmada na mesa real em 2026-12-14: o valor 32964 (19,6 Hz) quer dizer "desligado"; qualquer outra frequência de
+ * 20 a 400 Hz está ligada (abaixo de 100 Hz a mesa guarda bit 15 + décimos de hertz).
  */
 export function hpDoCanal(c: number): number {
   const raw = valorDe(idCanal(c, "hp_freq")).value;
-  return raw === undefined || bandaDesligada(raw) ? 20 : raw & 0x7fff;
+  return hpLigado(raw) ? hpHz(raw!) : HP_MIN;
 }
 
-/** Frequência que a mesa guarda para o corta-graves, mesmo com ele desligado (undefined enquanto a mesa não informou). */
-export function hpGuardadoDoCanal(c: number): number | undefined {
-  const raw = valorDe(idCanal(c, "hp_freq")).value;
-  return raw === undefined ? undefined : raw & 0x7fff;
+/** O corta-graves do canal está ligado? (false também enquanto a mesa não informou.) */
+export function hpLigadoDoCanal(c: number): boolean {
+  return hpLigado(valorDe(idCanal(c, "hp_freq")).value);
 }
 
-/** Faixa que o painel manda para o corta-graves do canal (a mesma do servidor e do app direto). */
-export const HP_MIN = 20;
-export const HP_MAX = 400;
-
-/** Valor a escrever na mesa: frequência dentro da faixa e o bit 15 ligado quando o filtro deve ficar DESLIGADO. */
-export function hpParaMesa(hz: number, ligado: boolean): number {
-  const f = Math.round(Math.max(HP_MIN, Math.min(HP_MAX, hz)));
-  return ligado ? f : f | BIT_DESLIGADA;
+/** O painel ainda não leu o valor do corta-graves deste canal. */
+export function hpSemLeitura(c: number): boolean {
+  return valorDe(idCanal(c, "hp_freq")).value === undefined;
 }
+
+const ultimaHp = new Map<number, number>();
+
+/** Guarda a última frequência ligada, para religar o filtro na mesma frequência (a mesa não guarda a frequência do desligado). */
+export function lembrarHp(c: number, hz: number): void {
+  ultimaHp.set(c, hz);
+}
+
+export function hpParaLigar(c: number): number {
+  return ultimaHp.get(c) ?? 100;
+}
+
+export { HP_MAX, HP_MIN, HP_DESLIGADO, hpParaMesa };

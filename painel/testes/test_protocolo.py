@@ -337,7 +337,7 @@ class TestMapaIDs:
         assert info_hp.somente_leitura is False
         validar_parametro(0x0067, 100)
         validar_parametro(0x0067, 0x8000 | 196)
-        for fora in (19, 401, 0x8000 | 401, 20000):
+        for fora in (19, 401, 0x8000 | 4010, 20000):  # 0x8000|4010 = 401,0 Hz (bit 15 = décimos de Hz)
             with pytest.raises(ValueError, match="fora da faixa"):
                 validar_parametro(0x0067, fora)
         # o vizinho 0x68 (inclinação/tipo, não confirmado) continua fora da lista
@@ -1131,3 +1131,20 @@ def test_frequencia_do_eq_abaixo_de_100_hz_usa_bit_15_e_decimos_de_hz():
     assert eq_hz_para_freq(100) == 100
     assert eq_hz_para_freq(10) == 0x8000 | 200  # abaixo do mínimo: limita a 20 Hz
     assert eq_hz_para_freq(40000) == 20000
+
+
+def test_hp_e_lp_regra_de_ligar_e_desligar_confirmada_na_mesa():
+    """Conferido no CH24 lendo o app original (2026-12-14): 32964 = HP desligado; LP até 20000 ligado, 20600 desligado."""
+    from painel.servidor.protocolo import HP_DESLIGADO, LP_DESLIGADO, PARAMETROS_PERMITIDOS, obter_id, validar_parametro as validar_escrita
+    hp = obter_id(1, "hp_freq")
+    for ok in (100, 0x8000 | 250, 400, HP_DESLIGADO):
+        validar_escrita(hp, ok)
+    for ruim in (0x8000 | 100, 401, 0x8000 | 195, 0x8000 | 199):  # 19,9 Hz: a mesa aceita, o painel só grava de 20 a 400 Hz
+        with pytest.raises(ValueError):
+            validar_escrita(hp, ruim)
+    lp = next(pid for pid, i in PARAMETROS_PERMITIDOS.items() if i.tipo == "lp_freq")
+    for ok in (8000, 20000, LP_DESLIGADO):
+        validar_escrita(lp, ok)
+    for ruim in (19, 20001, 0x8000 | 100):
+        with pytest.raises(ValueError):
+            validar_escrita(lp, ruim)

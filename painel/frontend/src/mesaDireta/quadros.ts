@@ -10,6 +10,9 @@ export const TIPO_MUDANCA = 0x25;
 export const TIPO_METERS = 0x71;
 export const TIPO_MEDIA = 0xf2;
 
+/** Frequência em Hz de um valor de EQ/filtro (abaixo de 100 Hz: bit 15 + décimos de hertz). */
+const hzDaMesa = (v: number): number => (v & 0x8000 ? (v & 0x7fff) / 10 : v);
+
 export type Par = [id: number, valor: number];
 
 export interface Quadro {
@@ -64,6 +67,9 @@ export const EQ_CANAL_FREQ_MAX = 20000;
 /** Corta-graves do canal: mesma faixa conservadora do servidor (protocolo.py). */
 export const HP_CANAL_FREQ_MIN = 20;
 export const HP_CANAL_FREQ_MAX = 400;
+/** Valores que a mesa usa para "filtro desligado" (confirmado na mesa real em 2026-12-14). */
+export const HP_DESLIGADO = 0x8000 | 196;
+export const LP_DESLIGADO = 20600;
 
 export interface InfoParametro {
   tipo: string;
@@ -100,8 +106,13 @@ export function validarParametro(id: number, valor: number): void {
     return;
   }
   if (tipo === "hp_freq") {
-    const hz = valor & 0x7fff;
-    if (hz < HP_CANAL_FREQ_MIN || hz > HP_CANAL_FREQ_MAX) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-graves.`);
+    const hz = hzDaMesa(valor);
+    if (valor !== HP_DESLIGADO && (hz < HP_CANAL_FREQ_MIN || hz > HP_CANAL_FREQ_MAX)) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-graves.`);
+    return;
+  }
+  if (tipo === "lp_freq") {
+    const hz = hzDaMesa(valor);
+    if (valor !== LP_DESLIGADO && (hz < EQ_CANAL_FREQ_MIN || hz > EQ_CANAL_FREQ_MAX)) throw new Error(`Frequência ${hz} Hz fora da faixa permitida para o corta-agudos.`);
     return;
   }
   if (tipo === "solo") {

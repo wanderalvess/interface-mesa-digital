@@ -263,4 +263,5 @@ Conferido no aparelho em modo demonstração. Em pé (cerca de 711 px de largura
 - HP (0x05F9, mesma codificação do EQ): 100 = 100 Hz ligado; bit 15 + 250 = 25,0 Hz ligado; bit 15 + 199 = 19,9 Hz ligado; 32964 (bit 15 + 196 = 19,6 Hz) = OFF (fábrica). O limite exato entre 19,6 e 19,9 Hz não foi medido; para desligar, gravar 32964.
 - Os IDs 0x05F8 e 0x05FA (valores 20 e 21 de fábrica; provavelmente tipo e inclinação) continuam sem mapear e não foram escritos.
 - Cuidado: recarregar o app original várias vezes seguidas derrubou a porta 8088 (precisou reiniciar a mesa). Fazer uma gravação, fechar o navegador, esperar ~20 s e reabrir.
+- Painel atualizado em seguida: HP do canal corrigido (a regra antiga "bit 15 = desligado" estava errada) e HP/LP dos retornos AUX agora ligam, desligam e mudam de frequência (liga na última frequência usada, 100 Hz o HP e 8 kHz o LP, se nenhuma). HP/LP dos FX seguem só leitura (mesmo valor de fábrica, mas a escrita nos FX não foi testada) e o LP do canal ainda não existe na tela. Falta testar na mesa real, pela tela do painel, o liga/desliga do HP do canal e dos AUX.
 

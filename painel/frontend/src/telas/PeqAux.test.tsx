@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
 vi.mock("../estado/controlador", () => ({ enviar: (m: unknown) => enviarFalso(m), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão" }));
 
-import { idHpAux, idPeqAux } from "../dominio/ids";
+import { idHpAux, idLpAux, idPeqAux } from "../dominio/ids";
 import { reiniciarComandos } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 import { limparEstado, logarComo, mesaLida } from "../testes/util";
@@ -31,12 +31,24 @@ describe("PeqAux", () => {
     expect(JSON.stringify(enviarFalso.mock.calls)).toContain(`${idPeqAux(8, "ganho", 1)}`);
   });
 
-  it("o corta-graves de fábrica (32964 = 19,6 Hz) aparece como desligado, só leitura", async () => {
+  it("o corta-graves de fábrica (32964 = 19,6 Hz) aparece como desligado e liga em 100 Hz", async () => {
     const u = userEvent.setup();
     render(<PeqAux k={8} />);
     await u.click(screen.getByRole("tab", { name: "HP" }));
-    expect(screen.getByText("desligado")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Corta-graves/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Corta-graves: desligado" })).toBeTruthy();
+    await u.click(screen.getByRole("button", { name: "Corta-graves: desligado" }));
+    expect(JSON.stringify(enviarFalso.mock.calls)).toContain(`${idHpAux(8)}`);
+    expect(JSON.stringify(enviarFalso.mock.calls)).toContain("100");
+  });
+
+  it("o corta-agudos ligado desliga escrevendo 20600", async () => {
+    const u = userEvent.setup();
+    valorDe(idLpAux(8)).value = 8000;
+    render(<PeqAux k={8} />);
+    await u.click(screen.getByRole("tab", { name: "LP" }));
+    expect(screen.getByText(/Corta-agudos: 8 kHz/)).toBeTruthy();
+    await u.click(screen.getByRole("button", { name: "Corta-agudos: ligado" }));
+    expect(JSON.stringify(enviarFalso.mock.calls)).toContain("20600");
   });
 
   it("frequência abaixo de 100 Hz (33568) aparece como 80 Hz", () => {
