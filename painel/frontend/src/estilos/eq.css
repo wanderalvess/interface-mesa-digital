@@ -67,7 +67,7 @@
 .saida-corpo { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .saida-secao { display: none; gap: 0.75rem; align-content: start; }
 .saida-secao.ativa { display: grid; grid-template-columns: minmax(0, 1fr); }
-.saida-curva .curva-eq { height: clamp(200px, 48vh, 560px); }
+.saida-curva .curva-eq { height: clamp(200px, 57vh, 600px); }
 .saida-banda { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
 .saida-bandas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
 .saida-bandas .aba { min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
