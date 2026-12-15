@@ -140,7 +140,7 @@ Para um canal `n` (1..24): `off = 62 * (n - 1)`. IDs abaixo = **ID do canal 1 + 
 
 ### EQ paramétrico do canal (bandas de 4 IDs: tipo, freq, ganho, Q)
 Banda `b` (1..5): tipo `0x006A + 4(b-1)`, **freq `0x006B + 4(b-1)`**, **ganho `0x006C + 4(b-1)`**, **Q `0x006D + 4(b-1)`**; o despejo visto cobre `0x0064..0x007D`.
-- **Frequência** (corrigido em 2026-12-14): de 100 Hz para cima, em Hz inteiros; **abaixo de 100 Hz, bit 15 (`0x8000`) ligado e o resto em décimos de hertz** (`33568` = 80,0 Hz, `0x8339` = 82,5 Hz). O bit 15 NÃO quer dizer "banda desligada". Antes se lia `valor & 0x7FFF` como Hz (80 Hz aparecia como 800 Hz) e se preservava o bit 15 ao escrever (o que gravava 40 Hz ao pedir 400 Hz sobre uma banda em 80 Hz). (`0x0190` = 400 Hz, `0x09C4` = 2500 Hz, `0x2EE0` = 12000 Hz, `0x4E20` = 20000 Hz)
+- **Frequência** (corrigido em 2026-12-14): de 100 Hz para cima, em Hz inteiros; **abaixo de 100 Hz, bit 15 (`0x8000`) ligado e o resto em décimos de hertz** (`33568` = 80,0 Hz, `0x8339` = 82,5 Hz). O bit 15 NÃO quer dizer "banda desligada". Conferido escrevendo no CH24 e lendo o app original: 0x8000+900 = 90.0 Hz, 0x8000+1500 = 150 Hz, valor solto 90 = 90.0 Hz. Antes se lia `valor & 0x7FFF` como Hz (80 Hz aparecia como 800 Hz) e se preservava o bit 15 ao escrever (o que gravava 40 Hz ao pedir 400 Hz sobre uma banda em 80 Hz). (`0x0190` = 400 Hz, `0x09C4` = 2500 Hz, `0x2EE0` = 12000 Hz, `0x4E20` = 20000 Hz)
 - **Ganho**: **500 = 0 dB, passo de 0,1 dB** (valor 560 visto ao pedir +6 dB). Faixa total não medida.
 - **Q**: valor / 100 (100 = Q 1,00; vistos 90..204).
 
