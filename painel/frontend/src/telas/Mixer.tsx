@@ -9,7 +9,7 @@ import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
 import { MarcaDoCanal, estiloDaCor } from "../componentes/MarcaDoCanal";
-import { BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
+import { BotaoLimparSolo, BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
@@ -284,6 +284,7 @@ export function Mixer() {
         <span class="mixer-topo-acoes">
           {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
           {visiveis.length > 0 && podeCriarVisao() && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
+          {!somenteLeitura.value && <BotaoLimparSolo canais={visiveis.filter((c) => eAdmin || podeNoCanal(perms, c))} desabilitado={!estadoLido.value} />}
           {podeSilenciar && (
             <Botao
               variante={silenciouTudo.value ? "primario" : "perigo"}

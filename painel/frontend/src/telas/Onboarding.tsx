@@ -4,7 +4,7 @@ import type { RespostaProcuraMesa } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
 import { ComoConectar } from "../componentes/ComoConectar";
 import { mensagemDe } from "../componentes/useCarga";
-import { descricaoDoAchado, etiquetaDoAchado, mensagemNadaAchado } from "../dominio/descoberta";
+import { classeDaEtiqueta, descricaoDoAchado, eDeOutroModelo, etiquetaDoAchado, mensagemNadaAchado } from "../dominio/descoberta";
 import { mostrarAviso } from "../estado/avisos";
 import { conexao, iniciarTempoReal } from "../estado/controlador";
 import { ipMesa, modoDemo } from "../estado/mesa";
@@ -87,9 +87,9 @@ function PassoMesa({ aoSeguir }: { aoSeguir: () => void }) {
               <div>
                 <strong>{a.ip}</strong>
                 <small class="suave"> · {descricaoDoAchado(a)}</small>
-                <div class={a.confirmada ? "msg-ok" : "suave"}>{etiquetaDoAchado(a)}</div>
+                <div class={classeDaEtiqueta(a)}>{etiquetaDoAchado(a)}</div>
               </div>
-              {!a.conectada && (
+              {!a.conectada && !eDeOutroModelo(a) && (
                 <Botao variante="primario" ocupado={ocupado} onClick={() => void usar(a.ip)}>
                   Usar esta mesa
                 </Botao>

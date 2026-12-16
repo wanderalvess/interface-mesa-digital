@@ -1,10 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../api/rest";
-import { descricaoDoAchado } from "../dominio/descoberta";
+import { descricaoDoAchado, etiquetaDoAchado } from "../dominio/descoberta";
 import { mostrarAviso } from "../estado/avisos";
 import { sugestaoMesa } from "../estado/conexaoMesa";
 import { conexao } from "../estado/controlador";
-import { ipMesa } from "../estado/mesa";
+import { ipMesa, motivoMesaFora } from "../estado/mesa";
 import { admin } from "../estado/sessao";
 import { abrirAjuda } from "../estado/ajuda";
 import { ModalConectarMesa } from "../telas/sistema/Pequenos";
@@ -72,6 +72,10 @@ export function ModalReconectar({ aoFechar }: { aoFechar: () => void }) {
           <p class="msg-ok" role="status">
             <strong>Mesa conectada.</strong> {abriuDesconectada ? "Pode voltar a mexer nos controles." : "Está tudo bem agora; estes são os passos para quando ela cair."}
           </p>
+        ) : motivoMesaFora.value ? (
+          <p class="msg-erro" role="status">
+            {motivoMesaFora.value} O painel tenta de novo sozinho.
+          </p>
         ) : (
           <p role="status">
             O painel está tentando falar com a mesa em <strong>{ipMesa.value}</strong> (porta 8088) e não consegue. Ele tenta de novo sozinho.
@@ -84,7 +88,7 @@ export function ModalReconectar({ aoFechar }: { aoFechar: () => void }) {
               <div>
                 <strong>Achei a mesa em {sugestao.achado.ip}</strong>
                 <small class="suave"> · {descricaoDoAchado(sugestao.achado)}</small>
-                <div class="msg-ok">Mesa AXIOS24S confirmada</div>
+                <div class="msg-ok">{etiquetaDoAchado(sugestao.achado)}</div>
               </div>
               {eAdmin ? (
                 <Botao variante="primario" ocupado={ocupado} onClick={() => void usarSugestao()}>

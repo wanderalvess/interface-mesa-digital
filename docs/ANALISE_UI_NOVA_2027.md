@@ -1,0 +1,77 @@
+# Interface nova da Duonn (versão 2027): o que mudou e o que aproveitar
+
+Análise de 2026-12-16, feita **sem a mesa**, a partir da página publicada em https://axios32new2027.netlify.app.
+Cópia completa e arquivos extraídos em `software-original/AXIOS32-ui-2027/` (fora do git, como o resto do material do fabricante). Lá estão:
+
+- `index-original.html`: a página como veio, salva de `http://172.14.30.1/`;
+- `extraido/ui.wasm`: o módulo da interface;
+- `extraido/s0.js`: o carregador em JS;
+- `extraido/frases.txt`: os textos da interface;
+- `NOTAS.md`: o inventário das telas.
+
+## 1. O que é
+
+- É a página web servida pela mesa, agora de uma **AXIOS 32**. O único modelo citado dentro do WASM é `ax32`/`AX32`.
+- Os textos `X: not available on this model` (COPY, GEQ INSERT, MUTE GROUP, PHANTOM GROUP, RECORD e SIGNAL) mostram que **a mesma interface foi feita para vários modelos**. É provável que a 24S receba esta interface num firmware futuro, mas isso **não está confirmado**.
+- Mudou a tecnologia. O app antigo (`software-original/axios24s.wasm`, 3,8 MB) era LVGL + SDL/Emscripten. O novo tem 1,1 MB, é WASI puro e desenha num canvas em RGB565.
+  - Há textos de depuração em português (`painel: tecla 0x%02x sem acao`, `cena: %s sem resposta em 5 s`) e a marca `"duonn_rd":1`. O P&D da Duonn reescreveu a interface.
+- A interface ganhou **português** completo, além do inglês. O idioma fica em `localStorage.LANG`.
+
+## 2. Protocolo: o que dá para afirmar sem a mesa
+
+| Fato | Evidência | Consequência para nós |
+|---|---|---|
+| Mesmo transporte | WebSocket binário em `ws://<host>:8088/` (`?mesa=IP[:porta]` troca o alvo) | `quadros.ts` e `protocolo.py` continuam valendo para o enquadramento |
+| Mesmo CRC | A tabela do CRC-16/MODBUS (0xA001) está no WASM novo | Formato `80 LEN TIPO … CRC` provavelmente mantido |
+| Batimento | O quadro fixo `80 07 06 00000000 7f13` do app antigo não aparece mais como literal; o novo chama `web_vivo` com a aba oculta e fecha a conexão após 5 s sem receber nada | Conferir na mesa se o batimento mudou |
+| **Códigos de fechamento** | Reconecta em 3 s se a mesa fechar com **1013** (tente mais tarde) e em 2 s com **1008** (violação de política) | Indício de que o firmware novo **recusa um segundo controlador com código próprio**, em vez de travar a porta. `cliente.ts` e `protocolo.py` precisam tratar 1008/1013 com espera, sem martelar a mesa |
+| **Vários clientes?** | `O player de mídia está em uso por outro cliente.` / `media: free` | O firmware novo talvez aceite mais de um cliente e só tranque o player. **Hipótese**: hoje dois clientes escrevendo derrubam a mesa (ver memória de segurança) |
+| Config em texto | `DEVNAME=`, `PWD=`, `NEWPWD=`, `LAYER=`, `LOCK=ON/OFF`, `SCENEKEYLOCK=`, `WIFI_*`, `ETH_*`, `AP_SSID`/`AP_KEY` | Rede, senha e bloqueio trafegam como pares `CHAVE=valor`, não como IDs numéricos |
+| Cenas em JSON | `{"magic":%u,"scenes":[{"num":%u,"name":…}]}` mais o arquivo `scene.scn` | Um formato que dá para ler; facilita importar cenas da mesa (F7) |
+| Mapa de IDs | **Não dá para extrair por texto** | O mapa da 32 continua desconhecido (ver `docs/PLANO_32_CANAIS.md`, Fase 0) |
+
+## 3. Novidades da interface e onde elas batem no nosso backlog
+
+| Novidade na UI da Duonn | Nosso item | Situação no painel | O que aproveitar |
+|---|---|---|---|
+| **GEQ INSERT A/B**: GEQ de 15 bandas num canal de entrada; um par estéreo usa os dois; trocar o canal zera o GEQ; "RECOVER" | F6 (aba GEQ Insert) | Falta | O fluxo e os avisos. Precisa da mesa para os IDs |
+| **Mapa de canais** de entrada e saída em grade 32×32, com fontes HARDWARE / AUX / RECORDER / CHANNELS (REC IN e REC OUT), RESET | F6 | IDs de INPUT/OUTPUT mapeados; USB por confirmar | Desenho em grade com "restaurar padrão"; nomes "canal físico × canal lógico" |
+| **SOLO MODE**: "o solo novo apaga o anterior" ou "vários ao mesmo tempo"; LAST SOLO; CLEAR SOLO | n/a | Solo controlado; modo de solo não existe | Botão **Limpar solo** no Mixer e escolha do modo (o modo precisa do ID) |
+| **Confirmação do 48V**: "Confira se o equipamento nesta entrada aceita 48V." | n/a | Já temos (sequência segura) | Nada; nosso fluxo já é mais seguro |
+| **PHANTOM GROUP / MUTE GROUP**: segure o número do grupo para preencher ou limpar a coluna | F9 / mute groups | Mute groups prontos; phantom group falta | Gesto de "segurar para preencher a coluna" na grade de grupos |
+| **Cenas**: CALL, SAVE, EXPORT, IMPORT e RENAME; confirmação com reenvio e desistência | F7 | Cenas do painel prontas; cenas da mesa faltam | Mesma lógica de confirmar, reenviar e desistir; ler o JSON exportado |
+| **SIGNAL**: seno, ruído rosa e branco | n/a | Não previsto | Útil para a medição da sala (`BRIEFING_PROJETO_SOM_IGREJA.md`). Só depois de mapear, com volume baixo |
+| **SENDS ON FADERS** na aba FADER (AUX1-14, FX1-4) | Retornos | Já temos tela de retornos | Nada novo |
+| **RECORD / OUTPUT**: gravar o mix no pen drive, níveis REC/PLAY | H12 | Falta | Tela de gravação USB (depende da mesa) |
+| **LOCK** com senha de 8 caracteres, TRAVAR MIX1-6, SCENEKEYLOCK | n/a | Não mexido de propósito | Não fazer; registrar que existe |
+| **RTA com cor** (SELECT RTA COLOR) | RTA | O RTA vem do microfone do PC; a 24S não tinha RTA | Confirmar se a 24S passa a ter RTA com o firmware novo |
+| **Modelo e firmware** na tela VERSION | H14a | Falta | Ler a versão para mostrar em Sistema → Firmware |
+| **Painel físico**: CALL/SAVE de cena pelos botões, "modelo sem mapa de teclas" | n/a | n/a | Nada; só saber que a mesa pode mudar de cena sozinha (o painel precisa refletir) |
+| Reconexão com tempo por código e recarga automática da página | n/a | Já temos reconexão | Tratar 1008/1013 (ver seção 2) |
+
+## 4. Riscos
+
+1. **Descoberta da mesa.** `painel/servidor/descoberta.py` e `dominio/descoberta.ts` confirmam a mesa pelo título `AXIOS24S` na porta 80. **A página nova se chama `AXIOS32`.** Se o firmware novo da 24S trouxer esta interface, o título pode mudar e a busca deixa de achar a mesa. Correção barata, que pode ser feita já: aceitar `AXIOS*`.
+2. **Firmware.** O pacote da 24S que temos é o `AX24S.26.09.03.003` (SP6 e SP1). Esta página é da **32**. **Nunca gravar firmware de outro modelo.** As regras de `PLANO_GERENCIAMENTO_FIRMWARE.md` continuam valendo: Fase 0, forma de recuperação, e S ≠ E.
+3. **O protocolo pode ter mudado nos IDs.** Depois de atualizar a mesa, refazer as conferências antes de liberar escrita:
+   - rodar `ferramentas/varredura.py` antes e depois e comparar com `diff_varreduras.py`;
+   - rodar `confirmar_guiado.py` no CH24.
+   O painel e o app direto devem ficar em **somente leitura** até isso passar.
+
+## 5. Plano
+
+**Agora, sem a mesa:**
+- [x] Busca da mesa aceita qualquer título `AXIOS*` e guarda o modelo lido (`Achado.modelo`). Mesa de outro modelo aparece com aviso em vermelho e não é oferecida com um toque nem como sugestão automática; o IP digitado continua valendo. Feito no servidor (`descoberta.py`). O app direto não lê a página (sem CORS), então segue como antes.
+- [x] Servidor (`mesa.py`) e app direto (`mesaDireta/cliente.ts`) tratam fechamento 1008/1013: esperam pelo menos 3 s e mandam `motivo` no `status_conexao`. O selo vira "Mesa ocupada por outro aparelho" e a janela de reconectar explica. `/api/info` traz `motivo_desconexao`.
+- [x] Botão **Limpar solo (n)** no topo do Mixer e no Início, só quando há solo ligado. Desliga o solo A dos canais que a pessoa pode mexer (o solo de AUX e FX é só leitura).
+- [ ] Desenho das telas de roteamento (grade "canal físico × canal lógico") e de GEQ Insert, ainda sem escrita.
+
+**Antes de atualizar a mesa** (com a mesa, só leitura):
+- [ ] Rodar `ferramentas/varredura.py` com a mesa num estado conhecido e guardar como base.
+- [ ] Salvar a página atual da mesa (`http://192.168.1.1/`) em `software-original/`.
+- [ ] Anotar a versão exata do firmware.
+
+**Depois de atualizar** (testes guiados, amplificadores desligados, CH24):
+- [ ] Ver o título da página e a versão; rodar uma nova varredura e comparar com a base.
+- [ ] Testar se dois clientes ao mesmo tempo ainda derrubam a mesa, e com qual código de fechamento.
+- [ ] Mapear GEQ INSERT, SOLO MODE, PHANTOM GROUP, SIGNAL e RECORD, pelo mesmo método usado para o DIGI.

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AchadoMesa } from "../api/tipos";
 import { procurandoSozinho, sugestaoMesa } from "../estado/conexaoMesa";
 import { estadoWs, proximaTentativaEm } from "../estado/controlador";
-import { ipMesa, mesaConectada } from "../estado/mesa";
+import { aplicarMensagemMesa, ipMesa, mesaConectada, motivoMesaFora } from "../estado/mesa";
+import { MOTIVO_MESA_OCUPADA } from "../mesaDireta/cliente";
 import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
 import { ModalReconectar } from "./ModalReconectar";
 import { SeloConexao } from "./SeloConexao";
@@ -41,6 +42,15 @@ describe("indicador de conexão (sem faixa na tela)", () => {
     render(<SeloConexao />);
     expect(screen.getByText("Mesa conectada")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("mesa recusou por outro controle: o selo e a janela dizem o motivo", async () => {
+    aplicarMensagemMesa({ tipo: "status_conexao", conectado: false, motivo: MOTIVO_MESA_OCUPADA });
+    render(<SeloConexao />);
+    await userEvent.click(screen.getByRole("button", { name: /Mesa ocupada por outro aparelho/ }));
+    expect(screen.getByText(/outro aparelho está no controle/)).toBeTruthy();
+    aplicarMensagemMesa({ tipo: "status_conexao", conectado: true });
+    expect(motivoMesaFora.value).toBeNull();
   });
 
   it("enquanto procura sozinho, o indicador diz que está procurando", () => {

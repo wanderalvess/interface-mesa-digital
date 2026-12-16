@@ -6,7 +6,7 @@ import { Evolucao } from "../../componentes/Evolucao";
 import { CampoTexto } from "../../componentes/CampoTexto";
 import { Modal } from "../../componentes/Modal";
 import { mensagemDe, useCarga } from "../../componentes/useCarga";
-import { descricaoDoAchado, etiquetaDoAchado, mensagemNadaAchado, podeUsarComUmToque, resumoDaBusca } from "../../dominio/descoberta";
+import { classeDaEtiqueta, descricaoDoAchado, etiquetaDoAchado, mensagemNadaAchado, podeUsarComUmToque, resumoDaBusca } from "../../dominio/descoberta";
 import { rotuloPapel } from "../../dominio/perfis";
 import { mostrarAviso } from "../../estado/avisos";
 import { ipMesa } from "../../estado/mesa";
@@ -175,7 +175,7 @@ export function ModalConectarMesa({ aoFechar, procurarAoAbrir = false }: { aoFec
                         <div>
                           <strong>{a.ip}</strong>
                           <small class="suave"> · {descricaoDoAchado(a)}</small>
-                          <div class={a.confirmada ? "msg-ok" : "suave"}>{etiquetaDoAchado(a)}</div>
+                          <div class={classeDaEtiqueta(a)}>{etiquetaDoAchado(a)}</div>
                         </div>
                         {!a.conectada &&
                           (podeUsarComUmToque(a) ? (

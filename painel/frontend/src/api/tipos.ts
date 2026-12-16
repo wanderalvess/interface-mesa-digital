@@ -185,6 +185,8 @@ export interface MsgStatusConexao {
   tipo: "status_conexao";
   conectado: boolean;
   estado_lido?: boolean;
+  /** Por que a mesa caiu, quando ela disse (ex.: outro aparelho no controle). */
+  motivo?: string | null;
 }
 export interface MsgEstadoLido {
   tipo: "estado_lido";
@@ -310,7 +312,7 @@ export type ConsultaPedidoMonitor =
 export interface AchadoMesa {
   ip: string;
   porta: number;
-  /** A página do aparelho é a da mesa (título AXIOS24S). */
+  /** A página do aparelho é a de uma mesa AXIOS (qualquer modelo; ver `modelo`). */
   confirmada: boolean;
   /** É a mesa que o painel está usando agora. */
   conectada: boolean;
@@ -318,6 +320,8 @@ export interface AchadoMesa {
   configurada: boolean;
   tempo_ms: number | null;
   rotulo: string;
+  /** Título da página da mesa ("AXIOS24S", "AXIOS32"…); null/ausente se não foi lido (ex.: a mesa em uso). */
+  modelo?: string | null;
 }
 export interface RespostaProcuraMesa {
   achados: AchadoMesa[];

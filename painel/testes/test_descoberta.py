@@ -29,6 +29,10 @@ class _HttpOutro(_Http):
     titulo = b"Roteador da casa"
 
 
+class _HttpAx32(_Http):
+    titulo = b"AXIOS32"  # a interface nova da Duonn (2027)
+
+
 @pytest.fixture
 def servidores():
     """Abre portas locais e fecha tudo no fim. Devolve funções para criar cada tipo."""
@@ -113,6 +117,24 @@ class TestSondas:
         assert asyncio.run(d.pagina_e_da_mesa("127.0.0.1", http(_HttpOutro))) is False
         assert asyncio.run(d.pagina_e_da_mesa("127.0.0.1", porta_livre())) is False
 
+    def test_modelo_lido_no_titulo(self, servidores):
+        _, http, porta_livre = servidores
+        assert asyncio.run(d.modelo_da_pagina("127.0.0.1", http())) == "AXIOS24S"
+        assert asyncio.run(d.modelo_da_pagina("127.0.0.1", http(_HttpAx32))) == "AXIOS32"
+        assert asyncio.run(d.modelo_da_pagina("127.0.0.1", http(_HttpOutro))) is None
+        assert asyncio.run(d.modelo_da_pagina("127.0.0.1", porta_livre())) is None
+        # Outro modelo também é uma mesa AXIOS
+        assert asyncio.run(d.pagina_e_da_mesa("127.0.0.1", http(_HttpAx32))) is True
+
+    def test_modelo_no_titulo(self):
+        assert d.modelo_no_titulo(b"<html><head><title>AXIOS24S</title>") == "AXIOS24S"
+        assert d.modelo_no_titulo(b"<TITLE> axios32 </TITLE>") == "AXIOS32"
+        assert d.modelo_no_titulo(b"<title>Axios 16</title>") == "AXIOS 16"
+        assert d.modelo_no_titulo(b"<title>Roteador</title>") is None
+        assert d.modelo_no_titulo(b"<title>AXIOS</title> mas") == "AXIOS"
+        assert d.modelo_no_titulo(b"<title>axiosxxxxxxxxxxxxxxxxxxxxxxxx</title>") is None  # título comprido demais não é a mesa
+        assert d.modelo_no_titulo(b"") is None
+
     def test_pagina_sem_resposta_nao_trava(self, servidores):
         porta_tcp, _, _ = servidores
         muda = porta_tcp()  # aceita a conexão mas nunca responde
@@ -132,11 +154,17 @@ class TestBusca:
         achados = self._buscar(porta=porta_tcp(), porta_http=http())
         assert [(a.ip, a.confirmada, a.conectada) for a in achados] == [("127.0.0.1", True, False)]
         assert achados[0].tempo_ms is not None
+        assert achados[0].modelo == "AXIOS24S"
+
+    def test_acha_mesa_de_outro_modelo_e_diz_qual(self, servidores):
+        porta_tcp, http, _ = servidores
+        achados = self._buscar(porta=porta_tcp(), porta_http=http(_HttpAx32))
+        assert [(a.ip, a.confirmada, a.modelo) for a in achados] == [("127.0.0.1", True, "AXIOS32")]
 
     def test_porta_aberta_mas_pagina_diferente_nao_e_confirmada(self, servidores):
         porta_tcp, http, _ = servidores
         achados = self._buscar(porta=porta_tcp(), porta_http=http(_HttpOutro))
-        assert [(a.ip, a.confirmada) for a in achados] == [("127.0.0.1", False)]
+        assert [(a.ip, a.confirmada, a.modelo) for a in achados] == [("127.0.0.1", False, None)]
 
     def test_nada_na_porta_nao_acha_nada(self, servidores):
         _, _, porta_livre = servidores

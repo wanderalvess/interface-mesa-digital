@@ -918,3 +918,60 @@ async def test_envio_aux_preserva_bit_pre_ao_mudar_nivel():
     cli._ultimo_envio.clear()
     await cli.definir(pid, 800)
     assert enviados[-1] == (pid, 800)
+
+
+# ---------------------------------------------------------------------------- mesa recusa o controle (1008/1013)
+
+async def _servidor_que_fecha(porta: int, codigo: int, conexoes: list):
+    """Aceita o WebSocket e fecha em seguida com o código dado, como o firmware novo deve fazer com um 2º controle."""
+    import websockets
+
+    async def atender(ws):
+        conexoes.append(codigo)
+        await asyncio.sleep(0.05)
+        await ws.close(codigo, "ocupada")
+
+    return await websockets.serve(atender, "127.0.0.1", porta)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("codigo", [1008, 1013])
+async def test_mesa_ocupada_espera_mais_e_explica(monkeypatch, codigo):
+    from painel.servidor import mesa as mesa_mod
+
+    monkeypatch.setattr(mesa_mod, "ESPERA_MESA_OCUPADA", 0.8)
+    porta = obter_porta_teste()
+    conexoes: list = []
+    avisos: list = []
+    srv = await _servidor_que_fecha(porta, codigo, conexoes)
+    try:
+        cliente = ClienteMesa(ip="127.0.0.1", porta=porta, reconexao_inicial=0.05, reconexao_max=0.1)
+        cliente.registrar_callback_conexao(lambda ok: avisos.append((ok, cliente.motivo_desconexao)))
+        await cliente.iniciar()
+        await asyncio.sleep(0.6)  # sem a espera mínima, seriam várias tentativas aqui
+        await cliente.parar()
+    finally:
+        srv.close()
+        await srv.wait_closed()
+    assert len(conexoes) == 1
+    assert cliente.ultimo_codigo_fechamento == codigo
+    assert cliente.motivo_desconexao and "outro aparelho" in cliente.motivo_desconexao
+    assert (False, cliente.motivo_desconexao) in avisos  # quem ouve a queda já recebe o motivo
+
+
+@pytest.mark.asyncio
+async def test_fechamento_comum_nao_inventa_motivo_e_reconecta_logo():
+    porta = obter_porta_teste()
+    conexoes: list = []
+    srv = await _servidor_que_fecha(porta, 1000, conexoes)
+    try:
+        cliente = ClienteMesa(ip="127.0.0.1", porta=porta, reconexao_inicial=0.05, reconexao_max=0.1)
+        await cliente.iniciar()
+        await asyncio.sleep(0.6)
+        await cliente.parar()
+    finally:
+        srv.close()
+        await srv.wait_closed()
+    assert len(conexoes) >= 3
+    assert cliente.ultimo_codigo_fechamento == 1000
+    assert cliente.motivo_desconexao is None

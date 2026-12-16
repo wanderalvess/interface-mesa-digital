@@ -42,6 +42,21 @@ export class MesaDesconectadaError extends Error {
   }
 }
 
+/**
+ * Códigos de fechamento com que a mesa recusa ou derruba um controle. A interface nova da Duonn (2027) espera 2 s
+ * depois de 1008 e 3 s depois de 1013: sinal de que o firmware novo fecha assim quando outro aparelho já está no
+ * controle. Mesmo texto e mesma espera do servidor (painel/servidor/mesa.py).
+ */
+export const CODIGOS_MESA_OCUPADA: ReadonlySet<number> = new Set([1008, 1013]);
+export const ESPERA_MESA_OCUPADA_MS = 3000;
+export const MOTIVO_MESA_OCUPADA =
+  "A mesa recusou a conexão: outro aparelho está no controle (app original, celular ou outro painel). Feche o outro e espere alguns segundos.";
+
+/** Texto para a pessoa quando o código de fechamento diz algo útil; null nos demais. */
+export function motivoDoFechamento(codigo: number | undefined): string | null {
+  return codigo !== undefined && CODIGOS_MESA_OCUPADA.has(codigo) ? MOTIVO_MESA_OCUPADA : null;
+}
+
 export interface SocketMesa {
   binaryType: string;
   readyState: number;
@@ -58,7 +73,8 @@ export interface OpcoesClienteMesa {
   porta?: number;
   criarSocket?: (url: string) => SocketMesa;
   aoMudanca?: (id: number, valor: number) => void;
-  aoConexao?: (conectado: boolean) => void;
+  /** `motivo`: por que caiu, quando a mesa disse (ex.: outro aparelho no controle). */
+  aoConexao?: (conectado: boolean, motivo?: string | null) => void;
   log?: (msg: string) => void;
   intervaloBatimentoMs?: number;
   intervaloMedidoresMs?: number;
@@ -89,6 +105,9 @@ export class ClienteMesaDireta {
   private ativo = false;
   private geracao = 0;
   private espera: number;
+  /** Por que a última conexão caiu, em texto para a pessoa (null = sem motivo conhecido). */
+  motivoDesconexao: string | null = null;
+  ultimoCodigoFechamento: number | undefined;
   private timers: Array<ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>> = [];
   private reconexao: ReturnType<typeof setTimeout> | null = null;
   private ultimoEnvio = new Map<number, number>();
@@ -330,6 +349,7 @@ export class ClienteMesaDireta {
     sock.onopen = () => {
       if (this.socket !== sock || minha !== this.geracao) return;
       this.conectado = true;
+      this.motivoDesconexao = null;
       this.espera = this.op.reconexaoInicialMs ?? 1000;
       this.op.aoConexao?.(true);
       // Regra de segurança: nunca escrever ao conectar. Só batimento e leituras.
@@ -342,12 +362,20 @@ export class ClienteMesaDireta {
       const bytes = typeof e.data === "string" ? new TextEncoder().encode(e.data) : new Uint8Array(e.data);
       this.processar(bytes);
     };
-    sock.onclose = () => {
+    sock.onclose = (e) => {
       if (this.socket !== sock) return;
+      const codigo = (e as { code?: unknown } | null)?.code;
+      this.ultimoCodigoFechamento = typeof codigo === "number" ? codigo : undefined;
+      this.motivoDesconexao = motivoDoFechamento(this.ultimoCodigoFechamento);
       this.socket = null;
       this.limparTarefas();
       this.limparEscritas();
       this.marcarDesconectado();
+      if (this.motivoDesconexao) {
+        // A mesa disse que outro controle está nela: insistir logo só piora (já travou a porta 8088).
+        this.log(`A mesa recusou o controle (código ${String(this.ultimoCodigoFechamento)}).`);
+        this.espera = Math.max(this.espera, ESPERA_MESA_OCUPADA_MS);
+      }
       this.agendarReconexao();
     };
     sock.onerror = () => {
@@ -371,7 +399,7 @@ export class ClienteMesaDireta {
     this.conhecidos.clear(); // o que sabíamos pode ter ficado velho
     if (this.conectado) {
       this.conectado = false;
-      this.op.aoConexao?.(false);
+      this.op.aoConexao?.(false, this.motivoDesconexao);
     }
   }
 

@@ -23,6 +23,11 @@ describe("escolherSugestao", () => {
     expect(escolherSugestao([A("10.0.0.5", { confirmada: false }), A("172.14.45.1", { conectada: true })], "192.168.1.1")).toBeNull();
     expect(escolherSugestao([], "192.168.1.1")).toBeNull();
   });
+  it("mesa de outro modelo (ex.: AXIOS32) nunca vira sugestão de um toque", () => {
+    expect(escolherSugestao([A("172.14.30.1", { modelo: "AXIOS32" })], "192.168.1.1")).toBeNull();
+    const s = escolherSugestao([A("172.14.30.1", { modelo: "AXIOS32" }), A("172.14.45.1", { modelo: "AXIOS24S" })], "192.168.1.1");
+    expect(s?.achado.ip).toBe("172.14.45.1");
+  });
 });
 
 describe("procura automática", () => {

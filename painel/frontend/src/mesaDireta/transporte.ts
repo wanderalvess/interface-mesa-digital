@@ -90,7 +90,7 @@ export class TransporteDireto {
         this.op.aoMensagem({ tipo: "mudanca", id, valor });
         this.verificarLido();
       },
-      aoConexao: (conectado) => this.aoConexao(conectado),
+      aoConexao: (conectado, motivo) => this.aoConexao(conectado, motivo ?? null),
     };
     this.cliente = (op.criarCliente ?? ((o) => new ClienteMesaDireta(o)))(opcoes);
   }
@@ -186,7 +186,7 @@ export class TransporteDireto {
     this.op.aoEstado(novo, this.tentativa);
   }
 
-  private aoConexao(conectado: boolean): void {
+  private aoConexao(conectado: boolean, motivo: string | null = null): void {
     if (conectado) {
       this.tentativa = 0;
       this.lidoAntes = false;
@@ -195,7 +195,7 @@ export class TransporteDireto {
     } else {
       this.tentativa += 1;
       this.lidoAntes = false;
-      this.op.aoMensagem({ tipo: "status_conexao", conectado: false, estado_lido: false });
+      this.op.aoMensagem({ tipo: "status_conexao", conectado: false, estado_lido: false, motivo });
       if (this.estado !== "parado") this.mudarEstado("reconectando");
     }
   }

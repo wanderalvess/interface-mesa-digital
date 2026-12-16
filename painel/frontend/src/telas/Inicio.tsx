@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { Botao } from "../componentes/Botao";
+import { BotaoLimparSolo } from "../componentes/BotoesMS";
 import { Medidor } from "../componentes/Medidor";
 import { SeloConexao } from "../componentes/SeloConexao";
 import { IconeFone, IconeMixer, IconeRetornos, IconeVolume } from "../componentes/Icones";
@@ -14,6 +15,7 @@ import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, valorDe } from "../estado/m
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura, usuario } from "../estado/sessao";
+import { podeNoCanal } from "../dominio/permissoes";
 
 const ICONES: Record<string, () => JSX.Element> = {
   simples: () => <IconeVolume tamanho={32} />,
@@ -55,7 +57,7 @@ function CanalMini({ c, abre }: { c: number; abre: boolean }) {
 }
 
 /** O que merece um olhar antes e durante o culto: quantos canais estão abertos, solo esquecido e 48 V ligado. */
-function ResumoDaMesa({ canais }: { canais: number[] }) {
+function ResumoDaMesa({ canais, podeLimparSolo }: { canais: number[]; podeLimparSolo: number[] }) {
   const lidos = canais.filter((c) => valorDe(idCanal(c, "mute")).value !== undefined);
   const abertos = lidos.filter((c) => valorDe(idCanal(c, "mute")).value !== 0);
   const emSolo = canais.filter((c) => soloLigado(valorDe(idCanal(c, "solo")).value));
@@ -71,7 +73,10 @@ function ResumoDaMesa({ canais }: { canais: number[] }) {
         </li>
         <li class={emSolo.length > 0 ? "atencao" : "ok"}>
           <i aria-hidden="true" />
-          <span>{emSolo.length > 0 ? `Solo ligado: ${nomes(emSolo)}` : "Nenhum solo ligado"}</span>
+          <span>
+            {emSolo.length > 0 ? `Solo ligado: ${nomes(emSolo)}` : "Nenhum solo ligado"}
+            {emSolo.length > 0 && <BotaoLimparSolo class="inicio-limpar-solo" canais={podeLimparSolo} desabilitado={!estadoLido.value} />}
+          </span>
         </li>
         <li class={com48v.length > 0 ? "info" : "neutro"}>
           <i aria-hidden="true" />
@@ -128,7 +133,7 @@ export function Inicio() {
             )}
           </div>
         )}
-        {canais.length > 0 && <ResumoDaMesa canais={canais} />}
+        {canais.length > 0 && <ResumoDaMesa canais={canais} podeLimparSolo={somenteLeitura.value ? [] : canais.filter((c) => admin.value || podeNoCanal(permissoes.value, c))} />}
       </section>
 
       {avisos.length > 0 && (

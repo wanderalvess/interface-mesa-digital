@@ -8,7 +8,10 @@ Como procura (e por que é seguro para uma mesa de culto):
      igual ao "Testar conexão" que já existe. NÃO abre WebSocket, porque a mesa aceita um controle
      por vez e isso poderia derrubar o app original ou o próprio painel.
   3. Nos que têm a porta aberta, confirma que é a mesa pedindo a página dela por HTTP comum na
-     porta 80 (a mesa serve o app dela ali, com o título "AXIOS24S"). Sem WebSocket.
+     porta 80 (a mesa serve o app dela ali, com o título "AXIOS24S"). Sem WebSocket. Qualquer título
+     "AXIOS…" conta como mesa da Duonn e o título vira o modelo: a interface nova da Duonn (2027) se
+     chama "AXIOS32", e um firmware novo da 24S pode trocar o título. Quem decide se o painel pode
+     usar aquele modelo é a tela (o painel só conhece os IDs da 24S).
   4. O aparelho que o painel já está usando não é tocado: aparece como "conectada".
 
 A mesa só é trocada quando a pessoa escolhe "Usar esta mesa" (rota que já existe).
@@ -18,14 +21,16 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import re
 import socket
 import time
 from dataclasses import asdict, dataclass
-from typing import Awaitable, Callable, Iterable, List, Optional, Sequence
+from typing import Awaitable, Callable, Iterable, List, Optional, Sequence, Union
 
 PORTA_MESA = 8088
 PORTA_HTTP = 80
-ASSINATURA_PAGINA = b"<title>axios24s</title>"
+ASSINATURA_PAGINA = b"<title>axios24s</title>"  # o modelo que o painel conhece
+_TITULO_DA_MESA = re.compile(rb"<title>\s*(axios[a-z0-9 _-]{0,16}?)\s*</title>", re.IGNORECASE)
 ENDERECOS_CONHECIDOS = ("192.168.1.1", "172.14.45.1")  # cabo de rede e Wi-Fi da própria mesa
 
 REDE_WIFI_DA_MESA = ipaddress.ip_network("172.14.45.0/24")  # a mesa cria este Wi-Fi (fora das faixas privadas)
@@ -42,11 +47,12 @@ BYTES_DA_PAGINA = 4096
 class Achado:
     ip: str
     porta: int
-    confirmada: bool  # a página do aparelho é a da mesa (título AXIOS24S)
+    confirmada: bool  # a página do aparelho é a de uma mesa AXIOS (o modelo fica em `modelo`)
     conectada: bool  # é a mesa que o painel está usando agora
     configurada: bool  # é o endereço salvo no config.json
     tempo_ms: Optional[float]
     rotulo: str
+    modelo: Optional[str] = None  # título da página da mesa, ex.: "AXIOS24S" ou "AXIOS32" (None se não leu)
 
     def para_dict(self) -> dict:
         return asdict(self)
@@ -154,8 +160,14 @@ async def porta_aberta(ip: str, porta: int, tempo: float = TEMPO_TCP) -> Optiona
     return round((time.perf_counter() - t0) * 1000.0, 1)
 
 
-async def pagina_e_da_mesa(ip: str, porta_http: int = PORTA_HTTP, tempo: float = TEMPO_HTTP) -> bool:
-    """Pede a página inicial por HTTP comum e procura o título da mesa. Nunca abre WebSocket."""
+def modelo_no_titulo(corpo: bytes) -> Optional[str]:
+    """O título "AXIOS…" da página, em maiúsculas ("AXIOS24S", "AXIOS32"); None se não é a página de uma mesa."""
+    m = _TITULO_DA_MESA.search(corpo)
+    return m.group(1).decode("ascii", "replace").strip().upper() if m else None
+
+
+async def modelo_da_pagina(ip: str, porta_http: int = PORTA_HTTP, tempo: float = TEMPO_HTTP) -> Optional[str]:
+    """Pede a página inicial por HTTP comum e devolve o modelo do título (ou None). Nunca abre WebSocket."""
 
     async def pedir() -> bytes:
         leitor, escritor = await asyncio.open_connection(ip, porta_http)
@@ -169,8 +181,13 @@ async def pagina_e_da_mesa(ip: str, porta_http: int = PORTA_HTTP, tempo: float =
     try:
         corpo = await asyncio.wait_for(pedir(), tempo)
     except (OSError, asyncio.TimeoutError):
-        return False
-    return ASSINATURA_PAGINA in corpo.lower()
+        return None
+    return modelo_no_titulo(corpo)
+
+
+async def pagina_e_da_mesa(ip: str, porta_http: int = PORTA_HTTP, tempo: float = TEMPO_HTTP) -> bool:
+    """A página é de uma mesa AXIOS (qualquer modelo)."""
+    return await modelo_da_pagina(ip, porta_http, tempo) is not None
 
 
 # --- busca -------------------------------------------------------------------------------------
@@ -183,7 +200,7 @@ async def procurar(
     conhecidos: Sequence[str] = ENDERECOS_CONHECIDOS,
     porta_http: int = PORTA_HTTP,
     sonda_porta: Callable[..., Awaitable[Optional[float]]] = porta_aberta,
-    sonda_pagina: Callable[..., Awaitable[bool]] = pagina_e_da_mesa,
+    sonda_pagina: Callable[..., Awaitable[Union[Optional[str], bool]]] = modelo_da_pagina,
     tempo_total: float = TEMPO_TOTAL,
 ) -> List[Achado]:
     """Procura a mesa. Devolve só quem tem a porta aberta (e o aparelho em uso, se houver)."""
@@ -208,8 +225,11 @@ async def procurar(
             ms = await sonda_porta(ip, porta)
         if ms is None:
             return
-        confirmada = await sonda_pagina(ip, porta_http)
-        achados.append(Achado(ip, porta, confirmada, False, ip == ip_configurado, ms, rotulo(ip)))
+        resposta = await sonda_pagina(ip, porta_http)
+        # A sonda devolve o modelo lido no título (texto) ou só sim/não.
+        modelo = resposta if isinstance(resposta, str) and resposta else None
+        confirmada = modelo is not None or resposta is True
+        achados.append(Achado(ip, porta, confirmada, False, ip == ip_configurado, ms, rotulo(ip), modelo))
 
     tarefas = [asyncio.create_task(olhar(ip)) for ip in lista]
     try:

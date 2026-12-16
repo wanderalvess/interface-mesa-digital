@@ -128,7 +128,7 @@ describe("transporte direto", () => {
     expect(ini).toMatchObject({ conectado: true, ip_mesa: "172.14.45.1", modo_demo: false, usuario: { papel: "admin" } });
     expect(estados).toContain("aberto");
     sock().cair();
-    expect(msgs.at(-1)).toEqual({ tipo: "status_conexao", conectado: false, estado_lido: false });
+    expect(msgs.at(-1)).toEqual({ tipo: "status_conexao", conectado: false, estado_lido: false, motivo: null });
     expect(estados.at(-1)).toBe("reconectando");
     t.parar();
     expect(estados.at(-1)).toBe("parado");

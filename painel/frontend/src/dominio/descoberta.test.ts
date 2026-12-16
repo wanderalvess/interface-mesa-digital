@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AchadoMesa } from "../api/tipos";
-import { descricaoDoAchado, etiquetaDoAchado, mensagemNadaAchado, podeUsarComUmToque, resumoDaBusca, situacaoDoAchado } from "./descoberta";
+import { classeDaEtiqueta, descricaoDoAchado, eDeOutroModelo, etiquetaDoAchado, mensagemNadaAchado, podeUsarComUmToque, resumoDaBusca, situacaoDoAchado } from "./descoberta";
 
 const achado = (mud: Partial<AchadoMesa> = {}): AchadoMesa => ({ ip: "192.168.1.1", porta: 8088, confirmada: true, conectada: false, configurada: false, tempo_ms: 3, rotulo: "cabo de rede", ...mud });
 
@@ -15,6 +15,26 @@ describe("achados da busca", () => {
     expect(etiquetaDoAchado(achado({ conectada: true }))).toBe("Mesa em uso agora");
     expect(etiquetaDoAchado(achado())).toBe("Mesa AXIOS24S confirmada");
     expect(etiquetaDoAchado(achado({ confirmada: false }))).toMatch(/não deu para confirmar/);
+  });
+
+  it("mesa de outro modelo aparece, mas não vale com um toque", () => {
+    const ax32 = achado({ modelo: "AXIOS32" });
+    expect(eDeOutroModelo(ax32)).toBe(true);
+    expect(situacaoDoAchado(ax32)).toBe("outro_modelo");
+    expect(etiquetaDoAchado(ax32)).toMatch(/^Mesa AXIOS32: este painel foi feito para a AXIOS 24S/);
+    expect(classeDaEtiqueta(ax32)).toBe("msg-erro");
+    expect(podeUsarComUmToque(ax32)).toBe(false);
+  });
+
+  it("o modelo 24S com outra grafia, ou sem título lido, segue valendo", () => {
+    for (const modelo of ["AXIOS24S", "axios 24s", "AXIOS-24S", null, undefined]) {
+      const a = achado({ modelo });
+      expect(eDeOutroModelo(a)).toBe(false);
+      expect(podeUsarComUmToque(a)).toBe(true);
+      expect(classeDaEtiqueta(a)).toBe("msg-ok");
+    }
+    expect(etiquetaDoAchado(achado({ modelo: "AXIOS24S" }))).toBe("Mesa AXIOS24S confirmada");
+    expect(classeDaEtiqueta(achado({ confirmada: false }))).toBe("suave");
   });
 
   it("descrição diz onde está e se é o endereço salvo", () => {

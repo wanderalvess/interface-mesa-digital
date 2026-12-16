@@ -1,11 +1,33 @@
 // Textos da busca da mesa na rede. A busca em si é do servidor (painel/servidor/descoberta.py).
 import type { AchadoMesa } from "../api/tipos";
 
-export type SituacaoAchado = "em_uso" | "confirmada" | "nao_confirmada";
+export type SituacaoAchado = "em_uso" | "confirmada" | "outro_modelo" | "nao_confirmada";
+
+/** O modelo que este painel conhece (os IDs do protocolo são os da AXIOS 24S). */
+export const MODELO_DO_PAINEL = "AXIOS24S";
+
+const normalizar = (m: string) => m.toUpperCase().replace(/[\s_-]/g, "");
+
+/**
+ * A página respondeu com o título de outra mesa (ex.: "AXIOS32", a interface nova da Duonn). Os IDs podem ser outros,
+ * então o painel não oferece "usar com um toque": escrever IDs da 24S em outro modelo pode mexer no parâmetro errado.
+ * Sem título lido (`modelo` ausente) vale a regra antiga.
+ */
+export function eDeOutroModelo(a: AchadoMesa): boolean {
+  return Boolean(a.modelo) && normalizar(a.modelo as string) !== MODELO_DO_PAINEL;
+}
 
 export function situacaoDoAchado(a: AchadoMesa): SituacaoAchado {
   if (a.conectada) return "em_uso";
-  return a.confirmada ? "confirmada" : "nao_confirmada";
+  if (!a.confirmada) return "nao_confirmada";
+  return eDeOutroModelo(a) ? "outro_modelo" : "confirmada";
+}
+
+/** Classe do texto da etiqueta: verde para a mesa certa, vermelho para outro modelo, apagado para o resto. */
+export function classeDaEtiqueta(a: AchadoMesa): string {
+  const s = situacaoDoAchado(a);
+  if (s === "outro_modelo") return "msg-erro";
+  return s === "nao_confirmada" ? "suave" : "msg-ok";
 }
 
 export function etiquetaDoAchado(a: AchadoMesa): string {
@@ -13,7 +35,9 @@ export function etiquetaDoAchado(a: AchadoMesa): string {
     case "em_uso":
       return "Mesa em uso agora";
     case "confirmada":
-      return "Mesa AXIOS24S confirmada";
+      return `Mesa ${a.modelo || MODELO_DO_PAINEL} confirmada`;
+    case "outro_modelo":
+      return `Mesa ${a.modelo}: este painel foi feito para a AXIOS 24S e ainda não conhece este modelo`;
     default:
       return "Parece uma mesa, mas não deu para confirmar";
   }
@@ -37,7 +61,7 @@ export function resumoDaBusca(achados: AchadoMesa[], tempoS: number): string {
   return `${quantos} em ${tempoS.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s.`;
 }
 
-/** Só a mesa confirmada, que ainda não está em uso, pode ser usada com um toque. */
+/** Só a mesa confirmada, do modelo que o painel conhece e que ainda não está em uso, pode ser usada com um toque. */
 export function podeUsarComUmToque(a: AchadoMesa): boolean {
-  return a.confirmada && !a.conectada;
+  return situacaoDoAchado(a) === "confirmada";
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { rotuloConexao, type EstadoConexao } from "../dominio/conexao";
 import { procurandoSozinho, sugestaoMesa } from "../estado/conexaoMesa";
 import { conexao, proximaTentativaEm, tentarAgora } from "../estado/controlador";
-import { estadoLido } from "../estado/mesa";
+import { estadoLido, motivoMesaFora } from "../estado/mesa";
 import { Botao } from "./Botao";
 import { Modal } from "./Modal";
 import { ModalReconectar } from "./ModalReconectar";
@@ -77,7 +77,8 @@ export function SeloConexao({ detalhe }: { detalhe?: string }) {
 
   let rotulo = rotuloConexao(estado);
   let classe = CLASSE[estado];
-  if (estado === "mesa_fora") rotulo = achou ? "Mesa encontrada: conectar" : procurandoSozinho.value ? "Mesa desconectada · procurando…" : "Mesa desconectada";
+  if (estado === "mesa_fora")
+    rotulo = achou ? "Mesa encontrada: conectar" : motivoMesaFora.value ? "Mesa ocupada por outro aparelho" : procurandoSozinho.value ? "Mesa desconectada · procurando…" : "Mesa desconectada";
   if (achou) classe = "selo-info";
   if (lendo) rotulo = "Lendo a mesa…";
 

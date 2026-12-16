@@ -32,6 +32,8 @@ export function valoresLidos(): Map<number, number> {
 }
 
 export const mesaConectada = signal(false);
+/** Por que a mesa caiu, quando ela disse (ex.: "outro aparelho está no controle"). null = sem motivo conhecido. */
+export const motivoMesaFora = signal<string | null>(null);
 export const estadoLido = signal(false);
 export const modoDemo = signal(false);
 export const ipMesa = signal("192.168.1.1");
@@ -55,8 +57,10 @@ export function nomeDoAux(aux: number): string {
   return nomes.value[`aux${aux}`] || `AUX ${aux}`;
 }
 
-function definirStatus(conectado: boolean, lido: boolean | undefined): void {
+function definirStatus(conectado: boolean, lido: boolean | undefined, motivo?: string | null): void {
   mesaConectada.value = Boolean(conectado);
+  if (conectado) motivoMesaFora.value = null;
+  else if (motivo !== undefined) motivoMesaFora.value = motivo;
   if (lido !== undefined) estadoLido.value = Boolean(lido);
   else if (!conectado) estadoLido.value = false;
 }
@@ -82,7 +86,7 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
       valorDe(msg.id).value = msg.valor;
       break;
     case "status_conexao":
-      definirStatus(msg.conectado, msg.estado_lido);
+      definirStatus(msg.conectado, msg.estado_lido, msg.motivo);
       break;
     case "estado_lido":
       estadoLido.value = Boolean(msg.estado_lido);
@@ -129,6 +133,7 @@ export function resetarMesa(): void {
   batch(() => {
     for (const s of sinais.values()) s.value = undefined;
     mesaConectada.value = false;
+    motivoMesaFora.value = null;
     estadoLido.value = false;
     modoDemo.value = false;
     nomes.value = {};

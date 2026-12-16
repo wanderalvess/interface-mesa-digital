@@ -818,6 +818,8 @@ async def lifespan(app: FastAPI):
                 "tipo": "status_conexao",
                 "conectado": conectado,
                 "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
+                # Por que caiu, quando a mesa disse (ex.: outro aparelho no controle). None = sem motivo conhecido.
+                "motivo": None if conectado or not mesa_cliente else getattr(mesa_cliente, "motivo_desconexao", None),
             }),
             loop,
         )
@@ -1125,6 +1127,7 @@ async def obter_info(request: Request):
         "conectado": mesa_cliente.conectado if mesa_cliente else False,
         "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
         "atraso_leitura_ms": atraso,
+        "motivo_desconexao": getattr(mesa_cliente, "motivo_desconexao", None) if mesa_cliente and not mesa_cliente.conectado else None,
     }
     if logado and mesa_cliente:
         info["ip_mesa"] = mesa_cliente.ip

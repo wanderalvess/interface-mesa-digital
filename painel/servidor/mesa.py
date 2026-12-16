@@ -101,6 +101,22 @@ from painel.servidor.protocolo import (
     TIPO_MUDANCA,
 )
 
+# Códigos de fechamento do WebSocket com que a mesa recusa ou derruba um controle. A interface nova da Duonn
+# (2027) espera 2 s depois de 1008 (violação de política) e 3 s depois de 1013 (tente mais tarde): sinal de
+# que o firmware novo fecha assim quando outro aparelho já está no controle. Ainda não visto na nossa mesa.
+CODIGOS_MESA_OCUPADA = frozenset({1008, 1013})
+ESPERA_MESA_OCUPADA = 3.0  # s, no mínimo, antes de tentar de novo
+MOTIVO_MESA_OCUPADA = (
+    "A mesa recusou a conexão: outro aparelho está no controle (app original, celular ou outro painel). "
+    "Feche o outro e espere alguns segundos."
+)
+
+
+def motivo_do_fechamento(codigo: Optional[int]) -> Optional[str]:
+    """Texto para a pessoa quando o código de fechamento diz algo útil; None nos demais."""
+    return MOTIVO_MESA_OCUPADA if codigo in CODIGOS_MESA_OCUPADA else None
+
+
 logger = logging.getLogger("cliente_mesa")
 
 
@@ -178,6 +194,9 @@ class ClienteMesa:
         self.total_envios_escrita: int = 0
         self.total_mensagens_recebidas: int = 0
         self.total_reconexoes: int = 0
+        # Por que a última conexão caiu, em texto para a pessoa (None = sem motivo conhecido).
+        self.motivo_desconexao: Optional[str] = None
+        self.ultimo_codigo_fechamento: Optional[int] = None
         self.atraso_ultima_leitura_ms: Optional[float] = None
         self._tempo_envio_leitura: Optional[float] = None
 
@@ -346,6 +365,7 @@ class ClienteMesa:
             # REVISÃO (Claude): recalcula a cada tentativa, para que mudar o endereço da mesa
             # (tela "Conectar à mesa") valha sem reiniciar o servidor.
             uri = f"ws://{self.ip}:{self.porta}/"
+            codigo: Optional[int] = None
             try:
                 self._log(f"Conectando a {uri}...")
                 async with websockets.connect(
@@ -355,6 +375,7 @@ class ClienteMesa:
                 ) as ws:
                     self._websocket = ws
                     self.conectado = True
+                    self.motivo_desconexao = None
                     espera = self.reconexao_inicial  # Conexão bem-sucedida reseta o backoff
                     self.total_reconexoes += 1
                     self._log(f"Conectado com sucesso à mesa em {uri}!")
@@ -378,6 +399,8 @@ class ClienteMesa:
                                 mensagem = mensagem.encode()
                             self.total_mensagens_recebidas += 1
                             self._processar_mensagem_mesa(mensagem)
+                        # Fechamento "normal" também sai do laço sem exceção: o código fica no socket.
+                        codigo = getattr(ws, "close_code", None)
                     finally:
                         if self._tarefa_leitura is not None:
                             self._tarefa_leitura.cancel()
@@ -390,12 +413,16 @@ class ClienteMesa:
                             self._tarefa_batimento = None
 
             except ConnectionClosed as e:
+                codigo = e.rcvd.code if e.rcvd is not None else None
                 self._log(f"Conexão encerrada pela mesa: {e}")
             except OSError as e:
                 self._log(f"Não foi possível conectar à mesa ({e})")
             except Exception as e:
                 self._log(f"Erro inesperado no cliente da mesa: {e}")
             finally:
+                if codigo is not None:
+                    self.ultimo_codigo_fechamento = codigo
+                    self.motivo_desconexao = motivo_do_fechamento(codigo)
                 self._websocket = None
                 self.medidores.clear()
                 self._tempo_ultima_resposta_medidores = 0.0
@@ -408,6 +435,10 @@ class ClienteMesa:
             if not self._ativo:
                 break
 
+            if codigo in CODIGOS_MESA_OCUPADA:
+                # A mesa disse que outro controle está nela: insistir logo só piora (e já travou a porta 8088).
+                espera = max(espera, ESPERA_MESA_OCUPADA)
+                self._log(f"A mesa recusou o controle (código {codigo}): outro aparelho deve estar conectado.")
             self._log(f"Aguardando {espera:.1f} s antes de tentar reconectar...")
             try:
                 await asyncio.wait_for(self._evento_reconectar.wait(), timeout=espera)

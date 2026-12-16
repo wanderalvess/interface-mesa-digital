@@ -1,6 +1,7 @@
 import { effect, signal } from "@preact/signals";
 import { api } from "../api/rest";
 import type { AchadoMesa } from "../api/tipos";
+import { podeUsarComUmToque } from "../dominio/descoberta";
 import { mostrarAviso } from "./avisos";
 import { conexao } from "./controlador";
 import { ipMesa } from "./mesa";
@@ -25,7 +26,7 @@ export const INTERVALO_PROCURAS_MS = 90_000;
 
 /** Regra pura: a mesa confirmada que ainda não está em uso. Outro endereço tem preferência sobre o endereço salvo. */
 export function escolherSugestao(achados: AchadoMesa[], ipConfigurado: string): SugestaoMesa | null {
-  const confirmadas = achados.filter((a) => a.confirmada && !a.conectada);
+  const confirmadas = achados.filter(podeUsarComUmToque); // mesa de outro modelo nunca vira sugestão de um toque
   const outro = confirmadas.find((a) => a.ip !== ipConfigurado);
   if (outro) return { tipo: "outro_endereco", achado: outro };
   const mesmo = confirmadas.find((a) => a.ip === ipConfigurado);

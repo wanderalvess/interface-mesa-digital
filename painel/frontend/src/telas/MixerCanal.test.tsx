@@ -108,6 +108,35 @@ describe("Mixer: o que cada perfil vê", () => {
   });
 });
 
+describe("Mixer: Limpar solo", () => {
+  it("só aparece com solo ligado e desliga o solo de todos os canais em solo", async () => {
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.queryByRole("button", { name: /^Limpar solo/ })).toBeNull();
+    valorDe(idCanal(3, "solo")).value = 1200;
+    valorDe(idCanal(7, "solo")).value = 1200;
+    const botao = await screen.findByRole("button", { name: /^Limpar solo \(2 canais/ });
+    await userEvent.setup().click(botao);
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(3, "solo"), valor: 0 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(7, "solo"), valor: 0 });
+    expect(enviarFalso.mock.calls.filter(([m]) => (m as { tipo: string }).tipo === "definir")).toHaveLength(2); // só os que estavam em solo
+  });
+
+  it("perfil só leitura não vê o botão; perfil com alguns canais só limpa os dele", async () => {
+    valorDe(idCanal(1, "solo")).value = 1200;
+    logarComo("leitura");
+    montar("mixer");
+    expect(screen.queryByRole("button", { name: /^Limpar solo/ })).toBeNull();
+    cleanup();
+    logarComo("basico", { canais: [2, 3] });
+    valorDe(idCanal(2, "solo")).value = 1200;
+    montar("mixer");
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Limpar solo \(1 canal/ }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(2, "solo"), valor: 0 });
+    expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "solo"), valor: 0 });
+  });
+});
+
 describe("Mixer: visão detalhada (como a mesa)", () => {
   beforeEach(() => {
     visaoMixer.value = "detalhada";

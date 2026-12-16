@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ids from "../api/gerado/ids-protocolo.json";
-import { ClienteMesaDireta, IDS_MEDIDORES, MesaDesconectadaError, type SocketMesa } from "./cliente";
+import { ClienteMesaDireta, IDS_MEDIDORES, MOTIVO_MESA_OCUPADA, MesaDesconectadaError, motivoDoFechamento, type SocketMesa } from "./cliente";
 import { calcularCrc, decodificarQuadro, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, todosOsIds } from "./quadros";
 
 class SocketFalso implements SocketMesa {
@@ -24,9 +24,9 @@ class SocketFalso implements SocketMesa {
     this.readyState = 1;
     this.onopen?.({});
   }
-  cair() {
+  cair(code?: number) {
     this.readyState = 3;
-    this.onclose?.({});
+    this.onclose?.(code === undefined ? {} : { code });
   }
   receber(bytes: Uint8Array) {
     this.onmessage?.({ data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
@@ -46,6 +46,7 @@ let sockets: SocketFalso[];
 function criar(extra: Partial<ConstructorParameters<typeof ClienteMesaDireta>[0]> = {}) {
   const mudancas: Array<[number, number]> = [];
   const conexoes: boolean[] = [];
+  const motivos: Array<string | null | undefined> = [];
   const c = new ClienteMesaDireta({
     ip: "172.14.45.1",
     criarSocket: (url) => {
@@ -54,10 +55,13 @@ function criar(extra: Partial<ConstructorParameters<typeof ClienteMesaDireta>[0]
       return s;
     },
     aoMudanca: (i, v) => mudancas.push([i, v]),
-    aoConexao: (x) => conexoes.push(x),
+    aoConexao: (x, motivo) => {
+      conexoes.push(x);
+      motivos.push(motivo);
+    },
     ...extra,
   });
-  return { c, mudancas, conexoes };
+  return { c, mudancas, conexoes, motivos };
 }
 const ultimo = () => sockets[sockets.length - 1]!;
 const decodificados = (s: SocketFalso) => s.enviados.map(decodificarQuadro);
@@ -118,6 +122,35 @@ describe("conexão", () => {
     expect(sockets).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(1); // 2 s
     expect(sockets).toHaveLength(3);
+    c.parar();
+  });
+
+  it.each([1008, 1013])("mesa recusa com %i: explica o motivo e espera ao menos 3 s", async (codigo) => {
+    const { c, conexoes, motivos } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().cair(codigo);
+    expect(conexoes).toEqual([true, false]);
+    expect(motivos[1]).toBe(MOTIVO_MESA_OCUPADA);
+    expect(c.motivoDesconexao).toBe(MOTIVO_MESA_OCUPADA);
+    expect(c.ultimoCodigoFechamento).toBe(codigo);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(sockets).toHaveLength(1); // sem a regra, já teria tentado com 1 s
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sockets).toHaveLength(2);
+    ultimo().abrir();
+    expect(c.motivoDesconexao).toBeNull(); // conectou: o motivo some
+    c.parar();
+  });
+
+  it("queda comum não inventa motivo", async () => {
+    const { c, motivos } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    ultimo().cair(1006);
+    expect(motivos[1]).toBeNull();
+    expect(motivoDoFechamento(1000)).toBeNull();
+    expect(motivoDoFechamento(undefined)).toBeNull();
     c.parar();
   });
 
