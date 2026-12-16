@@ -89,3 +89,13 @@ Só com amplificadores desligados e uma pessoa ao lado da mesa. Uma conexão só
 
 ## Proteção automática (16/12): mesa de outro modelo = painel só olha
 O servidor pede a página da mesa (HTTP comum, sem WebSocket) a cada conexão. Se o título for outro modelo que não AXIOS 24S (ex.: AXIOS32), **recusa toda escrita**, mostra a faixa "Só olhando" e o perfil vira somente leitura em todos os aparelhos. Até a conferência terminar (um instante), também não escreve. Se a página não puder ser lida, não bloqueia. O administrador pode "Liberar mesmo assim" (vale até reiniciar o painel). O app Android sem o PC não tem essa conferência (não consegue ler a página: CORS).
+
+
+## Firmware recebido: AX24S DUONN-RD 1.0.2 (16/12)
+Guardado em `software-original/atualizacao-AX24S-DUONN-RD-1.0.2/` (fora do git; firmware nunca entra no repositório). SHA-256 do zip: `76813824abe6b44899411d8167678d6c20f470df2737816f211e3e288527c205`. **Não foi executado nada**: só li cabeçalhos e textos.
+- **É para a 24S** ("AX24S" no nome). Os arquivos `.SP1` e `.SP6` têm o mesmo cabeçalho dos firmwares da 24S que já temos (`AX24S.26.08.31.003.SP1` e `AX24S.26.09.03.003.SP6`, em `software-original/atualização AXIOS 24 S`), mas o conteúdo é cifrado: não dá para ver o modelo lá dentro.
+- **O atualizador confere o modelo**: o `Duonn Firmware Updater.exe` conhece AX12/16/20/24/28/32, AT20/32 e tem mensagens "o pacote mistura modelos", "modelo n…" e "firmware instalado sem suporte". O app novo ignora quadros de "outro modelo (máquina 0x..)". Isso protege, mas é leitura de textos, não teste.
+- **O pacote traz**: `AX24S-DUONN-RD-1.0.2.APP.exe` (app novo para PC, mesma interface nova que vimos), o atualizador para Windows e para Mac (`.dmg`).
+- **"RD"** é a linha nova: o app grava `"duonn_rd":1` nas cenas exportadas e recusa arquivo de cena errado ("WRONG SCENE FILE!"). **Exporte e guarde as cenas da mesa antes** (a nova pode não aceitar as antigas).
+- Mensagens "not available on this model" para GEQ INSERT, MUTE GROUP, PHANTOM GROUP, RECORD, SIGNAL e COPY: o app decide por modelo. Não dá para saber, pelos textos, quais valem na 24S: só vendo na mesa.
+- **Caminho de volta provável**: temos o firmware atual (26.09.03.003) e o `DFUTool.exe` antigo. Falta confirmar com o suporte que o atualizador aceita voltar a versão.
