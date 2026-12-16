@@ -23,6 +23,64 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.15.0",
+    data: "2026-12-16",
+    titulo: "Roteamento e preparo para a atualização da mesa",
+    itens: [
+      { estado: "disponivel", texto: "Roteamento de entradas e saídas em Sistema > Mesa (só administrador): abre só para olhar, troca liberada digitando SIM, com botão para voltar ao padrão de fábrica. Testado na mesa real." },
+      { estado: "disponivel", texto: "Botão Limpar solo e aviso quando a mesa está ocupada por outro aparelho." },
+      { estado: "disponivel", texto: "Se a mesa responder com outro modelo que não a 24S, o painel só olha, e o administrador pode liberar." },
+      { estado: "disponivel", texto: "Ferramentas de antes e depois da atualização da mesa (só leitura) e checklist do dia." },
+    ],
+  },
+  {
+    versao: "1.14.0",
+    data: "2026-12-11",
+    titulo: "App sem o PC mais completo",
+    itens: [
+      { estado: "disponivel", texto: "No app direto: cenas, canais protegidos, macros e backup, e exportar arquivos funciona no APK." },
+      { estado: "disponivel", texto: "Zerar os ganhos do EQ da saída funciona no app sem o PC." },
+      { estado: "disponivel", texto: "Botões de 44 px e janelas mais altas no celular (1.14.1)." },
+    ],
+  },
+  {
+    versao: "1.13.0",
+    data: "2026-12-11",
+    titulo: "Ícone novo e cena em arquivo",
+    itens: [
+      { estado: "disponivel", texto: "Ícone único em grafite e azul no app, no atalho do Windows e no navegador." },
+      { estado: "disponivel", texto: "Cena em arquivo: exportar e importar. Registro de alterações com filtro e exportação." },
+      { estado: "disponivel", texto: "O front antigo saiu; o endereço principal abre sempre o painel atual." },
+    ],
+  },
+  {
+    versao: "1.12.0",
+    data: "2026-12-09",
+    titulo: "Retornos por pessoa e EQ da saída em seções",
+    itens: [
+      { estado: "disponivel", texto: "Corta-graves (HP) do canal ajustável pelo painel, de 20 a 400 Hz." },
+      { estado: "disponivel", texto: "Uma tela de retorno por pessoa: o operador vê Retornos e o músico vê Meu retorno." },
+      { estado: "disponivel", texto: "EQ da saída em quatro seções com abas, Início como painel da mesa e visual novo (1.12.1 e 1.12.2 corrigiram botões, Retornos e a Ajuda dentro do painel)." },
+    ],
+  },
+  {
+    versao: "1.11.0",
+    data: "2026-12-09",
+    titulo: "Telas redesenhadas",
+    itens: [
+      { estado: "disponivel", texto: "Login, Início e navegação do celular redesenhados; Mixer do notebook com moldura compacta; cartão do Canal e topo no tablet em pé." },
+    ],
+  },
+  {
+    versao: "1.10.0",
+    data: "2026-12-07",
+    titulo: "Mixer no tablet e configurações guardadas",
+    itens: [
+      { estado: "disponivel", texto: "Abas DIGI e MASTER no Mixer, envios do DIGI para os AUX e visão Detalhada no tablet deitado." },
+      { estado: "disponivel", texto: "Configurações guardadas: guardar tudo o que está na mesa, repor, desfazer, exportar e importar em arquivo." },
+    ],
+  },
+  {
     versao: "1.9.5",
     data: "2026-12-06",
     titulo: "Ajuda legível",
@@ -95,9 +153,8 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "",
     titulo: "Em planejamento",
     itens: [
-      { estado: "proximo", texto: "Corta-graves (HPF) e corta-agudos (LPF) do canal editáveis." },
-      { estado: "proximo", texto: "Efeitos (FX), TAP TEMPO e cenas gravadas na própria mesa." },
-      { estado: "proximo", texto: "Roteamento (entradas, saídas e USB) com trava de segurança." },
+      { estado: "proximo", texto: "Receber as melhorias da interface nova da Duonn assim que a mesa for atualizada (GEQ Insert, grupo de phantom, modo SOLO, SIGNAL e RECORD)." },
+      { estado: "proximo", texto: "USB (REC IN e REC OUT) com trava de segurança, depois de testar uma gravação real." },
       { estado: "proximo", texto: "Atualização de firmware pelo painel, só depois de existir forma de recuperação." },
       { estado: "proximo", texto: "Calibrar os medidores acima de −11 dB com a mesa." },
     ],

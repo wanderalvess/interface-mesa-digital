@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.15.0 - 2026-12-16
+
+- feat: tela de Roteamento de entradas e saídas (Sistema > Mesa, só administrador). Abre só para olhar; para trocar é preciso digitar SIM. Tem botão "Voltar ao padrão de fábrica". Nunca entra em cena nem em configuração guardada. Testada na mesa real.
+- feat: botão "Limpar solo" e aviso quando a mesa está ocupada por outro aparelho.
+- feat: a busca da mesa na rede aceita qualquer modelo AXIOS e anota qual é. Se a mesa responder com outro modelo que não a 24S, o painel só olha e o administrador pode liberar de propósito.
+- feat: ferramentas ANTES_DE_ATUALIZAR e DEPOIS_DE_ATUALIZAR (só leitura): guardam uma foto da mesa e dizem depois se ainda é seguro escrever.
+- docs: checklist do dia da atualização da mesa e análise da interface nova da Duonn (firmware AX24S DUONN-RD 1.0.2).
+- docs: mapeamento na mesa de PHONES, efeitos, TAP TEMPO, DIGI, grupos de mute e filtros HP/LP; tipo e inclinação dos filtros e bypass do EQ no painel.
+
 ## 1.14.1 - 2026-12-11
 
 - build: front novo atualizado
