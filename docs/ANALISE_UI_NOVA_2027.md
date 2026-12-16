@@ -64,7 +64,8 @@ Cópia completa e arquivos extraídos em `software-original/AXIOS32-ui-2027/` (f
 - [x] Busca da mesa aceita qualquer título `AXIOS*` e guarda o modelo lido (`Achado.modelo`). Mesa de outro modelo aparece com aviso em vermelho e não é oferecida com um toque nem como sugestão automática; o IP digitado continua valendo. Feito no servidor (`descoberta.py`). O app direto não lê a página (sem CORS), então segue como antes.
 - [x] Servidor (`mesa.py`) e app direto (`mesaDireta/cliente.ts`) tratam fechamento 1008/1013: esperam pelo menos 3 s e mandam `motivo` no `status_conexao`. O selo vira "Mesa ocupada por outro aparelho" e a janela de reconectar explica. `/api/info` traz `motivo_desconexao`.
 - [x] Botão **Limpar solo (n)** no topo do Mixer e no Início, só quando há solo ligado. Desliga o solo A dos canais que a pessoa pode mexer (o solo de AUX e FX é só leitura).
-- [ ] Desenho das telas de roteamento (grade "canal físico × canal lógico") e de GEQ Insert, ainda sem escrita.
+- [x] Roteamento INPUT/OUTPUT no painel: **Sistema > Mesa > Roteamento de entradas e saídas** (só administrador). Abre só para olhar (mostra o que difere da fábrica); para trocar, digitar `SIM`. Troca igual à do app original (quem tinha o valor fica em 0) e botão "Voltar ao padrão de fábrica" com confirmação. IDs `0x0B2F..0x0B46` (entradas, 24) e `0x0B49..0x0B50` (saídas, 8). Nunca entra em cena, foto de configuração nem cena importada (`tipo = "roteamento"`). **Ainda não testado na mesa real**: só simulador e testes automáticos. Roteiro de teste guiado: ver abaixo.
+- [ ] GEQ Insert (desenho, sem escrita): depende de mapear na mesa já atualizada.
 
 **Antes de atualizar a mesa** (com a mesa, só leitura):
 - [ ] Rodar `ferramentas/varredura.py` com a mesa num estado conhecido e guardar como base.
@@ -75,3 +76,12 @@ Cópia completa e arquivos extraídos em `software-original/AXIOS32-ui-2027/` (f
 - [ ] Ver o título da página e a versão; rodar uma nova varredura e comparar com a base.
 - [ ] Testar se dois clientes ao mesmo tempo ainda derrubam a mesa, e com qual código de fechamento.
 - [ ] Mapear GEQ INSERT, SOLO MODE, PHANTOM GROUP, SIGNAL e RECORD, pelo mesmo método usado para o DIGI.
+
+
+## Teste guiado do roteamento (na mesa real, quando houver tempo)
+Só com amplificadores desligados e uma pessoa ao lado da mesa. Uma conexão só (painel **ou** app original, nunca os dois).
+1. Sistema > Roteamento de entradas e saídas: conferir que tudo aparece "como veio de fábrica" (igual ao que o app original mostra).
+2. Liberar com SIM. Trocar CH23 para o conector 24 e conferir no app original (SYSTEM > INPUT) que mostra o mesmo; CH24 deve ficar em "Nenhum".
+3. Voltar ao padrão de fábrica pelo botão e conferir que voltou tudo (leitura direta `0x0B2F..0x0B46`).
+4. Repetir nas Saídas com AUX7/AUX8.
+5. Se algo não voltar: RESET do app original (escreve muita coisa) é a saída de emergência.

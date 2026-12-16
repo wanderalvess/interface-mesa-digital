@@ -9,7 +9,7 @@ import { valoresLidos } from "./mesa";
 export const CHAVE_INSTANTANEOS = "instantaneos_meus";
 export const MAX_INSTANTANEOS = 30;
 export const PAUSA_ENTRE_ESCRITAS_MS = 25;
-const TIPOS_FORA = new Set(["48v", "hiz", "link", "origem", "status", "trava", "modo"]);
+const TIPOS_FORA = new Set(["48v", "hiz", "link", "origem", "status", "trava", "modo", "roteamento"]);
 
 type Linha = [string, number, number, number, number];
 const TABELA = parametros as unknown as Record<string, Linha>;

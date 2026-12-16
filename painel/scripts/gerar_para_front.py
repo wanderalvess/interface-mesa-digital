@@ -59,6 +59,11 @@ def ids_protocolo() -> dict:
     grupos = range(1, P.NUM_MUTE_GROUPS + 1)
     return {
         "canal": canal,
+        # Roteamento: entrada[n-1] = ID do canal LÓGICO n (valor = físico); saida[n-1] = ID da saída FÍSICA n (valor = lógico).
+        "roteamento": {
+            "entrada": [P.BASE_ROTEAMENTO_ENTRADA + i for i in range(P.NUM_ROTEAMENTO_ENTRADAS)],
+            "saida": [P.BASE_ROTEAMENTO_SAIDA + i for i in range(P.NUM_ROTEAMENTO_SAIDAS)],
+        },
         "aux": {
             "master_fader": [nome("AUX{}_MASTER_FADER", k) for k in aux],
             "mute": [nome("AUX{}_MUTE", k) for k in aux],

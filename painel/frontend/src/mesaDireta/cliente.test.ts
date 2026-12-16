@@ -79,7 +79,7 @@ describe("conexão", () => {
     expect(ultimo().url).toBe("ws://172.14.45.1:8088/");
     expect(ultimo().binaryType).toBe("arraybuffer");
     ultimo().abrir();
-    await vi.advanceTimersByTimeAsync(3500);
+    await vi.advanceTimersByTimeAsync(5000); // a leitura inicial é feita aos poucos (cerca de 3,5 s)
     expect(conexoes).toEqual([true]);
     const q = decodificados(ultimo());
     expect(q.some((x) => x.tipo === TIPO_ESCRITA)).toBe(false);

@@ -22,6 +22,8 @@ import websockets
 from websockets.exceptions import ConnectionClosed
 
 from painel.servidor.protocolo import (
+    BASE_ROTEAMENTO_ENTRADA,
+    BASE_ROTEAMENTO_SAIDA,
     BYTE_SEM_SINAL,
     ID_MEDIDOR_DIGI,
     IDS_MEDIDORES,
@@ -94,6 +96,9 @@ class SimuladorMesa:
                     "threshold": 0, "gain": 1200}.get(tipo[len("comp_saida_"):])
         if tipo == "origem":
             return 1  # entrada analógica
+        if tipo == "roteamento":
+            # Fábrica: identidade (canal lógico n recebe o físico n; saída física n leva o lógico n).
+            return pinfo.id - (BASE_ROTEAMENTO_ENTRADA if canal == "rot_entrada" else BASE_ROTEAMENTO_SAIDA) + 1
         if not isinstance(canal, str):
             return None
         if canal.startswith("auxm"):

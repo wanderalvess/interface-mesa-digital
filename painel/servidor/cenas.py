@@ -182,6 +182,9 @@ class GerenciadorCenas:
             except Exception:
                 pass
 
+        # O roteamento (SYSTEM > INPUT/OUTPUT) muda o caminho do sinal: nunca vai para dentro de uma cena.
+        valores = {k: v for k, v in valores.items() if not self._eh_roteamento(k)}
+
         meta = meta_customizada or self._calcular_meta(valores, nomes_canais)
 
         # Salva valores como dicionário com chaves string para JSON
@@ -228,6 +231,11 @@ class GerenciadorCenas:
 
         _gravar_json_atomico(self.arquivo_protecao, {"canais": unicos})
         return unicos
+
+    @staticmethod
+    def _eh_roteamento(pid: int) -> bool:
+        pinfo = obter_parametro(int(pid))
+        return pinfo is not None and pinfo.tipo == "roteamento"
 
     @staticmethod
     def _canal_do_parametro(pid: int) -> Optional[int]:
@@ -280,6 +288,8 @@ class GerenciadorCenas:
         valores_brutos = dados.get("valores", {})
         valores: Dict[int, int] = {int(k): int(v) for k, v in valores_brutos.items()}
         nomes_canais = dados.get("nomes_canais", {})
+        # Cena antiga ou importada que traga roteamento: ignora (carregar cena nunca mexe no caminho do sinal).
+        valores = {pid: v for pid, v in valores.items() if not self._eh_roteamento(pid)}
 
         # Canais com cadeado ficam como estão: nenhum parâmetro deles é aplicado (a cena continua guardando os valores).
         protegidos = set(self.protegidos())

@@ -114,3 +114,18 @@ export const ID_MASTER = ids.master;
 
 /** LINK L&R do master na mesa (16 = ligado). Só leitura: a escrita ainda não foi confirmada na mesa. */
 export const ID_LINK_MAIN = 0x0bf0;
+
+/**
+ * Roteamento (SYSTEM > INPUT e OUTPUT da mesa, confirmado em 2026-12-15).
+ * INPUT é indexado pelo canal LÓGICO (valor = canal físico, 0 = nenhum); OUTPUT, pela saída FÍSICA (valor = canal lógico, 0 = nenhum).
+ */
+const roteamento = (ids as unknown as { roteamento: { entrada: number[]; saida: number[] } }).roteamento;
+export const TOTAL_ROTEAMENTO_ENTRADAS = roteamento.entrada.length;
+export const TOTAL_ROTEAMENTO_SAIDAS = roteamento.saida.length;
+export const idRoteEntrada = (logico: number): number => pegar(roteamento.entrada, logico, "roteamento.entrada");
+export const idRoteSaida = (fisica: number): number => pegar(roteamento.saida, fisica, "roteamento.saida");
+/** Posição (1..n) do ID dentro da tabela de roteamento, ou 0 se não for de roteamento. Serve para o valor de fábrica (identidade). */
+export const posicaoNoRoteamento = (id: number): number => {
+  const i = roteamento.entrada.indexOf(id);
+  return i >= 0 ? i + 1 : roteamento.saida.indexOf(id) + 1;
+};

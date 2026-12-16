@@ -726,6 +726,10 @@ def validar_permissao_parametro(token: str, param_id: int) -> bool:
     if isinstance(canal, str) and canal.startswith("auxm"):
         return gerenciador_auth.verificar_permissao(token, "retorno", int(canal[4:]))
 
+    # 1a. Roteamento de entradas e saídas (muda o caminho do sinal): só o administrador
+    if isinstance(canal, str) and canal in ("rot_entrada", "rot_saida"):
+        return gerenciador_auth.verificar_permissao(token, "admin")
+
     # 1c. DIGI e retornos FX: mesmo direito do Master
     if isinstance(canal, str) and canal in ("digi", "fx1", "fx2"):
         return gerenciador_auth.verificar_permissao(token, "master")

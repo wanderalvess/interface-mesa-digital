@@ -171,6 +171,10 @@ IDS_EQ_CANAL_HP: set[int] = {
 
 
 # --- Mapeado com o app nativo (sessão de 2026-11-13; ver PROTOCOLO.md) ---
+BASE_ROTEAMENTO_ENTRADA = 0x0B2F   # SYSTEM > INPUT: 0x0B2F + (canal lógico - 1) = canal físico (0 = nenhum)
+NUM_ROTEAMENTO_ENTRADAS = 24
+BASE_ROTEAMENTO_SAIDA = 0x0B49    # SYSTEM > OUTPUT: 0x0B49 + (saída física - 1) = canal lógico AUX (0 = nenhum)
+NUM_ROTEAMENTO_SAIDAS = 8
 BASE_GEQ_L = 0x0A27            # GEQ da saída MAIN L: banda b = 0x0A27 + 4*(b-1), 15 bandas de 25 Hz a 12 kHz
 OFFSET_GEQ_R = 0x006D          # MAIN R = L + 0x6D
 NUM_BANDAS_GEQ = 15
@@ -1346,6 +1350,25 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             IDS_EQ_CANAL_FREQ.add(Q + 7 + 4 * b)
             _fx(Q + 8 + 4 * b, f"peqfx_ganho_{b + 1}", EQ_CANAL_GANHO_MIN, EQ_CANAL_GANHO_MAX, f"PEQ do retorno FX{n}, banda {b + 1}: ganho (380..620)")
             _fx(Q + 9 + 4 * b, f"peqfx_q_{b + 1}", EQ_CANAL_Q_MIN, EQ_CANAL_Q_MAX, f"PEQ do retorno FX{n}, banda {b + 1}: Q")
+
+    # Roteamento SYSTEM > INPUT e SYSTEM > OUTPUT (CONFIRMADO no app original em 2026-12-15, ver PROTOCOLO.md).
+    # INPUT: indexado pelo canal LÓGICO (CH1..24), valor = canal FÍSICO (0 = nenhum).
+    # OUTPUT: indexado pela saída FÍSICA (AUX1..8), valor = canal LÓGICO (0 = nenhum). A indexação é inversa entre as duas.
+    # Muda o caminho do sinal: nunca entra em cena, foto de configuração nem macro (tipo "roteamento").
+    for c in range(1, NUM_ROTEAMENTO_ENTRADAS + 1):
+        pid = BASE_ROTEAMENTO_ENTRADA + (c - 1)
+        mapa[pid] = ParametroInfo(
+            id=pid, canal="rot_entrada", tipo="roteamento", min_val=0, max_val=NUM_ROTEAMENTO_ENTRADAS,
+            nome=f"ROT_ENTRADA_LOGICO_{c}", descricao=f"Roteamento INPUT: canal físico que alimenta o canal lógico CH{c} (0 = nenhum)",
+            somente_leitura=False,
+        )
+    for a in range(1, NUM_ROTEAMENTO_SAIDAS + 1):
+        pid = BASE_ROTEAMENTO_SAIDA + (a - 1)
+        mapa[pid] = ParametroInfo(
+            id=pid, canal="rot_saida", tipo="roteamento", min_val=0, max_val=NUM_ROTEAMENTO_SAIDAS,
+            nome=f"ROT_SAIDA_FISICA_{a}", descricao=f"Roteamento OUTPUT: canal lógico (AUX) que sai pela saída física {a} (0 = nenhum)",
+            somente_leitura=False,
+        )
 
     return mapa
 

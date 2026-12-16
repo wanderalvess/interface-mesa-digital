@@ -1,6 +1,7 @@
 // Mesa simulada que roda dentro do app: um "socket" que fala o protocolo da AXIOS 24S (leitura, escrita com eco,
 // medidores animados). Serve para ver e testar o app inteiro sem a mesa real. Espelha painel/servidor/simulador.py.
 import ids from "../api/gerado/ids-protocolo.json";
+import { posicaoNoRoteamento } from "../dominio/ids";
 import type { SocketMesa } from "./cliente";
 import {
   calcularCrc,
@@ -55,6 +56,7 @@ export function estadoInicialSimulado(): Map<number, number> {
     else if (t === "comp_release") v = 5000;
     else if (t === "comp_ganho") v = 1200;
     else if (t === "comp_gain") v = 1200;
+    else if (t === "roteamento") v = posicaoNoRoteamento(id); // fábrica: identidade
     estado.set(id, Math.min(info.max, Math.max(info.min, v)));
   }
   for (let c = 0; c < CANAIS_ATIVOS; c++) {
