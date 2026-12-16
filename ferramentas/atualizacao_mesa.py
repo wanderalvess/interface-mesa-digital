@@ -33,7 +33,7 @@ MODELO_DO_PAINEL = "AXIOS24S"
 IP_PADRAO = "192.168.1.1"
 
 _TITULO = re.compile(rb"<title>\s*([^<]{0,60}?)\s*</title>", re.IGNORECASE)
-_VERSAO = re.compile(rb"(?i)(?:version|vers.{1,2}o|firmware|build|fw)[\s\"':=_-]{0,4}v?(\d[0-9A-Za-z._-]{1,20})")
+_VERSAO = re.compile(rb"(?i)\b(?:version|vers.{1,2}o|firmware|build|fw)[\s\"':=_-]{0,4}v?(\d{1,4}(?:\.\d{1,4}){1,3}[A-Za-z0-9_-]{0,8})(?![A-Za-z0-9.])")
 
 
 def _norm(modelo: Optional[str]) -> str:
