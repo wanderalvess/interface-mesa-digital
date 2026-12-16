@@ -3047,6 +3047,23 @@
         "summary": "Conectar Mesa Endpoint"
       }
     },
+    "/api/mesa/liberar-modelo": {
+      "post": {
+        "description": "O administrador confirma que o painel pode escrever numa mesa que respondeu como outro modelo (até reiniciar o painel).",
+        "operationId": "liberar_modelo_da_mesa_api_mesa_liberar_modelo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liberar Modelo Da Mesa"
+      }
+    },
     "/api/mesa/modo-demo": {
       "get": {
         "description": "Retorna se o modo demonstração está ativo.",

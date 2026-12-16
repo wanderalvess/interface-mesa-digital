@@ -6,6 +6,7 @@ import { BarraInferior } from "./componentes/BarraInferior";
 import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
 import { ChipPedidos } from "./componentes/ChipPedidos";
 import { ChipSeguindo } from "./componentes/ChipSeguindo";
+import { FaixaModoSeguro } from "./componentes/FaixaModoSeguro";
 import { SeloConexao } from "./componentes/SeloConexao";
 import { SomDemo } from "./componentes/SomDemo";
 import { FaixaAtualizacao } from "./componentes/FaixaAtualizacao";
@@ -258,6 +259,7 @@ export function App() {
         <MenuTelas />
       )}
       {!cheia && !modoDireto.value && <FaixaAtualizacao />}
+      {logado && <FaixaModoSeguro />}
       {nomeDaPrevia.value && (
         <div class="faixa-previa" role="status">
           <span>

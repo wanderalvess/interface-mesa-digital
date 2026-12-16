@@ -228,6 +228,7 @@ export const api = {
   definirModoDemo: (ativo: boolean) => chamar<{ sucesso: boolean; modo_demo: boolean }>("POST", "/api/mesa/modo-demo", { ativo }),
   conectarMesa: (ip: string, apenasTestar: boolean) =>
     chamar<RespostaTesteMesa>("POST", "/api/mesa/conectar", { ip, porta: 8088, apenas_testar: apenasTestar }),
+  liberarModelo: () => chamar<{ sucesso: boolean }>("POST", "/api/mesa/liberar-modelo"),
   procurarMesa: () => chamar<RespostaProcuraMesa>("POST", "/api/mesa/procurar"),
   perfis: () => chamar<RespostaPerfis>("GET", "/api/auth/perfis"),
   salvarPerfil: (papel: string, permissoes: Permissoes) =>

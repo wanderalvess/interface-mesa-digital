@@ -58,4 +58,6 @@ def isolar_painel(tmp_path, monkeypatch):
     monkeypatch.setattr(api_mod, "gerenciador_monitor", GerenciadorMonitor(api_mod.gerenciador_auth))
     # Só nos testes o cliente sem conexão pode atualizar o estado local (em produção recusa).
     monkeypatch.setattr(ClienteMesa, "permitir_estado_local", True)
+    # Os testes não pedem a página HTTP da mesa (a conferência de modelo tem testes próprios).
+    monkeypatch.setattr(ClienteMesa, "verificar_modelo", False)
     yield

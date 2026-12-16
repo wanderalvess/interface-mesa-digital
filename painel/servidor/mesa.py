@@ -124,10 +124,36 @@ class MesaDesconectadaError(ConnectionError):
     """Comando recusado porque a mesa está desconectada (nada foi enviado)."""
 
 
+class MesaSomenteLeituraError(MesaDesconectadaError):
+    """Comando recusado porque a mesa parece ser de outro modelo (o painel só conhece a AXIOS 24S). Nada foi enviado."""
+
+
+MODELO_DO_PAINEL = "AXIOS24S"
+
+
+def _sem_separadores(texto: Optional[str]) -> str:
+    return "".join(ch for ch in (texto or "").upper() if ch not in " _-")
+
+
+def motivo_modelo_desconhecido(modelo: Optional[str]) -> Optional[str]:
+    """Texto para a pessoa quando a página da mesa diz que ela é de outro modelo. None = pode escrever.
+
+    Se a página não pôde ser lida (modelo None), não se bloqueia: ler a página é só uma conferência extra
+    e a Wi-Fi/rede da mesa nem sempre deixa."""
+    if modelo is None or _sem_separadores(modelo) == MODELO_DO_PAINEL:
+        return None
+    return (f"A mesa respondeu como {modelo}, e este painel só conhece a AXIOS 24S. Por segurança ele só mostra: "
+            "escrever com os números de outro modelo poderia mexer no ajuste errado. Confirme com o suporte e, se tiver certeza, "
+            "o administrador pode liberar.")
+
+
 class ClienteMesa:
     """Gerencia a conexão única com a mesa de som digital AXIOS 24S."""
 
     permitir_estado_local = False
+    # Confere o modelo na página da mesa a cada conexão e recusa escrita se for de outro modelo.
+    # Só os testes desligam (testes/conftest.py).
+    verificar_modelo = True
 
     def __init__(
         self,
@@ -196,6 +222,12 @@ class ClienteMesa:
         self.total_reconexoes: int = 0
         # Por que a última conexão caiu, em texto para a pessoa (None = sem motivo conhecido).
         self.motivo_desconexao: Optional[str] = None
+        # Modelo lido na página da mesa e, se for outro que não a 24S, por que o painel só olha.
+        self.modelo_da_mesa: Optional[str] = None
+        self.motivo_so_leitura: Optional[str] = None
+        self.modelo_liberado: bool = False  # o administrador confirmou que pode escrever mesmo assim (vale até reiniciar o painel)
+        self._modelo_verificado: bool = False
+        self._tarefa_modelo: Optional[asyncio.Task] = None
         self.ultimo_codigo_fechamento: Optional[int] = None
         self.atraso_ultima_leitura_ms: Optional[float] = None
         self._tempo_envio_leitura: Optional[float] = None
@@ -376,6 +408,10 @@ class ClienteMesa:
                     self._websocket = ws
                     self.conectado = True
                     self.motivo_desconexao = None
+                    self._modelo_verificado = False
+                    self.motivo_so_leitura = None
+                    if self.verificar_modelo:
+                        self._tarefa_modelo = asyncio.create_task(self._verificar_modelo(self.ip))
                     espera = self.reconexao_inicial  # Conexão bem-sucedida reseta o backoff
                     self.total_reconexoes += 1
                     self._log(f"Conectado com sucesso à mesa em {uri}!")
@@ -552,6 +588,37 @@ class ClienteMesa:
     # Escrita de parâmetros com Limitação de Taxa (Throttling / Coalescing)
     # -----------------------------------------------------------------------
 
+    def _checar_escrita_permitida(self) -> None:
+        """Recusa escrever enquanto o modelo não foi conferido ou se a mesa parece ser de outro modelo."""
+        if not self.verificar_modelo or self.modelo_liberado:
+            return
+        if self.motivo_so_leitura:
+            raise MesaSomenteLeituraError(self.motivo_so_leitura)
+        if self.conectado and not self._modelo_verificado:
+            raise MesaSomenteLeituraError("Conferindo o modelo da mesa. Espere um instante e tente de novo.")
+
+    async def _verificar_modelo(self, ip: str) -> None:
+        """Pede a página da mesa (HTTP comum, sem WebSocket) e decide se o painel pode escrever."""
+        from painel.servidor import descoberta
+
+        try:
+            modelo = await descoberta.modelo_da_pagina(ip, descoberta.PORTA_HTTP, descoberta.TEMPO_HTTP)
+        except Exception:  # a conferência nunca pode derrubar a conexão
+            modelo = None
+        if not self.conectado or ip != self.ip:
+            return
+        self.modelo_da_mesa = modelo
+        self.motivo_so_leitura = motivo_modelo_desconhecido(modelo)
+        self._modelo_verificado = True
+        if self.motivo_so_leitura and not self.modelo_liberado:
+            self._log(f"Mesa de outro modelo ({modelo}): o painel fica só olhando.")
+        self._notificar_conexao(True)  # reenvia o status, agora com o aviso (ou sem)
+
+    def liberar_modelo(self) -> None:
+        """O administrador confirmou que pode escrever mesmo com o modelo diferente (vale até reiniciar)."""
+        self.modelo_liberado = True
+        self._notificar_conexao(self.conectado)
+
     async def definir(self, pid: int, valor: int, espelhar: bool = True) -> None:
         """Define o valor de um parâmetro respeitando segurança e limite de taxa.
 
@@ -576,6 +643,7 @@ class ClienteMesa:
         # Validação estrita de segurança (Seção 4 do plano)
         validar_parametro(pid, valor & 0x7FFF if eh_envio else valor)
 
+        self._checar_escrita_permitida()
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("A mesa está desconectada: o comando não foi enviado.")
 
@@ -625,6 +693,9 @@ class ClienteMesa:
         recebimento do eco da mesa ('mover o fader no código gera eco e atualiza o estado').
         Se desconectado, atualiza o estado local diretamente.
         """
+        if self.verificar_modelo and not self.modelo_liberado and self.conectado and (self.motivo_so_leitura or not self._modelo_verificado):
+            self._log(f"Escrita em 0x{pid:04x} descartada: modelo da mesa não conferido ou diferente.")
+            return
         if self._websocket is not None and self.conectado:
             try:
                 quadro = quadro_set(pid, valor, validar=False)
@@ -683,6 +754,7 @@ class ClienteMesa:
         "Botão visível 'Silenciar tudo' (mute geral), com confirmação para desfazer."
         Mute confirmado na mesa real: 0 = mutado, 1 = aberto.
         """
+        self._checar_escrita_permitida()
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("A mesa está desconectada: o comando não foi enviado.")
         self._log("Acionando SILENCIAR TUDO (mute geral)...")
@@ -739,6 +811,7 @@ class ClienteMesa:
         if ligar and not confirmacao:
             raise ValueError("Confirmação obrigatória: marque a caixa confirmando microfone condensador.")
 
+        self._checar_escrita_permitida()
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("A mesa está desconectada: a sequência de 48V não foi iniciada.")
 
@@ -757,6 +830,7 @@ class ClienteMesa:
         await asyncio.sleep(1.0)
 
         # Se desconectou durante o sleep, interrompe deixando o canal mutado
+        self._checar_escrita_permitida()
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("Mesa desconectou durante a sequência de 48V. O canal permanece mutado.")
 
@@ -766,7 +840,8 @@ class ClienteMesa:
         # 5. Se ligando, espera 3 segundos
         if ligar:
             await asyncio.sleep(3.0)
-            if not self.conectado and not self.permitir_estado_local:
+            self._checar_escrita_permitida()
+        if not self.conectado and not self.permitir_estado_local:
                 raise MesaDesconectadaError("Mesa desconectou durante a espera de estabilização do 48V. O canal permanece mutado.")
 
         # 6. Reabre o canal só se estava aberto antes
@@ -1164,6 +1239,7 @@ class ClienteMesa:
         """
         quadro = quadro_media(comando)
         # REVISÃO (Claude): sem conexão, não finge sucesso (mesma regra de definir()).
+        self._checar_escrita_permitida()
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("A mesa está desconectada: o comando de mídia não foi enviado.")
         if self._websocket is not None and self.conectado:

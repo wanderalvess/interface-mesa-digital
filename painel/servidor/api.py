@@ -704,6 +704,13 @@ def limitar_pelo_perfil(token: str, param_id: int, valor: int) -> int:
     return min(valor, max(TETO_SIMPLES, atual))
 
 
+def motivo_so_leitura_atual() -> Optional[str]:
+    """Por que o painel só olha a mesa agora (mesa de outro modelo), ou None se pode escrever."""
+    if mesa_cliente is None or not mesa_cliente.conectado or getattr(mesa_cliente, "modelo_liberado", False):
+        return None
+    return getattr(mesa_cliente, "motivo_so_leitura", None)
+
+
 def validar_permissao_parametro(token: str, param_id: int) -> bool:
     """Verifica se o token possui permissão para modificar o parâmetro param_id."""
     pinfo = obter_parametro(param_id)
@@ -824,6 +831,8 @@ async def lifespan(app: FastAPI):
                 "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
                 # Por que caiu, quando a mesa disse (ex.: outro aparelho no controle). None = sem motivo conhecido.
                 "motivo": None if conectado or not mesa_cliente else getattr(mesa_cliente, "motivo_desconexao", None),
+                # Mesa de outro modelo: o painel só olha. None = pode escrever.
+                "so_leitura": motivo_so_leitura_atual(),
             }),
             loop,
         )
@@ -1132,6 +1141,8 @@ async def obter_info(request: Request):
         "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
         "atraso_leitura_ms": atraso,
         "motivo_desconexao": getattr(mesa_cliente, "motivo_desconexao", None) if mesa_cliente and not mesa_cliente.conectado else None,
+        "modelo_da_mesa": getattr(mesa_cliente, "modelo_da_mesa", None) if mesa_cliente else None,
+        "so_leitura": motivo_so_leitura_atual(),
     }
     if logado and mesa_cliente:
         info["ip_mesa"] = mesa_cliente.ip
@@ -2412,6 +2423,16 @@ async def definir_modo_demo(cmd: ComandoModoDemo, _token: str = Depends(exigir_a
     }
 
 
+@app.post("/api/mesa/liberar-modelo")
+async def liberar_modelo_da_mesa(_token: str = Depends(exigir_admin)):
+    """O administrador confirma que o painel pode escrever numa mesa que respondeu como outro modelo (até reiniciar o painel)."""
+    if mesa_cliente is None or not mesa_cliente.conectado:
+        raise HTTPException(status_code=503, detail="A mesa está desconectada.")
+    mesa_cliente.liberar_modelo()
+    logger.warning("Administrador liberou a escrita numa mesa de modelo %s.", getattr(mesa_cliente, "modelo_da_mesa", None))
+    return {"sucesso": True}
+
+
 # ---------------------------------------------------------------------------
 # WebSocket para Celulares e Tablets (Protegido por Token)
 # ---------------------------------------------------------------------------
@@ -2464,6 +2485,7 @@ async def websocket_endpoint(websocket: WebSocket):
             "cena_ativa": gerenciador_cenas.cena_ativa,
             "cenas": gerenciador_cenas.listar_cenas(),
             "ip_mesa": mesa_cliente.ip,
+            "so_leitura": motivo_so_leitura_atual(),
             "modo_demo": gerenciador_modo_demo.ativo,
             "usuario": usuario_info,
             "monitor_pendentes": gerenciador_monitor.pendentes(),

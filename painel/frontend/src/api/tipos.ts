@@ -156,6 +156,8 @@ export interface MsgEstadoInicial {
   conectado: boolean;
   estado_lido?: boolean;
   ip_mesa?: string;
+  /** Mesa de outro modelo: o painel só olha. */
+  so_leitura?: string | null;
   nomes?: Record<string, string>;
   cenas?: Cena[];
   cena_ativa?: string;
@@ -187,6 +189,8 @@ export interface MsgStatusConexao {
   estado_lido?: boolean;
   /** Por que a mesa caiu, quando ela disse (ex.: outro aparelho no controle). */
   motivo?: string | null;
+  /** Mesa de outro modelo: o painel só olha. null/ausente = pode escrever. */
+  so_leitura?: string | null;
 }
 export interface MsgEstadoLido {
   tipo: "estado_lido";

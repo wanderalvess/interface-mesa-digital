@@ -4,6 +4,7 @@ import type { CredenciaisLogin, Usuario } from "../api/tipos";
 import { apagarToken, guardarToken } from "../api/token";
 import { ehAdmin, perfilSomenteLeitura } from "../dominio/permissoes";
 import { seguindo } from "./espelho";
+import { motivoSoLeitura } from "./modoSeguro";
 
 // Quem está logado e o que pode fazer. O servidor valida tudo de novo; aqui só decidimos o que mostrar.
 
@@ -13,8 +14,8 @@ export const sessaoVerificada = signal(false);
 
 export const permissoes = computed(() => usuario.value?.permissoes ?? {});
 export const admin = computed(() => (usuario.value ? ehAdmin(usuario.value.papel, permissoes.value) : false));
-/** Perfil que só olha, ou aparelho que está seguindo outro (só olhando). */
-export const somenteLeitura = computed(() => (usuario.value ? seguindo.value !== null || perfilSomenteLeitura(permissoes.value, admin.value) : false));
+/** Perfil que só olha, aparelho que está seguindo outro, ou mesa de outro modelo (o painel só olha). */
+export const somenteLeitura = computed(() => (usuario.value ? seguindo.value !== null || motivoSoLeitura.value !== null || perfilSomenteLeitura(permissoes.value, admin.value) : false));
 
 /** Enquanto o administrador "vê como" outro perfil, guarda aqui o usuário verdadeiro. */
 export const usuarioOriginal = signal<Usuario | null>(null);

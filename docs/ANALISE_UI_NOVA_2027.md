@@ -67,13 +67,13 @@ Cópia completa e arquivos extraídos em `software-original/AXIOS32-ui-2027/` (f
 - [x] Roteamento INPUT/OUTPUT no painel: **Sistema > Mesa > Roteamento de entradas e saídas** (só administrador). Abre só para olhar (mostra o que difere da fábrica); para trocar, digitar `SIM`. Troca igual à do app original (quem tinha o valor fica em 0) e botão "Voltar ao padrão de fábrica" com confirmação. IDs `0x0B2F..0x0B46` (entradas, 24) e `0x0B49..0x0B50` (saídas, 8). Nunca entra em cena, foto de configuração nem cena importada (`tipo = "roteamento"`). **Ainda não testado na mesa real**: só simulador e testes automáticos. Roteiro de teste guiado: ver abaixo.
 - [ ] GEQ Insert (desenho, sem escrita): depende de mapear na mesa já atualizada.
 
-**Antes de atualizar a mesa** (com a mesa, só leitura):
-- [ ] Rodar `ferramentas/varredura.py` com a mesa num estado conhecido e guardar como base.
-- [ ] Salvar a página atual da mesa (`http://192.168.1.1/`) em `software-original/`.
-- [ ] Anotar a versão exata do firmware.
+**Antes de atualizar a mesa** (com a mesa, só leitura): rodar **`ANTES_DE_ATUALIZAR.bat`** (feito em 16/12, ainda não rodado na mesa). Ele guarda a página da mesa, o que ela diz de versão e uma varredura de todos os IDs em `software-original/atualizacoes/antes_AAAAMMDD_HHMM/` (fora do git).
+- [ ] Rodar `ANTES_DE_ATUALIZAR.bat` com painel e app original fechados.
+- [ ] Anotar à mão a versão que a tela da mesa mostra (SYSTEM > VERSION), foto da frente e do número de série.
+- [ ] Confirmar com o suporte (WhatsApp 11 97393-4690): arquivo da **Linha S, modelo 24S** (o site avisa que S e E não são compatíveis), como voltar se falhar, e que o Wi-Fi nativo da mesa deve ficar desligado durante a atualização. O passo a passo oficial é em vídeo; não há firmware para baixar no site por enquanto (página "em construção" em 16/12).
 
-**Depois de atualizar** (testes guiados, amplificadores desligados, CH24):
-- [ ] Ver o título da página e a versão; rodar uma nova varredura e comparar com a base.
+**Depois de atualizar** (testes guiados, amplificadores desligados, CH24): rodar **`DEPOIS_DE_ATUALIZAR.bat`**. Ele refaz a leitura, compara com o "antes" e dá o veredito **SEGURO / CONFERIR / NAO_ESCREVA** (modelo diferente, IDs do painel que sumiram, mesa respondendo muito menos, valores restaurados, IDs novos).
+- [ ] Rodar `DEPOIS_DE_ATUALIZAR.bat` e ler o relatório.
 - [ ] Testar se dois clientes ao mesmo tempo ainda derrubam a mesa, e com qual código de fechamento.
 - [ ] Mapear GEQ INSERT, SOLO MODE, PHANTOM GROUP, SIGNAL e RECORD, pelo mesmo método usado para o DIGI.
 
@@ -85,3 +85,7 @@ Só com amplificadores desligados e uma pessoa ao lado da mesa. Uma conexão só
 3. Voltar ao padrão de fábrica pelo botão e conferir que voltou tudo (leitura direta `0x0B2F..0x0B46`).
 4. Repetir nas Saídas com AUX7/AUX8.
 5. Se algo não voltar: RESET do app original (escreve muita coisa) é a saída de emergência.
+
+
+## Proteção automática (16/12): mesa de outro modelo = painel só olha
+O servidor pede a página da mesa (HTTP comum, sem WebSocket) a cada conexão. Se o título for outro modelo que não AXIOS 24S (ex.: AXIOS32), **recusa toda escrita**, mostra a faixa "Só olhando" e o perfil vira somente leitura em todos os aparelhos. Até a conferência terminar (um instante), também não escreve. Se a página não puder ser lida, não bloqueia. O administrador pode "Liberar mesmo assim" (vale até reiniciar o painel). O app Android sem o PC não tem essa conferência (não consegue ler a página: CORS).
