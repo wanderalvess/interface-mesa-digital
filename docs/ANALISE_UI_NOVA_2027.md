@@ -91,6 +91,14 @@ Só com amplificadores desligados e uma pessoa ao lado da mesa. Uma conexão só
 O servidor pede a página da mesa (HTTP comum, sem WebSocket) a cada conexão. Se o título for outro modelo que não AXIOS 24S (ex.: AXIOS32), **recusa toda escrita**, mostra a faixa "Só olhando" e o perfil vira somente leitura em todos os aparelhos. Até a conferência terminar (um instante), também não escreve. Se a página não puder ser lida, não bloqueia. O administrador pode "Liberar mesmo assim" (vale até reiniciar o painel). O app Android sem o PC não tem essa conferência (não consegue ler a página: CORS).
 
 
+## Firmware 1.0.3 (16/12, mesmo dia): usar este, não o 1.0.2
+
+Recebido o `AX24S DUONN-RD 1.0.3.zip` (SHA-256 do zip `637fef711539404a80d59f7bc47e5e9f52976cd5dbfdcb48f104e77c9bb841ac`), guardado em `software-original/atualizacao-AX24S-DUONN-RD-1.0.3/` (fora do git). Comparado com o 1.0.2, sem executar nada:
+- `Duonn Firmware Updater.exe` e `.dmg`: **idênticos**. `.SP1`: **idêntico**.
+- `.SP6` (o firmware principal, cifrado): mesmo tamanho, conteúdo **diferente**. Não dá para ler o que mudou.
+- `APP.exe` recompilado. O 1.0.2 trazia pistas de teste do fabricante (variáveis `DUONN_LOG`, `DUONN_CAPTURA`, `DUONN_PORTA`, mensagens "etapa 1 ok"); o 1.0.3 não tem mais nenhuma. Parece uma versão de teste trocada pela versão final. O que mudou na interface embutida não deu para ver.
+- Conclusão: tratar a 1.0.2 como **descartada**. Para o dia da atualização vale só a 1.0.3.
+
 ## Firmware recebido: AX24S DUONN-RD 1.0.2 (16/12)
 Guardado em `software-original/atualizacao-AX24S-DUONN-RD-1.0.2/` (fora do git; firmware nunca entra no repositório). SHA-256 do zip: `76813824abe6b44899411d8167678d6c20f470df2737816f211e3e288527c205`. **Não foi executado nada**: só li cabeçalhos e textos.
 - **É para a 24S** ("AX24S" no nome). Os arquivos `.SP1` e `.SP6` têm o mesmo cabeçalho dos firmwares da 24S que já temos (`AX24S.26.08.31.003.SP1` e `AX24S.26.09.03.003.SP6`, em `software-original/atualização AXIOS 24 S`), mas o conteúdo é cifrado: não dá para ver o modelo lá dentro.

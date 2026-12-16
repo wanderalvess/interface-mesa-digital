@@ -1,4 +1,4 @@
-# Checklist do dia da atualização da mesa (AX24S DUONN-RD 1.0.2)
+# Checklist do dia da atualização da mesa (AX24S DUONN-RD 1.0.3)
 
 Para quem vai à igreja. Marque cada item. **Se algum passo marcado "PARE" der errado, não siga: fale com o suporte.**
 Contexto e o que já sabemos do pacote: [`ANALISE_UI_NOVA_2027.md`](ANALISE_UI_NOVA_2027.md).
@@ -11,12 +11,12 @@ Contexto e o que já sabemos do pacote: [`ANALISE_UI_NOVA_2027.md`](ANALISE_UI_N
 
 ## 1. Dias antes (de casa)
 - [ ] **Perguntar ao suporte** (WhatsApp 11 97393-4690), mandando foto da frente da mesa e do número de série:
-  - [ ] O arquivo `AX24S DUONN-RD 1.0.2` é o certo para a **Linha S, modelo AXIOS 24S**?
+  - [ ] O arquivo `AX24S DUONN-RD 1.0.3` é o certo para a **Linha S, modelo AXIOS 24S**?
   - [ ] O passo a passo exato (o site só tem vídeo). Precisa de roteador ou de 2 cabos? (o site só diz isso do Axios 32)
   - [ ] **Dá para voltar à versão atual** (26.09.03.003) se algo der errado? Como? O `DFUTool.exe` antigo serve?
   - [ ] Wi-Fi da própria mesa precisa ficar **desligado** durante a atualização? (o site manda desligar)
   - [ ] O que acontece com as cenas e os ajustes guardados na mesa?
-- [ ] Conferir que a pasta `software-original/atualização AXIOS 24 S` (firmware atual) e `software-original/atualizacao-AX24S-DUONN-RD-1.0.2` (novo) estão no PC **e numa cópia fora dele** (pen drive ou nuvem **privada**). Firmware **nunca** vai para o GitHub.
+- [ ] Conferir que a pasta `software-original/atualização AXIOS 24 S` (firmware atual) e `software-original/atualizacao-AX24S-DUONN-RD-1.0.3` (novo; a 1.0.2 fica guardada, mas **não usar**) estão no PC **e numa cópia fora dele** (pen drive ou nuvem **privada**). Firmware **nunca** vai para o GitHub.
 - [ ] Ter o PC da igreja carregado/ligado na tomada, com cabo de rede para a mesa (mesa `192.168.1.1`, PC `192.168.1.50`).
 - [ ] Avisar a equipe que a mesa ficará fora do ar nesse dia.
 
@@ -25,7 +25,7 @@ Contexto e o que já sabemos do pacote: [`ANALISE_UI_NOVA_2027.md`](ANALISE_UI_N
 - [ ] Fechar o painel e o app original em **todos** os aparelhos (celulares, tablets). A mesa só aceita um controle.
 - [x] Versão na tela da mesa (SYSTEM > VERSION), anotada em 16/12/2026: **`AX24S .25.09.12.001`**, nome do aparelho `AXIOS24S`.
 - [ ] **Anotar** (foto serve): frente da mesa; número de série.
-- Atenção: o firmware antigo guardado em `software-original/atualização AXIOS 24 S` é `26.08.31.003` (SP1) e `26.09.03.003` (SP6), **mais novo** que o da mesa (`25.09.12.001`). Ou seja, a mesa não está nem nesse. Peça ao suporte qual é o passo certo a partir do `25.09.12.001` até o `DUONN-RD 1.0.2`.
+- Atenção: o firmware antigo guardado em `software-original/atualização AXIOS 24 S` é `26.08.31.003` (SP1) e `26.09.03.003` (SP6), **mais novo** que o da mesa (`25.09.12.001`). Ou seja, a mesa não está nem nesse. Peça ao suporte qual é o passo certo a partir do `25.09.12.001` até o `DUONN-RD 1.0.3`.
 - [ ] **Exportar as cenas** da mesa/painel (o app novo marca cenas com `"duonn_rd":1` e pode não aceitar as antigas). Guardar o arquivo fora do PC também.
 - [ ] No painel: **Configurações guardadas > exportar** (cópia do que o painel lê da mesa) e o backup do painel (Sistema > Backup).
 - [ ] Anotar à mão os nomes dos canais e a cena em uso, se não estiverem exportados.
@@ -38,7 +38,7 @@ Contexto e o que já sabemos do pacote: [`ANALISE_UI_NOVA_2027.md`](ANALISE_UI_N
 - [ ] Rever o vídeo/instruções do suporte **antes** de começar.
 - [ ] Desligar o Wi-Fi da própria mesa, se o suporte confirmou.
 - [ ] Notebook/PC na tomada, **sem suspender** (desligar descanso de tela e suspensão).
-- [ ] Abrir **só** o `Duonn Firmware Updater.exe` da pasta nova. Escolher o pacote `AX24S-DUONN-RD-1.0.2` (`.SP1` e `.SP6`).
+- [ ] Abrir **só** o `Duonn Firmware Updater.exe` da pasta nova. Escolher o pacote `AX24S-DUONN-RD-1.0.3` (`.SP1` e `.SP6`).
   - **PARE** se o programa disser que o modelo não confere ou que o pacote mistura modelos. Não force.
 - [ ] Não mexer em nada, não fechar o programa, não desligar a mesa nem soltar cabo **até acabar**.
 - [ ] Ao terminar, reiniciar a mesa como o suporte mandou e esperar ela subir por completo.
