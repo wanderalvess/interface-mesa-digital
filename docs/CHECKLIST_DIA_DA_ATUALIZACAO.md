@@ -23,7 +23,9 @@ Contexto e o que já sabemos do pacote: [`ANALISE_UI_NOVA_2027.md`](ANALISE_UI_N
 ## 2. No local, antes de mexer (só leitura)
 - [ ] **Amplificadores desligados.**
 - [ ] Fechar o painel e o app original em **todos** os aparelhos (celulares, tablets). A mesa só aceita um controle.
-- [ ] **Anotar** (foto serve): versão na tela da mesa (SYSTEM > VERSION); frente da mesa; número de série.
+- [x] Versão na tela da mesa (SYSTEM > VERSION), anotada em 16/12/2026: **`AX24S .25.09.12.001`**, nome do aparelho `AXIOS24S`.
+- [ ] **Anotar** (foto serve): frente da mesa; número de série.
+- Atenção: o firmware antigo guardado em `software-original/atualização AXIOS 24 S` é `26.08.31.003` (SP1) e `26.09.03.003` (SP6), **mais novo** que o da mesa (`25.09.12.001`). Ou seja, a mesa não está nem nesse. Peça ao suporte qual é o passo certo a partir do `25.09.12.001` até o `DUONN-RD 1.0.2`.
 - [ ] **Exportar as cenas** da mesa/painel (o app novo marca cenas com `"duonn_rd":1` e pode não aceitar as antigas). Guardar o arquivo fora do PC também.
 - [ ] No painel: **Configurações guardadas > exportar** (cópia do que o painel lê da mesa) e o backup do painel (Sistema > Backup).
 - [ ] Anotar à mão os nomes dos canais e a cena em uso, se não estiverem exportados.
