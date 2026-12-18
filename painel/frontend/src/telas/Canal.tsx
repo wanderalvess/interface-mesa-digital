@@ -1,6 +1,7 @@
 import { AbasCanais } from "../componentes/AbasCanais";
 import { useState } from "preact/hooks";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
+import { BotaoPrePos } from "../componentes/BotaoPrePos";
 import { Botao } from "../componentes/Botao";
 import { CurvaCompressor } from "../componentes/CurvaCompressor";
 import { ratioDaMesa } from "../dominio/compressor";
@@ -314,6 +315,7 @@ function Envios({ c, pode }: { c: number; pode: PodeNoCanal }) {
         <div key={l.nome} class="linha-fader">
           <span>{l.nome}</span>
           <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
+          <BotaoPrePos id={l.id} desabilitado={!lido} />
         </div>
       ))}
     </section>

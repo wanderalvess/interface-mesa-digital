@@ -9,7 +9,7 @@ import json
 import os
 import sys
 
-import websockets
+from conectar import conectar
 
 a = sys.argv[1:]
 if len(a) < 2:
@@ -43,7 +43,7 @@ def pares(b):
 
 async def main():
     col = {}
-    async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
+    async with conectar(IP) as ws:
         async def bat():
             while True:
                 await ws.send(HB)

@@ -8,7 +8,7 @@ so ESCUTA (alem do batimento) e anota quais IDs mudaram. Resultado: mapa_ids.jso
 Nao envia nenhum comando de ajuste. Pode parar com Ctrl+C e continuar depois.
 """
 import asyncio, json, os, sys
-import websockets
+from conectar import conectar
 
 args = list(sys.argv[1:])
 IP = next((a for a in args if a[:1].isdigit() and "." in a), "192.168.1.1")
@@ -138,7 +138,7 @@ async def main():
     print(f"{len(fila)} passos. Cada um dura {JANELA:.0f} s. Ctrl+C para parar; da pra continuar depois.\n")
     print("SEGURANCA: deixe o volume baixo (ou os amplificadores desligados) e DESFACA cada ajuste.\n")
     loop = asyncio.get_running_loop()
-    async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
+    async with conectar(IP) as ws:
         estado = {"coleta": None}
 
         async def batimento():

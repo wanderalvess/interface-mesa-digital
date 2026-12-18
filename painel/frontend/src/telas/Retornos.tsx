@@ -6,6 +6,7 @@ import { useLargura } from "../componentes/useLargura";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
+import { BotaoPrePos } from "../componentes/BotaoPrePos";
 import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
@@ -200,6 +201,7 @@ export function Retornos() {
               <div class="faixa-fader">
                 <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
+              <BotaoPrePos id={idEnvioAux(c, k)} desabilitado={!pode || !lido} />
             </li>
           ))}
           {(admin.value || permissoes.value.master === true) && (
@@ -211,6 +213,7 @@ export function Retornos() {
               <div class="faixa-fader">
                 <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
+              <BotaoPrePos id={idDigiEnvioAux(0, k)} desabilitado={!pode || !lido} />
             </li>
           )}
         </ul>

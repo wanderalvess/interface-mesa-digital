@@ -18,7 +18,7 @@ import os
 import sys
 import time
 
-import websockets
+from conectar import conectar
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
 ARQ = os.path.join(PASTA, "confirmacoes.json")
@@ -219,7 +219,7 @@ async def main():
             return
     loop = asyncio.get_running_loop()
     print(f"{len(fila_passos)} passos. SEGURANCA: canal 24 sem nada ligado, amplificadores desligados ou volume baixo.\n")
-    async with websockets.connect(f"ws://{ip}:{porta}/", max_size=None, ping_interval=None) as ws:
+    async with conectar(ip, porta) as ws:
         mesa = Mesa(ws)
 
         async def bat():
@@ -293,7 +293,7 @@ async def main():
 if __name__ == "__main__":
     try:
         asyncio.run(main())
-    except websockets.exceptions.ConnectionClosed as e:
+    except Exception as e:
         print("Mesa fechou a conexao:", e, "(feche outros apps conectados a mesa)")
     except KeyboardInterrupt:
         print("\nInterrompido. O que foi gravado esta em", ARQ)

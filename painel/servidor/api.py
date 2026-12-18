@@ -2578,7 +2578,9 @@ async def websocket_endpoint(websocket: WebSocket):
                     try:
                         validar_parametro(pid, valor)
                         valor = limitar_pelo_perfil(token, pid, valor)
-                        await mesa_cliente.definir(pid, valor)
+                        pre_raw = msg.get("pre")
+                        pre = int(pre_raw) if pre_raw is not None else None
+                        await mesa_cliente.definir(pid, valor, pre=pre)
                         _auditar_parametro(token, pid, valor)
                     except ValueError as e:
                         logger.warning(f"Comando rejeitado por segurança: {e}")

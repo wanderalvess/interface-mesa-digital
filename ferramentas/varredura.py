@@ -16,7 +16,7 @@ import os
 import sys
 import time
 
-import websockets
+from conectar import conectar
 
 args = sys.argv[1:]
 if not args or args[0].startswith("--"):
@@ -59,7 +59,7 @@ def pares(b):
 async def main():
     valores = {}
     fila = asyncio.Queue()
-    async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
+    async with conectar(IP) as ws:
         async def bat():
             while True:
                 await ws.send(HB)
@@ -99,5 +99,5 @@ async def main():
 
 try:
     asyncio.run(main())
-except websockets.exceptions.ConnectionClosed as e:
+except Exception as e:
     print("Mesa fechou a conexao:", e, "(feche outros apps conectados a mesa)")

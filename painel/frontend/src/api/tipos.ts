@@ -257,7 +257,7 @@ export type MensagemServidor =
 
 // --- WebSocket: front → servidor -------------------------------------------------------------
 export type MensagemCliente =
-  | { tipo: "definir"; id: number; valor: number }
+  | { tipo: "definir"; id: number; valor: number; pre?: number }
   | { tipo: "comando_media"; comando: string; [extra: string]: unknown }
   | { tipo: "dca_alternar_canal"; dca: number; canal: number }
   | { tipo: "dca_limpar"; dca: number }

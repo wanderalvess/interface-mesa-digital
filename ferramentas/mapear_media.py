@@ -18,7 +18,7 @@ import json
 import os
 import sys
 import time
-import websockets
+from conectar import conectar
 
 args = list(sys.argv[1:])
 IP = next((a for a in args if a[:1].isdigit() and "." in a), "192.168.1.1")
@@ -246,7 +246,7 @@ async def main():
     with open(ARQ_LOG, "a", encoding="utf-8") as log_f:
         log_f.write(f"\n--- Sessão iniciada em {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
         try:
-            async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
+            async with conectar(IP) as ws:
                 print("Conexão estabelecida com sucesso!")
                 hb_task = asyncio.create_task(batimento(ws))
                 try:

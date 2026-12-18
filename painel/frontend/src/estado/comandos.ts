@@ -61,6 +61,20 @@ export function definirVarios(ids: number[], valor: number): void {
   for (const id of ids) definir(id, valor);
 }
 
+/** Troca o PRE/POST de um envio (bit 15). O nível (bits 0..14) é preservado pelo servidor. */
+export function definirPrePos(id: number, pre: boolean): void {
+  if (!conexaoAberta()) {
+    mostrarAviso(AVISO_SEM_CONEXAO, "erro", 4000);
+    return;
+  }
+  const bruto = valorDe(id).value;
+  if (bruto === undefined) return;
+  const nivel = bruto & 0x7fff;
+  const novoValor = pre ? (nivel | 0x8000) : nivel;
+  valorDe(id).value = novoValor;
+  enviar({ tipo: "definir", id, valor: nivel, pre: pre ? 1 : 0 });
+}
+
 /** Mute da mesa é INVERTIDO: 0 = mutado, 1 = aberto. Esta função recebe "quero mutado?". */
 export function valorDeMute(mutado: boolean): number {
   return mutado ? 0 : 1;

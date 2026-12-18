@@ -781,11 +781,12 @@ class ClienteMesa:
         self.modelo_liberado = True
         self._notificar_conexao(self.conectado)
 
-    async def definir(self, pid: int, valor: int, espelhar: bool = True) -> None:
+    async def definir(self, pid: int, valor: int, espelhar: bool = True, pre: int | None = None) -> None:
         """Define o valor de um parâmetro respeitando segurança e limite de taxa.
 
         Garante máx. ~20 msgs/s por ID, agrupando valores intermediários rápidos.
         Se espelhar=True e o parâmetro for do EQ Master L/R, escreve em ambos os lados.
+        pre: se fornecido (0 ou 1), define explicitamente o bit 15 (PRE/POS) de um envio.
         """
         # Frequência do EQ: o bit 15 faz parte do valor (abaixo de 100 Hz = bit 15 + décimos de Hz), então vai como veio.
 
@@ -799,8 +800,11 @@ class ClienteMesa:
             and pinfo_envio.canal != "master"
         )
         if eh_envio:
-            atual_envio = self.estado.get(pid, 0)
-            valor = (valor & 0x7FFF) | (atual_envio & 0x8000)
+            if pre is not None:
+                valor = (valor & 0x7FFF) | (0x8000 if pre else 0)
+            else:
+                atual_envio = self.estado.get(pid, 0)
+                valor = (valor & 0x7FFF) | (atual_envio & 0x8000)
 
         # Validação estrita de segurança (Seção 4 do plano)
         validar_parametro(pid, valor & 0x7FFF if eh_envio else valor)

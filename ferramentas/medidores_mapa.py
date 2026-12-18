@@ -19,7 +19,7 @@ import json
 import sys
 import time
 
-import websockets
+from conectar import conectar
 
 args = sys.argv[1:]
 IP = next((a for a in args if "." in a), "192.168.1.1")
@@ -79,7 +79,7 @@ async def main():
     global atual
     t0 = time.time()
     loop = asyncio.get_running_loop()
-    async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
+    async with conectar(IP) as ws:
         async def enviar():
             while True:
                 await ws.send(HB)
@@ -122,7 +122,7 @@ async def main():
 
 try:
     asyncio.run(main())
-except websockets.exceptions.ConnectionClosed as e:
+except Exception as e:
     print("Mesa fechou a conexao:", e, "(feche outros apps conectados a mesa)")
     resumo()
 except KeyboardInterrupt:

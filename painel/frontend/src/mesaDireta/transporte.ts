@@ -130,7 +130,7 @@ export class TransporteDireto {
     try {
       switch (msg.tipo) {
         case "definir":
-          this.cliente.definir(msg.id, msg.valor);
+          this.cliente.definir(msg.id, msg.valor, true, msg.pre);
           return true;
         case "silenciar_tudo":
           this.cliente.silenciarTudo();

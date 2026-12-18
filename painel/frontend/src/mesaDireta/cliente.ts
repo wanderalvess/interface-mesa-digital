@@ -192,11 +192,14 @@ export class ClienteMesaDireta {
    * Escreve um parâmetro, com as mesmas proteções do servidor: ID permitido, valor na faixa, bit 15 preservado
    * (filtro do EQ e PRE/POS dos envios) e no máximo 20 envios por segundo por ID (junta os valores intermediários).
    */
-  definir(id: number, valor: number, espelhar = true): void {
+  definir(id: number, valor: number, espelhar = true, pre?: number): void {
     const info = infoDe(id);
     let v = valor;
     const ehEnvio = info !== undefined && /^(aux|fx|envio_aux)/.test(info.tipo);
-    if (ehEnvio) v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
+    if (ehEnvio) {
+      if (pre !== undefined) v = (valor & 0x7fff) | (pre ? 0x8000 : 0);
+      else v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
+    }
     validarParametro(id, ehEnvio ? v & 0x7fff : v);
     if (!this.conectado) throw new MesaDesconectadaError();
 

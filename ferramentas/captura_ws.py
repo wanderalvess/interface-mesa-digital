@@ -7,7 +7,7 @@ import os
 DIR_DADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dados')
 os.makedirs(DIR_DADOS, exist_ok=True)
 import asyncio, sys, time
-import websockets  # pip install websockets
+from conectar import conectar
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 IP = args[0] if len(args) > 0 else "192.168.1.1"
@@ -46,7 +46,7 @@ async def main():
     t0 = time.time()
     with open(os.path.join(DIR_DADOS, "captura_ws.log"), "w", encoding="utf-8") as f:
       try:
-        async with websockets.connect(f"ws://{IP}:8088/", max_size=None, ping_interval=None) as ws:
+        async with conectar(IP) as ws:
             t0 = time.time()
             asyncio.create_task(rotulos(f, t0))
             if KA:
@@ -65,7 +65,7 @@ async def main():
                     continue
                 ULTIMO[b[2:5]] = b[5:-2]
                 print(linha)
-      except websockets.exceptions.ConnectionClosed as e:
+      except Exception as e:
         print(f"\n*** mesa fechou a conexao apos {time.time()-t0:.1f}s: {e}")
         f.write(f"fechou apos {time.time()-t0:.1f}s\n")
 
