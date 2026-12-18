@@ -136,7 +136,10 @@ export class SocketComHandshake implements SocketMesa {
   }
 
   send(dados: Uint8Array): void {
-    if (this.readyState === ABERTO) this.bruto?.send(dados);
+    if (this.readyState === ABERTO) {
+      const assinado = this.motor ? this.motor.assinarQuadro(dados) : dados;
+      this.bruto?.send(assinado);
+    }
   }
 
   close(): void {

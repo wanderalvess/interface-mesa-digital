@@ -7,6 +7,46 @@ export const TIPOS_HANDSHAKE: ReadonlySet<number> = new Set([0xa1, 0xa2, 0xa3, 0
 export const TIPO_DESAFIO = 0xa1;
 export const TIPO_CONFIRMA = 0xa3;
 export const INTERVALO_PASSO_MS = 200;
+
+const SIPHASH_KEY_OFFSET = 0x1072280;
+const SIPHASH_CTR_OFFSET = 0x1072290;
+const MASK64 = 0xFFFF_FFFF_FFFF_FFFFn;
+
+function rotl(x: bigint, b: bigint): bigint {
+  return ((x << b) | (x >> (64n - b))) & MASK64;
+}
+
+function sipHash24(key: DataView, keyOff: number, msg: Uint8Array): Uint8Array {
+  const k0 = key.getBigUint64(keyOff, true);
+  const k1 = key.getBigUint64(keyOff + 8, true);
+  let v0 = k0 ^ 0x736f6d6570736575n;
+  let v1 = k1 ^ 0x646f72616e646f6dn;
+  let v2 = k0 ^ 0x6c7967656e657261n;
+  let v3 = k1 ^ 0x7465646279746573n;
+  const len = msg.length;
+  const blocks = (len >> 3);
+  const msgDv = new DataView(msg.buffer, msg.byteOffset, msg.byteLength);
+  const sipRound = () => {
+    v0 = (v0 + v1) & MASK64; v1 = rotl(v1, 13n); v1 ^= v0; v0 = rotl(v0, 32n);
+    v2 = (v2 + v3) & MASK64; v3 = rotl(v3, 16n); v3 ^= v2;
+    v0 = (v0 + v3) & MASK64; v3 = rotl(v3, 21n); v3 ^= v0;
+    v2 = (v2 + v1) & MASK64; v1 = rotl(v1, 17n); v1 ^= v2; v2 = rotl(v2, 32n);
+  };
+  for (let i = 0; i < blocks; i++) {
+    const m = msgDv.getBigUint64(i * 8, true);
+    v3 ^= m; sipRound(); sipRound(); v0 ^= m;
+  }
+  let last = BigInt(len & 0xff) << 56n;
+  const rem = len & 7;
+  const off = blocks * 8;
+  for (let i = rem - 1; i >= 0; i--) last |= BigInt(msg[off + i]!) << BigInt(i * 8);
+  v3 ^= last; sipRound(); sipRound(); v0 ^= last;
+  v2 ^= 0xffn; sipRound(); sipRound(); sipRound(); sipRound();
+  const result = v0 ^ v1 ^ v2 ^ v3;
+  const buf = new Uint8Array(8);
+  new DataView(buf.buffer).setBigUint64(0, result, true);
+  return buf;
+}
 /** Códigos de fechamento nossos (faixa 4000+ é livre para aplicativo): o ClienteMesaDireta os traduz em texto. */
 export const CODIGO_MOTOR_AUSENTE = 4001;
 export const CODIGO_SEM_CONFIRMACAO = 4002;
@@ -328,5 +368,24 @@ export class MotorDuonn {
   fechar(): void {
     this.aberta = false;
     this.parar();
+  }
+
+  assinarQuadro(frame: Uint8Array): Uint8Array {
+    const dv = this.dv();
+    const key0 = dv.getBigUint64(SIPHASH_KEY_OFFSET, true);
+    if (key0 === 0n && dv.getBigUint64(SIPHASH_KEY_OFFSET + 8, true) === 0n) {
+      return frame;
+    }
+    const ctr = dv.getUint32(SIPHASH_CTR_OFFSET, true) + 1;
+    dv.setUint32(SIPHASH_CTR_OFFSET, ctr, true);
+    const msg = new Uint8Array(4 + frame.length);
+    new DataView(msg.buffer).setUint32(0, ctr, false);
+    msg.set(frame, 4);
+    const tag = sipHash24(dv, SIPHASH_KEY_OFFSET, msg);
+    const out = new Uint8Array(frame.length + 12);
+    out.set(frame);
+    new DataView(out.buffer).setUint32(frame.length, ctr, false);
+    out.set(tag, frame.length + 4);
+    return out;
   }
 }
