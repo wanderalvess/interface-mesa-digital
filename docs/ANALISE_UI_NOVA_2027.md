@@ -122,3 +122,48 @@ Contexto: a Duonn incentiva apps da comunidade (AX Control, DS Mixer voltaram a 
 - **Solução que funciona (testada, só leitura):** rodar o WASM oficial headless como motor de handshake. Em `scratchpad` há `node_cliente.mjs` (abre o WS com Origin, roda o WASM, troca os quadros de handshake) e `ui103/oraculo.mjs` (calcula só o `0xA2` de um `0xA1`). Em 18/12 o `node_cliente.mjs` completou o handshake e **leu 11.276 IDs da mesa**.
 - Material do WASM: extraído de `software-original/atualizacoes/depois_20261218_0041/pagina-da-mesa.html` (blobs base64 → deflate-raw; blob13 = WASM, blobs 0-12 = fontes/PNGs que viram o vfs). É código do fabricante: **não vai para o git**, fica em software-original/.
 - **Falta:** integrar o motor de handshake no painel (opções: sidecar Node que dona o socket, ou porta para Python+wasmtime). Enquanto não integra, painel/scripts antigos não conectam. O `DEPOIS_DE_ATUALIZAR` também precisa do handshake para comparar antes/depois.
+
+## Destaques oficiais da 1.0.3 (slide da Duonn, 2026-12-18) e o que mapear
+
+Fonte: slide "O que muda na 1.0.3" (DUONN-RD 1.0.3). Checklist para a próxima vez que a mesa estiver ligada (amplificadores desligados, CH24, uma conexão por vez, exceto o teste de múltiplos clientes).
+
+| Destaque oficial | O que significa para o painel | Fazer |
+|---|---|---|
+| **Monitor Pessoal**: cada músico ajusta o próprio retorno pelo celular | Forte indício de que a mesa aceita **vários celulares ao mesmo tempo** | Testar 2 clientes juntos (painel + app), anotar código de fechamento se cair. Se passar, o APK dispensa o servidor do PC |
+| **Gate e compressor refeitos**: curva na tela e **Gain Reduction real no medidor** | Existe leitura de GR (F10/E6) e as faixas medidas na 1.0.2 podem ter mudado | Achar o ID do GR (varredura com sinal acima do threshold); reconferir faixas do gate e do compressor |
+| **Par estéreo de verdade**: PAN, DELAY e PHASE independentes em cada lado | Delay por canal/par novo (relacionado ao F5) | Mapear IDs de PAN, DELAY e PHASE do par |
+| **Solo inteligente**: LAST SOLO, MIX SOLO, CLEAR SOLO, solo automático | É o SOLO MODE já listado | Mapear o modo de solo e o ID de limpar solo; depois botão "Limpar solo" no Mixer |
+| **Cena sem corte de som** | Carregar cena na mesa não silencia | Conferir se o app ainda precisa subir os faders em 3 s ao carregar cena |
+| **RTA de 31 bandas** na linha E, mais rápido e preciso | RTA da própria mesa (item C) | Mapear o fluxo de dados do RTA no protocolo |
+| **Wi-Fi mais estável** (escolhe a faixa de rádio sozinha) | Pode haver chave de Wi-Fi on/off em Rede | Ver se existe ID para ligar e desligar o Wi-Fi da mesa |
+| **Auxiliar Link Estéreo** (versão anterior) | Pares de AUX linkados com pan | Mapear o ID do link de AUX |
+
+### Tela "Tudo do canal em uma tela" (material da Duonn, 2026-12-18)
+Print da UI nova (32 canais, faixa inferior com AUX1–14, FX1–4, LEFT e RIGHT). Comparar com a nossa visão Strip (E4):
+- **Entrada:** seletor MIC/LINE × REC PLAY, 48 V, Hi-Z, ganho e fase no mesmo bloco. Nós já temos tudo isso, em abas.
+- **Processamento em 4 cartões com prévia ao vivo:** GATE, DELAY, PEQ e COMP, cada um com liga/desliga e abrindo o editor com um toque. **Ideia a copiar:** cartões com miniatura da curva na tela do canal (hoje nossas seções são abas).
+- **DELAY por canal** (mostra "0.0 ms" e a distância em metros): não temos atraso de entrada por canal; é um ID a mapear (ligado ao F5 e ao "par linkado livre").
+- **GEQ no canal:** com o GEQ inserido, ele aparece direto no processamento do canal (liga com F6/GEQ INSERT).
+- **Gravação/saída:** RECORD LEVEL → REC IN e PLAY LEVEL → REC 1, mais PAN: dois níveis novos para mapear.
+- **Lateral:** grupos DCA e MUTE, LINK (CH1&2), COPY/PASTE e SELECT PARAMETERS/FADER. Nós já temos DCA, grupos de mute e cópia de canal.
+- **Par linkado livre:** PAN, DELAY e PHASE independentes em cada lado (mesmo item do slide dos destaques).
+
+### Tela "Equalizador de 5 bandas" (material da Duonn, 2026-12-18)
+- **5 bandas paramétricas + HPF e LPF** por canal, cada uma com frequência, ganho e Q (LOW 80 Hz, LMID 250 Hz, MID 1 kHz, HMID 4 kHz, HIGH 12 kHz de fábrica). É o que o painel já tem.
+- **TYPE nas bandas 1 e 5:** Bell ou Shelf (Low Shelf e High Shelf). É o item **F3**, ainda sem ID mapeado: mapear tocando no app oficial, no CH24, como foi feito com o tipo do HP/LP em 2026-12-14.
+- **HP/LP com tipo (Butterworth) e inclinação (24 dB):** já mapeados em 2026-12-14; conferir se a edição pelo painel já está liberada.
+- **"Filtros sem estalo":** HPF e LPF respondem limpos ao arrastar a frequência. Não muda o protocolo, mas vale lembrar o limite de 20 envios por segundo ao arrastar.
+- **Botão RTA e COLOR na tela do EQ:** RTA ao fundo do gráfico do EQ (o app já faz pelo microfone; o da mesa depende do mapeamento) e cor do canal.
+
+### Slides oficiais da 1.0.3, segunda leva (2026-12-18)
+- **Vários aparelhos ao mesmo tempo (confirmado pela Duonn):** Axios 12, 16 e 24 e Atrium 20 aceitam **10 aparelhos**; Axios 32 e Atrium 32, **16**. Falta testar na mesa real, mas muda a premissa "a mesa aceita uma conexão só": o APK pode falar direto com a mesa em vários aparelhos, sem o servidor do PC.
+- **"Só aplicativos autorizados":** é o handshake 0xA1/0xA2/0xA3 e a assinatura. **"Valores inválidos são limitados, em vez de travar o canal":** a mesa passa a limitar valores fora da faixa (na 1.0.2 gravava qualquer valor). Manter as nossas faixas no painel mesmo assim.
+- **Monitor Pessoal nativo:** o músico abre `http://<ip da mesa>/monitor` no celular. Verificar essa página (porta 80) e decidir se o nosso Monitor pessoal ainda faz sentido.
+- **Wi-Fi:** a mesa escolhe sozinha a faixa de rádio mais livre e deixa de aceitar o modo antigo e lento.
+- **Gate:** lookahead, detecção Peak e filtro de sidechain. **Compressor:** detecção RMS ou Peak, release até 5 s, **Gain Reduction real no medidor** e sidechain externo. Novos parâmetros a mapear.
+- **Retornos:** ao escolher uma mandada (AUX), os faders passam a controlar os envios dela e o **SOLO do AUX liga sozinho**. Envio estéreo entre canal linkado e AUX linkado (PAN vira balance); envio de FX ao par linkado vai para os dois.
+- **SOLO MODE** (Sistema): MIX SOLO (vários somados) ou LAST SOLO (o novo apaga o anterior); **CLEAR SOLO** na aba FADER, sem perder PRE/POST; solo de par linkado sai em estéreo no fone.
+- **PHONES:** fonte do fone PRE/POST por canal e por AUX, todas as mandadas numa grade (CH1–32, AUX1–14, L e R).
+- **GEQ INSERT:** INSERT A e B, cada um com seletor de canal, APPLY e RECOVER.
+- **Cenas sem corte:** 12 cenas locais com CALL, SAVE, RENAME, IMPORT e EXPORT; chamar a mesma cena de novo não faz nada audível; arquivos compatíveis com a versão de fábrica; cenas protegidas por senha e PIN da mesa.
+- **Mídia:** abas Player, Bluetooth, Record e USB; tocar, pausar e Bluetooth corrigidos.

@@ -38,6 +38,7 @@ import { ICONES, PALETA, type IconeId } from "../dominio/visualCanal";
 import { salvarVisualDoCanal, visualCanais } from "../estado/visualCanais";
 import { CopiarParaCanais, desfazerUltimaCopia, ultimaCopia } from "./CopiarParaCanais";
 import { PresetsCanal } from "./PresetsCanal";
+import { ResumoCanal } from "../componentes/ResumoCanal";
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
 
@@ -406,8 +407,8 @@ function colar(c: number, pode: PodeNoCanal): void {
   mostrarAviso(n ? `Ajustes do CH ${a.de} colados no CH ${c}.` : "Seu perfil não pode colar estes ajustes.", n ? "sucesso" : "aviso", 2500);
 }
 
-type Secao = "entrada" | "eq" | "dinamica" | "envios" | "grupos";
-const ROTULO_SECAO: Record<Secao, string> = { entrada: "Entrada", eq: "EQ", dinamica: "Dinâmica", envios: "Envios", grupos: "Grupos e cópia" };
+type Secao = "resumo" | "entrada" | "eq" | "dinamica" | "envios" | "grupos";
+const ROTULO_SECAO: Record<Secao, string> = { resumo: "Resumo", entrada: "Entrada", eq: "EQ", dinamica: "Dinâmica", envios: "Envios", grupos: "Grupos e cópia" };
 
 export function Canal() {
   const perms = permissoes.value;
@@ -424,6 +425,7 @@ export function Canal() {
   // Seções em abas ao lado da faixa fixa do canal (padrão do AX Control): cada perfil só vê as que pode usar.
   const temEnvios = pode.ajustes || Array.from({ length: 8 }, (_, i) => i + 1).some((k) => pode.aux(k));
   const disponiveis: Secao[] = [];
+  if (pode.eq || pode.dinamica || pode.ajustes) disponiveis.push("resumo");
   if (pode.preamp || pode.ajustes) disponiveis.push("entrada");
   if (pode.eq) disponiveis.push("eq");
   if (pode.dinamica) disponiveis.push("dinamica");
@@ -475,6 +477,10 @@ export function Canal() {
             </div>
           )}
           <div class="canal-secao-conteudo">
+            <div class={secao("resumo")}>
+              <ResumoCanal c={c} podeEq={pode.eq} podeDinamica={pode.dinamica} podeAjustes={pode.ajustes} abrir={(d) => (secaoCanal.value = d)} />
+            </div>
+
             <div class={secao("entrada")}>
               <Entrada c={c} pode={pode} />
             </div>

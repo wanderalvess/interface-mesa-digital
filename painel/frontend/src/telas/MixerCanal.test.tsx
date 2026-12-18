@@ -329,12 +329,23 @@ describe("Canal: o que cada perfil vê", () => {
   it("seções em abas ao lado da faixa fixa: o operador vê Entrada, EQ, Dinâmica, Envios e Grupos; troca sem sair da tela", async () => {
     logarComo("operador");
     montar("canal");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Entrada", "EQ", "Dinâmica", "Envios", "Grupos e cópia"]));
-    expect(screen.getByRole("tab", { name: "Entrada" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Resumo", "Entrada", "EQ", "Dinâmica", "Envios", "Grupos e cópia"]));
+    expect(screen.getByRole("tab", { name: "Resumo" }).getAttribute("aria-selected")).toBe("true");
     await userEvent.click(screen.getByRole("tab", { name: "EQ" }));
     expect(secaoCanal.value).toBe("eq");
-    expect(screen.getByLabelText("Curva do EQ do canal 1")).toBeTruthy();
+    expect(screen.getAllByLabelText("Curva do EQ do canal 1").length).toBeGreaterThan(0);
     expect(screen.getByRole("tab", { name: "EQ" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("resumo do canal: prévia de gate, atraso, EQ e compressor, e cada bloco abre o editor", async () => {
+    logarComo("operador");
+    montar("canal");
+    for (const nome of ["Resumo do gate", "Resumo do atraso", "Resumo do EQ", "Resumo do compressor"]) expect(screen.getByLabelText(nome)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Abrir o compressor" }));
+    expect(secaoCanal.value).toBe("dinamica");
+    await userEvent.click(screen.getByRole("tab", { name: "Resumo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Abrir o EQ" }));
+    expect(secaoCanal.value).toBe("eq");
   });
 
   it("voluntário não tem EQ, dinâmica nem envios: só a faixa do canal e a seção Grupos", () => {

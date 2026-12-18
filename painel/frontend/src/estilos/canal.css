@@ -78,3 +78,16 @@
   .canal-volume .linha .botao { min-width: 11rem; min-height: 64px; font-size: 1.15rem; }
   .canal-volume .faixa-fader { justify-content: center; }
 }
+
+/* Resumo do canal: prévia ao vivo de gate, atraso, EQ e compressor; cada bloco abre o editor */
+.secao-resumo.ativa { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
+.cartao-resumo { display: grid; gap: 0.5rem; }
+.resumo-abrir { background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: 44px; }
+.resumo-abrir svg { width: 100%; max-height: 180px; }
+.resumo-numero { display: grid; gap: 0.25rem; align-content: center; padding: 1rem 0; }
+.resumo-numero strong { font-family: var(--fonte-mono); font-size: 1.8rem; }
+.resumo-eq { cursor: default; }
+.previa-moldura { fill: none; stroke: var(--borda); }
+.previa-ref { stroke: var(--borda); stroke-dasharray: 3 3; }
+.previa-linha { fill: none; stroke: var(--cor-destaque-fg, currentColor); stroke-width: 2; }
+.previa-off .previa-linha { opacity: 0.35; }

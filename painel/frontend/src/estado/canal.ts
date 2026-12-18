@@ -8,8 +8,8 @@ export const canalSelecionado = signal(1);
 export const auxSelecionado = signal(1);
 
 /** Seção aberta na tela do canal (Entrada, EQ, Dinâmica, Envios ou Grupos). Fica guardada ao trocar de canal. */
-export type SecaoCanal = "entrada" | "eq" | "dinamica" | "envios" | "grupos";
-export const secaoCanal = signal<SecaoCanal>("entrada");
+export type SecaoCanal = "resumo" | "entrada" | "eq" | "dinamica" | "envios" | "grupos";
+export const secaoCanal = signal<SecaoCanal>("resumo");
 
 /** Visão do mixer: "detalhada" (como a mesa: 8 canais com ganho, 48 V, pan e todos os envios) ou "geral" (24 canais só com fader, M e S). */
 export type VisaoMixer = "detalhada" | "geral";
@@ -48,5 +48,5 @@ export function reiniciarCanal(): void {
   canalSelecionado.value = 1;
   ajustesCopiados.value = null;
   silenciouTudo.value = false;
-  secaoCanal.value = "entrada";
+  secaoCanal.value = "resumo";
 }
