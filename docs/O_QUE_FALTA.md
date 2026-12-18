@@ -124,7 +124,7 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 - [~] **F1. Gate completo**: attack, hold e decay feitos e conferidos na mesa em 2026-12-06. Falta o range.
 - [~] **F2. HPF e LPF do canal editáveis**: a frequência do HP é editável desde a 1.12.0 (escrita a confirmar na mesa). Faltam LPF, inclinação (12/24 dB) e tipo (Butterworth etc.).
 - [ ] **F3. Tipo da banda do EQ (bell/shelf) editável.**
-- [ ] **F4. PRE/POST do envio editável** (hoje o painel preserva o bit, mas não troca).
+- [x] **F4. PRE/POST do envio editável** (feito em 2026-12-18: botão PRE/POST nos envios AUX/FX em Retornos e Canal; servidor e modo direto aceitam campo `pre` no comando `definir`). **Falta testar na mesa real.**
 - [ ] **F5. Atraso por AUX** (o AX tem "DELAY" na tela do AUX). O atraso da saída principal (`0x09F9`) já é editável e foi conferido na mesa em 2026-12-06; o dos AUX não foi mapeado.
 - [~] **F6. Roteamento**: INPUT e OUTPUT já têm tela (Sistema > Mesa, só administrador, trava `SIM`, voltar ao padrão; **falta o teste guiado na mesa real**, ver `docs/ANALISE_UI_NOVA_2027.md`). Faltam USB In/Out e GEQ Insert. Plano original: abas USB In, USB Out, Analog In, Analog Out e GEQ Insert, com lista de destino por canal e "restaurar padrão". Trava `SIM` obrigatória (muda o caminho do sinal).
 - [ ] **F7. Cenas da própria mesa (12)**, ao lado das cenas do painel.
