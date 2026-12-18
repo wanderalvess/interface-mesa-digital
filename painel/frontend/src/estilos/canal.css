@@ -91,3 +91,15 @@
 .previa-ref { stroke: var(--borda); stroke-dasharray: 3 3; }
 .previa-linha { fill: none; stroke: var(--cor-destaque-fg, currentColor); stroke-width: 2; }
 .previa-off .previa-linha { opacity: 0.35; }
+/* Resumo no celular: dois cartões por linha e prévias baixas, para ver tudo sem rolar muito */
+@media (max-width: 899px) {
+  .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .secao-resumo .cartao-resumo { padding: 0.5rem; gap: 0.25rem; }
+  .secao-resumo .cartao-cabecalho h2 { font-size: 0.95rem; }
+  .secao-resumo .resumo-abrir svg { max-height: 96px; }
+  .secao-resumo .resumo-numero { padding: 0.4rem 0; }
+  .secao-resumo .resumo-numero strong { font-size: 1.3rem; }
+}
+@media (max-width: 899px) {
+  .secao-resumo .cartao-resumo:has(.resumo-eq) { grid-column: 1 / -1; order: 5; }
+}
