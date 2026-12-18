@@ -107,3 +107,9 @@ Guardado em `software-original/atualizacao-AX24S-DUONN-RD-1.0.2/` (fora do git; 
 - **"RD"** é a linha nova: o app grava `"duonn_rd":1` nas cenas exportadas e recusa arquivo de cena errado ("WRONG SCENE FILE!"). **Exporte e guarde as cenas da mesa antes** (a nova pode não aceitar as antigas).
 - Mensagens "not available on this model" para GEQ INSERT, MUTE GROUP, PHANTOM GROUP, RECORD, SIGNAL e COPY: o app decide por modelo. Não dá para saber, pelos textos, quais valem na 24S: só vendo na mesa.
 - **Caminho de volta provável**: temos o firmware atual (26.09.03.003) e o `DFUTool.exe` antigo. Falta confirmar com o suporte que o atualizador aceita voltar a versão.
+
+## Mesa atualizada para o 1.0.3 (18/12/2026, 00h)
+- O atualizador oficial gravou e mostra `AX24S-DUONN-RD-1.0.3` ("Instalação limpa" desmarcada).
+- **Rede mudou:** a porta de cabo (LAN) veio em DHCP (`0.0.0.0` ligada direto no PC); o Wi-Fi da mesa virou AP `AXIOS24S` em `172.14.45.1` (`http://AXIOS24S/`). O usuário pôs a LAN de novo fixa em `192.168.1.1/255.255.255.0` pela tela SYSTEM > NETWORK, e a mesa voltou a responder no cabo (ping, porta 80 e 8088).
+- **WebSocket sem cabeçalho `Origin` é recusado com 1008** (por isso a varredura do `DEPOIS_DE_ATUALIZAR` falhou com 0 IDs, mesmo sem outro cliente). Com `Origin: http://192.168.1.1` a conexão abre, mas a mesa manda **um único quadro tipo `0xA1`** (`80 26 a1 02 00 00 …`, 38 bytes que parecem aleatórios) e não responde mais nada, nem ao heartbeat. **Hipótese forte: desafio de autenticação** que a UI nova (WASM embutido na página) responde. Até decifrar isso, painel, scripts e varreduras **não falam com a mesa**.
+- Página nova salva em `software-original/atualizacoes/depois_20261218_0041/pagina-da-mesa.html` (2,5 MB, SHA-256 `2342d9314ce4a9aa…`). Próximo passo: estudar o WASM fora da mesa para achar a resposta ao `0xA1`; só depois rodar o `DEPOIS_DE_ATUALIZAR` (que também precisa mandar `Origin`).
