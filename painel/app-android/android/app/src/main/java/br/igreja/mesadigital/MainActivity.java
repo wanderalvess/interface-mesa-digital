@@ -19,6 +19,14 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
+    private PonteSocket ponteSocket;
+
+    @Override
+    public void onDestroy() {
+        if (ponteSocket != null) ponteSocket.fecharTodos();
+        super.onDestroy();
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -34,6 +42,8 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new PonteBarras(), "AndroidBarras");
             getBridge().getWebView().addJavascriptInterface(new PonteArquivos(), "AndroidArquivos");
+            ponteSocket = new PonteSocket(getBridge().getWebView());
+            getBridge().getWebView().addJavascriptInterface(ponteSocket, "AndroidMesaSocket");
         }
     }
 

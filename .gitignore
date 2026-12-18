@@ -39,8 +39,9 @@ dist/
 build/
 *.spec
 
-# Front (Vite)
+# Front (Vite) e ferramentas Node
 painel/frontend/node_modules/
+ferramentas/node_modules/
 
 # Ferramentas locais e material de terceiros (nao versionar)
 software-parecido/

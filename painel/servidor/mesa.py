@@ -15,7 +15,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Callable, Dict, List, Optional, Set
+import subprocess
+import threading
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import websockets
 from websockets.exceptions import ConnectionClosed
@@ -105,6 +108,30 @@ from painel.servidor.protocolo import (
 # (2027) espera 2 s depois de 1008 (violação de política) e 3 s depois de 1013 (tente mais tarde): sinal de
 # que o firmware novo fecha assim quando outro aparelho já está no controle. Ainda não visto na nossa mesa.
 CODIGOS_MESA_OCUPADA = frozenset({1008, 1013})
+
+# Handshake do firmware 1.0.3+: a mesa exige Origin no WebSocket e um desafio/resposta
+# de aplicação (0xA1→0xA2) mais keepalive periódico (0xA7), ambos calculados pelo WASM
+# oficial da Duonn. O sidecar_handshake.mjs roda o WASM headless em Node.js: conecta
+# na mesa, faz o handshake e responde ao keepalive. O Python conecta no proxy local.
+_RAIZ_PROJETO = Path(__file__).resolve().parent.parent.parent
+CAMINHO_SIDECAR = _RAIZ_PROJETO / "ferramentas" / "sidecar_handshake.mjs"
+TIPOS_HANDSHAKE = frozenset({0xA1, 0xA2, 0xA3, 0xA7, 0xA9})
+TEMPO_SIDECAR_PRONTO = 25.0  # s, espera máxima pelo "PRONTO" (conexão com a mesa + handshake)
+MOTIVO_SEM_NODE = "O painel precisa do Node.js para falar com a mesa com firmware 1.0.3 ou mais novo, e ele não foi encontrado neste PC."
+MOTIVO_SEM_MOTOR = (
+    "Faltam os arquivos do motor Duonn (software-original/oraculo_wasm) necessários para a mesa com firmware 1.0.3 ou mais novo."
+)
+MOTIVO_SEM_NODE_WS = "Falta instalar o módulo do sidecar (npm install ws@8 na pasta ferramentas)."
+ENDERECOS_LOCAIS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+class SidecarErro(OSError):
+    """O sidecar não conseguiu deixar a mesa pronta. `codigo`: fechamento da mesa, se ela disse; `motivo`: texto para a pessoa."""
+
+    def __init__(self, mensagem: str, codigo: Optional[int] = None, motivo: Optional[str] = None):
+        super().__init__(mensagem)
+        self.codigo = codigo
+        self.motivo = motivo
 ESPERA_MESA_OCUPADA = 3.0  # s, no mínimo, antes de tentar de novo
 MOTIVO_MESA_OCUPADA = (
     "A mesa recusou a conexão: outro aparelho está no controle (app original, celular ou outro painel). "
@@ -154,6 +181,9 @@ class ClienteMesa:
     # Confere o modelo na página da mesa a cada conexão e recusa escrita se for de outro modelo.
     # Só os testes desligam (testes/conftest.py).
     verificar_modelo = True
+    # Se True, usa o sidecar Node.js para handshake e keepalive do firmware 1.0.3+.
+    # Os testes desligam (False) para conectar direto no simulador.
+    usar_sidecar = True
 
     def __init__(
         self,
@@ -171,6 +201,9 @@ class ClienteMesa:
         self.reconexao_inicial = reconexao_inicial
         self.reconexao_max = reconexao_max
         self.verbose = verbose
+        self._sidecar_proc: Optional[subprocess.Popen] = None
+        self._porta_sidecar: int = 0
+        self._tarefa_drenar: Optional[asyncio.Task] = None
 
         # Intervalo mínimo entre envios para o mesmo ID (~20 msgs/s = 0.050 s)
         self.intervalo_min_envio = 1.0 / max(1.0, taxa_max_msgs_por_segundo)
@@ -362,6 +395,8 @@ class ClienteMesa:
                 pass
             self._tarefa_loop_conexao = None
 
+        await self._parar_sidecar()
+
         if self.conectado:
             self.conectado = False
             self._notificar_conexao(False)
@@ -394,18 +429,27 @@ class ClienteMesa:
         espera = self.reconexao_inicial
 
         while self._ativo:
-            # REVISÃO (Claude): recalcula a cada tentativa, para que mudar o endereço da mesa
-            # (tela "Conectar à mesa") valha sem reiniciar o servidor.
             uri = f"ws://{self.ip}:{self.porta}/"
             codigo: Optional[int] = None
             try:
-                self._log(f"Conectando a {uri}...")
+                via_sidecar = type(self).usar_sidecar and self.ip not in ENDERECOS_LOCAIS
+                if via_sidecar:
+                    await self._iniciar_sidecar()
+                    uri_ws = f"ws://127.0.0.1:{self._porta_sidecar}/"
+                    self._log(f"Conectando via sidecar {uri_ws} (mesa em {self.ip}:{self.porta})...")
+                else:
+                    uri_ws = uri
+                    self._log(f"Conectando a {uri_ws}...")
+
+                headers = {} if via_sidecar else {"Origin": f"http://{self.ip}"}
                 async with websockets.connect(
-                    uri,
+                    uri_ws,
                     max_size=None,
-                    ping_interval=None,  # A mesa não responde pings de protocolo WS
+                    ping_interval=None,
+                    additional_headers=headers,
                 ) as ws:
                     self._websocket = ws
+
                     self.conectado = True
                     self.motivo_desconexao = None
                     self._modelo_verificado = False
@@ -448,6 +492,11 @@ class ClienteMesa:
                             self._tarefa_batimento.cancel()
                             self._tarefa_batimento = None
 
+            except SidecarErro as e:
+                codigo = e.codigo
+                if e.motivo:
+                    self.motivo_desconexao = e.motivo
+                self._log(f"Sidecar: {e}")
             except ConnectionClosed as e:
                 codigo = e.rcvd.code if e.rcvd is not None else None
                 self._log(f"Conexão encerrada pela mesa: {e}")
@@ -460,9 +509,9 @@ class ClienteMesa:
                     self.ultimo_codigo_fechamento = codigo
                     self.motivo_desconexao = motivo_do_fechamento(codigo)
                 self._websocket = None
+                await self._parar_sidecar()
                 self.medidores.clear()
                 self._tempo_ultima_resposta_medidores = 0.0
-                # Ao perder a conexão, o que sabíamos pode ficar desatualizado.
                 self.conhecidos.clear()
                 if self.conectado:
                     self.conectado = False
@@ -483,6 +532,116 @@ class ClienteMesa:
             except (asyncio.TimeoutError, TimeoutError):
                 pass
             espera = min(self.reconexao_max, espera * 2.0)
+
+    async def _iniciar_sidecar(self) -> None:
+        """Sobe um sidecar Node.js (handshake e keepalive do firmware 1.0.3+) para ESTA conexão e espera ele avisar
+        que a mesa está pronta. Uma conexão por sidecar: ele nunca reconecta sozinho."""
+        await self._parar_sidecar()
+        if not CAMINHO_SIDECAR.exists():
+            raise SidecarErro(f"Sidecar não encontrado: {CAMINHO_SIDECAR}", motivo=MOTIVO_SEM_MOTOR)
+        self._log(f"Iniciando sidecar (mesa {self.ip}:{self.porta})...")
+        try:
+            proc = subprocess.Popen(
+                ["node", str(CAMINHO_SIDECAR), self.ip, str(self.porta), "0"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except FileNotFoundError:
+            raise SidecarErro("Node.js não encontrado", motivo=MOTIVO_SEM_NODE) from None
+        self._sidecar_proc = proc
+
+        loop = asyncio.get_running_loop()
+        eventos: "asyncio.Queue[Optional[str]]" = asyncio.Queue()
+
+        def ler() -> None:
+            # Lê para sempre: se ninguém esvaziar o pipe, o sidecar trava quando o buffer enche.
+            try:
+                for bruto in iter(proc.stdout.readline, b""):
+                    loop.call_soon_threadsafe(eventos.put_nowait, bruto.decode("utf-8", errors="replace").strip())
+            except (OSError, ValueError, RuntimeError):
+                pass
+            try:
+                loop.call_soon_threadsafe(eventos.put_nowait, None)
+            except RuntimeError:
+                pass  # loop já fechado
+
+        threading.Thread(target=ler, name="sidecar-stdout", daemon=True).start()
+
+        codigo: Optional[int] = None
+        fim = loop.time() + TEMPO_SIDECAR_PRONTO
+        while True:
+            restante = fim - loop.time()
+            if restante <= 0:
+                raise SidecarErro("Sidecar não ficou pronto a tempo")
+            try:
+                linha = await asyncio.wait_for(eventos.get(), timeout=restante)
+            except (asyncio.TimeoutError, TimeoutError):
+                raise SidecarErro("Sidecar não ficou pronto a tempo") from None
+            if linha is None:
+                raise SidecarErro(f"Sidecar encerrou sem ficar pronto (mesa inalcançável?)", codigo=codigo)
+            if linha.startswith("PRONTO "):
+                self._porta_sidecar = int(linha.split()[1])
+                break
+            if linha.startswith("FECHOU "):
+                try:
+                    codigo = int(linha.split()[1])
+                except ValueError:
+                    codigo = None
+            elif linha.startswith("ERRO "):
+                motivo = None
+                if "blobs" in linha:
+                    motivo = MOTIVO_SEM_MOTOR
+                raise SidecarErro(linha, codigo=codigo, motivo=motivo)
+            elif "Cannot find package 'ws'" in linha or "ERR_MODULE_NOT_FOUND" in linha:
+                raise SidecarErro("Módulo ws ausente", motivo=MOTIVO_SEM_NODE_WS)
+            else:
+                self._log(f"sidecar: {linha}")
+
+        # Depois do PRONTO só drena (e registra) o que o sidecar escrever.
+        async def drenar() -> None:
+            while True:
+                linha = await eventos.get()
+                if linha is None:
+                    return
+                self._log(f"sidecar: {linha}")
+
+        self._tarefa_drenar = asyncio.create_task(drenar())
+        self._log(f"Sidecar pronto na porta {self._porta_sidecar}")
+
+    async def _parar_sidecar(self) -> None:
+        """Encerra o sidecar (fecha o stdin, que já o faz sair; termina à força se não sair)."""
+        tarefa = getattr(self, "_tarefa_drenar", None)
+        if tarefa is not None:
+            tarefa.cancel()
+            self._tarefa_drenar = None
+        proc = self._sidecar_proc
+        self._sidecar_proc = None
+        if proc is None:
+            return
+
+        # Fechar o stdin é imediato e já manda o sidecar sair, mesmo se esta tarefa for cancelada no meio.
+        try:
+            if proc.stdin:
+                proc.stdin.close()
+        except OSError:
+            pass
+
+        def encerrar() -> None:
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    pass
+            try:
+                if proc.stdout:
+                    proc.stdout.close()
+            except OSError:
+                pass
+
+        await asyncio.shield(asyncio.get_running_loop().run_in_executor(None, encerrar))
 
     async def _loop_batimento(self, ws: Any) -> None:
         """Envia batimento (keep-alive) a cada 1 segundo para evitar desconexão."""
@@ -559,6 +718,9 @@ class ClienteMesa:
 
     def _processar_mensagem_mesa(self, mensagem: bytes) -> None:
         """Decodifica e processa quadros binários enviados pela mesa."""
+        # Ignora quadros de handshake do firmware 1.0.3+ que cheguem fora da fase de handshake
+        if len(mensagem) >= 3 and mensagem[2] in TIPOS_HANDSHAKE:
+            return
         import time as _time
         quadros = ler_quadros(mensagem)
         for q in quadros:

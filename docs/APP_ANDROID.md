@@ -27,6 +27,20 @@ Na tela "Conectar à mesa" há o link "Ver o app sem a mesa (demonstração)": o
 (canais 1 a 6 abertos com medidores animados, o resto fechado; escritas são aceitas e ecoadas como na mesa real).
 Não grava nada em mesa nenhuma e não derruba o painel do PC. Código: `painel/frontend/src/mesaDireta/simulador.ts`.
 
+## Mesa com firmware 1.0.3 ou mais novo
+A partir do 1.0.3 a mesa exige duas coisas que o app original faz e um WebSocket comum não faz:
+1. **Header `Origin` igual ao endereço dela** (`http://192.168.1.1`). Com qualquer outro (`http://localhost`, que é o do WebView) ela fecha com 1008.
+   O WebView não deixa o JavaScript escolher o Origin, então quem abre a conexão é o Android: `PonteSocket.java` (OkHttp), exposta como `AndroidMesaSocket`.
+2. **Handshake 0xA1→0xA2→0xA3 e keepalive 0xA7 a cada ~200 ms**, calculados pelo WebAssembly oficial da Duonn.
+   `mesaDireta/motorDuonn.ts` roda esse WASM no próprio app; `socketHandshake.ts` faz o handshake por cima do socket e só avisa "aberto" depois do 0xA3.
+   O motor é preparado ANTES de abrir a conexão (a mesa desiste se a resposta demorar) e um segundo fica aquecido para a reconexão.
+
+Os arquivos do WASM são do fabricante e **não vão para o git**: ficam em `software-original/oraculo_wasm/` (blob0..blob13.out) e o
+`npm run front` os copia para dentro do app (`scripts/copiar_duonn.mjs`). Sem eles o build para com erro. Em navegador comum (fora do app) o modo direto só funciona com firmware anterior ao 1.0.3.
+No PC, o equivalente é `ferramentas/sidecar_handshake.mjs` (usado pelo servidor Python).
+
+Para gerar um APK de teste que instala AO LADO do de produção: `.\gradlew.bat assembleDebug -Pteste=true` (pacote `br.igreja.mesadigital.teste`).
+
 ## Detalhes que importam
 - `androidScheme: "http"` e `usesCleartextTraffic="true"`: sem isso o Android bloqueia `ws://` (a mesa não tem HTTPS).
 - O APK é assinado com a chave de depuração: serve para instalar direto, não para a Play Store.

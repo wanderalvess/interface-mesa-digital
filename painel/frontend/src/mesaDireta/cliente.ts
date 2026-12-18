@@ -3,6 +3,8 @@
 // de 30 IDs com repetição, reconexão com espera dobrando, limite de 20 escritas por segundo por ID, e a regra
 // de ouro: NUNCA escrever ao conectar (só ler).
 import ids from "../api/gerado/ids-protocolo.json";
+import { CODIGO_MOTOR_AUSENTE, CODIGO_SEM_CONFIRMACAO } from "./motorDuonn";
+import { criarSocketPadrao } from "./socketPadrao";
 import {
   infoDe,
   lerQuadros,
@@ -52,9 +54,18 @@ export const ESPERA_MESA_OCUPADA_MS = 3000;
 export const MOTIVO_MESA_OCUPADA =
   "A mesa recusou a conexão: outro aparelho está no controle (app original, celular ou outro painel). Feche o outro e espere alguns segundos.";
 
+export const MOTIVO_MOTOR_AUSENTE =
+  "Faltam os arquivos do motor de conexão (Duonn) dentro do app. Gere o app de novo com o PC que tem a pasta software-original.";
+export const MOTIVO_SEM_CONFIRMACAO =
+  "A mesa não completou a verificação de conexão (firmware 1.0.3 ou mais novo). Desligue e ligue o Wi-Fi do celular e tente de novo.";
+
 /** Texto para a pessoa quando o código de fechamento diz algo útil; null nos demais. */
 export function motivoDoFechamento(codigo: number | undefined): string | null {
-  return codigo !== undefined && CODIGOS_MESA_OCUPADA.has(codigo) ? MOTIVO_MESA_OCUPADA : null;
+  if (codigo === undefined) return null;
+  if (CODIGOS_MESA_OCUPADA.has(codigo)) return MOTIVO_MESA_OCUPADA;
+  if (codigo === CODIGO_MOTOR_AUSENTE) return MOTIVO_MOTOR_AUSENTE;
+  if (codigo === CODIGO_SEM_CONFIRMACAO) return MOTIVO_SEM_CONFIRMACAO;
+  return null;
 }
 
 export interface SocketMesa {
@@ -333,7 +344,7 @@ export class ClienteMesaDireta {
     if (!this.ativo) return;
     const url = `ws://${this.ip}:${this.porta}/`;
     this.log(`Conectando a ${url}...`);
-    const criar = this.op.criarSocket ?? ((u: string) => new WebSocket(u) as unknown as SocketMesa);
+    const criar = this.op.criarSocket ?? criarSocketPadrao;
     let sock: SocketMesa;
     try {
       sock = criar(url);
@@ -370,11 +381,14 @@ export class ClienteMesaDireta {
       this.socket = null;
       this.limparTarefas();
       this.limparEscritas();
+      const estavaConectado = this.conectado;
       this.marcarDesconectado();
       if (this.motivoDesconexao) {
+        this.log(`A conexão foi recusada (código ${String(this.ultimoCodigoFechamento)}): ${this.motivoDesconexao}`);
+        // Com o handshake do firmware 1.0.3 a recusa chega ANTES do "aberto": sem isto a pessoa nunca veria o motivo.
+        if (!estavaConectado) this.op.aoConexao?.(false, this.motivoDesconexao);
         // A mesa disse que outro controle está nela: insistir logo só piora (já travou a porta 8088).
-        this.log(`A mesa recusou o controle (código ${String(this.ultimoCodigoFechamento)}).`);
-        this.espera = Math.max(this.espera, ESPERA_MESA_OCUPADA_MS);
+        if (CODIGOS_MESA_OCUPADA.has(this.ultimoCodigoFechamento ?? -1)) this.espera = Math.max(this.espera, ESPERA_MESA_OCUPADA_MS);
       }
       this.agendarReconexao();
     };

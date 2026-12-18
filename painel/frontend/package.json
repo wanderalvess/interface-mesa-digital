@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:app": "tsc --noEmit && vite build --mode app",
+    "build:app": "tsc --noEmit && vite build --mode app && node scripts/copiar_duonn.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --port 4173",
     "test": "vitest run",

@@ -60,4 +60,6 @@ def isolar_painel(tmp_path, monkeypatch):
     monkeypatch.setattr(ClienteMesa, "permitir_estado_local", True)
     # Os testes não pedem a página HTTP da mesa (a conferência de modelo tem testes próprios).
     monkeypatch.setattr(ClienteMesa, "verificar_modelo", False)
+    # Os testes não usam o sidecar Node.js (handshake + keepalive do firmware 1.0.3+).
+    monkeypatch.setattr(ClienteMesa, "usar_sidecar", False)
     yield
