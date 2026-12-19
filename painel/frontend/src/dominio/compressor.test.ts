@@ -20,5 +20,5 @@ describe("compressor", () => {
     expect(ratioDaMesa(400)).toBe(4);
     expect(ratioDaMesa(6000)).toBe(Infinity);
   });
-  it("gera 61 pontos", () => expect(pontosDaCurva(-20, 4)).toHaveLength(61));
+  it("gera 81 pontos (−80 a 0 dB, faixa do 1.0.3)", () => expect(pontosDaCurva(-20, 4)).toHaveLength(81));
 });

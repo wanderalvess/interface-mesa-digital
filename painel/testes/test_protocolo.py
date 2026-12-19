@@ -848,10 +848,11 @@ def test_compressor_threshold_conversoes_e_limites():
     validar_parametro(id_thresh, 0x8001)
     validar_parametro(id_thresh, 0x80C8)
     validar_parametro(id_thresh, 0x8258)
+    validar_parametro(id_thresh, 0x8320)  # -80,0 dB: limite do firmware 1.0.3
 
-    # Rejeições: magnitude > 600, sem bit 15 quando negativo, ou valor > 0x8258
+    # Rejeições: magnitude > 800, sem bit 15 quando negativo, ou valor > 0x8320
     with pytest.raises(ValueError):
-        validar_parametro(id_thresh, 0x8259)  # magnitude 601 (-60.1 dB)
+        validar_parametro(id_thresh, 0x8321)  # magnitude 801 (-80.1 dB)
     with pytest.raises(ValueError):
         validar_parametro(id_thresh, 50)  # sem bit 15
     with pytest.raises(ValueError):
@@ -859,7 +860,7 @@ def test_compressor_threshold_conversoes_e_limites():
 
 
 def test_compressor_attack_release_ganho_limites():
-    """Valida faixas de ataque (10..1000), liberação (100..20000) e ganho (1080..1320)."""
+    """Faixas aceitas = união 1.0.2 e 1.0.3: ataque 1..10000, liberação 50..50000, ganho 1080..1400."""
     from painel.servidor.protocolo import (
         BASE_COMP_ATTACK,
         BASE_COMP_RELEASE,
@@ -868,33 +869,33 @@ def test_compressor_attack_release_ganho_limites():
     )
     # Attack: 10..1000 (1,0..100,0 ms)
     id_att = BASE_COMP_ATTACK
-    validar_parametro(id_att, 10)
+    validar_parametro(id_att, 1)
     validar_parametro(id_att, 100)
-    validar_parametro(id_att, 1000)
+    validar_parametro(id_att, 10000)
     with pytest.raises(ValueError):
-        validar_parametro(id_att, 9)
+        validar_parametro(id_att, 0)
     with pytest.raises(ValueError):
-        validar_parametro(id_att, 1001)
+        validar_parametro(id_att, 10001)
 
     # Release: 100..20000 (10,0..2000,0 ms)
     id_rel = BASE_COMP_RELEASE
-    validar_parametro(id_rel, 100)
+    validar_parametro(id_rel, 50)
     validar_parametro(id_rel, 5000)
-    validar_parametro(id_rel, 20000)
+    validar_parametro(id_rel, 50000)
     with pytest.raises(ValueError):
-        validar_parametro(id_rel, 99)
+        validar_parametro(id_rel, 49)
     with pytest.raises(ValueError):
-        validar_parametro(id_rel, 20001)
+        validar_parametro(id_rel, 50001)
 
     # Ganho: 1080..1320 (-12..+12 dB, 1200=0dB)
     id_ganho = BASE_COMP_GANHO
     validar_parametro(id_ganho, 1080)
     validar_parametro(id_ganho, 1200)
-    validar_parametro(id_ganho, 1320)
+    validar_parametro(id_ganho, 1400)
     with pytest.raises(ValueError):
         validar_parametro(id_ganho, 1079)
     with pytest.raises(ValueError):
-        validar_parametro(id_ganho, 1321)
+        validar_parametro(id_ganho, 1401)
 
 
 def test_compressor_ratio_conversoes_e_limites():

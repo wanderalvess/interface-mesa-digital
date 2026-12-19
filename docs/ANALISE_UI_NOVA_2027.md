@@ -231,8 +231,8 @@ Mesmo método (captura dos quadros que o app envia). Testes no AUX3&4, CH16, CH2
 | MODE do AUX | AUX3 = **0x0769** (fase + 2) | 0 = AUX, 8192 (bit 13) = GROUP (subgrupo); com link, os dois |
 | DELAY do AUX | AUX3 = **0x076B** (fase + 4) | décimos de ms; independente em cada lado do par |
 | **Ligar o link de um par de AUX copia o AUX da esquerda para o da direita** | ~200 escritas: envios de todos os canais, compressor, EQ e GEQ do AUX (bloco do AUX4 = 0x07D3..0x083F), DCA e grupos de mute | O painel precisa avisar antes: linkar apaga o AUX da direita |
-| RECORD LEVEL do canal | **0x0AFF + canal** (CH16 = 0x0B0E) | porcentagem, padrão 50 |
-| PLAY LEVEL do canal | **0x0B0F + canal** (CH16 = 0x0B1E) | porcentagem, padrão 50; só ativo com a origem em REC PLAY |
+| RECORD LEVEL do canal | **0x0AFE + canal**, só CH1..CH16 (CH1 = 0x0AFF, CH16 = 0x0B0E; medido nos 16) | porcentagem, padrão 50; CH17..24 não têm trilha no gravador |
+| PLAY LEVEL do canal | **0x0B0E + canal**, só CH1..CH16 (CH16 = 0x0B1E) | porcentagem, padrão 50; só ativo com a origem em REC PLAY |
 | GEQ INSERT | **0x0BAE** = canal do INSERT A, **0x0BAF** = canal do INSERT B (0 = nenhum) | APPLY também zera as 15 bandas do GEQ do insert (0x0BB0..0x0BBE e 0x0BC0); RECOVER não testado |
 | RTA | **0x0CD7** liga (1) e desliga (0); dados por quadro **tipo 0x46**: pedido `80 05 46 00 1f`, resposta `80 24 46 00 1f` + **31 bytes, um por banda** | ~20 pedidos por segundo com o RTA ligado |
 | Canal selecionado na mesa | **0x003A** | 16 = CH16; o app grava ao escolher canal, AUX ou DCA |
@@ -241,3 +241,60 @@ Mesmo método (captura dos quadros que o app envia). Testes no AUX3&4, CH16, CH2
 **Não mapeado de propósito ou sem como:** medidor de redução de ganho (precisa de sinal acima do limiar), o parâmetro do gate que a tela não mostra (0x0044 + passo 0x3E, 42 no 1.0.3), 0x2000..0x2006 e 0x0BC4..0x0BC9, e as telas proibidas sem autorização (PHANTOM GROUP, SIGNAL, RECORD, COPY, NETWORK, LOCK, LANGUAGE, CALL/SAVE de cena).
 
 **Implementado no painel em 2026-12-18:** aba Dinâmica com sidechain do gate e do compressor, detector PEAK/RMS e decaimento em ms (faixa ainda 2..32, a do 1.0.3 não foi medida). **Corrigido:** o solo preserva o bit 15 (fone em PRE) no servidor, no modo direto e no front; `soloLigado` olha só os bits baixos.
+
+## Mapeamento com o app oficial (2026-12-19, quarta rodada)
+Mesma captura; testes no CH16, AUX7, DIGI e CH1..CH16 (RECORD LEVEL); tudo devolvido e conferido (`m4_volta.json` × `m3_fim.json`: 0 diferenças).
+
+**Faixas do gate e do compressor no 1.0.3** (extremos do fader do app; o painel ainda usa as faixas da 1.0.2):
+
+| Parâmetro | 1.0.3 | Painel hoje |
+|---|---|---|
+| Gate limiar | 0..80 (−80..0 dB) | igual |
+| Gate ataque | **0..200 ms** | 3..200 |
+| Gate decaimento | **5..5000 ms** (fábrica 6) | 2..32 |
+| Gate espera | 0..2000 ms | igual |
+| Compressor limiar | **0..−80,0 dB** (0x8000 \| 800) | até −60 dB |
+| Compressor razão | **100..4000** | 100..2025 e ∞ (6000) |
+| Compressor ataque | **1..10000** (0,1..1000 ms) | 10..1000 |
+| Compressor liberação | **50..50000** (5 ms..5 s) | 100..20000 |
+| Compressor ganho | **1200..1400** (0..+20 dB) | 1080..1320 (−12..+12 dB) |
+
+**RESET do gate** grava ON 1, limiar 80, **0x03E6 = 42** (parâmetro do gate que a tela não mostra; continua sem nome), ataque 3, decaimento 6, espera 0 e sidechain 0. **RESET do compressor** grava ON 1, razão 100, ataque 100, liberação 5000, limiar 0, detector 0, ganho 1200 e sidechain 0.
+
+| Função | ID | Valores |
+|---|---|---|
+| Solo do AUX (escrita) | **0x0698 + (k − 1) × 0x6D** e +1 (AUX7 = 0x0926/0x0927) | o app grava os dois com 1200 ou 0 |
+| Sidechain do DIGI | gate L/R = **0x2612/0x2650**, compressor = **0x262D/0x266B** (a fórmula do canal com DIGI L = 25 e R = 26) | o app grava L e R juntos |
+
+**Telas abertas só para olhar** (VERSION, SIGNAL, PHANTOM GROUP, RECORD): o app não pede nada à mesa ao abri-las; os IDs delas só aparecem mexendo, o que exige autorização. VERSION mostra o nome AXIOS24S e o firmware `AX24S-DUONN-RD-1.0.3`.
+
+**Continua sem mapear:** medidor de redução de ganho (precisa de sinal), o parâmetro 0x03E6 do gate, 0x2000..0x2006, 0x0BC4..0x0BC9, GEQ do insert B, e as telas que exigem autorização (SIGNAL, PHANTOM GROUP, RECORD, COPY, NETWORK, LOCK, LANGUAGE, CALL/SAVE de cena).
+
+## Gerador de sinal e compressor do AUX (2026-12-19, com autorização para ligar o gerador)
+Gerador em pink noise a −40 dB, com destino só no AUX7 (sem uso); depois desligado e tudo devolvido (`m5_volta.json` × `m4_volta.json`: 0 diferenças).
+
+| Função | ID | Valores |
+|---|---|---|
+| Tipo do gerador | **0x0AD2** | 0 = nada, 2 = pink noise (white e sine: a confirmar) |
+| Botão OFF do gerador | **0x0AD1** | o app grava 1 no OFF; para voltar ao estado de antes foi preciso 0x0AD1 = 0 e 0x0AD2 = 0 |
+| Destinos do gerador | **0x0AD5..0x0ADE** = AUX1..AUX8, LEFT, RIGHT | 0 = desmarcado; o app grava 1200 ao marcar (estado de fábrica 1) |
+| Limiter e ceiling do compressor do AUX | **base do AUX + 3** (AUX7 = 0x091D) | bit 7 (128) = limiter ligado; byte alto = ceiling em −dB (0x1F00 = −31 dB, 0 = 0 dB) |
+| **Infinity da razão no 1.0.3** | razão = **4000** | o app mostra "Infinity"; na 1.0.2 era 6000. O painel agora grava 4000 para ∞ e continua aceitando 6000 |
+| Medidores | IDs **0x0003..0x002F** (lidos com o pedido 0x06) | 0xB5B5 = silêncio; com o gerador no AUX7, 0x002B..0x002F foram para 0xDFDF |
+
+**Medidor de redução de ganho (GR): não mapeado.** O gerador entra na saída do AUX depois do compressor, então o compressor não age. Para o GR é preciso som de verdade entrando num canal (por exemplo, uma música tocando pelo player de USB no DIGI), com o compressor do canal agindo.
+
+**Faixas atualizadas no painel em 2026-12-19:** servidor aceita a união das faixas 1.0.2 e 1.0.3; os controles da aba Dinâmica (canal e DIGI) usam as faixas do 1.0.3; a curva do compressor vai até −80 dB.
+
+## Medidor de redução de ganho (GR) mapeado com som pelo Bluetooth (2026-12-19)
+Som de um celular pelo Bluetooth do player da mesa, que entra no DIGI. O app oficial, na tela do compressor ou do gate, pede só os IDs 0x0001, 0x000E, 0x001B, 0x0028 (níveis), **0x0034** e 0x0035 do canal **selecionado** (0x003A: 1..24 = CH, 25 = DIGI).
+
+| Situação (DIGI selecionado) | 0x0034 |
+|---|---|
+| Sem compressão nem gate agindo | 0x0000 |
+| Compressor com limiar −44,5 dB (entrada ~−20 dB, razão 1:31) | 0x0014..0x0016 |
+| Gate fechado (limiar 0 dB) | 0x5400 |
+
+**0x0034 = redução de ganho do canal selecionado: byte alto = gate, byte baixo = compressor**, em dB (o compressor deu ~20..22, o que bate com 24 dB acima do limiar × (1 − 1/31)). 0x0035 ficou fixo em 0x7F19. Para mostrar o GR de um canal o painel precisa gravar 0x003A (canal selecionado, um estado de tela da mesa) e ler 0x0034 com frequência, como faz com os medidores.
+
+Tudo devolvido e conferido (`m6_fim.json`: só medidores com o Bluetooth tocando e 0x003A, devolvido a 0). No caminho, um arrasto ligou por engano o solo do DIGI por alguns segundos; foi desligado na hora e a leitura final confirma o estado de antes.

@@ -69,9 +69,9 @@ function Gate({ lido }: { lido: boolean }) {
         texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
         desabilitado={!lido}
       />
-      <Ajuste id={idDigiProc("gate_attack")} rotulo="Ataque (attack)" min={3} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
+      <Ajuste id={idDigiProc("gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
       <Ajuste id={idDigiProc("gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={!lido} />
-      <Ajuste id={idDigiProc("gate_decay")} rotulo="Decaimento (decay)" min={2} max={32} texto={(v) => `×${v}`} desabilitado={!lido} />
+      <Ajuste id={idDigiProc("gate_decay")} rotulo="Decaimento (decay)" min={5} max={5000} texto={(v) => `${v} ms`} desabilitado={!lido} />
     </section>
   );
 }
@@ -91,20 +91,20 @@ function Compressor({ lido }: { lido: boolean }) {
         ligado={Boolean(valorDe(idDigiProc("compressor")).value)}
       />
         <div class="digi-comp-ajustes">
-          <Ajuste id={idDigiProc("comp_threshold")} rotulo="Limiar" min={-60} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={dbParaCompThreshold} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_threshold")} rotulo="Limiar" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
           <Ajuste
         id={idDigiProc("comp_ratio")}
         rotulo="Razão (ratio)"
         min={100}
-        max={2025}
-        daMesa={(v) => (v > 5999 ? 2025 : Math.min(v, 2024))}
-        paraMesa={(p) => (p >= 2025 ? 6000 : Math.round(p))}
+        max={4000}
+        daMesa={(v) => Math.min(v, 4000)}
+        paraMesa={(p) => Math.round(p)}
         texto={compRatioParaTexto}
         desabilitado={!lido}
       />
-          <Ajuste id={idDigiProc("comp_attack")} rotulo="Ataque" min={10} max={1000} step={5} texto={msTexto} desabilitado={!lido} />
-          <Ajuste id={idDigiProc("comp_release")} rotulo="Liberação" min={100} max={20000} step={100} texto={msTexto} desabilitado={!lido} />
-          <Ajuste id={idDigiProc("comp_ganho")} rotulo="Ganho de saída" min={1080} max={1320} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_attack")} rotulo="Ataque" min={1} max={10000} texto={msTexto} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_release")} rotulo="Liberação" min={50} max={50000} step={50} texto={msTexto} desabilitado={!lido} />
+          <Ajuste id={idDigiProc("comp_ganho")} rotulo="Ganho de saída" min={1200} max={1400} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
         </div>
       </div>
     </section>

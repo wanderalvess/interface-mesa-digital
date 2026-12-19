@@ -53,7 +53,7 @@ class TestConversao:
 
     def test_ratio_infinito(self):
         a = AjustesCanal(**_ajustes(compressor={**AJUSTES_NEUTROS.compressor.model_dump(), "ratio_infinito": True}))
-        assert dict(para_parametros(1, a))[obter_id(1, "comp_ratio")] == 6000
+        assert dict(para_parametros(1, a))[obter_id(1, "comp_ratio")] == 4000  # Infinity do firmware 1.0.3 (era 6000 na 1.0.2)
 
     def test_liga_desliga_vem_por_ultimo(self):
         ultimos = [pid for pid, _ in para_parametros(1, AJUSTES_NEUTROS)][-2:]

@@ -8,7 +8,7 @@ interface Props {
 }
 
 const L = 220;
-const MIN = -60;
+const MIN = -80; // firmware 1.0.3: limiar até −80 dB
 const MAX = 0;
 const px = (db: number): number => ((db - MIN) / (MAX - MIN)) * L;
 const py = (db: number): number => L - px(Math.max(MIN, Math.min(MAX, db)));
@@ -18,7 +18,7 @@ export function CurvaCompressor({ limiarDb, ratio, ganhoDb = 0, ligado }: Props)
   const d = pontosDaCurva(limiarDb, ratio, ganhoDb)
     .map((p, i) => `${i === 0 ? "M" : "L"}${px(p.x).toFixed(1)} ${py(p.y).toFixed(1)}`)
     .join(" ");
-  const grade = [-50, -40, -30, -20, -10];
+  const grade = [-70, -60, -50, -40, -30, -20, -10];
   const resumo = `Compressor ${ligado ? "ligado" : "desligado"}: começa em ${limiarDb.toString().replace("-", "−")} dB, razão ${Number.isFinite(ratio) ? `1 para ${ratio}` : "infinita"}.`;
   return (
     <svg class={`curva-comp${ligado ? "" : " curva-comp-off"}`} viewBox={`-26 -6 ${L + 34} ${L + 30}`} role="img" aria-label={resumo}>

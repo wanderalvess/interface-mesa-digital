@@ -19,7 +19,7 @@ const Q_MIN = 10;
 const Q_MAX = 1000;
 const GATE_MAX = 80;
 const COMP_RATIO_MAX_NUMERICO = 5999;
-const COMP_RATIO_INFINITO = 6000;
+const COMP_RATIO_INFINITO = 4000; // ∞ no firmware 1.0.3 (era 6000 na 1.0.2)
 const ATTACK_MIN = 10;
 const ATTACK_MAX = 1000;
 const RELEASE_MIN = 100;
@@ -88,7 +88,7 @@ export function deLeitura(canal: number, ler: (id: number) => number | undefined
       ligado: v(idCanal(canal, "compressor")) === 1,
       threshold_db: limitar(thrComp & 0x8000 ? -((thrComp & 0x7fff) / 10) : 0, -60, 0),
       ratio: limitar(ratio / 100, 1, COMP_RATIO_MAX_NUMERICO / 100),
-      ratio_infinito: ratio > COMP_RATIO_MAX_NUMERICO,
+      ratio_infinito: ratio >= COMP_RATIO_INFINITO, // 1.0.3: 4000 = ∞ (1.0.2: 6000)
       attack_ms: limitar(v(idCanal(canal, "comp_attack")) / 10, ATTACK_MIN / 10, ATTACK_MAX / 10),
       release_ms: limitar(v(idCanal(canal, "comp_release")) / 10, RELEASE_MIN / 10, RELEASE_MAX / 10),
       ganho_db: limitar((v(idCanal(canal, "comp_ganho")) - 1200) / 10, -12, 12),

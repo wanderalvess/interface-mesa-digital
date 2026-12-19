@@ -64,9 +64,9 @@ describe("limites: valor fora da faixa da mesa nunca é enviado como veio", () =
     expect(e.every((x) => Number.isInteger(x.valor))).toBe(true);
   });
 
-  it("ratio infinito escreve o código do 'Infinity' da mesa", () => {
+  it("ratio infinito escreve o código do 'Infinity' do firmware 1.0.3 (4000)", () => {
     const e = paraEscritas(1, { ...base, compressor: { ...base.compressor, ratio_infinito: true } });
-    expect(valorDe(e, idCanal(1, "comp_ratio"))).toBe(6000);
+    expect(valorDe(e, idCanal(1, "comp_ratio"))).toBe(4000);
   });
 });
 

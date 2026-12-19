@@ -121,7 +121,7 @@ def de_parametros(canal: int, estado: Dict[int, int]) -> AjustesCanal:
             ligado=estado.get(P.obter_id(canal, "compressor"), 0) == 1,
             threshold_db=_limitar(thr_comp_db, -60, 0),
             ratio=_limitar(ratio / 100, 1, P.COMP_RATIO_MAX_NUMERICO / 100),
-            ratio_infinito=ratio > P.COMP_RATIO_MAX_NUMERICO,
+            ratio_infinito=ratio >= P.COMP_RATIO_INFINITY,  # 1.0.3: 4000 = ∞ (1.0.2: 6000)
             attack_ms=_limitar(estado.get(P.obter_id(canal, "comp_attack"), 100) / 10, P.COMP_ATTACK_MIN / 10, P.COMP_ATTACK_MAX / 10),
             release_ms=_limitar(estado.get(P.obter_id(canal, "comp_release"), 5000) / 10, P.COMP_RELEASE_MIN / 10, P.COMP_RELEASE_MAX / 10),
             ganho_db=_limitar((estado.get(P.obter_id(canal, "comp_ganho"), 1200) - 1200) / 10, -12, 12),

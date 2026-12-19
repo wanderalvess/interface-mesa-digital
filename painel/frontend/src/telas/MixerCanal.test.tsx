@@ -439,11 +439,11 @@ describe("Canal: ajustes", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "gate_threshold"), valor: 40 });
   });
 
-  it("ratio no fim da escala vira infinito (6000)", () => {
+  it("ratio vai até 4000 (1:40), o fim da escala do app oficial no 1.0.3", () => {
     logarComo("operador");
     montar("canal");
-    fireEvent.input(screen.getByLabelText(/Razão/), { target: { value: "2025" } });
-    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "comp_ratio"), valor: 6000 });
+    fireEvent.input(screen.getByLabelText(/Razão/), { target: { value: "4000" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "comp_ratio"), valor: 4000 });
   });
 
   it("atraso anda em passos de 0,1 ms e para no máximo de 10 ms", async () => {

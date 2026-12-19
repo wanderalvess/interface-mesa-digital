@@ -39,8 +39,10 @@ GATE_THRESHOLD_MAX = 80  # -80 dB (# TODO-CONFIRMAR)
 BASE_GATE_ATTACK = 0x0045  # ms inteiros (padrão 3)
 BASE_GATE_DECAY = 0x0046   # multiplicador inteiro (padrão 2 = "x2")
 BASE_GATE_HOLD = 0x0047    # ms inteiros (padrão 0)
-GATE_ATTACK_MIN, GATE_ATTACK_MAX = 3, 200  # extremos vistos no app original em 2026-12-06
-GATE_DECAY_MIN, GATE_DECAY_MAX = 2, 32  # x2..x32 no app original (2026-12-06)
+# Faixas aceitas = união das faixas do firmware 1.0.2 e do 1.0.3 (extremos do app oficial em 2026-12-19), para que a
+# mixagem antiga restaurada continue válida. Os controles das telas usam a faixa do 1.0.3.
+GATE_ATTACK_MIN, GATE_ATTACK_MAX = 0, 200  # 1.0.3: 0..200 ms (1.0.2: 3..200)
+GATE_DECAY_MIN, GATE_DECAY_MAX = 2, 5000  # 1.0.3: 5..5000 ms (1.0.2: multiplicador x2..x32)
 GATE_HOLD_MIN, GATE_HOLD_MAX = 0, 2000
 ATRASO_SAIDA_MAX = 100     # atraso da saída MAIN: 0,1 ms por passo, máximo 10,0 ms (CONFIRMADO 2026-12-05)
 
@@ -76,19 +78,20 @@ BIT_DETECTOR_RMS = 0x0040
 
 COMP_RATIO_MIN = 100
 COMP_RATIO_MAX_NUMERICO = 5999  # razão numérica = valor/100; 2025..5999 vistos na mesa (3100 = 1:31); 6000 = ∞
-COMP_RATIO_INFINITY = 6000
+COMP_RATIO_INFINITY_1_0_2 = 6000  # ∞ no firmware 1.0.2 (ainda aceito: cenas e presets antigos)
+COMP_RATIO_INFINITY = 4000  # ∞ no firmware 1.0.3: fim da escala do app oficial, que mostra "Infinity" (2026-12-19)
 
-COMP_ATTACK_MIN = 10     # 1,0 ms (# TODO-CONFIRMAR)
-COMP_ATTACK_MAX = 1000   # 100,0 ms (# TODO-CONFIRMAR)
+COMP_ATTACK_MIN = 1      # 0,1 ms (1.0.3; 1.0.2 começava em 1,0 ms)
+COMP_ATTACK_MAX = 10000  # 1000,0 ms (1.0.3)
 
-COMP_RELEASE_MIN = 100   # 10,0 ms (# TODO-CONFIRMAR)
-COMP_RELEASE_MAX = 20000 # 2000,0 ms (# TODO-CONFIRMAR)
+COMP_RELEASE_MIN = 50    # 5,0 ms (1.0.3)
+COMP_RELEASE_MAX = 50000 # 5000,0 ms = 5 s (1.0.3)
 
-COMP_THRESHOLD_MIN_DB = -60.0 # -60,0 dB (0x8258) (# TODO-CONFIRMAR)
+COMP_THRESHOLD_MIN_DB = -80.0 # -80,0 dB (0x8320) no 1.0.3 (1.0.2: -60,0 dB)
 COMP_THRESHOLD_MAX_DB = 0.0   # 0,0 dB (0x0000) (# TODO-CONFIRMAR)
 
 COMP_GANHO_MIN = 1080    # -12,0 dB (# TODO-CONFIRMAR)
-COMP_GANHO_MAX = 1320    # +12,0 dB (# TODO-CONFIRMAR)
+COMP_GANHO_MAX = 1400    # +20,0 dB no 1.0.3 (o app oficial vai de 0 a +20; 1.0.2 de -12 a +12)
 COMP_GANHO_ZERO = 1200   # 0,0 dB
 
 BASE_CANAL_LP_FREQ = 0x0069   # Corta-agudos (LP) do canal (CH24 = 0x05FB, conferido na mesa em 2026-12-14): ligado até 20000 Hz, 20600 = desligado
@@ -375,12 +378,12 @@ def comp_threshold_para_db(valor: int) -> float:
 
 
 def db_para_comp_threshold(db: float | int) -> int:
-    """Converte valor em dB (-60.0 a 0.0 dB) para valor do protocolo (0x8000 | magnitude)."""
+    """Converte valor em dB (-80.0 a 0.0 dB no 1.0.3) para valor do protocolo (0x8000 | magnitude)."""
     val_float = float(db)
     if val_float >= 0.0:
         return 0
     mag = int(round(abs(val_float) * 10.0))
-    mag = max(0, min(600, mag))
+    mag = max(0, min(round(-COMP_THRESHOLD_MIN_DB * 10), mag))
     if mag == 0:
         return 0
     return 0x8000 | mag
@@ -499,7 +502,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         # Attack (ms), decay (multiplicador) e hold (ms) do gate: IDs confirmados em 2026-12-05
         for base_g, tipo_g, rot_g, mn_g, mx_g, unid in (
             (BASE_GATE_ATTACK, "gate_attack", "ATTACK", GATE_ATTACK_MIN, GATE_ATTACK_MAX, "ms"),
-            (BASE_GATE_DECAY, "gate_decay", "DECAY", GATE_DECAY_MIN, GATE_DECAY_MAX, "multiplicador (x2 = 2)"),
+            (BASE_GATE_DECAY, "gate_decay", "DECAY", GATE_DECAY_MIN, GATE_DECAY_MAX, "ms (1.0.3)"),
             (BASE_GATE_HOLD, "gate_hold", "HOLD", GATE_HOLD_MIN, GATE_HOLD_MAX, "ms"),
         ):
             id_g = base_g + offset
@@ -689,7 +692,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             canal=canal,
             tipo="comp_ratio",
             min_val=COMP_RATIO_MIN,
-            max_val=COMP_RATIO_INFINITY,
+            max_val=COMP_RATIO_INFINITY_1_0_2,
             nome=f"CH{canal}_COMP_RATIO",
             descricao=f"Ratio do Compressor do Canal {canal} (100..5999 = 1:1..1:59.99, 6000=Infinity)",
             somente_leitura=False,
@@ -721,7 +724,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             somente_leitura=False,
         )
 
-        # Threshold do Compressor (magnitude 0,1 dB com bit 15 = negativo: -60,0..0,0 dB)
+        # Threshold do Compressor (magnitude 0,1 dB com bit 15 = negativo: -80,0..0,0 dB no 1.0.3)
         id_comp_thresh = BASE_COMP_THRESHOLD + offset
         mapa[id_comp_thresh] = ParametroInfo(
             id=id_comp_thresh,
@@ -730,7 +733,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             min_val=0,
             max_val=0x8258,
             nome=f"CH{canal}_COMP_THRESH",
-            descricao=f"Threshold do Compressor do Canal {canal} (0x8000 | magnitude 0,1 dB, -60,0..0,0 dB)",
+            descricao=f"Threshold do Compressor do Canal {canal} (0x8000 | magnitude 0,1 dB, -80,0..0,0 dB)",
             somente_leitura=False,
         )
 
@@ -1464,18 +1467,18 @@ def validar_parametro(param_id: int, valor: int) -> None:
             )
     elif pinfo.tipo == "comp_ratio":
         # Ratio aceita 100..5999 (razão numérica) e 6000 (Infinity). Rejeita < 100 e > 6000.
-        if not ((COMP_RATIO_MIN <= valor <= COMP_RATIO_MAX_NUMERICO) or valor == COMP_RATIO_INFINITY):
+        if not ((COMP_RATIO_MIN <= valor <= COMP_RATIO_MAX_NUMERICO) or valor == COMP_RATIO_INFINITY_1_0_2):
             raise ValueError(
                 f"Valor {valor} fora da faixa permitida para {pinfo.nome}. "
-                f"Ratio aceita {COMP_RATIO_MIN}..{COMP_RATIO_MAX_NUMERICO} ou {COMP_RATIO_INFINITY} (Infinity)."
+                f"Ratio aceita {COMP_RATIO_MIN}..{COMP_RATIO_MAX_NUMERICO} ou {COMP_RATIO_INFINITY_1_0_2} (Infinity da 1.0.2); no 1.0.3 o Infinity é {COMP_RATIO_INFINITY}."
             )
     elif pinfo.tipo == "comp_threshold":
-        # Threshold: 0,0 dB = 0x0000 (0); negativo = 0x8000 | magnitude em 0,1 dB (-0,1 a -60,0 dB -> 0x8001..0x8258).
+        # Threshold: 0,0 dB = 0x0000 (0); negativo = 0x8000 | magnitude em 0,1 dB (-0,1 a -80,0 dB -> 0x8001..0x8320).
         if valor != 0:
-            if not ((valor & 0x8000) and (1 <= (valor & 0x7FFF) <= 600)):
+            if not ((valor & 0x8000) and (1 <= (valor & 0x7FFF) <= round(-COMP_THRESHOLD_MIN_DB * 10))):
                 raise ValueError(
                     f"Valor 0x{valor:04x} inválido para {pinfo.nome}. "
-                    "Threshold aceita 0 (0,0 dB) ou 0x8001..0x8258 (-0,1 a -60,0 dB)."
+                    "Threshold aceita 0 (0,0 dB) ou 0x8001..0x8320 (-0,1 a -80,0 dB)."
                 )
     elif not (pinfo.min_val <= valor <= pinfo.max_val):
         raise ValueError(

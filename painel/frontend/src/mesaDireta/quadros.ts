@@ -127,7 +127,7 @@ export function validarParametro(id: number, valor: number): void {
   } else if (tipo === "comp_ratio") {
     if (!((valor >= COMP_RATIO_MIN && valor <= COMP_RATIO_MAX_NUMERICO) || valor === COMP_RATIO_INFINITY)) throw new Error(`Ratio ${valor} fora da faixa.`);
   } else if (tipo === "comp_threshold") {
-    if (valor !== 0 && !((valor & 0x8000) !== 0 && (valor & 0x7fff) >= 1 && (valor & 0x7fff) <= 600)) throw new Error(`Threshold 0x${valor.toString(16)} inválido.`);
+    if (valor !== 0 && !((valor & 0x8000) !== 0 && (valor & 0x7fff) >= 1 && (valor & 0x7fff) <= 800)) throw new Error(`Threshold 0x${valor.toString(16)} inválido.`);
   } else if (valor < min || valor > max) {
     throw new Error(`Valor ${valor} fora da faixa permitida (${min} a ${max}).`);
   }

@@ -1,11 +1,11 @@
 // Curva de transferência do compressor: quanto sai (dB) para cada nível que entra (dB).
 // Só desenho; o compressor de verdade é o da mesa.
 
-export const FAIXA_DB = { min: -60, max: 0 } as const;
+export const FAIXA_DB = { min: -80, max: 0 } as const; // firmware 1.0.3: limiar até −80 dB
 
-/** Razão da mesa (100 = 1:1, 6000 = ∞, o resto é 1:valor/100) para número. */
+/** Razão da mesa (100 = 1:1; ∞ a partir de 4000 no firmware 1.0.3, 6000 na 1.0.2; o resto é 1:valor/100) para número. */
 export function ratioDaMesa(valor: number): number {
-  if (valor > 5999) return Infinity;
+  if (valor >= 4000) return Infinity;
   return Math.max(1, valor / 100);
 }
 
