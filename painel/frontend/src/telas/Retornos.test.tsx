@@ -325,3 +325,40 @@ describe("Retornos: fase, modo, atraso e limiter do AUX (firmware 1.0.3)", () =>
     expect(escritas()).toEqual(expect.arrayContaining([{ tipo: "definir", id: idAux(1, "fase"), valor: 0 }, { tipo: "definir", id: idAux(2, "fase"), valor: 0 }]));
   });
 });
+
+describe("Retornos: mute e solo valem para o par de AUX linkado", () => {
+  const escritas = () => enviarFalso.mock.calls.map((c) => c[0] as { tipo: string; id: number; valor: number }).filter((m) => m.tipo === "definir");
+  beforeEach(() => {
+    reiniciarComandos();
+    valorDe(ID_LINK_MAIN).value = 1; // AUX1&2
+    for (const k of [1, 2]) {
+      valorDe(idAux(k, "mute")).value = 1;
+      valorDe(idAux(k, "solo")).value = 0;
+      valorDe(idAux(k, "solo_b")).value = 0;
+    }
+  });
+
+  it("mutar um AUX do par muta os dois (0 = mutado)", async () => {
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar" }));
+    expect(escritas()).toEqual(expect.arrayContaining([{ tipo: "definir", id: idAux(1, "mute"), valor: 0 }, { tipo: "definir", id: idAux(2, "mute"), valor: 0 }]));
+  });
+
+  it("o Solo de um AUX do par liga o solo dos dois", async () => {
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Solo" }));
+    for (const k of [1, 2]) {
+      expect(escritas()).toEqual(expect.arrayContaining([{ tipo: "definir", id: idAux(k, "solo"), valor: 1200 }, { tipo: "definir", id: idAux(k, "solo_b"), valor: 1200 }]));
+    }
+  });
+
+  it("sem link, o mute vale só para o AUX escolhido", async () => {
+    valorDe(ID_LINK_MAIN).value = 0;
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mutar" }));
+    expect(escritas().filter((m) => m.id === idAux(2, "mute"))).toEqual([]);
+  });
+});

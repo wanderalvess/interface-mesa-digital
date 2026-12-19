@@ -242,9 +242,10 @@ export function Retornos() {
   // Solo automático: o solo do retorno escolhido liga sozinho e, ao trocar de retorno ou sair da tela, desliga.
   useEffect(() => {
     if (!soloAuto || !lido || !pode) return;
-    definirSoloAux(k, true);
-    return () => definirSoloAux(k, false);
-  }, [soloAuto, lido, pode, k]);
+    const lados = auxDaMudanca(k);
+    lados.forEach((a) => definirSoloAux(a, true));
+    return () => lados.forEach((a) => definirSoloAux(a, false));
+  }, [soloAuto, lido, pode, k, linkado]);
   // tela larga: faders de todos os canais numa fileira (como a mesa e o AX Control); estreita: bancos de 8
   const todos = largura >= 1151;
   const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco.value);
@@ -295,11 +296,11 @@ export function Retornos() {
               class="botao botao-alternar botao-alternar-perigo"
               aria-pressed={mute === 0}
               disabled={mute === undefined || !lido || !pode}
-              onClick={() => mute !== undefined && definir(idAux(k, "mute"), mute === 0 ? 1 : 0)}
+              onClick={() => mute !== undefined && auxDaMudanca(k).forEach((a) => definir(idAux(a, "mute"), mute === 0 ? 1 : 0))}
             >
               {textoMuteAux(mute)}
             </button>
-            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => definirSoloAux(k, !soloLigado)}>
+            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => auxDaMudanca(k).forEach((a) => definirSoloAux(a, !soloLigado))}>
               {solo === undefined ? textoSolo(solo) : soloLigado ? "Solo ligado" : "Solo"}
             </button>
             <label class="solo-automatico" title="Ao escolher um retorno, o solo dele liga sozinho, para ouvir no fone o que você está montando.">
