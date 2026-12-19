@@ -243,7 +243,7 @@ export function Mixer() {
   const verMaster = podeVerMaster && !masterAoLado;
   const podeSilenciar = eAdmin || perms.mute_groups === true;
   // celular deitado: os 24 canais de uma vez (2 fileiras de 12), pequenos mas tudo à vista, como o app original da mesa
-  const tam = detalhada ? 8 : baixa && largura >= 700 ? 24 : tamanhoBanco(largura);
+  const tam = detalhada ? 8 : baixa && largura >= 700 && visaoMixer.value === "geral" ? 24 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
   const todosLargos = !detalhada && tam >= 24;
@@ -339,6 +339,16 @@ export function Mixer() {
               DCA
             </button>
           )}
+        </div>
+      )}
+      {baixa && largura >= 700 && (
+        <div class="abas abas-segmento" role="group" aria-label="Tamanho dos canais">
+          <button type="button" class="aba" aria-pressed={visaoMixer.value === "geral"} onClick={() => escolherVisaoMixer("geral")}>
+            Todos
+          </button>
+          <button type="button" class="aba" aria-pressed={visaoMixer.value !== "geral"} onClick={() => escolherVisaoMixer("detalhada")}>
+            Grandes
+          </button>
         </div>
       )}
       {largura >= LARGURA_DETALHADA && !baixa && (

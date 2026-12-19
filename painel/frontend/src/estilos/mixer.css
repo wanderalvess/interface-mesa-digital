@@ -243,4 +243,10 @@
   .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader { width: 30px; }
   .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader::-webkit-slider-thumb { width: 28px; height: 14px; margin-left: -9px; border-radius: 4px; }
   .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader::-moz-range-thumb { width: 28px; height: 14px; border-radius: 4px; }
+  /* a escolha Todos/Grandes e o Silenciar tudo precisam caber na mesma linha das abas */
+  .tela-mixer .mixer-linha-abas .abas-segmento .aba { padding-inline: 0.5rem; font-size: 0.8rem; }
+  .tela-mixer .mixer-linha-abas .abas:not(.abas-segmento) .aba { padding-inline: 0.55rem; }
+  .tela-mixer > .mixer-topo .mixer-topo-acoes .botao { padding-inline: 0.6rem; white-space: nowrap; }
+  /* com a trilha lateral não há botão flutuante: a margem de 8rem reservada para ele jogava as abas para a direita e empurrava o Silenciar tudo para fora */
+  .app-cheia.app-barra .tela-mixer > .mixer-linha-abas > .abas { margin-left: 0; }
 }
