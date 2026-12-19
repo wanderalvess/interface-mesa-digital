@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.17.1 - 2026-12-19
+
+- fix(retornos): no celular, com o par de AUX linkado, a janela "Ajustes do AUX" abria mais larga que a tela e cortava o X e os sliders.
+- test: GEQ do insert, mute/solo do par, compressor do AUX 7, balance/PAN e atraso de 40 ms testados no celular com a mesa real.
+
 ## 1.17.0 - 2026-12-19
 
 - feat(app): o app Android avisa quando sai uma versão nova e atualiza por dentro (baixa o APK da release e abre o instalador do Android).
