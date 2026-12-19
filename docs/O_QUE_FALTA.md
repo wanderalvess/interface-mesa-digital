@@ -354,3 +354,6 @@ Celular 23078PND5G no Wi-Fi AXIOS24S, app em modo direto (172.14.45.1). Cada esc
 **0x0CE5 (trava do player)** vale 1 enquanto o app do celular está conectado e 0 sem ele; não é mudança da mesa.
 
 **Ao linkar/desfazer o link no app oficial** mudaram só 0x003A (33), 0x01C8 (1012) e 0x0BF0 (8); restaurados 0x01C8=0 e 0x003A=0.
+
+## Gerador, efeitos, RTA e 0x2005 (2026-12-19)
+Mapeado na mesa real e documentado em `docs/mapeamento_restante.md` seção 8: gerador SIGNAL (`0x0AD1` liga, `0x0AD2` modo 1/2/3, `0x0AD3` Hz, `0x0AD4` volume, destinos `0x0AD5..0x0ADE`), tipos e valores padrão dos efeitos, RTA da mesa não existe, REC IN sem APPLY não grava (RECOVER grava identidade) e `0x2005` é o número de clientes conectados. **Falta:** faixa de frequência do app, faixas dos parâmetros dos efeitos, ouvir o gerador (sem caixa), e nenhuma tela no painel (só se você pedir).

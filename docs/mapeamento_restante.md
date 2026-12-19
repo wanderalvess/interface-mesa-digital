@@ -143,3 +143,43 @@ Feito com o app oficial (Chrome sem tela, só pela alça do fader), uma conexão
 - **USB, REC IN (SYSTEM > RECORD):** clicar nas células **não envia nada** (só marca em laranja). O botão **APPLY grava os 16 IDs `0x0ADF..0x0AEE`** de uma vez, REC n = valor da fonte (1..24 = canais, **25 = L, 26 = R**). Teste: REC1 = L e REC2 = R gravou `0x0ADF` = 25 e `0x0AE0` = 26. O botão **RECOVER grava a identidade** (REC n = n) nos mesmos 16 IDs. Voltei ao padrão por RECOVER e conferi por varredura. **Não ouvi nem gravei áudio** para provar que a USB leva o mix (sem sinal tocando).
 - **HP/LP, tipo e inclinação no 1.0.3:** conferidos por leitura nos 75 filtros do painel: todos 20 (HP) e 21 (LP) como na fábrica, menos o LP do CH5 (`0x0160` = 23 = Bessel 24 dB, escolha do usuário). A fórmula `2 × tipo + base` segue valendo. Já está implementado na tela.
 - **Link de par de AUX:** ligar o link no app oficial copia o AUX esquerdo para o direito (visto no envio CH7 → AUX8: `0x01C8` 0 → 1012) e grava `0x0BF0` = 8 (par 4). Desligar o link devolve o PAN e o balance, mas **não desfaz a cópia**.
+
+## 8. Gerador de sinal, efeitos, RTA e pendências (2026-12-19)
+
+Feito com o app oficial (Chrome sem tela) e leituras diretas, firmware 1.0.3, **sem nada ligado nas saídas** (usuário confirmou no chat), uma conexão por vez. Foto base `g0`; no fim `g2` igual à base (só `0x2001`, que valia 127 só nesta foto e 255 em todas as anteriores; tratar como ruído). Gerador conferido OFF por leitura (`0x0AD1` = 0).
+
+### 8.1 SIGNAL (item A, MAPEADO)
+| ID | O que | Valores |
+|---|---|---|
+| `0x0AD1` | **liga/desliga geral** (botão OFF/ON do app) | 0 = desligado, 1 = ligado |
+| `0x0AD2` | modo | 0 = nenhum (fábrica), 1 = WHITE NOISE, 2 = PINK NOISE, 3 = SINE WAVE |
+| `0x0AD3` | frequência do SINE | **Hz direto** (fábrica 1000; o app mostrou 1,01 kHz com 1014, 1,56 kHz com 1559, 7,6 kHz com 7597) |
+| `0x0AD4` | volume | mesma escala dos faders: 800 = −40,0 dB (fábrica), 796 = −40,4, 217 = −98,3, 0 = −∞ |
+| `0x0AD5..0x0ADC` | destinos AUX1..AUX8 | 1200 = selecionado (fábrica, todos), 0 = não |
+| `0x0ADD` / `0x0ADE` | destinos LEFT / RIGHT | idem |
+| `0x0AD0` | não mexeu em nada (0) | sem função vista |
+
+- PINK e SINE ligados de verdade (`0x0AD1` = 1 por poucos segundos cada, destino só AUX8, −40 dB, nível não subiu) e desligados em seguida; confirmado por leitura. Quadros do app: `ESCRITA 0x0ad2=2`, `0x0ad2=3`, `0x0ad1=1`/`0`. Clicar num destino grava 0 (desmarca) ou 1200.
+- O fader vertical da tela é compartilhado: ele controla o botão "Frequency" ou "Volume", o que estiver selecionado (a seleção volta sozinha depois do arrasto). Arrastar a frequência pelo app é errático (a leitura subia mesmo arrastando para baixo); mais fácil gravar `0x0AD3` direto.
+- A mesa **não limita** `0x0AD3`: gravei 10, 19, 20, 20000, 20001, 24000 e 40000 e leu o mesmo. A faixa do app (provável 20 Hz..20 kHz) **não foi medida na tela**; se um painel gravar, limitar a 20..20000.
+- Não medi o nível real nem o som (sem caixa).
+- Restaurado por escrita direta (`0x0AD2` = 0, `0x0AD3` = 1000, `0x0AD4` = 800, `0x0AD5..0x0ADE` = 1200) e conferido na varredura.
+
+### 8.2 Efeitos FX1/FX2 e TAP TEMPO (item B, parte nova)
+Os IDs já estavam na seção 3.2 e em `PROTOCOLO.md`. Novo: **tipos e valores padrão** (ao escolher o tipo o app grava `0x0C19` ou `0x0C1A` = n e um quadro `0x25` com o bloco; p1/p2 abaixo são os valores que a mesa devolveu ao escolher):
+- FX1 (n: p1/p2): 1 REVERB HALL 30/50 (PREDELAY 30 ms, DURATION 5,0 s); 2 ROOM 0/78; 3 PLATE 8/80; 4 VOCAL1 0/78; 5 VOCAL2 0/78; 6 VOCAL ECHO1, 7 VOCAL ECHO2, 8 DELAY1, 9 DELAY2, 10 MOD.DELAY: 30/50 (ECHO DELAY 150 ms, ECHO REPEAT 50 %); 11 REVERB GATE 78/50; 12 PITCH CHANGE 35/50 (SLOPE, DEPTH); 13 CHORUS 25/50 (FREQUENCY 25 Hz, DEPTH); 14 PHASER, 15 FLANGE, 16 TREMOLO 35/50 (FREQUENCY 35 Hz, DEPTH 50 %).
+- Rótulos do app para os tipos 11 e 12 saem trocados em alguns casos (REVERB GATE mostra "ECHO DELAY 7,8 s"): defeito de rótulo do app. FX2 tem os mesmos 9 primeiros e depois EARLY REF., GATE REVERB, VOCAL DOUBLER, FLANGE, SYMPHONIC, DISTORTION, TAP DELAY; seus rótulos na tela ficaram atrasados nas capturas e não foram confirmados um a um.
+- **Estado da base (g0):** `0x0C19` = 1 mas `0x0B7B` = 9 (bloco do FX1 diz DELAY2, 30/50); `0x0C1A` = 1, `0x0BA8` = 17. Escolher tipos pelo app muda também `0x003A` (canal selecionado), `0x0CED` e `0x0D8D` (cópias guardadas): restaurei `0x0B7B` = 9, `0x0CED` = 78, `0x0D8D` = 0, `0x003A` = 0 e o resto voltou sozinho.
+- **Faixas (mín/máx) de cada parâmetro: não medidas.** A mesa não limita; o limite é do app. O TAP TEMPO continua sendo só conta do app (seção 3.2/PROTOCOLO).
+
+### 8.3 RTA da própria mesa (item C): não existe
+Em 5 s com o app aberto a mesa mandou só quadros tipo `0x06` (respostas), `0x71` (medidores, 17 bytes) e `0xA9` (11 bytes); nenhum tipo com forma de espectro (31 bandas). O app não tem tela de RTA. Mantém-se o RTA do painel pelo microfone.
+
+### 8.4 REC IN com L/R sem APPLY (item D, RESOLVIDO)
+Clicar REC1→L e REC2→R na tela RECORD **não enviou nenhum quadro de escrita** e `0x0ADF..0x0AEE` seguiram 1..16 (conferido por leitura); a célula só fica laranja. **Novo: RECOVER escreve de verdade**: enviou os 16 quadros `0x0ADF=1 … 0x0AEE=16` (identidade) ao tocar. Como a mesa já estava em identidade, nada mudou, mas RECOVER = "gravar identidade", não "descartar a seleção". Não apertei APPLY.
+
+### 8.5 ID `0x2005` (item E, RESOLVIDO): contador de clientes conectados
+Só a varredura conectada: 1. Com o app oficial aberto além da varredura: 2 (lido: 1 sozinho, 2 com o Chrome aberto). Fotos antigas mostram 1, 2 e 3 (3 = três clientes em algum momento). `0x2000` = 1, `0x2003` = 255 e `0x2006` = 2570 (0x0A0A) ficaram fixos e sem significado conhecido; `0x2001` valia 127 em `g0` e 255 no resto. `0x0CE5` (MEDIA_TRAVA) valia 1 já com um cliente só.
+
+### 8.6 Não feito / sem confirmar
+Nível real e som do gerador (sem caixa); faixa de frequência do app; faixas dos parâmetros dos 32 tipos de efeito; rótulos de cada tipo do FX2; o papel de `0x0AD0`. Não toquei em CALL/SAVE/IMPORT, 48 V, RESET, NETWORK, LOCK nem firmware.
