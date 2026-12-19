@@ -336,3 +336,21 @@ Medido em `painel/frontend/src/estilos/` (2641 linhas em 18 arquivos) e nos comp
 - Já corrigido em 2026-12-18: botão PRE/POST (letra 10→12 px, alvo mínimo 32×44 px, estado ligado em azul de destaque em vez de verde de nível) e espaços e letras do cartão Resumo agora usam os tokens.
 
 **Ordem sugerida:** (1) escala de letras e piso, (2) espaços, (3) limpar tokens por tema, (4) conjunto fechado de botões com teste, (5) consolidar camadas. Cada passo conferido por captura de tela nos 4 tamanhos usados antes (390×844, 844×390, tablet em pé e 1366×768) e nos 6 temas.
+
+## Teste no celular com a mesa real (2026-12-19, APK 1.17.0, firmware 1.0.3)
+
+Celular 23078PND5G no Wi-Fi AXIOS24S, app em modo direto (172.14.45.1). Cada escrita foi conferida por varredura (fotos `ferramentas/varreduras/L1..L8.json`, base `c3`) e a mesa terminou igual à base.
+
+| Teste | Resultado |
+|---|---|
+| 1. GEQ do canal (insert) no CH16 | **Passou na segunda tentativa.** Ligar grava 0x0BAE=16; as bandas 1k (+8,8) e 250 (−6,2) gravaram 0x0BB2/0x0BB4; Zerar e desligar voltaram tudo a 0. Na primeira tentativa Zerar e desligar **não gravaram** (a tela escureceu uns segundos e voltou ao estado anterior); não repetiu, provável queda momentânea da conexão (sem prova) |
+| 2. Mute e solo do AUX 7 com o par 7&8 linkado | **Passou.** 0x091C/0x0989 (mute) e 0x0926/0x0927/0x0993/0x0994 (solo) mudaram juntos; ao desfazer voltaram |
+| 3. Compressor do AUX 7 | **Passou.** ratio 1183, attack 4894, release 19050, threshold 32918, ganho 1240 e a palavra de modo 0x091D = 64 (RMS) gravaram e foram restaurados (100, 100, 5000, 0, 1200, 0). O compressor do AUX 8 **não** acompanha o AUX 7 (só o AUX 7 mudou) |
+| 4. Retornos com o par (PAN do par e balance) | **Passou.** balance do CH1 para o par 7&8 (0x0C1F) 100→200 e PAN do par (0x0C89) 100→187; restaurados. A página "Meu retorno" do músico é servida pelo PC e não foi aberta (o celular no Wi-Fi da mesa não alcança o PC) |
+| 5. Atraso do AUX 7 até 40,0 ms | **Passou.** 0x091F e 0x098C = 400 (40,0 ms) nos dois AUX do par; voltou a 0. O atraso do AUX pode ir a 40 ms |
+
+**Bug achado e corrigido (celular):** com o par linkado, o rótulo só-leitor do balance (`position: absolute`) escapava da rolagem das faixas e alargava a página para 690 px; a janela "Ajustes do AUX" abria mais larga que a tela (botão X e sliders cortados). Correção: `.balance { position: relative }` em `retornos.css`. Confirmado pelo DevTools do WebView (innerWidth 690 → 406) e na tela.
+
+**0x0CE5 (trava do player)** vale 1 enquanto o app do celular está conectado e 0 sem ele; não é mudança da mesa.
+
+**Ao linkar/desfazer o link no app oficial** mudaram só 0x003A (33), 0x01C8 (1012) e 0x0BF0 (8); restaurados 0x01C8=0 e 0x003A=0.

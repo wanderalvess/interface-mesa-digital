@@ -89,7 +89,7 @@
 
 /* Par de AUX linkado (firmware 1.0.3): balance de cada envio e PAN do par */
 .faixa-envio-par { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.balance { display: grid; gap: var(--esp-1); min-width: 0; }
+.balance { display: grid; gap: var(--esp-1); min-width: 0; position: relative; } /* position: o rótulo só-leitor (absolute) fica preso aqui; solto, ele escapava da rolagem das faixas e alargava a página inteira no celular */
 .balance-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
 .balance input[type="range"] { width: 100%; min-width: 0; min-height: var(--altura-min-toque); accent-color: var(--cor-destaque); }
 .balance-valor { font-family: var(--fonte-mono); font-size: var(--txt-xs); text-align: center; color: var(--texto-suave); }
