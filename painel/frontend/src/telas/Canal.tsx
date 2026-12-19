@@ -240,6 +240,51 @@ function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
   );
 }
 
+/** Sidechain (firmware 1.0.3): de qual canal o gate ou o compressor "escuta" para agir. 0 = o próprio canal, 1..24 = CH, 25 = DIGI. */
+function SeletorSidechain({ c, tipo, rotulo }: { c: number; tipo: "gate_sidechain" | "comp_sidechain"; rotulo: string }) {
+  const lido = estadoLido.value;
+  const id = idCanal(c, tipo);
+  const v = valorDe(id).value;
+  return (
+    <label class="linha-campo">
+      <span>{rotulo}</span>
+      <select class="seletor" value={v === undefined ? "" : String(v)} disabled={!lido || v === undefined} onChange={(e) => definir(id, Number((e.target as HTMLSelectElement).value))}>
+        {v === undefined && <option value="">—</option>}
+        <option value="0">Próprio canal</option>
+        {Array.from({ length: 24 }, (_, i) => i + 1).map((n) => (
+          <option key={n} value={String(n)} disabled={n === c}>
+            CH {n} · {nomeDoCanal(n)}
+          </option>
+        ))}
+        <option value="25">DIGI</option>
+      </select>
+    </label>
+  );
+}
+
+/** Detector do compressor (firmware 1.0.3): bit 6 da palavra, 0 = PEAK (rápido), 64 = RMS (suave). Os outros bits ficam como estão. */
+function DetectorCompressor({ c }: { c: number }) {
+  const lido = estadoLido.value;
+  const id = idCanal(c, "comp_detector");
+  const v = valorDe(id).value;
+  const rms = v !== undefined && (v & BIT_RMS) !== 0;
+  const escolher = (querRms: boolean) => v !== undefined && definir(id, (v & ~BIT_RMS) | (querRms ? BIT_RMS : 0));
+  return (
+    <div class="linha-campo">
+      <span id={`detector-${c}`}>Detector</span>
+      <div class="abas abas-segmento" role="group" aria-labelledby={`detector-${c}`}>
+        <button type="button" class="aba" aria-pressed={v !== undefined && !rms} disabled={!lido || v === undefined} onClick={() => escolher(false)}>
+          PEAK · rápido
+        </button>
+        <button type="button" class="aba" aria-pressed={rms} disabled={!lido || v === undefined} onClick={() => escolher(true)}>
+          RMS · suave
+        </button>
+      </div>
+    </div>
+  );
+}
+const BIT_RMS = 0x40;
+
 function Dinamica({ c }: { c: number }) {
   const lido = estadoLido.value;
   return (
@@ -261,7 +306,9 @@ function Dinamica({ c }: { c: number }) {
         />
         <Ajuste id={idCanal(c, "gate_attack")} rotulo="Ataque (attack)" min={3} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
         <Ajuste id={idCanal(c, "gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={!lido} />
-        <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={2} max={32} texto={(v) => `×${v}`} desabilitado={!lido} />
+        <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={2} max={32} texto={(v) => `${v} ms`} desabilitado={!lido} />
+        <SeletorSidechain c={c} tipo="gate_sidechain" rotulo="Sidechain" />
+        <p class="suave">Sidechain: o gate abre pelo som de outro canal (ex.: o gate da caixa abre com o bumbo).</p>
       </section>
       <section class="cartao">
         <header class="cartao-cabecalho">
@@ -288,6 +335,8 @@ function Dinamica({ c }: { c: number }) {
         <Ajuste id={idCanal(c, "comp_attack")} rotulo="Ataque" min={10} max={1000} step={5} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={!lido} />
         <Ajuste id={idCanal(c, "comp_release")} rotulo="Liberação" min={100} max={20000} step={100} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={!lido} />
         <Ajuste id={idCanal(c, "comp_ganho")} rotulo="Ganho de saída" min={1080} max={1320} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
+        <DetectorCompressor c={c} />
+        <SeletorSidechain c={c} tipo="comp_sidechain" rotulo="Sidechain" />
       </section>
     </>
   );

@@ -207,8 +207,8 @@ Método: app oficial no Chrome sem janela, controlado pela porta de depuração;
 | CLEAR SOLO | **0x2009 = 1** (comando) e um quadro de **tipo 0x25** com os pares de solo a zerar (`80 0b 25 03f9 0000 03fa 0000 …`) | escrita em lote nova |
 | Tipo da banda 1 do EQ | `EQ_TIPO_B1` (já no mapa; CH16 = 0x040C) | 7 = bell, 6 = low shelf |
 | Tipo da banda 5 do EQ | `EQ_TIPO_B5` (CH16 = 0x041C) | 7 = bell, 5 = high shelf |
-| Sidechain do gate | **0x23E4** para o CH16 (provável tabela 0x23D5 + canal − 1) | 0 = SELF, 1 = CH1, … DIGI |
-| Sidechain do compressor | **0x23FF** para o CH16 (provável 0x23F0 + canal − 1) | 0 = SELF, 1 = CH1, … |
+| Sidechain do gate | **0x2042 + (canal − 1) × 0x3E** (CH9 = 0x2232, CH16 = 0x23E4; a hipótese "+ canal − 1" estava errada) | 0 = próprio canal, 1..24 = CH1..CH24, 25 = DIGI |
+| Sidechain do compressor | **sidechain do gate + 0x1B** (CH9 = 0x224D, CH16 = 0x23FF) | idem |
 | Detector do compressor | offset +0x1E da faixa do canal (CH16 = 0x0404) | 0 = PEAK, 64 (bit 6) = RMS |
 | PHONES (fonte do fone) | **bit 15 dos IDs de solo** (par A/B de cada fonte: CH1 0x0057/0x0058, CH16 0x03F9/0x03FA, DIGI L 0x0627 e R 0x0666, AUX1 0x0698/0x0699, MAIN L 0x0A00) | 0x8000 = PRE, 0 = POST; solo ligado = 1200 nos bits baixos |
 
@@ -240,4 +240,4 @@ Mesmo método (captura dos quadros que o app envia). Testes no AUX3&4, CH16, CH2
 
 **Não mapeado de propósito ou sem como:** medidor de redução de ganho (precisa de sinal acima do limiar), o parâmetro do gate que a tela não mostra (0x0044 + passo 0x3E, 42 no 1.0.3), 0x2000..0x2006 e 0x0BC4..0x0BC9, e as telas proibidas sem autorização (PHANTOM GROUP, SIGNAL, RECORD, COPY, NETWORK, LOCK, LANGUAGE, CALL/SAVE de cena).
 
-**Corrigido no painel em 2026-12-18:** o solo preserva o bit 15 (fone em PRE) no servidor, no modo direto e no front; `soloLigado` olha só os bits baixos.
+**Implementado no painel em 2026-12-18:** aba Dinâmica com sidechain do gate e do compressor, detector PEAK/RMS e decaimento em ms (faixa ainda 2..32, a do 1.0.3 não foi medida). **Corrigido:** o solo preserva o bit 15 (fone em PRE) no servidor, no modo direto e no front; `soloLigado` olha só os bits baixos.

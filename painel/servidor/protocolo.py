@@ -67,6 +67,12 @@ BASE_COMP_ATTACK = 0x005F # 0,1 ms (10..1000 = 1,0..100,0 ms) (# TODO-CONFIRMAR)
 BASE_COMP_RELEASE = 0x0060 # 0,1 ms (100..20000 = 10,0..2000,0 ms) (# TODO-CONFIRMAR)
 BASE_COMP_THRESHOLD = 0x0061 # 0,1 dB com bit 15 = sinal negativo (-60,0..0,0 dB) (# TODO-CONFIRMAR)
 BASE_COMP_GANHO = 0x0063  # 0,1 dB, 1200 = 0 dB (1080..1320 = -12..+12 dB) (# TODO-CONFIRMAR)
+# Firmware 1.0.3 (mapeados com o app oficial em 2026-12-18, CH9 e CH16):
+BASE_COMP_DETECTOR = 0x0062   # bit 6: 0 = PEAK, 1 = RMS (64); os outros bits são preservados
+BASE_GATE_SIDECHAIN = 0x2042  # 0 = próprio canal, 1..24 = CH1..CH24, 25 = DIGI (CH9 = 0x2232, CH16 = 0x23E4)
+BASE_COMP_SIDECHAIN = 0x205D  # idem, sidechain do compressor (CH9 = 0x224D, CH16 = 0x23FF)
+SIDECHAIN_MAX = 25
+BIT_DETECTOR_RMS = 0x0040
 
 COMP_RATIO_MIN = 100
 COMP_RATIO_MAX_NUMERICO = 5999  # razão numérica = valor/100; 2025..5999 vistos na mesa (3100 = 1:31); 6000 = ∞
@@ -740,6 +746,18 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             descricao=f"Ganho de saída (make-up) do Compressor do Canal {canal} (1080..1320, 1200=0dB)",
             somente_leitura=False,
         )
+
+        # Firmware 1.0.3: detector do compressor e sidechain do gate e do compressor.
+        for base, tipo, nome, maximo, desc in (
+            (BASE_COMP_DETECTOR, "comp_detector", "COMP_DETECTOR", 0xFF, "Detector do Compressor (bit 6: 0 = PEAK, 64 = RMS)"),
+            (BASE_GATE_SIDECHAIN, "gate_sidechain", "GATE_SIDECHAIN", SIDECHAIN_MAX, "Sidechain do Gate (0 = próprio canal, 1..24 = CH, 25 = DIGI)"),
+            (BASE_COMP_SIDECHAIN, "comp_sidechain", "COMP_SIDECHAIN", SIDECHAIN_MAX, "Sidechain do Compressor (0 = próprio canal, 1..24 = CH, 25 = DIGI)"),
+        ):
+            pid_novo = base + offset
+            mapa[pid_novo] = ParametroInfo(
+                id=pid_novo, canal=canal, tipo=tipo, min_val=0, max_val=maximo,
+                nome=f"CH{canal}_{nome}", descricao=f"{desc} do Canal {canal}", somente_leitura=False,
+            )
 
         # Bypass do EQ do canal (botão BYPASS da tela do PEQ): 0 = bypass ligado, 1 = EQ ativo
         id_eqb = BASE_CANAL_EQ_BYPASS + offset
@@ -1515,6 +1533,12 @@ def obter_id(canal: int | str, tipo: str) -> int:
             return BASE_COMP_THRESHOLD + offset
         elif tipo_norm in ("comp_ganho", "comp_gain", "compressor_ganho", "compressor_gain"):
             return BASE_COMP_GANHO + offset
+        elif tipo_norm == "comp_detector":
+            return BASE_COMP_DETECTOR + offset
+        elif tipo_norm == "gate_sidechain":
+            return BASE_GATE_SIDECHAIN + offset
+        elif tipo_norm == "comp_sidechain":
+            return BASE_COMP_SIDECHAIN + offset
         elif tipo_norm == "ganho":
             return BASE_GANHO + offset
         elif tipo_norm == "mute":

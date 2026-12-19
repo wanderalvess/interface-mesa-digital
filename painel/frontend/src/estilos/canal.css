@@ -103,3 +103,9 @@
 @media (max-width: 899px) {
   .secao-resumo .cartao-resumo:has(.resumo-eq) { grid-column: 1 / -1; order: 5; }
 }
+
+/* Linha rótulo + controle da aba Dinâmica (sidechain e detector do firmware 1.0.3) */
+.linha-campo { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: var(--esp-3); }
+.linha-campo .seletor { width: 100%; min-height: var(--altura-min-toque); }
+.linha-campo .abas-segmento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.linha-campo .abas-segmento .aba { white-space: normal; line-height: 1.15; padding-inline: var(--esp-2); }

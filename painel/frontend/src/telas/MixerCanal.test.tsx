@@ -361,6 +361,30 @@ describe("Canal: o que cada perfil vê", () => {
     expect(secaoCanal.value).toBe("eq");
   });
 
+  it("dinâmica do 1.0.3: decaimento em ms, detector PEAK/RMS no bit 6 e sidechain do gate e do compressor", async () => {
+    logarComo("operador");
+    valorDe(idCanal(1, "gate_decay")).value = 6;
+    valorDe(idCanal(1, "comp_detector")).value = 0x02; // um bit que não conhecemos precisa ficar como está
+    valorDe(idCanal(1, "gate_sidechain")).value = 0;
+    valorDe(idCanal(1, "comp_sidechain")).value = 0;
+    montar("canal");
+    await userEvent.click(screen.getByRole("tab", { name: "Dinâmica" }));
+    expect(screen.getByText("6 ms")).toBeTruthy();
+    expect(idCanal(9, "gate_sidechain")).toBe(0x2232); // capturado no app oficial
+    expect(idCanal(16, "comp_sidechain")).toBe(0x23ff);
+    expect(idCanal(16, "comp_detector")).toBe(0x0404);
+
+    await userEvent.click(screen.getByRole("button", { name: "RMS · suave" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "comp_detector"), valor: 0x42 });
+
+    const [seletorGate, seletorComp] = screen.getAllByRole("combobox", { name: "Sidechain" }) as HTMLSelectElement[];
+    expect(seletorGate!.querySelector('option[value="1"]')!.hasAttribute("disabled")).toBe(true); // o próprio canal fica de fora
+    fireEvent.change(seletorGate!, { target: { value: "5" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "gate_sidechain"), valor: 5 });
+    fireEvent.change(seletorComp!, { target: { value: "25" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "comp_sidechain"), valor: 25 });
+  });
+
   it("voluntário não tem EQ, dinâmica nem envios: só a faixa do canal e a seção Grupos", () => {
     logarComo("basico");
     montar("canal");

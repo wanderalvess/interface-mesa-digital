@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2149  # 2117 + 32: roteamento SYSTEM > INPUT (24) e OUTPUT (8), IDs 0x0B2F..0x0B48 e 0x0B49..0x0B50 (mesa real 2026-12-15); 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2221  # 2149 + 72: detector e sidechain do gate e do compressor dos 24 canais (firmware 1.0.3, app oficial 2026-12-18); 2117 + 32: roteamento SYSTEM > INPUT (24) e OUTPUT (8), IDs 0x0B2F..0x0B48 e 0x0B49..0x0B50 (mesa real 2026-12-15); 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1283,3 +1283,19 @@ def test_mute_group_mask_aux_e_mask_alta_de_16_bits():
     validar_parametro(0x0C02, 0xFF00 | 0x0F)
     with pytest.raises(ValueError):
         validar_parametro(0x0C03, 256)
+
+
+def test_dinamica_1_0_3_ids_capturados_no_app_oficial():
+    """Detector e sidechain do gate e do compressor (firmware 1.0.3), conferidos com o app oficial no CH9 e no CH16."""
+    from painel.servidor.protocolo import obter_id, validar_parametro
+    assert obter_id(9, "gate_sidechain") == 0x2232
+    assert obter_id(9, "comp_sidechain") == 0x224D
+    assert obter_id(9, "comp_detector") == 0x0252
+    assert obter_id(16, "gate_sidechain") == 0x23E4
+    assert obter_id(16, "comp_sidechain") == 0x23FF
+    assert obter_id(16, "comp_detector") == 0x0404
+    validar_parametro(obter_id(1, "gate_sidechain"), 25)      # DIGI
+    validar_parametro(obter_id(1, "comp_detector"), 0x40)     # RMS
+    import pytest
+    with pytest.raises(ValueError):
+        validar_parametro(obter_id(1, "comp_sidechain"), 26)
