@@ -298,3 +298,24 @@ Som de um celular pelo Bluetooth do player da mesa, que entra no DIGI. O app ofi
 **0x0034 = redução de ganho do canal selecionado: byte alto = gate, byte baixo = compressor**, em dB (o compressor deu ~20..22, o que bate com 24 dB acima do limiar × (1 − 1/31)). 0x0035 ficou fixo em 0x7F19. Para mostrar o GR de um canal o painel precisa gravar 0x003A (canal selecionado, um estado de tela da mesa) e ler 0x0034 com frequência, como faz com os medidores.
 
 Tudo devolvido e conferido (`m6_fim.json`: só medidores com o Bluetooth tocando e 0x003A, devolvido a 0). No caminho, um arrasto ligou por engano o solo do DIGI por alguns segundos; foi desligado na hora e a leitura final confirma o estado de antes.
+
+## Testes na mesa real (2026-12-19)
+- **Gravação pelas telas novas do painel**: no CH16, o detector (RMS), o sidechain do gate (CH1), o do compressor (DIGI) e o PRE do envio para o AUX1 foram gravados pela aba Dinâmica e pela aba Envios; a leitura direta mostrou 0x0404 = 0x0040, 0x23E4 = 1, 0x23FF = 25 e 0x03EF = 0x8000. Tudo devolvido e conferido (`p1_volta.json`: 0 diferenças).
+- **Dois clientes ao mesmo tempo**: painel (via sidecar) e app oficial conectados juntos. O app inverteu a fase do CH16 e o painel recebeu na hora; o painel desfez e o app recebeu. Nenhum caiu, sem código 1008/1013, leitura do painel com ~62 ms de atraso. **No 1.0.3 dois aparelhos gravando juntos funcionam** (na 1.0.2 a mesa derrubava a conexão). Mais de dois e o APK falando direto ainda não foram testados.
+
+## Itens que exigiam autorização (2026-12-19, liberados pelo usuário)
+Mapeados com o app oficial; tudo desfeito e conferido (`a1_volta.json`: 0 diferenças).
+
+| Tela | O que o app faz | IDs e quadros |
+|---|---|---|
+| **LANGUAGE** | só do app (guardado no navegador); não manda nada para a mesa | — |
+| **SCENE: SAVE** | quadro de **tipo 0x11** com 1 byte = número da vaga (1..12) | `80 04 11 <vaga>` + CRC |
+| **SCENE: RENAME** | quadro de **tipo 0x10**: vaga (1 byte) + nome em ASCII; nome vazio apaga | `80 10 10 0B 54 45 53 54 45 20 50 41 49 4E 45 4C 34 1C 00 00 01 82 …` (o nome vem seguido de 4 bytes, data/hora ou tamanho) |
+| **SCENE: EXPORT** | o app envia **62 quadros de tipo 0x5A** pedindo pedaços de 60 bytes (`80 07 5A 0B <offset 2 bytes> 3C`, offset 0, 0x3C, 0x78 …) e a mesa responde com 62 quadros de 129 bytes, mais um de 69 (`80 43 5A 0B 1E 0E 2E …`, o fim) e 42 quadros de tipo 0x5D (`80 05 5D 0B <n> CRC`, n = 0..41); o arquivo tem ~3,7 KB: nome da cena no começo e a mixagem inteira em seguida | A cena é um instantâneo da mixagem em ~3.700 bytes, lido em pedaços. Só é preciso o formato para importar/exportar cenas |
+| **SCENE: CALL e IMPORT** | **não testados** (CALL troca a mixagem inteira da igreja) | |
+| **RECORD: REC IN** | grade 16 trilhas × 26 origens (CH1..24, L, R); APPLY grava **0x0ADF..0x0AEE** (trilha 1..16) com o número da origem (1..24; L e R ainda a medir). Duas trilhas com a mesma origem ficam em vermelho e o APPLY não envia nada | |
+| **RECORD: REC OUT** | mesma grade, destino em CH1..24; APPLY grava **0x0AEF..0x0AFE** | |
+| **COPY** | **não é um comando da mesa**: o app lê o canal de origem e grava um por um os IDs do destino (74 para CH1 → CH16: **0x03E2..0x041F** da faixa do canal, mais um ID de máscara de cada DCA e grupo de mute: 0x0BCF, 0x0BD8, 0x0BE1, 0x0BEA, 0x0BF2, 0x0BF7, 0x0BFC, 0x0C01, 0x0C07, 0x0C0A, 0x0C0D, 0x0C10). Copiar um canal também o coloca nos mesmos DCAs e grupos | 0x03E2 é um ID do começo da faixa que não tinha nome (CH16 = faixa 0x03E2) |
+| **PHANTOM GROUP** | colocar um canal no grupo grava a máscara: grupo 4, CH16 = **0x0C10 = 0x8000**; os botões ON ligam o 48 V e **não foram tocados** | máscaras em 0x0BF0..0x0C13 (a faixa do link, DCA, mute e phantom é a mesma tabela) |
+
+**Cuidado que o COPY mostrou:** o app grava o canal destino por cima sem pedir confirmação. O painel já tem "Copiar ajustes" e "Copiar para vários canais" com Desfazer; isso continua valendo.
