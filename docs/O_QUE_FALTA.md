@@ -357,3 +357,5 @@ Celular 23078PND5G no Wi-Fi AXIOS24S, app em modo direto (172.14.45.1). Cada esc
 
 ## Gerador, efeitos, RTA e 0x2005 (2026-12-19)
 Mapeado na mesa real e documentado em `docs/mapeamento_restante.md` seção 8: gerador SIGNAL (`0x0AD1` liga, `0x0AD2` modo 1/2/3, `0x0AD3` Hz, `0x0AD4` volume, destinos `0x0AD5..0x0ADE`), tipos e valores padrão dos efeitos, RTA da mesa não existe, REC IN sem APPLY não grava (RECOVER grava identidade) e `0x2005` é o número de clientes conectados. **Falta:** faixa de frequência do app, faixas dos parâmetros dos efeitos, ouvir o gerador (sem caixa), e nenhuma tela no painel (só se você pedir).
+
+**Complemento (2026-12-19, tarde):** faixas dos parâmetros de efeito medidas (p2 0..100; p1 máx. 30/68/135/100/63/42/127 conforme o tipo; ver `docs/mapeamento_restante.md` 8.7), rótulos do FX2 conferidos (seguem os do FX1, defeito do app) e teto do SINE = 20000 Hz. Falta só: piso da frequência do SINE e ouvir o som real (sem caixa).

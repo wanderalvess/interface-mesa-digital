@@ -183,3 +183,24 @@ Só a varredura conectada: 1. Com o app oficial aberto além da varredura: 2 (li
 
 ### 8.6 Não feito / sem confirmar
 Nível real e som do gerador (sem caixa); faixa de frequência do app; faixas dos parâmetros dos 32 tipos de efeito; rótulos de cada tipo do FX2; o papel de `0x0AD0`. Não toquei em CALL/SAVE/IMPORT, 48 V, RESET, NETWORK, LOCK nem firmware.
+
+### 8.7 Complemento (2026-12-19, tarde): faixas dos efeitos e do SINE
+Medido pelo app oficial arrastando a alça do fader grande à direita (efeitos) até o fim em cada sentido, lendo a escrita enviada. Base `g2`; no fim `g5` sem nenhuma diferença contra `g2`.
+- **Parâmetro 2 (todos os 16 tipos de FX1 e de FX2): 0..100** (`0x0B7D` no FX1, `0x0BAA` no FX2). O rótulo muda (%, DEPTH, DURATION em décimos de segundo), mas o valor vai de 0 a 100.
+- **Parâmetro 1 (máximo; mínimo 0 onde foi lido; nos tipos FX1 2, 4, 5 e FX2 2, 4, 5 a descida não gravou, mas o piso é 0 como nos outros):**
+
+| Faixa do tipo (posição na lista) | Máx. p1 | Rótulo do app |
+|---|---|---|
+| 1 a 5 (reverbs) | **30** | REVERB PREDELAY (ms) |
+| 6 e 7 (VOCAL ECHO 1/2) | **68** | ECHO DELAY (×5 ms → até 340 ms) |
+| 8, 9, 10 (DELAY1, DELAY2, MOD.DELAY; no FX2 só 8 e 9) | **135** | ECHO DELAY (×5 ms → até 675 ms) |
+| 11 (REVERB GATE; FX2 10 e 11) | **100** | (rótulo do app trocado) |
+| FX1 12 / FX2 12 e 14 | **63** / **42** | SLOPE / FREQUENCY |
+| FX1 13 / FX2 13 e 15 | **42** / **63** | FREQUENCY |
+| FX1 14, 15 | **63** | FREQUENCY |
+| FX1 16 (TREMOLO) | **127** | FREQUENCY |
+| FX2 16 (TAP DELAY) | **135** | FREQUENCY (deveria ser ECHO DELAY) |
+- (Tipo FX1 12 PITCH CHANGE: máx. 63; FX1 13 CHORUS: 42.) Os rótulos do FX2 seguem os rótulos da posição equivalente do FX1, não o nome do tipo (ex.: FX2 VOCAL DOUBLER mostra "SLOPE" e "ECHO DELAY"); é defeito do app. Rótulos conferidos um a um, com 3 s de espera, nas duas listas.
+- Trocar de tipo pelo app mexe nas tabelas guardadas de FX1 (`0x0C7B..`) e FX2 (`0x0D1C..`/`0x0D8D..`) e em `0x0C19`/`0x0C1A`; para restaurar, escrever os IDs diretos, e **escrever o tipo faz a mesa recarregar os parâmetros guardados**, então os parâmetros (`0x0B7B/7D`, `0x0BA9`, e as cópias `0x0D37`, `0x0DD9`) precisam ser gravados por último e a conferência por varredura repetida.
+- **SINE, frequência:** com o gerador desligado, subindo pelo fader a frequência chegou a **20000 Hz e parou** (teto do app = 20 kHz; escala logarítmica, ~3 px do fader por ×1,12). **O piso não foi medido**: arrastar para baixo não diminuiu a leitura de forma confiável (provável 20 Hz). Restaurado `0x0AD3` = 1000.
+- **Pendente:** som real do gerador e dos efeitos (sem caixa); piso da frequência do SINE; nome do rótulo correto dos tipos do FX2.
