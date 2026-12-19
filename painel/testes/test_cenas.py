@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import shutil
+import socket
 import tempfile
 from pathlib import Path
 
@@ -81,13 +82,17 @@ class TestGerenciadorCenas:
     @pytest.mark.asyncio
     async def test_carregar_cena_com_rampa_suave(self, dir_cenas_temporario):
         """Valida que faders sobem suavemente com rampa ao carregar cena."""
-        simulador = SimuladorMesa(host="127.0.0.1", porta=8099)
+        # Porta livre escolhida na hora: uma porta fixa colidia com outros programas da máquina.
+        with socket.socket() as soquete:
+            soquete.bind(("127.0.0.1", 0))
+            porta = soquete.getsockname()[1]
+        simulador = SimuladorMesa(host="127.0.0.1", porta=porta)
         await simulador.iniciar()
 
         try:
             mesa = ClienteMesa(
                 ip="127.0.0.1",
-                porta=8099,
+                porta=porta,
                 intervalo_batimento=0.2,
                 taxa_max_msgs_por_segundo=100.0,
             )
