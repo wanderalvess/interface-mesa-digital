@@ -72,6 +72,7 @@ export const textoLigado = (v: number | undefined): string => (v === undefined ?
  */
 const BIT_SUBGRUPO = 0x2000;
 const BIT_LIMITER = 0x0080;
+const BIT_DETECTOR_RMS = 0x0040;
 export const CEILING_MAX = 31;
 
 export const eSubgrupo = (palavra: number | undefined): boolean => palavra !== undefined && (palavra & BIT_SUBGRUPO) !== 0;
@@ -79,6 +80,9 @@ export const limiterLigado = (palavra: number | undefined): boolean => palavra !
 export const ceilingDb = (palavra: number | undefined): number => (palavra === undefined ? 0 : (palavra >> 8) & 0x1f);
 
 export const palavraComSubgrupo = (palavra: number | undefined, ligar: boolean): number => ((palavra ?? 0) & ~BIT_SUBGRUPO) | (ligar ? BIT_SUBGRUPO : 0);
+/** Detector do compressor do AUX: bit 6 da mesma palavra (0 = PEAK, 1 = RMS). */
+export const detectorRms = (palavra: number | undefined): boolean => ((palavra ?? 0) & BIT_DETECTOR_RMS) !== 0;
+export const palavraComDetector = (palavra: number | undefined, rms: boolean): number => ((palavra ?? 0) & ~BIT_DETECTOR_RMS) | (rms ? BIT_DETECTOR_RMS : 0);
 export const palavraComLimiter = (palavra: number | undefined, ligar: boolean): number => ((palavra ?? 0) & ~BIT_LIMITER) | (ligar ? BIT_LIMITER : 0);
 export const palavraComCeiling = (palavra: number | undefined, db: number): number =>
   ((palavra ?? 0) & ~(0x1f << 8)) | (Math.max(0, Math.min(CEILING_MAX, Math.round(db))) << 8);

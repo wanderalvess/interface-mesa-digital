@@ -10,7 +10,8 @@ import { BotaoPrePos } from "../componentes/BotaoPrePos";
 import { ControleBalance } from "../componentes/ControleBalance";
 import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
-import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
+import { compThresholdParaDb, dbParaCompThreshold, envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
+import { Ajuste } from "../componentes/Ajuste";
 import { Geq } from "../componentes/Geq";
 import { ID_LINK_MAIN, idAux, idBalancePar, idDigiEnvioAux, idEnvioAux, idGeqAux, idGeqAuxOn, idPanPar, parDoAux } from "../dominio/ids";
 import {
@@ -21,9 +22,11 @@ import {
   ATRASO_AUX_MAX,
   CEILING_MAX,
   ceilingDb,
+  detectorRms,
   eSubgrupo,
   limiterLigado,
   palavraComCeiling,
+  palavraComDetector,
   palavraComLimiter,
   palavraComSubgrupo,
   parLinkado,
@@ -144,13 +147,10 @@ function SaidaAux({ k }: { k: number }) {
 
 function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
   const on = valorDe(idAux(k, "comp_on")).value;
-  const linhas: Array<[string, number, (v: number) => string]> = [
-    ["Ratio", idAux(k, "comp_ratio"), textoRatio],
-    ["Attack", idAux(k, "comp_attack"), textoMs],
-    ["Release", idAux(k, "comp_release"), textoMs],
-    ["Threshold", idAux(k, "comp_threshold"), textoThreshold],
-    ["Ganho", idAux(k, "comp_ganho"), textoGanhoComp],
-  ];
+  const palavra = valorDe(idAux(k, "modo_saida")).value;
+  const rms = detectorRms(palavra);
+  const lido = estadoLido.value;
+  const travado = !lido || somenteLeitura.value;
   return (
     <Modal aberto larga titulo={`Ajustes do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
       <SaidaAux k={k} />
@@ -164,19 +164,22 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
       >
         Compressor: {textoLigado(on)}
       </button>
-      <dl class="leituras">
-        {linhas.map(([rotulo, id, fmt]) => {
-          const v = valorDe(id).value;
-          return (
-            <div key={rotulo} class="leitura">
-              <dt>{rotulo}</dt>
-              <dd>
-                {v === undefined ? "—" : fmt(v)} <small class="suave">somente leitura</small>
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <Ajuste id={idAux(k, "comp_threshold")} rotulo="Threshold" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={textoThreshold} desabilitado={travado} />
+      <Ajuste id={idAux(k, "comp_ratio")} rotulo="Ratio" min={100} max={4000} daMesa={(v) => Math.min(v, 4000)} texto={textoRatio} desabilitado={travado} />
+      <Ajuste id={idAux(k, "comp_attack")} rotulo="Attack" min={1} max={10000} texto={textoMs} desabilitado={travado} />
+      <Ajuste id={idAux(k, "comp_release")} rotulo="Release" min={50} max={50000} step={50} texto={textoMs} desabilitado={travado} />
+      <Ajuste id={idAux(k, "comp_ganho")} rotulo="Ganho" min={1200} max={1400} texto={textoGanhoComp} desabilitado={travado} />
+      <div class="linha-campo">
+        <span id={`detector-aux-${k}`}>Detector</span>
+        <div class="abas abas-segmento" role="group" aria-labelledby={`detector-aux-${k}`}>
+          <button type="button" class="aba" aria-pressed={palavra !== undefined && !rms} disabled={travado || palavra === undefined} onClick={() => definir(idAux(k, "modo_saida"), palavraComDetector(palavra, false))}>
+            PEAK · rápido
+          </button>
+          <button type="button" class="aba" aria-pressed={rms} disabled={travado || palavra === undefined} onClick={() => definir(idAux(k, "modo_saida"), palavraComDetector(palavra, true))}>
+            RMS · suave
+          </button>
+        </div>
+      </div>
       <Geq titulo="Equalizador gráfico (GEQ)" sub="15 bandas, ±12 dB. Vale só para este retorno." idsBanda={(b) => [idGeqAux(k, b)]} idsOn={[idGeqAuxOn(k)]} />
       <PeqAux k={k} />
     </Modal>

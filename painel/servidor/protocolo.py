@@ -1393,9 +1393,13 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         _add(F + 3, "modo_saida", 0, 0x3FFF, f"Modo do AUX {k}: bit 13 = subgrupo, bit 7 = limiter, bits 8..12 = ceiling em -dB")
         _add(F + 5, "delay", 0, ATRASO_AUX_MAX, f"Atraso do AUX {k} (décimos de ms, 0..{ATRASO_AUX_MAX})")
         _add(F + 6, "comp_on", 0, 1, f"Compressor do AUX {k} (1 = ligado)")
-        for d, n, desc in ((7, "comp_ratio", "ratio"), (8, "comp_attack", "attack"), (9, "comp_release", "release"),
-                           (10, "comp_threshold", "threshold"), (11, "comp_gain", "ganho")):
-            _add(F + d, n, 0, 65535, f"Compressor do AUX {k}: {desc}", True)
+        # Compressor do AUX gravável (faixas medidas no app oficial em 2026-12-19, mesmas do canal no 1.0.3; ver docs/mapeamento_restante.md, seção 7).
+        for d, n, desc, mn, mx in ((7, "comp_ratio", "ratio", COMP_RATIO_MIN, COMP_RATIO_INFINITY),
+                                   (8, "comp_attack", "attack", COMP_ATTACK_MIN, COMP_ATTACK_MAX),
+                                   (9, "comp_release", "release", COMP_RELEASE_MIN, COMP_RELEASE_MAX),
+                                   (10, "comp_threshold", "threshold", 0, 65535),
+                                   (11, "comp_gain", "ganho", COMP_GANHO_ZERO, COMP_GANHO_MAX)):
+            _add(F + d, n, mn, mx, f"Compressor do AUX {k}: {desc}")
         # Solo do AUX gravável (1.0.3, mapeado com o app oficial em 2026-12-19: grava F+12 e F+13 juntos, 1200 = ligado). O bit 15 é o PRE do fone.
         _add(F + 12, "solo_a", 0, 1200, f"Solo do AUX {k} (1200 = ligado)")
         _add(F + 13, "solo_b", 0, 1200, f"Solo do AUX {k} (1200 = ligado)")

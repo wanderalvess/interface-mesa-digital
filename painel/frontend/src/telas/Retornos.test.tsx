@@ -362,3 +362,47 @@ describe("Retornos: mute e solo valem para o par de AUX linkado", () => {
     expect(escritas().filter((m) => m.id === idAux(2, "mute"))).toEqual([]);
   });
 });
+
+describe("Retornos: compressor do AUX editável (firmware 1.0.3)", () => {
+  const escritas = () => enviarFalso.mock.calls.map((c) => c[0] as { tipo: string; id: number; valor: number }).filter((m) => m.tipo === "definir");
+  beforeEach(() => {
+    reiniciarComandos();
+    valorDe(ID_LINK_MAIN).value = 0;
+    valorDe(idAux(1, "comp_on")).value = 1;
+    valorDe(idAux(1, "comp_ratio")).value = 100;
+    valorDe(idAux(1, "comp_attack")).value = 100;
+    valorDe(idAux(1, "comp_release")).value = 5000;
+    valorDe(idAux(1, "comp_threshold")).value = 0;
+    valorDe(idAux(1, "comp_ganho")).value = 1200;
+    valorDe(idAux(1, "modo_saida")).value = 0;
+  });
+  const abrir = async () => {
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor" }));
+  };
+
+  it("ratio, attack, release, threshold e ganho gravam nos IDs do AUX", async () => {
+    await abrir();
+    fireEvent.input(screen.getByLabelText("Ratio"), { target: { value: "300" } });
+    fireEvent.input(screen.getByLabelText("Attack"), { target: { value: "50" } });
+    fireEvent.input(screen.getByLabelText("Release"), { target: { value: "2000" } });
+    fireEvent.input(screen.getByLabelText("Threshold"), { target: { value: "-20" } });
+    fireEvent.input(screen.getByLabelText("Ganho"), { target: { value: "1250" } });
+    await waitFor(() => {
+      const e = escritas();
+      expect(e).toContainEqual({ tipo: "definir", id: idAux(1, "comp_ratio"), valor: 300 });
+      expect(e).toContainEqual({ tipo: "definir", id: idAux(1, "comp_attack"), valor: 50 });
+      expect(e).toContainEqual({ tipo: "definir", id: idAux(1, "comp_release"), valor: 2000 });
+      expect(e).toContainEqual({ tipo: "definir", id: idAux(1, "comp_threshold"), valor: 0x8000 | 200 });
+      expect(e).toContainEqual({ tipo: "definir", id: idAux(1, "comp_ganho"), valor: 1250 });
+    });
+  });
+
+  it("o detector RMS liga só o bit 6 da palavra de modo e preserva limiter e ceiling", async () => {
+    valorDe(idAux(1, "modo_saida")).value = 0x0080 | (5 << 8);
+    await abrir();
+    await userEvent.setup().click(screen.getByRole("button", { name: /RMS/ }));
+    expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "modo_saida"), valor: 0x0080 | (5 << 8) | 0x0040 });
+  });
+});

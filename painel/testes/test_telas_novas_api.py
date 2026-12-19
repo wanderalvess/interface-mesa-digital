@@ -62,7 +62,7 @@ def test_novos_ids_existem_e_tipos():
     assert PARAMETROS_PERMITIDOS[F(8) + 2].tipo == "mute"
     assert PARAMETROS_PERMITIDOS[F(3) + 12].somente_leitura is False  # solo do AUX: gravável desde o 1.0.3 (2026-12-19)
     assert PARAMETROS_PERMITIDOS[F(3) + 5].somente_leitura is False   # atraso do AUX, idem
-    assert PARAMETROS_PERMITIDOS[F(3) + 7].somente_leitura is True    # ratio do compressor do AUX segue só leitura
+    assert PARAMETROS_PERMITIDOS[F(3) + 7].somente_leitura is False   # ratio do compressor do AUX: gravável (faixas medidas em 2026-12-19)
     assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON].somente_leitura is False
     assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON + 1].somente_leitura is True  # ratio
     for d in (2, 3, 4, 5):  # attack, release, threshold e gain da saída foram confirmados em 2026-12-05
@@ -132,6 +132,9 @@ def test_origem_do_canal_exige_preamp_e_canal():
     (F(1), -1),
     (F(1) + 2, 2),                # mute só 0/1
     (F(1) + 6, 2),                # compressor do AUX só 0/1
+    (F(1) + 8, 10001),            # attack do AUX acima de 1000,0 ms
+    (F(1) + 9, 49),               # release do AUX abaixo de 5,0 ms
+    (F(1) + 11, 1401),            # ganho do compressor do AUX acima de +20 dB
     (F(1) + 0xE, 2),              # GEQ ligado só 0/1
     (F(1) + 0x33, 379),           # GEQ abaixo de 380
     (F(1) + 0x33, 621),           # GEQ acima de 620
@@ -149,7 +152,6 @@ def test_valores_fora_da_faixa_dao_400(pid, valor):
 
 
 @pytest.mark.parametrize("pid", [
-    F(1) + 7, F(1) + 8, F(1) + 9, F(1) + 10, F(1) + 11,   # comp ratio..ganho do AUX
     ID_COMP_SAIDA_L_ON + 1,        # ratio do compressor da saída
     ID_COMP_SAIDA_L_ON + OFFSET_COMP_SAIDA_R + 1,
 ])

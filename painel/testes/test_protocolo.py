@@ -1348,6 +1348,26 @@ class TestFirmware103Insert:
         with pytest.raises(ValueError):
             validar_parametro(0x076B, 401)
 
+    def test_compressor_do_aux_gravavel(self):
+        from painel.servidor.protocolo import PARAMETROS_PERMITIDOS
+
+        # AUX7: ratio 0x0921, attack 0x0922, release 0x0923, threshold 0x0924, ganho 0x0925 (faixas medidas no app oficial)
+        for pid in (0x0921, 0x0922, 0x0923, 0x0924, 0x0925):
+            assert PARAMETROS_PERMITIDOS[pid].somente_leitura is False
+        validar_parametro(0x0921, 4000)
+        validar_parametro(0x0922, 10000)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0922, 10001)
+        validar_parametro(0x0923, 50)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0923, 49)
+        validar_parametro(0x0924, 0x8320)  # -80,0 dB
+        with pytest.raises(ValueError):
+            validar_parametro(0x0924, 0x8321)
+        validar_parametro(0x0925, 1400)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0925, 1199)
+
     def test_modo_de_solo_e_limpar(self):
         validar_parametro(0x2008, 1)
         validar_parametro(0x2009, 1)
