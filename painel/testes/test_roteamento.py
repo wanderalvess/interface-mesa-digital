@@ -33,7 +33,7 @@ def test_ids_confirmados():
 
 
 def test_nenhum_outro_parametro_pisou_nesses_ids():
-    nomes = {p.nome for p in PARAMETROS_PERMITIDOS.values() if p.tipo == "roteamento"}
+    nomes = {p.nome for p in PARAMETROS_PERMITIDOS.values() if p.tipo == "roteamento" and p.canal in ("rot_entrada", "rot_saida")}
     assert len(nomes) == 32
     # O ID logo depois do OUTPUT continua sendo o fader do FX1 (0x0B53), fora do roteamento.
     assert PARAMETROS_PERMITIDOS[0x0B53].tipo != "roteamento"

@@ -162,15 +162,24 @@ export const ID_LINK_MAIN = 0x0bf0;
  * Roteamento (SYSTEM > INPUT e OUTPUT da mesa, confirmado em 2026-12-15).
  * INPUT é indexado pelo canal LÓGICO (valor = canal físico, 0 = nenhum); OUTPUT, pela saída FÍSICA (valor = canal lógico, 0 = nenhum).
  */
-const roteamento = (ids as unknown as { roteamento: { entrada: number[]; saida: number[] } }).roteamento;
+const roteamento = (ids as unknown as { roteamento: { entrada: number[]; saida: number[]; rec_in: number[]; rec_out: number[] } }).roteamento;
 export const TOTAL_ROTEAMENTO_ENTRADAS = roteamento.entrada.length;
 export const TOTAL_ROTEAMENTO_SAIDAS = roteamento.saida.length;
 export const idRoteEntrada = (logico: number): number => pegar(roteamento.entrada, logico, "roteamento.entrada");
 export const idRoteSaida = (fisica: number): number => pegar(roteamento.saida, fisica, "roteamento.saida");
+/** USB (SYSTEM > RECORD): REC IN = fonte gravada em cada trilha (1..24 canal, 25 = L, 26 = R); REC OUT = canal que recebe cada retorno. */
+export const TOTAL_REC = roteamento.rec_in.length;
+export const FONTE_REC_L = 25;
+export const FONTE_REC_R = 26;
+export const idRecIn = (n: number): number => pegar(roteamento.rec_in, n, "roteamento.rec_in");
+export const idRecOut = (n: number): number => pegar(roteamento.rec_out, n, "roteamento.rec_out");
 /** Posição (1..n) do ID dentro da tabela de roteamento, ou 0 se não for de roteamento. Serve para o valor de fábrica (identidade). */
 export const posicaoNoRoteamento = (id: number): number => {
-  const i = roteamento.entrada.indexOf(id);
-  return i >= 0 ? i + 1 : roteamento.saida.indexOf(id) + 1;
+  for (const tabela of [roteamento.entrada, roteamento.saida, roteamento.rec_in, roteamento.rec_out]) {
+    const i = tabela.indexOf(id);
+    if (i >= 0) return i + 1;
+  }
+  return 0;
 };
 
 /** Gerador de sinal SIGNAL (mapeado em 2026-12-19). Faz som nas saídas escolhidas. */

@@ -196,6 +196,11 @@ BASE_ROTEAMENTO_ENTRADA = 0x0B2F   # SYSTEM > INPUT: 0x0B2F + (canal lógico - 1
 NUM_ROTEAMENTO_ENTRADAS = 24
 BASE_ROTEAMENTO_SAIDA = 0x0B49    # SYSTEM > OUTPUT: 0x0B49 + (saída física - 1) = canal lógico AUX (0 = nenhum)
 NUM_ROTEAMENTO_SAIDAS = 8
+# USB (SYSTEM > RECORD, mapa 3.1 e 7 de docs/mapeamento_restante.md): o app oficial só grava ao apertar APPLY (as 16 de uma vez).
+BASE_REC_IN = 0x0ADF               # REC IN: 0x0ADF + (n - 1) = fonte do REC n (1..24 = canal, 25 = L, 26 = R); fábrica REC n = n
+NUM_REC = 16
+FONTE_REC_MAX = 26
+BASE_REC_OUT = 0x0AEF              # REC OUT: 0x0AEF + (n - 1) = canal de destino do retorno n da USB (1..24); fábrica REC n = n
 BASE_GEQ_L = 0x0A27            # GEQ da saída MAIN L: banda b = 0x0A27 + 4*(b-1), 15 bandas de 25 Hz a 12 kHz
 OFFSET_GEQ_R = 0x006D          # MAIN R = L + 0x6D
 NUM_BANDAS_GEQ = 15
@@ -1529,6 +1534,21 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         nome_dest = f"AUX{i + 1}" if i < 8 else ("LEFT" if i == 8 else "RIGHT")
         mapa[pid] = ParametroInfo(id=pid, canal="gerador", tipo="gerador", min_val=0, max_val=1200,
                                   nome=f"GERADOR_DESTINO_{nome_dest}", descricao=f"Destino do gerador: {nome_dest} (1200 = selecionado, 0 = não)")
+    # USB, SYSTEM > RECORD: muda o que a USB grava para o PC e para onde vai o que volta dele. Mesmo tratamento do roteamento.
+    for n in range(1, NUM_REC + 1):
+        pid = BASE_REC_IN + (n - 1)
+        mapa[pid] = ParametroInfo(
+            id=pid, canal="rec_in", tipo="roteamento", min_val=1, max_val=FONTE_REC_MAX,
+            nome=f"REC_IN_{n}", descricao=f"USB REC IN: fonte gravada na trilha REC{n} (1..24 = canal, 25 = L, 26 = R)",
+            somente_leitura=False,
+        )
+    for n in range(1, NUM_REC + 1):
+        pid = BASE_REC_OUT + (n - 1)
+        mapa[pid] = ParametroInfo(
+            id=pid, canal="rec_out", tipo="roteamento", min_val=1, max_val=NUM_ROTEAMENTO_ENTRADAS,
+            nome=f"REC_OUT_{n}", descricao=f"USB REC OUT: canal que recebe a reprodução REC{n} vinda do PC (1..24)",
+            somente_leitura=False,
+        )
 
     return mapa
 

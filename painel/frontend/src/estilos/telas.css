@@ -384,3 +384,13 @@ button.inicio-link-ajuda { background: none; border: 0; padding: 0; font: inheri
 .rota-trava-campo { display: grid; gap: 0.25rem; }
 .notas-tecnicas { margin-top: 1rem; border-top: 1px solid var(--borda-suave); padding-top: 0.75rem; }
 .notas-tecnicas > summary { cursor: pointer; color: var(--texto-secundario); min-height: 32px; }
+
+/* USB de gravação (REC): grade REC1..16 × fontes */
+.usb-grade-rolagem { overflow-x: auto; margin-top: var(--esp-3, 0.75rem); }
+.usb-grade { border-collapse: collapse; font-size: 0.8rem; }
+.usb-grade th, .usb-grade td { padding: 0.15rem 0.2rem; text-align: center; border: 1px solid var(--borda-suave); }
+.usb-grade tbody th { text-align: left; white-space: nowrap; padding: 0.15rem 0.5rem; }
+.usb-mudou th, .usb-mudou td { background: var(--cor-nivel-bg); }
+.usb-celula { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--borda-suave); background: transparent; cursor: pointer; }
+.usb-celula:disabled { cursor: default; opacity: 0.6; }
+.usb-celula-on { background: var(--cor-nivel-borda); border-color: var(--cor-nivel-borda); }

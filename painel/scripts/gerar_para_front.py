@@ -75,6 +75,9 @@ def ids_protocolo() -> dict:
         "roteamento": {
             "entrada": [P.BASE_ROTEAMENTO_ENTRADA + i for i in range(P.NUM_ROTEAMENTO_ENTRADAS)],
             "saida": [P.BASE_ROTEAMENTO_SAIDA + i for i in range(P.NUM_ROTEAMENTO_SAIDAS)],
+            # USB (SYSTEM > RECORD): rec_in[n-1] = fonte gravada na trilha REC n; rec_out[n-1] = canal que recebe o retorno REC n.
+            "rec_in": [P.BASE_REC_IN + i for i in range(P.NUM_REC)],
+            "rec_out": [P.BASE_REC_OUT + i for i in range(P.NUM_REC)],
         },
         # Gerador de sinal (SIGNAL): destino[0..7] = AUX1..8, destino[8] = LEFT, destino[9] = RIGHT.
         "gerador": {

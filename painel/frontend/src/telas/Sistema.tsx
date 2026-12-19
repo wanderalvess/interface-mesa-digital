@@ -22,6 +22,7 @@ import { ModalBackup } from "./sistema/Backup";
 import { ModalInterface } from "./sistema/Interface";
 import { ModalSeguir } from "./sistema/Seguir";
 import { ModalRoteamento } from "./sistema/Roteamento";
+import { ModalUsbRec } from "./sistema/UsbRec";
 import { ModalFone } from "./sistema/Fone";
 import { ModalCatalogo } from "./sistema/Catalogo";
 import { ModalPerfis } from "./sistema/Perfis";
@@ -47,6 +48,7 @@ type Aberto =
   | "seguir"
   | "catalogo"
   | "roteamento"
+  | "usb"
   | "fone"
   | "novidades"
   | "reconectar"
@@ -389,6 +391,13 @@ export function Sistema() {
               )}
               {eAdmin && (
                 <Item
+                  titulo="USB de gravação (REC)"
+                  sub="O que a USB grava para o computador (REC1–16) e onde entra o que ele toca. Abre só para olhar"
+                  aoClicar={() => setAberto("usb")}
+                />
+              )}
+              {eAdmin && (
+                <Item
                   titulo="Modo Demonstração (mesa virtual)"
                   sub="Ativar simulação para treinar ou demonstrar sem a mesa"
                   aoClicar={() => void alternarDemo()}
@@ -617,6 +626,7 @@ export function Sistema() {
       {aberto === "seguir" && <ModalSeguir aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "roteamento" && <ModalRoteamento aoFechar={fechar} />}
+      {aberto === "usb" && <ModalUsbRec aoFechar={fechar} />}
       {aberto === "fone" && <ModalFone aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
       {aberto === "como_conectar" && (
