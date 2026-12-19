@@ -40,8 +40,51 @@ function pegar(lista: number[] | undefined, n: number, nome: string): number {
 export const idCanal = (c: number, tipo: string): number => pegar(canal[tipo], c, `canal.${tipo}`);
 export const idEnvioAux = (c: number, k: number): number => idCanal(c, `aux${k}`);
 
-export type CampoAux = "master_fader" | "mute" | "solo" | "comp_on" | "comp_ratio" | "comp_attack" | "comp_release" | "comp_threshold" | "comp_ganho";
+export type CampoAux = "master_fader" | "fase" | "modo_saida" | "delay" | "mute" | "solo" | "solo_b" | "comp_on" | "comp_ratio" | "comp_attack" | "comp_release" | "comp_threshold" | "comp_ganho";
 export const idAux = (k: number, campo: CampoAux): number => pegar(aux[campo], k, `aux.${campo}`);
+
+/** GEQ de insert (firmware 1.0.3): dois GEQs (A e B) que se encaixam em qualquer canal. `canal[g]` guarda o canal (0 = livre). */
+export const IDS_GEQ_INSERT_CANAL: number[] = ids.geq_insert.canal;
+const bancosGeqInsert = ids.geq_insert.bancos as number[][];
+/** ID e metade (false = byte baixo, true = byte alto) onde o GEQ `g` (0 = A, 1 = B) guarda a banda 1..15. */
+export function idGeqInsertBanda(g: number, banda: number): { id: number; alto: boolean } {
+  const id = bancosGeqInsert[g]?.[(banda - 1) >> 1];
+  if (id === undefined) throw new Error(`GEQ de insert sem a banda ${banda} (GEQ ${g})`);
+  return { id, alto: (banda - 1) % 2 === 1 };
+}
+/** Os 8 IDs de ganho do GEQ `g`. */
+export const idsGeqInsertBanco = (g: number): number[] => bancosGeqInsert[g] ?? [];
+
+/** Modo de solo (firmware 1.0.3): 0 = um por vez (LAST SOLO), 1 = vários juntos (MIX SOLO). */
+export const ID_MODO_SOLO: number = ids.solo_global.modo;
+/** Gravar 1 apaga todos os solos (a mesa responde com os solos zerados). */
+export const ID_LIMPAR_SOLO: number = ids.solo_global.limpar;
+
+/** Fonte do fone (SYSTEM > PHONES): o bit 15 dos IDs de solo da fonte, 1 = PRE (antes do fader) e 0 = POST. */
+export interface FonteFone {
+  grupo: "canais" | "retornos" | "efeitos" | "principal";
+  rotulo: string;
+  /** IDs de solo que levam o bit 15 da fonte (o primeiro é o que se lê). */
+  ids: number[];
+}
+export function fontesFone(): FonteFone[] {
+  const f = ids.phones;
+  return [
+    ...f.canais.map((par, i) => ({ grupo: "canais" as const, rotulo: `CH ${i + 1}`, ids: par })),
+    ...f.aux.map((par, i) => ({ grupo: "retornos" as const, rotulo: `AUX ${i + 1}`, ids: par })),
+    ...f.fx.map((par, i) => ({ grupo: "efeitos" as const, rotulo: `FX ${i + 1}`, ids: par })),
+    ...f.digi.map((par) => ({ grupo: "efeitos" as const, rotulo: "DIGI", ids: par })),
+    { grupo: "principal" as const, rotulo: "MAIN L", ids: f.main[0]! },
+    { grupo: "principal" as const, rotulo: "MAIN R", ids: f.main[1]! },
+  ];
+}
+
+/** Par de AUX linkado (firmware 1.0.3): 1 = AUX1&2 ... 4 = AUX7&8. O par do AUX k é ceil(k / 2). */
+export const parDoAux = (k: number): number => Math.ceil(k / 2);
+/** Balance (0..200, 100 = centro) do envio da fonte (1..24 = CH, 25 e 26 = DIGI L e R) para o par de AUX. */
+export const idBalancePar = (par: number, fonte: number): number => pegar(ids.aux.balance[par - 1], fonte, "aux.balance");
+/** PAN (0..200, 100 = centro) do par de AUX linkado. */
+export const idPanPar = (par: number): number => pegar(ids.aux.pan_par, par, "aux.pan_par");
 
 export type CampoDca = "liga" | "fader" | "mask_baixa" | "mask_alta";
 export const idDca = (k: number, campo: CampoDca): number => pegar(dca[campo], k, `dca.${campo}`);

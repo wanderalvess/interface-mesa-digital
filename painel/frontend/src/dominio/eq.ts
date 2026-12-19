@@ -25,15 +25,39 @@ export interface BandaEq {
   gDb: number;
   q: number;
   desligada?: boolean;
+  /** Formato do filtro (firmware 1.0.3): sino (padrão), prateleira de graves (banda 1) ou de agudos (banda 5). */
+  forma?: FormaBanda;
 }
+
+export type FormaBanda = "sino" | "prateleira-graves" | "prateleira-agudos";
+
+/** Valor do tipo da banda na mesa: 7 = sino; 6 = prateleira de graves (banda 1); 5 = prateleira de agudos (banda 5). */
+export const TIPO_BANDA_SINO = 7;
+export const TIPO_PRATELEIRA: Readonly<Record<number, number>> = { 1: 6, 5: 5 };
+
+export function formaDoTipo(banda: number, tipo: number | undefined): FormaBanda {
+  if (tipo === undefined || tipo === TIPO_BANDA_SINO) return "sino";
+  if (banda === 1 && tipo === TIPO_PRATELEIRA[1]) return "prateleira-graves";
+  if (banda === 5 && tipo === TIPO_PRATELEIRA[5]) return "prateleira-agudos";
+  return "sino";
+}
+
+/** A banda aceita o formato prateleira? Só a 1 (graves) e a 5 (agudos). */
+export const bandaTemPrateleira = (banda: number): boolean => banda in TIPO_PRATELEIRA;
 
 /** Ganho (dB) da curva na frequência f, somando as bandas e o corta-graves (HP). */
 export function ganhoEqEm(f: number, bandas: BandaEq[], hp = 20, lp = 20000): number {
   let g = 0;
   for (const b of bandas) {
     if (!b.desligada && b.gDb !== 0 && b.f > 0) {
-      const r = b.q * (f / b.f - b.f / f);
-      g += b.gDb / (1 + r * r);
+      if (b.forma === "prateleira-graves" || b.forma === "prateleira-agudos") {
+        // Prateleira: o ganho vale de um lado da frequência e some do outro, de forma suave (a inclinação segue o Q).
+        const e = 4 * Math.max(0.5, Math.min(2, b.q));
+        g += b.forma === "prateleira-graves" ? b.gDb / (1 + Math.pow(f / b.f, e)) : b.gDb / (1 + Math.pow(b.f / f, e));
+      } else {
+        const r = b.q * (f / b.f - b.f / f);
+        g += b.gDb / (1 + r * r);
+      }
     }
   }
   if (hp > 20 && f < hp) g -= 24 * Math.log2(hp / f);

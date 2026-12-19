@@ -21,6 +21,7 @@ import { ModalBackup } from "./sistema/Backup";
 import { ModalInterface } from "./sistema/Interface";
 import { ModalSeguir } from "./sistema/Seguir";
 import { ModalRoteamento } from "./sistema/Roteamento";
+import { ModalFone } from "./sistema/Fone";
 import { ModalCatalogo } from "./sistema/Catalogo";
 import { ModalPerfis } from "./sistema/Perfis";
 import {
@@ -45,6 +46,7 @@ type Aberto =
   | "seguir"
   | "catalogo"
   | "roteamento"
+  | "fone"
   | "novidades"
   | "reconectar"
   | "como_conectar"
@@ -371,6 +373,13 @@ export function Sistema() {
               )}
               {eAdmin && (
                 <Item
+                  titulo="Fone e solo"
+                  sub="Modo de solo, limpar todos os solos e o que o fone escuta (antes ou depois do volume) em cada fonte"
+                  aoClicar={() => setAberto("fone")}
+                />
+              )}
+              {eAdmin && (
+                <Item
                   titulo="Roteamento de entradas e saídas"
                   sub="De qual conector vem cada canal e qual retorno sai por cada saída. Abre só para olhar"
                   aoClicar={() => setAberto("roteamento")}
@@ -606,6 +615,7 @@ export function Sistema() {
       {aberto === "seguir" && <ModalSeguir aoFechar={fechar} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={fechar} />}
       {aberto === "roteamento" && <ModalRoteamento aoFechar={fechar} />}
+      {aberto === "fone" && <ModalFone aoFechar={fechar} />}
       {aberto === "novidades" && <ModalNovidades aoFechar={fechar} />}
       {aberto === "como_conectar" && (
         <Modal aberto titulo="Como conectar outros aparelhos" aoFechar={fechar} acoes={<Botao onClick={fechar}>Fechar</Botao>}>

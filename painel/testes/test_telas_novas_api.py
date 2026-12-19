@@ -60,7 +60,9 @@ def _token(h):
 def test_novos_ids_existem_e_tipos():
     assert PARAMETROS_PERMITIDOS[F(1)].canal == "auxm1"
     assert PARAMETROS_PERMITIDOS[F(8) + 2].tipo == "mute"
-    assert PARAMETROS_PERMITIDOS[F(3) + 12].somente_leitura is True
+    assert PARAMETROS_PERMITIDOS[F(3) + 12].somente_leitura is False  # solo do AUX: gravável desde o 1.0.3 (2026-12-19)
+    assert PARAMETROS_PERMITIDOS[F(3) + 5].somente_leitura is False   # atraso do AUX, idem
+    assert PARAMETROS_PERMITIDOS[F(3) + 7].somente_leitura is True    # ratio do compressor do AUX segue só leitura
     assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON].somente_leitura is False
     assert PARAMETROS_PERMITIDOS[ID_COMP_SAIDA_L_ON + 1].somente_leitura is True  # ratio
     for d in (2, 3, 4, 5):  # attack, release, threshold e gain da saída foram confirmados em 2026-12-05
@@ -147,10 +149,7 @@ def test_valores_fora_da_faixa_dao_400(pid, valor):
 
 
 @pytest.mark.parametrize("pid", [
-    F(1) + 5,                      # atraso do AUX
     F(1) + 7, F(1) + 8, F(1) + 9, F(1) + 10, F(1) + 11,   # comp ratio..ganho do AUX
-    F(1) + 12, F(1) + 13,          # solo do AUX
-    0x0B5F, 0x0B60,                # solo do FX1
     ID_COMP_SAIDA_L_ON + 1,        # ratio do compressor da saída
     ID_COMP_SAIDA_L_ON + OFFSET_COMP_SAIDA_R + 1,
 ])

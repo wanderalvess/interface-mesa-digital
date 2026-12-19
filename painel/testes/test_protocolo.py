@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2223  # 2221 + 2: RTA da mesa (0x0CD7) e canal selecionado (0x003A), firmware 1.0.3; 2149 + 72: detector e sidechain do gate e do compressor dos 24 canais (firmware 1.0.3, app oficial 2026-12-18); 2117 + 32: roteamento SYSTEM > INPUT (24) e OUTPUT (8), IDs 0x0B2F..0x0B48 e 0x0B49..0x0B50 (mesa real 2026-12-15); 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2371  # 2355 + 16: fase e modo (subgrupo, limiter, ceiling) dos 8 AUX e atraso do AUX gravável (firmware 1.0.3); 2337 + 18: GEQ de insert A e B (firmware 1.0.3); 2331 + 6: solo do DIGI (4), modo de solo e limpar solo (firmware 1.0.3); 2223 + 108: balance dos envios (26 fontes × 4 pares) e PAN dos 4 pares de AUX linkados (firmware 1.0.3); 2221 + 2: RTA da mesa (0x0CD7) e canal selecionado (0x003A), firmware 1.0.3; 2149 + 72: detector e sidechain do gate e do compressor dos 24 canais (firmware 1.0.3, app oficial 2026-12-18); 2117 + 32: roteamento SYSTEM > INPUT (24) e OUTPUT (8), IDs 0x0B2F..0x0B48 e 0x0B49..0x0B50 (mesa real 2026-12-15); 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -344,12 +344,20 @@ class TestMapaIDs:
         validar_parametro(0x0068, 21)
         validar_parametro(0x0066, 20)
 
-        # 3. Tipo é somente leitura
+        # 3. Tipo: as bandas 1 e 5 aceitam só sino (7) ou a prateleira delas (6 e 5); as bandas 2..4 seguem só leitura
         info_t1 = obter_parametro(0x006A)
         assert info_t1 is not None
-        assert info_t1.somente_leitura is True
+        assert info_t1.somente_leitura is False
+        validar_parametro(0x006A, 7)
+        validar_parametro(0x006A, 6)
+        for invalido in (0, 5, 8):
+            with pytest.raises(ValueError, match="inválido"):
+                validar_parametro(0x006A, invalido)
+        validar_parametro(obter_id_eq_canal(1, "tipo", 5), 5)
+        with pytest.raises(ValueError, match="inválido"):
+            validar_parametro(obter_id_eq_canal(1, "tipo", 5), 6)
         with pytest.raises(ValueError, match="somente leitura"):
-            validar_parametro(0x006A, 0)
+            validar_parametro(obter_id_eq_canal(1, "tipo", 3), 7)
 
         # 4. Frequência (20..20000 Hz, aceita bit 15 ligado)
         id_f1 = obter_id_eq_canal(1, "freq", 1)
@@ -1300,3 +1308,48 @@ def test_dinamica_1_0_3_ids_capturados_no_app_oficial():
     import pytest
     with pytest.raises(ValueError):
         validar_parametro(obter_id(1, "comp_sidechain"), 26)
+
+
+class TestFirmware103Insert:
+    """GEQ de insert, fase/modo/atraso do AUX e solo (mapeados com o app oficial em 2026-12-19)."""
+
+    def test_geq_insert_ids_e_valores(self):
+        from painel.servidor.protocolo import IDS_GEQ_INSERT_BANCOS, IDS_GEQ_INSERT_CANAL
+
+        assert IDS_GEQ_INSERT_CANAL == (0x0BAE, 0x0BAF)
+        assert IDS_GEQ_INSERT_BANCOS[0] == tuple(range(0x0BB0, 0x0BB8))
+        assert IDS_GEQ_INSERT_BANCOS[1] == (*range(0x0BB8, 0x0BBF), 0x0BC0)  # o B pula o 0x0BBF
+        validar_parametro(0x0BAE, 0)
+        validar_parametro(0x0BAF, 24)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0BAE, 25)
+        validar_parametro(0x0BB0, (17 << 8) | 0xEF)  # banda 2 = +1,7 e banda 1 = −1,7
+        validar_parametro(0x0BC0, 120)               # banda 15 = +12,0 (byte baixo)
+        validar_parametro(0x0BB0, (136 << 8) | 120)  # −12,0 e +12,0
+        for invalido in (121, 128, 135, 0x7800 | 121, 121 << 8):
+            with pytest.raises(ValueError, match="±12 dB"):
+                validar_parametro(0x0BB0, invalido)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0BBF, 0)  # o ID que o B pula não é permitido
+
+    def test_aux_fase_modo_e_atraso(self):
+        from painel.servidor.protocolo import PARAMETROS_PERMITIDOS
+
+        # AUX3: fase 0x0767, modo 0x0769, atraso 0x076B (conferidos no app oficial)
+        for pid in (0x0767, 0x0769, 0x076B):
+            assert PARAMETROS_PERMITIDOS[pid].somente_leitura is False
+        validar_parametro(0x0767, 0)
+        with pytest.raises(ValueError):
+            validar_parametro(0x0767, 2)
+        validar_parametro(0x0769, 0x2000 | 0x0080 | (31 << 8))  # subgrupo + limiter + ceiling −31 dB
+        with pytest.raises(ValueError, match="bits 14 e 15"):
+            validar_parametro(0x0769, 0x4000)
+        validar_parametro(0x076B, 100)
+        with pytest.raises(ValueError):
+            validar_parametro(0x076B, 101)
+
+    def test_modo_de_solo_e_limpar(self):
+        validar_parametro(0x2008, 1)
+        validar_parametro(0x2009, 1)
+        with pytest.raises(ValueError):
+            validar_parametro(0x2008, 2)

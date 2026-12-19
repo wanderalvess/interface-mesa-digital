@@ -129,6 +129,21 @@ export function validarParametro(id: number, valor: number): void {
     if (!validos.includes(valor)) throw new Error(`Valor ${valor} inválido para tipo/inclinação do filtro.`);
     return;
   }
+  if (tipo === "modo_saida") {
+    if (valor & 0xc000) throw new Error("Modo do AUX inválido (bits 14 e 15 devem ficar em 0).");
+    return;
+  }
+  if (tipo === "geq_insert_par") {
+    // Dois ganhos por ID, cada byte com sinal em décimos de dB (0..120 ou 136..255 = -120..-1).
+    for (const b of [valor & 0xff, valor >> 8]) if (b > 120 && b < 136) throw new Error(`Ganho do GEQ do insert fora de ±12 dB (byte ${b}).`);
+    return;
+  }
+  if (tipo === "eq_tipo_1" || tipo === "eq_tipo_5") {
+    // Firmware 1.0.3: banda 1 = sino (7) ou prateleira de graves (6); banda 5 = sino (7) ou prateleira de agudos (5).
+    const prateleira = tipo === "eq_tipo_1" ? 6 : 5;
+    if (valor !== 7 && valor !== prateleira) throw new Error(`Tipo ${valor} inválido para a banda do EQ (7 = sino, ${prateleira} = prateleira).`);
+    return;
+  }
   if (tipo === "solo") {
     if (valor !== 0 && valor !== 1200) throw new Error("Solo aceita apenas 0 ou 1200.");
   } else if (tipo === "comp_ratio") {

@@ -120,3 +120,12 @@
 .notas-versao { display: grid; gap: 1rem; }
 .notas-versao h3 { margin: 0 0 0.35rem; font-size: 1rem; color: var(--cor-destaque-fg); }
 .notas-versao ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; color: var(--texto-suave); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Fone e solo (firmware 1.0.3): grade PRE/POST por fonte */
+.fone-modo { display: grid; gap: var(--esp-3); }
+.fone-modo .abas-segmento { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.fone-modo .abas-segmento .aba { white-space: normal; text-align: left; }
+.fone-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: var(--esp-2); margin: var(--esp-2) 0 var(--esp-4); }
+.fone-fonte { display: grid; gap: var(--esp-1); justify-items: center; min-height: 52px; padding: var(--esp-1); }
+.fone-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
+.fone-fonte[aria-pressed="true"] .fone-rotulo { color: inherit; }

@@ -42,7 +42,7 @@ def ids_protocolo() -> dict:
         "fader", "mute", "pan", "ganho", "fase", "48v", "main_l", "main_r", "fx1", "fx2", "atraso", "solo",
         "gate", "gate_threshold", "gate_attack", "gate_decay", "gate_hold", "compressor", "comp_ratio", "comp_attack", "comp_release", "comp_threshold",
         "comp_ganho", "hp_freq", "lp_freq", "hp_modo", "lp_modo", "eq_bypass",
-        "comp_detector", "gate_sidechain", "comp_sidechain",
+        "comp_detector", "gate_sidechain", "comp_sidechain", "solo2",
     )
     canal = {t: [P.obter_id(c, t) for c in canais] for t in tipos_canal}
     for k in range(1, P.NUM_AUX + 1):
@@ -58,7 +58,18 @@ def ids_protocolo() -> dict:
     aux = range(1, P.NUM_AUX + 1)
     dcas = range(1, P.NUM_DCAS + 1)
     grupos = range(1, P.NUM_MUTE_GROUPS + 1)
+    # PHONES (fonte do fone, firmware 1.0.3): para cada fonte, os IDs de solo que levam o bit 15 (1 = PRE, 0 = POST).
+    phones = {
+        "canais": [[canal["solo"][c], canal["solo2"][c]] for c in range(P.TOTAL_CANAIS)],
+        "aux": [[nome("AUX{}_SOLO_A", k), nome("AUX{}_SOLO_B", k)] for k in range(1, P.NUM_AUX + 1)],
+        "digi": [[P.IDS_SOLO_DIGI[0], P.IDS_SOLO_DIGI[3]]],
+        "fx": [[P.IDS_SOLO_FX[0], P.IDS_SOLO_FX[1]], [P.IDS_SOLO_FX[2], P.IDS_SOLO_FX[3]]],
+        "main": [[P.IDS_MASTER_SOLO[0]], [P.IDS_MASTER_SOLO[3]]],
+    }
     return {
+        "phones": phones,
+        "geq_insert": {"canal": list(P.IDS_GEQ_INSERT_CANAL), "bancos": [list(b) for b in P.IDS_GEQ_INSERT_BANCOS]},
+        "solo_global": {"modo": P.ID_MODO_SOLO, "limpar": P.ID_LIMPAR_SOLO},
         "canal": canal,
         # Roteamento: entrada[n-1] = ID do canal LÓGICO n (valor = físico); saida[n-1] = ID da saída FÍSICA n (valor = lógico).
         "roteamento": {
@@ -69,6 +80,13 @@ def ids_protocolo() -> dict:
             "master_fader": [nome("AUX{}_MASTER_FADER", k) for k in aux],
             "mute": [nome("AUX{}_MUTE", k) for k in aux],
             "solo": [nome("AUX{}_SOLO_A", k) for k in aux],
+            "solo_b": [nome("AUX{}_SOLO_B", k) for k in aux],
+            # Firmware 1.0.3: balance do envio de cada fonte (CH1..24, DIGI L e R) para cada par de AUX, e PAN do par.
+            "balance": [[P.BASE_BALANCE_ENVIO_PAR + f * P.NUM_PARES_AUX + p for f in range(P.NUM_FONTES_BALANCE)] for p in range(P.NUM_PARES_AUX)],
+            "pan_par": [P.BASE_PAN_PAR_AUX + p for p in range(P.NUM_PARES_AUX)],
+            "fase": [nome("AUX{}_FASE", k) for k in aux],
+            "modo_saida": [nome("AUX{}_MODO_SAIDA", k) for k in aux],
+            "delay": [nome("AUX{}_DELAY", k) for k in aux],
             "comp_on": [nome("AUX{}_COMP_ON", k) for k in aux],
             "comp_ratio": [nome("AUX{}_COMP_RATIO", k) for k in aux],
             "comp_attack": [nome("AUX{}_COMP_ATTACK", k) for k in aux],

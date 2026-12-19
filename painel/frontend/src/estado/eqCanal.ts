@@ -1,4 +1,4 @@
-import { EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, ganhoParaDb, hzDaMesa, type BandaEq } from "../dominio/eq";
+import { EQ_GANHO_ZERO, FREQ_PADRAO_CANAL, formaDoTipo, ganhoParaDb, hzDaMesa, type BandaEq } from "../dominio/eq";
 import { HP_DESLIGADO, HP_MAX, HP_MIN, hpHz, hpLigado, hpParaMesa, lpHz, lpLigado } from "../dominio/filtros";
 import { idCanal, idEqCanal } from "../dominio/ids";
 import { valorDe } from "./mesa";
@@ -16,6 +16,7 @@ export function bandasDoCanal(c: number): BandaEq[] {
       f: rawF === undefined ? FREQ_PADRAO_CANAL[b - 1]! : hzDaMesa(rawF),
       gDb: ganhoParaDb(g ?? EQ_GANHO_ZERO),
       q: (q ?? 100) / 100,
+      forma: formaDoTipo(b, valorDe(idEqCanal(c, "tipo", b)).value),
     };
   });
 }

@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { renomearAux } from "../estado/controlador";
 import { Botao } from "../componentes/Botao";
 import { useLargura } from "../componentes/useLargura";
@@ -7,15 +7,28 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
 import { BotaoPrePos } from "../componentes/BotaoPrePos";
+import { ControleBalance } from "../componentes/ControleBalance";
 import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { Geq } from "../componentes/Geq";
-import { idAux, idDigiEnvioAux, idEnvioAux, idGeqAux, idGeqAuxOn } from "../dominio/ids";
+import { ID_LINK_MAIN, idAux, idBalancePar, idDigiEnvioAux, idEnvioAux, idGeqAux, idGeqAuxOn, idPanPar, parDoAux } from "../dominio/ids";
 import {
   BANCOS,
   auxPermitidos,
   canaisDoBanco,
+  nomeDoPar,
+  ATRASO_AUX_MAX,
+  CEILING_MAX,
+  ceilingDb,
+  eSubgrupo,
+  limiterLigado,
+  palavraComCeiling,
+  palavraComLimiter,
+  palavraComSubgrupo,
+  parLinkado,
+  textoAtrasoAux,
+  textoCeiling,
   textoGanhoComp,
   textoLigado,
   textoMs,
@@ -27,18 +40,106 @@ import {
 } from "../dominio/retornos";
 import { auxSelecionado as auxAtivo } from "../estado/canal";
 import { definir } from "../estado/comandos";
+import { definirSoloAutomatico, definirSoloAux, soloAutomatico } from "../estado/soloAutomatico";
 import { pedidosPendentes } from "../estado/monitor";
 import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
-import { admin, permissoes } from "../estado/sessao";
+import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
 import { PeqAux } from "./PeqAux";
 
 const banco = signal<Banco>("1");
+
 /** Só para os testes: volta à escolha inicial (AUX 1, banco 1–8). */
 export function reiniciarTelaRetornos(): void {
   auxAtivo.value = 1;
   banco.value = "1";
+}
+
+/** Os AUX que a mudança vale: com o par linkado, o app oficial grava os dois lados juntos. */
+function auxDaMudanca(k: number): number[] {
+  const par = parDoAux(k);
+  return parLinkado(valorDe(ID_LINK_MAIN).value, par) ? [2 * par - 1, 2 * par] : [k];
+}
+
+/** Fase, modo (AUX ou subgrupo), atraso e limiter do retorno (firmware 1.0.3). */
+function SaidaAux({ k }: { k: number }) {
+  const travado = !estadoLido.value || somenteLeitura.value;
+  const fase = valorDe(idAux(k, "fase")).value;
+  const palavra = valorDe(idAux(k, "modo_saida")).value;
+  const atraso = valorDe(idAux(k, "delay")).value;
+  const grupo = eSubgrupo(palavra);
+  const limiter = limiterLigado(palavra);
+  const ceiling = ceilingDb(palavra);
+  const nova = (f: (p: number | undefined) => number) => auxDaMudanca(k).forEach((a) => definir(idAux(a, "modo_saida"), f(valorDe(idAux(a, "modo_saida")).value)));
+  return (
+    <section class="cartao" aria-labelledby={`t-saida-aux-${k}`}>
+      <h3 id={`t-saida-aux-${k}`}>Saída do retorno</h3>
+      {auxDaMudanca(k).length > 1 && <p class="suave">AUX {2 * parDoAux(k) - 1} e {2 * parDoAux(k)} estão linkados: a mudança vale para os dois.</p>}
+      <div class="linha">
+        <button
+          type="button"
+          class="botao botao-alternar"
+          aria-pressed={fase === 0}
+          disabled={travado || fase === undefined}
+          onClick={() => fase !== undefined && auxDaMudanca(k).forEach((a) => definir(idAux(a, "fase"), fase === 0 ? 1 : 0))}
+        >
+          Fase invertida: {fase === undefined ? "—" : fase === 0 ? "sim" : "não"}
+        </button>
+        <button
+          type="button"
+          class="botao botao-alternar"
+          aria-pressed={grupo}
+          disabled={travado || palavra === undefined}
+          title="Subgrupo: este retorno passa a receber um grupo de canais em vez de uma mistura de palco"
+          onClick={() => nova((p) => palavraComSubgrupo(p, !grupo))}
+        >
+          Modo: {palavra === undefined ? "—" : grupo ? "subgrupo" : "AUX"}
+        </button>
+      </div>
+      <label class="ajuste">
+        <span>Atraso: {textoAtrasoAux(atraso)}</span>
+        <input
+          type="range"
+          class="fader"
+          min={0}
+          max={ATRASO_AUX_MAX}
+          step={1}
+          value={atraso ?? 0}
+          disabled={travado || atraso === undefined}
+          aria-label={`Atraso do AUX ${k}`}
+          aria-valuetext={textoAtrasoAux(atraso)}
+          onInput={(e) => {
+            const n = Number((e.target as HTMLInputElement).value);
+            auxDaMudanca(k).forEach((a) => definir(idAux(a, "delay"), n));
+          }}
+        />
+      </label>
+      <div class="linha">
+        <button type="button" class="botao botao-alternar" aria-pressed={limiter} disabled={travado || palavra === undefined} onClick={() => nova((p) => palavraComLimiter(p, !limiter))}>
+          Limiter: {palavra === undefined ? "—" : limiter ? "ligado" : "desligado"}
+        </button>
+        <label class="ajuste">
+          <span>Ceiling: {textoCeiling(ceiling)}</span>
+          <input
+            type="range"
+            class="fader"
+            min={0}
+            max={CEILING_MAX}
+            step={1}
+            value={ceiling}
+            disabled={travado || palavra === undefined || !limiter}
+            aria-label={`Ceiling do limiter do AUX ${k}`}
+            aria-valuetext={textoCeiling(ceiling)}
+            onInput={(e) => {
+              const n = Number((e.target as HTMLInputElement).value);
+              nova((p) => palavraComCeiling(p, n));
+            }}
+          />
+        </label>
+      </div>
+    </section>
+  );
 }
 
 function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
@@ -52,6 +153,7 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
   ];
   return (
     <Modal aberto larga titulo={`Ajustes do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+      <SaidaAux k={k} />
       <h3>Compressor do retorno</h3>
       <button
         type="button"
@@ -132,6 +234,17 @@ export function Retornos() {
   const lido = estadoLido.value;
   const mute = valorDe(idAux(k, "mute")).value;
   const solo = valorDe(idAux(k, "solo")).value;
+  const soloLigado = solo !== undefined && (solo & 0x7fff) > 0;
+  const mascaraLink = valorDe(ID_LINK_MAIN).value;
+  const par = parDoAux(k);
+  const linkado = parLinkado(mascaraLink, par);
+  const soloAuto = soloAutomatico.value;
+  // Solo automático: o solo do retorno escolhido liga sozinho e, ao trocar de retorno ou sair da tela, desliga.
+  useEffect(() => {
+    if (!soloAuto || !lido || !pode) return;
+    definirSoloAux(k, true);
+    return () => definirSoloAux(k, false);
+  }, [soloAuto, lido, pode, k]);
   // tela larga: faders de todos os canais numa fileira (como a mesa e o AX Control); estreita: bancos de 8
   const todos = largura >= 1151;
   const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco.value);
@@ -146,6 +259,7 @@ export function Retornos() {
           {liberados.map((n) => (
             <button key={n} type="button" role="tab" class="aba" aria-selected={n === k} onClick={() => (auxAtivo.value = n)}>
               {nomeDoAux(n)}
+              {parLinkado(mascaraLink, parDoAux(n)) && <span aria-label=", linkado"> ⇄</span>}
             </button>
           ))}
         </div>
@@ -185,7 +299,23 @@ export function Retornos() {
             >
               {textoMuteAux(mute)}
             </button>
-            <span class={`etiqueta${solo !== undefined && (solo & 0x7fff) === 1200 ? " etiqueta-ativa" : ""}`}>{textoSolo(solo)}</span>
+            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => definirSoloAux(k, !soloLigado)}>
+              {solo === undefined ? textoSolo(solo) : soloLigado ? "Solo ligado" : "Solo"}
+            </button>
+            <label class="solo-automatico" title="Ao escolher um retorno, o solo dele liga sozinho, para ouvir no fone o que você está montando.">
+              <input type="checkbox" checked={soloAuto} onChange={(e) => definirSoloAutomatico((e.currentTarget as HTMLInputElement).checked)} />
+              <span>Solo automático</span>
+            </label>
+            {linkado ? (
+              <div class="par-linkado" role="group" aria-label={`Par linkado ${nomeDoPar(par)}`}>
+                <strong>{nomeDoPar(par)}</strong>
+                <ControleBalance id={idPanPar(par)} rotulo="PAN do par" desabilitado={!pode || !lido} compacto />
+              </div>
+            ) : (
+              <span class="suave par-sem-link" title={`Sem link: ${nomeDoPar(par)} são retornos separados. Para linkar, use o app da mesa: o link copia o AUX da esquerda para o da direita.`}>
+                Sem link
+              </span>
+            )}
             {pode && <Botao onClick={() => setAjustes(true)}>Compressor</Botao>}
             {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
           </div>
@@ -193,11 +323,12 @@ export function Retornos() {
 
         <ul class="faixas faixas-envios" style={{ "--n": canais.length + 1 }} aria-label={`Envios dos canais para o AUX ${k}`}>
           {canais.map((c) => (
-            <li key={`${k}-${c}`} class="faixa faixa-envio">
+            <li key={`${k}-${c}`} class={`faixa faixa-envio${linkado ? " faixa-envio-par" : ""}`}>
               <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>
                 <span class="faixa-num">CH {c}</span>
                 <span class="faixa-nome">{nomeDoCanal(c)}</span>
               </div>
+              {linkado && <ControleBalance id={idBalancePar(par, c)} rotulo={`Balance do CH ${c} no par`} desabilitado={!pode || !lido} compacto />}
               <div class="faixa-fader">
                 <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
@@ -205,11 +336,12 @@ export function Retornos() {
             </li>
           ))}
           {(admin.value || permissoes.value.master === true) && (
-            <li key={`${k}-digi`} class="faixa faixa-envio">
+            <li key={`${k}-digi`} class={`faixa faixa-envio${linkado ? " faixa-envio-par" : ""}`}>
               <div class="faixa-cabecalho faixa-cabecalho-fixo" title="DIGI (mídia)">
                 <span class="faixa-num">DIGI</span>
                 <span class="faixa-nome">Mídia</span>
               </div>
+              {linkado && <ControleBalance id={idBalancePar(par, 25)} tambem={[idBalancePar(par, 26)]} rotulo="Balance do DIGI no par" desabilitado={!pode || !lido} compacto />}
               <div class="faixa-fader">
                 <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>

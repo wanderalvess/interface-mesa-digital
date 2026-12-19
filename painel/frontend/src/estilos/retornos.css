@@ -86,3 +86,16 @@
   .faixa-envio .faixa-num { font-size: 0.72rem; }
   .faixa-envio .faixa-nome { font-size: 0.76rem; max-height: 84px; }
 }
+
+/* Par de AUX linkado (firmware 1.0.3): balance de cada envio e PAN do par */
+.faixa-envio-par { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.balance { display: grid; gap: var(--esp-1); min-width: 0; }
+.balance-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
+.balance input[type="range"] { width: 100%; min-width: 0; min-height: var(--altura-min-toque); accent-color: var(--cor-destaque); }
+.balance-valor { font-family: var(--fonte-mono); font-size: var(--txt-xs); text-align: center; color: var(--texto-suave); }
+.balance-compacto .balance-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.faixa-aux-acoes .balance-compacto .balance-rotulo { position: static; width: auto; height: auto; clip: auto; }
+.par-linkado { display: grid; gap: var(--esp-1); padding: var(--esp-2); border-radius: var(--raio-md); background: var(--cor-destaque-bg); border: 1px solid var(--cor-destaque-borda); color: var(--cor-destaque-fg); }
+.par-linkado strong { font-size: var(--txt-xs); }
+.par-sem-link { font-size: var(--txt-xs); text-align: center; }
+.solo-automatico { display: flex; align-items: center; gap: var(--esp-1); font-size: var(--txt-xs); color: var(--texto-suave); cursor: pointer; min-height: var(--altura-min-toque); }

@@ -7,6 +7,7 @@ import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
 import { useRtaMesa } from "../componentes/useRtaMesa";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
+import { TIPO_BANDA_SINO, TIPO_PRATELEIRA, bandaTemPrateleira } from "../dominio/eq";
 import {
   EQ_GANHO_ZERO,
   dbParaGanho,
@@ -25,6 +26,7 @@ import { enviar } from "../estado/controlador";
 import { HP_DESLIGADO, HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, lpDoCanal, hpLigadoDoCanal, hpParaLigar, hpParaMesa, hpSemLeitura, lembrarHp } from "../estado/eqCanal";
 import { hpHz } from "../dominio/filtros";
 import { FiltroPassa, ModoFiltro } from "./FiltroPassa";
+import { GeqInsertCanal } from "./GeqInsertCanal";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes } from "../estado/sessao";
@@ -53,6 +55,25 @@ export function CurvaEqDoCanal({ c }: { c: number }) {
       aoArrastar={travado ? undefined : arrastar}
       rotulo={`Curva do EQ do canal ${c}`}
     />
+  );
+}
+
+/** Formato das bandas 1 e 5 (firmware 1.0.3): sino ou prateleira (shelf). A prateleira sobe ou desce tudo abaixo (graves) ou acima (agudos) da frequência. */
+function FormatoDaBanda({ c, b, travado }: { c: number; b: number; travado: boolean }) {
+  const id = idEqCanal(c, "tipo", b);
+  const v = valorDe(id).value;
+  const prateleira = v !== undefined && v === TIPO_PRATELEIRA[b];
+  const escolher = (valor: number) => definir(id, valor);
+  const nome = b === 1 ? "graves" : "agudos";
+  return (
+    <div class="abas abas-segmento" role="group" aria-label={`Formato da banda ${b}`}>
+      <button type="button" class="aba" aria-pressed={v !== undefined && !prateleira} disabled={travado || v === undefined} onClick={() => escolher(TIPO_BANDA_SINO)}>
+        Sino
+      </button>
+      <button type="button" class="aba" aria-pressed={prateleira} disabled={travado || v === undefined} title={`Prateleira de ${nome}: sobe ou desce tudo ${b === 1 ? "abaixo" : "acima"} da frequência`} onClick={() => escolher(TIPO_PRATELEIRA[b]!)}>
+        Prateleira
+      </button>
+    </div>
   );
 }
 
@@ -243,9 +264,14 @@ export function EqCanal() {
                 <span class="etiqueta">
                   {bandas[b - 1]?.desligada
                     ? "Banda desligada na mesa"
-                    : "Paramétrica"}
+                    : bandas[b - 1]?.forma === "prateleira-graves"
+                      ? "Prateleira de graves"
+                      : bandas[b - 1]?.forma === "prateleira-agudos"
+                        ? "Prateleira de agudos"
+                        : "Paramétrica"}
                 </span>
               </header>
+              {bandaTemPrateleira(b) && <FormatoDaBanda c={c} b={b} travado={travado} />}
               <Ajuste
                 id={idEqCanal(c, "freq", b)}
                 rotulo="Frequência"
@@ -277,6 +303,7 @@ export function EqCanal() {
           )}
         </section>
       </div>
+      <GeqInsertCanal c={c} travado={travado || !podeNoCanalTela(permissoes.value, admin.value, c).master} />
     </section>
   );
 }

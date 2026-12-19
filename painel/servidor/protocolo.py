@@ -201,6 +201,32 @@ GEQ_GANHO_MAX = 620            # +12 dB
 ID_GEQ_ON_L = 0x0A02           # 1 = GEQ ligado (R = +0x6D)
 BASE_HIZ = 0x0040              # Hi-Z do canal (1 = ligado). So existe em alguns canais; confirmado so no CH1
 CANAIS_COM_HIZ = (1, 2)  # Hi-Z so nas entradas 1 e 2 (confirmado: CH1 = 0x0040, CH2 = 0x007E)
+EQ_TIPO_SINO = 7                          # tipo "sino" (bell) de qualquer banda do EQ do canal
+EQ_TIPOS_ESCOLHIVEIS = {1: 6, 5: 5}       # banda -> valor da prateleira (1 = graves/low shelf, 5 = agudos/high shelf)
+# GEQ de insert por canal (firmware 1.0.3, mapeado com o app oficial em 2026-12-19): a mesa tem DOIS GEQs de 15 bandas (A e B) que se
+# encaixam em qualquer canal. O ID de roteamento guarda o canal (1..24) ou 0 = livre; os ganhos ficam em 8 IDs por GEQ com DUAS bandas em
+# cada (byte baixo = banda ímpar, byte alto = banda par; cada byte é um inteiro com sinal em décimos de dB, -120..+120; a banda 15 fica
+# sozinha no byte baixo do 8º ID). O B pula o 0x0BBF.
+IDS_GEQ_INSERT_CANAL = (0x0BAE, 0x0BAF)
+IDS_GEQ_INSERT_BANCOS = (
+    tuple(range(0x0BB0, 0x0BB8)),
+    tuple(range(0x0BB8, 0x0BBF)) + (0x0BC0,),
+)
+GEQ_INSERT_DB10_MAX = 120
+def _geq_insert_byte_valido(b: int) -> bool:
+    """O byte guarda um inteiro com sinal: 0..120 (ganho) ou 136..255 (-120..-1)."""
+    return b <= GEQ_INSERT_DB10_MAX or b >= 256 - GEQ_INSERT_DB10_MAX
+NUM_PARES_AUX = 4              # pares de AUX linkáveis: 1&2, 3&4, 5&6, 7&8 (firmware 1.0.3)
+NUM_FONTES_BALANCE = 26         # CH1..CH24 + DIGI L e R
+BASE_BALANCE_ENVIO_PAR = 0x0C1C # + (fonte − 1) × 4 + (par − 1)
+BASE_PAN_PAR_AUX = 0x0C86       # + (par − 1)
+# Firmware 1.0.3 (mapeado com o app oficial em 2026-12-19). O PHONES (fonte do fone: PRE = bit 15, POST = 0) mora nos IDs
+# de solo de cada fonte. Canais e AUX: os dois IDs do solo; DIGI: L em 0x0627 e R em 0x0666; FX1: 0x0B5F e 0x0B60; FX2: 0x0B8C e 0x0B8D;
+# MAIN L: 0x0A00 e MAIN R: 0x0A6E (o outro ID de cada lado fica 0).
+IDS_SOLO_DIGI = (0x0627, 0x0628, 0x0665, 0x0666)
+IDS_SOLO_FX = (0x0B5F, 0x0B60, 0x0B8C, 0x0B8D)
+ID_MODO_SOLO = 0x2008      # 0 = um por vez (LAST SOLO), 1 = vários juntos (MIX SOLO)
+ID_LIMPAR_SOLO = 0x2009    # gravar 1 apaga todos os solos (a própria mesa responde com os solos zerados)
 ID_LINK_MAIN = 0x0BF0          # LINK L&R do master (16 = ligado, confirmado pela varredura; somente leitura)
 # Compressor da saída MAIN L (CONFIRMADO na mesa real em 2026-11-13; R = L + 0x6D):
 # ON=0x09FA (1 = ligado), ratio=+1 (100 = 1:1), attack=+2 (0,1 ms; faixa vista 30..2532), release=+3 (0,1 ms; 5000 = 500 ms),
@@ -837,17 +863,20 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         # 5 Bandas Paramétricas do Canal
         for b in range(1, NUM_BANDAS_EQ_CANAL + 1):
             base_b = BASE_CANAL_EQ_BANDA + 4 * (b - 1) + offset
-            # Tipo (somente leitura)
+            # Tipo: só leitura, exceto as bandas 1 (sino 7 ou prateleira de graves 6) e 5 (sino 7 ou prateleira de agudos 5),
+            # que o firmware 1.0.3 deixa escolher (conferido com o app oficial em 2026-12-19).
             id_t = base_b
+            escolhe_tipo = b in EQ_TIPOS_ESCOLHIVEIS
             mapa[id_t] = ParametroInfo(
                 id=id_t,
                 canal=canal,
                 tipo=f"eq_tipo_{b}",
-                min_val=0,
-                max_val=65535,
+                min_val=min(EQ_TIPO_SINO, EQ_TIPOS_ESCOLHIVEIS[b]) if escolhe_tipo else 0,
+                max_val=EQ_TIPO_SINO if escolhe_tipo else 65535,
                 nome=f"CH{canal}_EQ_TIPO_B{b}",
-                descricao=f"Tipo da Banda {b} do EQ do Canal {canal} (somente leitura)",
-                somente_leitura=True,
+                descricao=(f"Tipo da Banda {b} do EQ do Canal {canal} (7 = sino, {EQ_TIPOS_ESCOLHIVEIS[b]} = prateleira)" if escolhe_tipo
+                           else f"Tipo da Banda {b} do EQ do Canal {canal} (somente leitura)"),
+                somente_leitura=not escolhe_tipo,
             )
             # Frequência (20..20000 Hz, bit 15 preservado)
             id_f = base_b + 1
@@ -1296,6 +1325,50 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             descricao=f"Origem do CH{c}: 1 = entrada analógica, 0 = retorno USB (REC PLAY)",
         )
 
+    # Solo (e PRE/POST do fone) do DIGI e dos retornos FX, que não tinham ID gravável; modo de solo e "limpar solo".
+    for rotulo, ids_solo in (("DIGI", IDS_SOLO_DIGI),):  # os solos dos retornos FX já são registrados mais abaixo
+        for i, sid in enumerate(ids_solo):
+            mapa[sid] = ParametroInfo(
+                id=sid, canal=f"{rotulo.lower()}_solo", tipo="solo_a" if i % 2 == 0 else "solo_b", min_val=0, max_val=1200,
+                nome=f"{rotulo}_SOLO_{i + 1}", descricao=f"Solo do {rotulo} ({i + 1}/4): 1200 = ligado; o bit 15 é a fonte do fone (1 = PRE)",
+            )
+    for g, (id_canal, banco) in enumerate(zip(IDS_GEQ_INSERT_CANAL, IDS_GEQ_INSERT_BANCOS)):
+        letra = "AB"[g]
+        mapa[id_canal] = ParametroInfo(
+            id=id_canal, canal="geq_insert", tipo="geq_insert_canal", min_val=0, max_val=24,
+            nome=f"GEQ_INSERT_{letra}_CANAL", descricao=f"Canal em que o GEQ {letra} está encaixado (0 = livre)",
+        )
+        for i, pid in enumerate(banco):
+            mapa[pid] = ParametroInfo(
+                id=pid, canal="geq_insert", tipo="geq_insert_par", min_val=0, max_val=65535,
+                nome=f"GEQ_INSERT_{letra}_P{i + 1}", descricao=f"GEQ {letra}: bandas {2 * i + 1} (byte baixo) e {2 * i + 2} (byte alto), décimos de dB com sinal",
+            )
+    mapa[ID_MODO_SOLO] = ParametroInfo(
+        id=ID_MODO_SOLO, canal="sistema", tipo="modo_solo", min_val=0, max_val=1,
+        nome="MODO_SOLO", descricao="Modo de solo: 0 = um por vez (LAST SOLO), 1 = vários juntos (MIX SOLO)",
+    )
+    mapa[ID_LIMPAR_SOLO] = ParametroInfo(
+        id=ID_LIMPAR_SOLO, canal="sistema", tipo="limpar_solo", min_val=0, max_val=1,
+        nome="LIMPAR_SOLO", descricao="Gravar 1 apaga todos os solos (CLEAR SOLO)",
+    )
+
+    # Pares de AUX linkados (firmware 1.0.3, mapeado com o app oficial em 2026-12-19): para cada fonte (CH1..CH24, DIGI L e R) e
+    # cada par (1 = AUX1&2 ... 4 = AUX7&8) há um balance do envio (0..200, 100 = centro) e, por par, o PAN (0..200).
+    # O link em si (bits 0..3 de 0x0BF0, um por par) só é lido: ligar copia o AUX da esquerda para o da direita, e quem faz
+    # isso é o app oficial.
+    for par in range(1, NUM_PARES_AUX + 1):
+        for fonte in range(1, NUM_FONTES_BALANCE + 1):
+            pid = BASE_BALANCE_ENVIO_PAR + (fonte - 1) * NUM_PARES_AUX + (par - 1)
+            mapa[pid] = ParametroInfo(
+                id=pid, canal=f"auxpar{par}", tipo="balance_envio", min_val=0, max_val=200,
+                nome=f"BALANCE_F{fonte}_PAR{par}", descricao=f"Balance do envio da fonte {fonte} para o par de AUX {par} (0..200, 100 = centro)",
+            )
+        pid_pan = BASE_PAN_PAR_AUX + (par - 1)
+        mapa[pid_pan] = ParametroInfo(
+            id=pid_pan, canal=f"auxpar{par}", tipo="pan_par_aux", min_val=0, max_val=200,
+            nome=f"PAN_PAR_AUX{par}", descricao=f"PAN do par de AUX {par} (0..200, 100 = centro)",
+        )
+
     for k in range(1, NUM_AUX + 1):
         id_am = BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER * (k - 1)
         mapa[id_am] = ParametroInfo(
@@ -1305,7 +1378,7 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
 
     # Barramento AUX 1..8: mesmo layout do MAIN a partir do fader F (CONFIRMADO em 2026-11-13 por escrita e leitura no AUX1/AUX2):
     # mute=F+2 (0 = mutado), delay=F+5, comp ON=F+6, ratio=F+7, attack=F+8, release=F+9, threshold=F+10, gain=F+11,
-    # solo=F+12/F+13 (1200 = ligado, só leitura), GEQ ON=F+0xE, EQ bypass=F+0xF, GEQ banda b=F+0x33+4(b-1) (380..620).
+    # solo=F+12/F+13 (1200 = ligado; o app oficial grava os dois juntos), GEQ ON=F+0xE, EQ bypass=F+0xF, GEQ banda b=F+0x33+4(b-1) (380..620).
     for k in range(1, NUM_AUX + 1):
         F = BASE_AUX_MASTER_FADER + PASSO_AUX_MASTER * (k - 1)
         cn = f"auxm{k}"
@@ -1313,13 +1386,18 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             mapa[pid] = ParametroInfo(id=pid, canal=cn, tipo=tipo, min_val=mn, max_val=mx,
                                       nome=f"AUX{k}_{tipo.upper()}", descricao=desc, somente_leitura=ro)
         _add(F + 2, "mute", 0, 1, f"Mute do AUX {k} (0 = mutado, 1 = aberto)")
-        _add(F + 5, "delay", 0, 65535, f"Atraso do AUX {k}", True)
+        # Firmware 1.0.3 (app oficial, 2026-12-19): fase F+1 (1 = normal, 0 = invertida), "modo" F+3 (uma palavra: bit 13 = GROUP/subgrupo,
+        # bit 7 = limiter do compressor, bits 8..12 = ceiling em -dB) e atraso F+5 (décimos de ms; limite 10,0 ms como no canal e no MAIN).
+        _add(F + 1, "fase", 0, 1, f"Fase do AUX {k} (1 = normal, 0 = invertida)")
+        _add(F + 3, "modo_saida", 0, 0x3FFF, f"Modo do AUX {k}: bit 13 = subgrupo, bit 7 = limiter, bits 8..12 = ceiling em -dB")
+        _add(F + 5, "delay", 0, ATRASO_SAIDA_MAX, f"Atraso do AUX {k} (décimos de ms, 0..{ATRASO_SAIDA_MAX})")
         _add(F + 6, "comp_on", 0, 1, f"Compressor do AUX {k} (1 = ligado)")
         for d, n, desc in ((7, "comp_ratio", "ratio"), (8, "comp_attack", "attack"), (9, "comp_release", "release"),
                            (10, "comp_threshold", "threshold"), (11, "comp_gain", "ganho")):
             _add(F + d, n, 0, 65535, f"Compressor do AUX {k}: {desc}", True)
-        _add(F + 12, "solo_a", 0, 1200, f"Solo do AUX {k} (1200 = ligado)", True)
-        _add(F + 13, "solo_b", 0, 1200, f"Solo do AUX {k} (1200 = ligado)", True)
+        # Solo do AUX gravável (1.0.3, mapeado com o app oficial em 2026-12-19: grava F+12 e F+13 juntos, 1200 = ligado). O bit 15 é o PRE do fone.
+        _add(F + 12, "solo_a", 0, 1200, f"Solo do AUX {k} (1200 = ligado)")
+        _add(F + 13, "solo_b", 0, 1200, f"Solo do AUX {k} (1200 = ligado)")
         _add(F + 0xE, "geq_on", 0, 1, f"GEQ do AUX {k} ligado")
         # Escrita do EQ do AUX CONFIRMADA na mesa real em 2026-12-14 (AUX 8: escrever, ler de volta e restaurar; ver docs/mapeamento_eq_aux.md).
         # A mesa não limita as faixas; os limites abaixo são do painel. O sentido do bypass (F+0xF) ainda não foi conferido na tela.
@@ -1371,8 +1449,9 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             mapa[F + 2 + a] = ParametroInfo(id=F + 2 + a, canal=cn, tipo=f"envio_aux{a + 1}", min_val=0, max_val=1200,
                                             nome=f"FX{n}_AUX{a + 1}", descricao=f"Envio do FX{n} para o AUX {a + 1} (bit 15 = PRE)")
         for d in (12, 13):
-            mapa[F + d] = ParametroInfo(id=F + d, canal=cn, tipo=f"solo_{d}", min_val=0, max_val=1200,
-                                        nome=f"FX{n}_SOLO_{d}", descricao=f"Solo do FX{n} (1200 = ligado)", somente_leitura=True)
+            # Gravável no 1.0.3 (o app oficial grava os dois IDs juntos; o bit 15 é a fonte do fone, 1 = PRE).
+            mapa[F + d] = ParametroInfo(id=F + d, canal=cn, tipo="solo_a" if d == 12 else "solo_b", min_val=0, max_val=1200,
+                                        nome=f"FX{n}_SOLO_{d}", descricao=f"Solo do FX{n} (1200 = ligado)")
         # Efeito e PEQ do retorno (mapeado em 2026-12-14, ver docs/mapeamento_efeitos_fx.md; FX2 = FX1 + 0x2D).
         # O TIPO do efeito (0x0B7B / 0x0BA8) NÃO é liberado: escrever só nele não atualiza o espelho nem a tabela de valores guardados.
         def _fx(pid, tipo, mn, mx, desc, ro=False, cn=cn, n=n):
@@ -1449,6 +1528,23 @@ def validar_parametro(param_id: int, valor: int) -> None:
                 f"Frequência {hz} Hz fora da faixa permitida para {pinfo.nome} "
                 f"({EQ_CANAL_FREQ_MIN}..{EQ_CANAL_FREQ_MAX} Hz)."
             )
+        return
+
+    if pinfo.tipo == "modo_saida":
+        if valor & 0xC000:
+            raise ValueError(f"Modo do AUX inválido em {pinfo.nome} (bits 14 e 15 devem ficar em 0).")
+        return
+
+    if pinfo.tipo == "geq_insert_par":
+        for byte in (valor & 0xFF, valor >> 8):
+            if not _geq_insert_byte_valido(byte):
+                raise ValueError(f"Ganho do GEQ do insert fora de ±12 dB em {pinfo.nome} (byte {byte}).")
+        return
+
+    if pinfo.tipo in ("eq_tipo_1", "eq_tipo_5") and isinstance(pinfo.canal, int):
+        banda = int(pinfo.tipo[-1])
+        if valor not in (EQ_TIPO_SINO, EQ_TIPOS_ESCOLHIVEIS[banda]):
+            raise ValueError(f"Tipo {valor} inválido para a banda {banda} do EQ ({EQ_TIPO_SINO} = sino, {EQ_TIPOS_ESCOLHIVEIS[banda]} = prateleira).")
         return
 
     if pinfo.tipo in ("hp_freq", "peqfx_hp", "eq_hp"):

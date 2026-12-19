@@ -8,7 +8,9 @@ vi.mock("../estado/controlador", () => ({ renomearAux: async (a: number, n: stri
 
 vi.mock("./MonitorPessoal", () => ({ MonitorPessoal: () => null }));
 
-import { idAux, idEnvioAux } from "../dominio/ids";
+import { ID_LINK_MAIN, idAux, idBalancePar, idEnvioAux, idPanPar } from "../dominio/ids";
+import { masterLigado } from "../estado/linkMaster";
+import { definirSoloAutomatico } from "../estado/soloAutomatico";
 import { reiniciarComandos } from "../estado/comandos";
 import { estadoLido, nomes, valorDe } from "../estado/mesa";
 import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
@@ -141,6 +143,30 @@ describe("Meu retorno", () => {
     expect(screen.queryByLabelText("Escolher retorno")).toBeNull();
   });
 
+  it("com o par linkado, o músico vê o título do par, o PAN, o balance de cada instrumento e o Solo", () => {
+    logarComo("musico");
+    valorDe(ID_LINK_MAIN).value = 1; // AUX1&2 linkado
+    valorDe(idPanPar(1)).value = 100;
+    valorDe(idBalancePar(1, 1)).value = 130;
+    valorDe(idAux(1, "solo")).value = 0;
+    valorDe(idAux(1, "solo_b")).value = 0;
+    render(<MeuRetorno />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AUX 1 & 2 ⇄");
+    expect((screen.getByLabelText("PAN") as HTMLInputElement).value).toBe("100");
+    expect((screen.getByLabelText("Balance do CH 1") as HTMLInputElement).value).toBe("130");
+    fireEvent.input(screen.getByLabelText("Balance do CH 1"), { target: { value: "60" } });
+    return waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idBalancePar(1, 1), valor: 60 }));
+  });
+
+  it("sem link o músico não vê PAN nem balance (o título fica AUX n)", () => {
+    logarComo("musico");
+    valorDe(ID_LINK_MAIN).value = 0;
+    render(<MeuRetorno />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AUX 1");
+    expect(screen.queryByLabelText("PAN")).toBeNull();
+    expect(screen.queryByLabelText("Balance do CH 1")).toBeNull();
+  });
+
   it("quem tem vários AUX pode escolher; o volume geral usa a escala de fader (+10 dB no topo)", async () => {
     logarComo("operador");
     valorDe(idAux(2, "master_fader")).value = 1300;
@@ -157,5 +183,145 @@ describe("Meu retorno", () => {
     fireEvent.input(screen.getByLabelText("Envio do CH 5 para o AUX 1"), { target: { value: "0" } });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEnvioAux(5, 1), valor: 0 });
     expect(screen.queryByLabelText(/para o AUX 2/)).toBeNull();
+  });
+});
+
+
+describe("Retornos: solo, par de AUX linkado e solo automático (firmware 1.0.3)", () => {
+  const soloA = idAux(1, "solo");
+  const soloB = idAux(1, "solo_b");
+  beforeEach(() => {
+    reiniciarComandos();
+    definirSoloAutomatico(false);
+  });
+
+  it("o botão Solo grava os dois IDs do solo do AUX e preserva o PRE do fone (bit 15)", async () => {
+    logarComo("operador");
+    valorDe(soloA).value = 0x8000; // fone em PRE, solo desligado
+    valorDe(soloB).value = 0x8000;
+    render(<Retornos />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Solo" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: soloA, valor: 0x8000 | 1200 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: soloB, valor: 0x8000 | 1200 });
+    expect(screen.getByRole("button", { name: "Solo ligado" }).getAttribute("aria-pressed")).toBe("true");
+    await u.click(screen.getByRole("button", { name: "Solo ligado" }));
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: soloA, valor: 0x8000 }));
+  });
+
+  it("sem link, o par aparece como separado e não há balance nem PAN", () => {
+    logarComo("operador");
+    valorDe(ID_LINK_MAIN).value = 16; // só o MAIN L&R linkado: nenhum par de AUX
+    render(<Retornos />);
+    expect(screen.getByText("Sem link")).toBeTruthy();
+    expect(screen.queryByLabelText("PAN do par")).toBeNull();
+    expect(screen.queryByLabelText("Balance do CH 1 no par")).toBeNull();
+  });
+
+  it("com o par 1 linkado: PAN do par, balance de cada envio e marca nas abas; gravam e duplo toque centraliza", async () => {
+    logarComo("operador");
+    valorDe(ID_LINK_MAIN).value = 1 | 16; // par AUX1&2 e MAIN L&R
+    valorDe(idBalancePar(1, 3)).value = 100;
+    valorDe(idPanPar(1)).value = 100;
+    render(<Retornos />);
+    expect(screen.getByRole("group", { name: "Par linkado AUX 1 & 2" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^AUX 1/ }).textContent).toContain("⇄");
+    expect(screen.getByRole("tab", { name: /^AUX 3/ }).textContent).not.toContain("⇄");
+    expect(screen.getAllByLabelText(/^Balance do CH \d+ no par$/)).toHaveLength(8); // banco 1–8 (nas telas largas, os 24 canais)
+    expect(screen.getByLabelText("Balance do DIGI no par")).toBeTruthy();
+
+    fireEvent.input(screen.getByLabelText("Balance do CH 3 no par"), { target: { value: "130" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idBalancePar(1, 3), valor: 130 });
+    expect(screen.getByLabelText("Balance do CH 3 no par").closest("label")!.querySelector("output")!.textContent).toBe("R 30");
+    fireEvent.input(screen.getByLabelText("PAN do par"), { target: { value: "80" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idPanPar(1), valor: 80 });
+    fireEvent.dblClick(screen.getByLabelText("Balance do CH 3 no par"));
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idBalancePar(1, 3), valor: 100 })); // escritas rápidas no mesmo ID chegam logo depois
+
+    // o DIGI é estéreo: o balance vai para a fonte 25 (L) e a 26 (R)
+    fireEvent.input(screen.getByLabelText("Balance do DIGI no par"), { target: { value: "90" } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idBalancePar(1, 25), valor: 90 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idBalancePar(1, 26), valor: 90 });
+  });
+
+  it("solo automático: ao escolher o retorno o solo liga, ao trocar passa para o novo e ao sair desliga", async () => {
+    logarComo("operador");
+    definirSoloAutomatico(true);
+    const r = render(<Retornos />);
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(1, "solo"), valor: 1200 });
+    await userEvent.setup().click(screen.getByRole("tab", { name: /^AUX 2/ }));
+    // o painel junta escritas rápidas no mesmo ID (50 ms): com a máquina ocupada elas chegam um pouco depois
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(1, "solo"), valor: 0 }));
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(2, "solo"), valor: 1200 }));
+    r.unmount();
+    // o painel junta escritas rápidas no mesmo ID (no máximo 20 por segundo): o desligar chega logo depois
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(2, "solo_b"), valor: 0 }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(2, "solo"), valor: 0 });
+    definirSoloAutomatico(false);
+  });
+
+  it("o link de um par de AUX não faz o painel achar que o MAIN L&R está linkado", () => {
+    valorDe(ID_LINK_MAIN).value = 8; // só o par AUX7&8
+    expect(masterLigado()).toBe(false);
+    valorDe(ID_LINK_MAIN).value = 8 | 16;
+    expect(masterLigado()).toBe(true);
+    valorDe(ID_LINK_MAIN).value = 0;
+    expect(masterLigado()).toBe(false);
+  });
+});
+
+
+describe("Retornos: fase, modo, atraso e limiter do AUX (firmware 1.0.3)", () => {
+  const abrir = async () => {
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor" }));
+  };
+  const escritas = () => enviarFalso.mock.calls.map((c) => c[0] as { tipo: string; id: number; valor: number }).filter((m) => m.tipo === "definir");
+  beforeEach(() => {
+    reiniciarComandos();
+    valorDe(ID_LINK_MAIN).value = 0;
+    for (let k = 1; k <= 8; k++) {
+      valorDe(idAux(k, "fase")).value = 1;
+      valorDe(idAux(k, "modo_saida")).value = 0;
+      valorDe(idAux(k, "delay")).value = 0;
+    }
+  });
+
+  it("a fase inverte (1 -> 0) e o modo subgrupo liga só o bit 13", async () => {
+    await abrir();
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Fase invertida: não" }));
+    expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "fase"), valor: 0 });
+    await u.click(screen.getByRole("button", { name: "Modo: AUX" }));
+    expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "modo_saida"), valor: 0x2000 });
+  });
+
+  it("o limiter liga o bit 7 e o ceiling mexe só nos bits 8..12, sem tirar o subgrupo", async () => {
+    valorDe(idAux(1, "modo_saida")).value = 0x2000; // já é subgrupo
+    await abrir();
+    const u = userEvent.setup();
+    expect((screen.getByLabelText("Ceiling do limiter do AUX 1") as HTMLInputElement).disabled).toBe(true);
+    await u.click(screen.getByRole("button", { name: "Limiter: desligado" }));
+    expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "modo_saida"), valor: 0x2080 });
+    fireEvent.input(screen.getByLabelText("Ceiling do limiter do AUX 1"), { target: { value: "31" } });
+    await waitFor(() => expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "modo_saida"), valor: 0x2000 | 0x80 | (31 << 8) }));
+  });
+
+  it("o atraso vai de 0 a 10,0 ms (décimos de ms)", async () => {
+    await abrir();
+    const campo = screen.getByLabelText("Atraso do AUX 1") as HTMLInputElement;
+    expect(campo.max).toBe("100");
+    fireEvent.input(campo, { target: { value: "25" } });
+    await waitFor(() => expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "delay"), valor: 25 }));
+    expect(screen.getByText("Atraso: 2,5 ms")).toBeTruthy();
+  });
+
+  it("com o par linkado, a fase e o modo valem para os dois AUX (como o app oficial)", async () => {
+    valorDe(ID_LINK_MAIN).value = 1; // AUX1&2
+    await abrir();
+    expect(screen.getByText(/AUX 1 e 2 estão linkados/)).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Fase invertida: não" }));
+    expect(escritas()).toEqual(expect.arrayContaining([{ tipo: "definir", id: idAux(1, "fase"), valor: 0 }, { tipo: "definir", id: idAux(2, "fase"), valor: 0 }]));
   });
 });

@@ -3,8 +3,10 @@ import { useState } from "preact/hooks";
 import { Fader } from "../componentes/Fader";
 import { useLargura } from "../componentes/useLargura";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
-import { idAux, idEnvioAux } from "../dominio/ids";
-import { BANCOS, auxPermitidos, canaisDoBanco, textoMuteAux, type Banco } from "../dominio/retornos";
+import { ID_LINK_MAIN, idAux, idBalancePar, idEnvioAux, idPanPar, parDoAux } from "../dominio/ids";
+import { BANCOS, auxPermitidos, canaisDoBanco, nomeDoPar, parLinkado, textoMuteAux, textoSolo, type Banco } from "../dominio/retornos";
+import { ControleBalance } from "../componentes/ControleBalance";
+import { definirSoloAux } from "../estado/soloAutomatico";
 import { definir } from "../estado/comandos";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
@@ -23,6 +25,10 @@ export function MeuRetorno() {
   const lido = estadoLido.value;
   const pode = liberados.includes(k);
   const mute = valorDe(idAux(k, "mute")).value;
+  const solo = valorDe(idAux(k, "solo")).value;
+  const soloLigado = solo !== undefined && (solo & 0x7fff) > 0;
+  const par = parDoAux(k);
+  const linkado = parLinkado(valorDe(ID_LINK_MAIN).value, par);
   const todos = largura >= 1151;
   const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco);
 
@@ -30,8 +36,10 @@ export function MeuRetorno() {
     <section class="tela tela-fixa meu-retorno" aria-labelledby="titulo-meu-retorno">
       <header class="barra-fixa barra-meu-retorno">
         <div>
-          <h1 id="titulo-meu-retorno">AUX {k}</h1>
-          <span class="suave">O que você ouve no seu retorno. O som da igreja não muda.</span>
+          <h1 id="titulo-meu-retorno">{linkado ? `${nomeDoPar(par)} ⇄` : `AUX ${k}`}</h1>
+          <span class="suave">
+            {linkado ? "Retorno estéreo: cada instrumento tem volume e lado (balance). " : ""}O que você ouve no seu retorno. O som da igreja não muda.
+          </span>
         </div>
         {liberados.length > 1 && (
           <label class="campo-rotulo">
@@ -76,16 +84,25 @@ export function MeuRetorno() {
             >
               {textoMuteAux(mute)}
             </button>
+            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => definirSoloAux(k, !soloLigado)}>
+              {solo === undefined ? textoSolo(solo) : soloLigado ? "Solo ligado" : "Solo"}
+            </button>
+            {linkado && (
+              <div class="par-linkado" role="group" aria-label={`Par linkado ${nomeDoPar(par)}`}>
+                <ControleBalance id={idPanPar(par)} rotulo="PAN" desabilitado={!pode || !lido} compacto />
+              </div>
+            )}
           </div>
         </aside>
 
         <ul class="faixas faixas-envios" style={{ "--n": canais.length }} aria-label="Volumes dos instrumentos no retorno">
           {canais.map((c) => (
-            <li key={`${k}-${c}`} class="faixa faixa-envio">
+            <li key={`${k}-${c}`} class={`faixa faixa-envio${linkado ? " faixa-envio-par" : ""}`}>
               <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>
                 <span class="faixa-num">CH {c}</span>
                 <span class="faixa-nome">{nomeDoCanal(c)}</span>
               </div>
+              {linkado && <ControleBalance id={idBalancePar(par, c)} rotulo={`Balance do CH ${c}`} desabilitado={!pode || !lido} compacto />}
               <div class="faixa-fader">
                 <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>

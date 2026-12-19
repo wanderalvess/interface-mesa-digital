@@ -748,6 +748,15 @@ def validar_permissao_parametro(token: str, param_id: int) -> bool:
     if isinstance(canal, str) and canal.startswith("auxm"):
         return gerenciador_auth.verificar_permissao(token, "retorno", int(canal[4:]))
 
+    # 1b'. Par de AUX linkado (balance dos envios e PAN do par, firmware 1.0.3): vale nos dois AUX do par
+    if isinstance(canal, str) and canal.startswith("auxpar"):
+        par = int(canal[6:])
+        return all(gerenciador_auth.verificar_permissao(token, "retorno", k) for k in (2 * par - 1, 2 * par))
+
+    # 1b''. GEQ de insert (qual canal usa o GEQ A/B e os ganhos): mexe no som do canal, mesmo direito do Master
+    if isinstance(canal, str) and canal == "geq_insert":
+        return gerenciador_auth.verificar_permissao(token, "master")
+
     # 1a. Roteamento de entradas e saídas (muda o caminho do sinal): só o administrador
     if isinstance(canal, str) and canal in ("rot_entrada", "rot_saida"):
         return gerenciador_auth.verificar_permissao(token, "admin")
