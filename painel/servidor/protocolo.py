@@ -52,6 +52,7 @@ BASE_GATE_HOLD = 0x0047    # ms inteiros (padrão 0)
 GATE_ATTACK_MIN, GATE_ATTACK_MAX = 0, 200  # 1.0.3: 0..200 ms (1.0.2: 3..200)
 GATE_DECAY_MIN, GATE_DECAY_MAX = 2, 5000  # 1.0.3: 5..5000 ms (1.0.2: multiplicador x2..x32)
 GATE_HOLD_MIN, GATE_HOLD_MAX = 0, 2000
+ATRASO_AUX_MAX = 400       # atraso do AUX: máximo 40,0 ms (medido no app oficial em 2026-12-19, 1.0.3)
 ATRASO_SAIDA_MAX = 100     # atraso da saída MAIN: 0,1 ms por passo, máximo 10,0 ms (CONFIRMADO 2026-12-05)
 
 BASE_GANHO = 0x0048
@@ -1387,10 +1388,10 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
                                       nome=f"AUX{k}_{tipo.upper()}", descricao=desc, somente_leitura=ro)
         _add(F + 2, "mute", 0, 1, f"Mute do AUX {k} (0 = mutado, 1 = aberto)")
         # Firmware 1.0.3 (app oficial, 2026-12-19): fase F+1 (1 = normal, 0 = invertida), "modo" F+3 (uma palavra: bit 13 = GROUP/subgrupo,
-        # bit 7 = limiter do compressor, bits 8..12 = ceiling em -dB) e atraso F+5 (décimos de ms; limite 10,0 ms como no canal e no MAIN).
+        # bit 7 = limiter do compressor, bits 8..12 = ceiling em -dB) e atraso F+5 (décimos de ms; limite 40,0 ms medido no app oficial).
         _add(F + 1, "fase", 0, 1, f"Fase do AUX {k} (1 = normal, 0 = invertida)")
         _add(F + 3, "modo_saida", 0, 0x3FFF, f"Modo do AUX {k}: bit 13 = subgrupo, bit 7 = limiter, bits 8..12 = ceiling em -dB")
-        _add(F + 5, "delay", 0, ATRASO_SAIDA_MAX, f"Atraso do AUX {k} (décimos de ms, 0..{ATRASO_SAIDA_MAX})")
+        _add(F + 5, "delay", 0, ATRASO_AUX_MAX, f"Atraso do AUX {k} (décimos de ms, 0..{ATRASO_AUX_MAX})")
         _add(F + 6, "comp_on", 0, 1, f"Compressor do AUX {k} (1 = ligado)")
         for d, n, desc in ((7, "comp_ratio", "ratio"), (8, "comp_attack", "attack"), (9, "comp_release", "release"),
                            (10, "comp_threshold", "threshold"), (11, "comp_gain", "ganho")):

@@ -1344,9 +1344,9 @@ class TestFirmware103Insert:
         validar_parametro(0x0769, 0x2000 | 0x0080 | (31 << 8))  # subgrupo + limiter + ceiling −31 dB
         with pytest.raises(ValueError, match="bits 14 e 15"):
             validar_parametro(0x0769, 0x4000)
-        validar_parametro(0x076B, 100)
+        validar_parametro(0x076B, 400)  # 40,0 ms: máximo medido no app oficial
         with pytest.raises(ValueError):
-            validar_parametro(0x076B, 101)
+            validar_parametro(0x076B, 401)
 
     def test_modo_de_solo_e_limpar(self):
         validar_parametro(0x2008, 1)

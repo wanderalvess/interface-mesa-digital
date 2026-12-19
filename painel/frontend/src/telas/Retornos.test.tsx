@@ -308,10 +308,10 @@ describe("Retornos: fase, modo, atraso e limiter do AUX (firmware 1.0.3)", () =>
     await waitFor(() => expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "modo_saida"), valor: 0x2000 | 0x80 | (31 << 8) }));
   });
 
-  it("o atraso vai de 0 a 10,0 ms (décimos de ms)", async () => {
+  it("o atraso do AUX vai de 0 a 40,0 ms (décimos de ms)", async () => {
     await abrir();
     const campo = screen.getByLabelText("Atraso do AUX 1") as HTMLInputElement;
-    expect(campo.max).toBe("100");
+    expect(campo.max).toBe("400");
     fireEvent.input(campo, { target: { value: "25" } });
     await waitFor(() => expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "delay"), valor: 25 }));
     expect(screen.getByText("Atraso: 2,5 ms")).toBeTruthy();

@@ -132,3 +132,14 @@ Nota: durante este teste outra sessão mexeu nos efeitos (`0x0B7B`, `0x0B7C`, `0
 - **REC1=L / REC2=R sem APPLY:** cliquei REC1→L sem apertar APPLY, mas a porta 8088 travou antes da foto de conferência, então **não sei** se a seleção sem APPLY grava. Ao fechar o app a seleção não aplicada deve se perder (conferir `0x0ADF` = 1 na próxima leitura). Pendente.
 - **Incidente 2:** a 8088 voltou a recusar conexão depois de cerca de 10 conexões em ~20 min (mesmo padrão). A mesa precisa ser desligada e ligada de novo antes do próximo teste. Cadeado liberado.
 - **Fica pendente / proibido:** ON dos grupos de phantom e qualquer 48 V; PINK/SINE e destinos do SIGNAL; REC IN com L/R de verdade; CALL de cena.
+
+## 7. Compressor do AUX, atraso do AUX, REC IN e HP/LP no 1.0.3 (2026-12-19)
+
+Feito com o app oficial (Chrome sem tela, só pela alça do fader), uma conexão por vez, AUX 7 (sem uso). Mesa devolvida e conferida por varredura (`s4` igual a `r2`, só o ruído `0x2005`).
+
+- **Compressor do AUX (F = 0x068C + 0x6D·(AUX−1); AUX 7: F = 0x091A):** `F+7` ratio **100..4000** (100 = 1:1, 140 = 1:1,4, 4000 = Infinity), `F+8` attack **1..10000** (0,1 ms; 10000 = 1000,0 ms), `F+9` release **50..50000** (0,1 ms; 5,0 ms a 5000 ms), `F+10` threshold **0 a −80,0 dB** (bit 15 = negativo: 33568 = 0x8320 = −80,0), `F+11` ganho **1200..1400** (0 a +20,0 dB). As mesmas faixas do compressor do canal no 1.0.3. O painel ainda tem esses cinco IDs como somente leitura: dá para liberar a escrita.
+- **Detector PEAK/RMS do AUX = bit 6 da palavra de modo `F+3`** (AUX 7: `0x091D`, 0 = PEAK, 64 = RMS). A mesma palavra guarda limiter (bit 7), ceiling (bits 8..12) e subgrupo (bit 13). O painel já grava a palavra inteira (0..0x3FFF), então só falta o botão.
+- **Atraso do AUX:** máximo **400 (40,0 ms)** (`0x091F` chegou a 400 ao arrastar o fader até o topo; o app mostra "40.0mS"). Não é 10 ms como no MAIN. Painel corrigido para 0..400.
+- **USB, REC IN (SYSTEM > RECORD):** clicar nas células **não envia nada** (só marca em laranja). O botão **APPLY grava os 16 IDs `0x0ADF..0x0AEE`** de uma vez, REC n = valor da fonte (1..24 = canais, **25 = L, 26 = R**). Teste: REC1 = L e REC2 = R gravou `0x0ADF` = 25 e `0x0AE0` = 26. O botão **RECOVER grava a identidade** (REC n = n) nos mesmos 16 IDs. Voltei ao padrão por RECOVER e conferi por varredura. **Não ouvi nem gravei áudio** para provar que a USB leva o mix (sem sinal tocando).
+- **HP/LP, tipo e inclinação no 1.0.3:** conferidos por leitura nos 75 filtros do painel: todos 20 (HP) e 21 (LP) como na fábrica, menos o LP do CH5 (`0x0160` = 23 = Bessel 24 dB, escolha do usuário). A fórmula `2 × tipo + base` segue valendo. Já está implementado na tela.
+- **Link de par de AUX:** ligar o link no app oficial copia o AUX esquerdo para o direito (visto no envio CH7 → AUX8: `0x01C8` 0 → 1012) e grava `0x0BF0` = 8 (par 4). Desligar o link devolve o PAN e o balance, mas **não desfaz a cópia**.

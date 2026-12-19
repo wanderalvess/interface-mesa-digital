@@ -83,8 +83,8 @@ export const palavraComLimiter = (palavra: number | undefined, ligar: boolean): 
 export const palavraComCeiling = (palavra: number | undefined, db: number): number =>
   ((palavra ?? 0) & ~(0x1f << 8)) | (Math.max(0, Math.min(CEILING_MAX, Math.round(db))) << 8);
 
-/** Atraso do AUX em décimos de ms (0..100) → "2,5 ms" e a distância que o som percorre nesse tempo ("0,86 m"). */
-export const ATRASO_AUX_MAX = 100;
+/** Atraso do AUX em décimos de ms (0..400, medido na mesa: 40,0 ms) → "2,5 ms" e a distância que o som percorre nesse tempo ("0,86 m"). */
+export const ATRASO_AUX_MAX = 400;
 export function textoAtrasoAux(d: number | undefined): string {
   if (d === undefined) return "—";
   return `${(d / 10).toFixed(1).replace(".", ",")} ms`;
