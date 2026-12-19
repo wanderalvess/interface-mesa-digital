@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ids from "../api/gerado/ids-protocolo.json";
 import { ClienteMesaDireta, IDS_MEDIDORES, MOTIVO_MESA_OCUPADA, MesaDesconectadaError, motivoDoFechamento, type SocketMesa } from "./cliente";
-import { calcularCrc, decodificarQuadro, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, todosOsIds } from "./quadros";
+import { bandasRta, calcularCrc, decodificarQuadro, ID_CANAL_SELECIONADO, ID_RTA_LIGA, quadroRtaPedido, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, TIPO_RTA, todosOsIds } from "./quadros";
 
 class SocketFalso implements SocketMesa {
   binaryType = "blob";
@@ -477,5 +477,87 @@ describe("DCA, grupos de mute e EQ do canal", () => {
     expect(escritas(ultimo())).toEqual(esperado);
     expect(() => c.zerarGanhosEqCanal(0)).toThrow();
     c.parar();
+  });
+});
+
+
+describe("RTA da mesa (firmware 1.0.3)", () => {
+  /** Resposta da mesa: 80 24 46 00 1F + 31 bandas + CRC. */
+  const respostaRta = (bandas: number[]): Uint8Array => {
+    const corpo = Uint8Array.from([0x80, 0x24, TIPO_RTA, 0x00, 0x1f, ...bandas]);
+    const crc = calcularCrc(corpo);
+    return Uint8Array.from([...corpo, crc >> 8, crc & 0xff]);
+  };
+  const umKhz = Array.from({ length: 31 }, (_, i) => (i === 17 ? 49 : 0));
+  const escritas = (s: SocketFalso) => decodificados(s).filter((q) => q.tipo === TIPO_ESCRITA).flatMap((q) => q.pares);
+
+  it("o pedido é 80 05 46 00 1F + CRC 0F85, o mesmo do app oficial", () => {
+    expect(Array.from(quadroRtaPedido()).map((b) => b.toString(16).padStart(2, "0")).join("")).toBe("800546001f0f85");
+    expect(bandasRta(decodificarQuadro(respostaRta(umKhz)))).toEqual(umKhz);
+    expect(bandasRta(decodificarQuadro(quadro(TIPO_CONSULTA, [[1, 2]])))).toBeNull();
+  });
+
+  async function conectado(extra: Partial<ConstructorParameters<typeof ClienteMesaDireta>[0]> = {}) {
+    const lidos: Array<[number | null, number[] | null]> = [];
+    const r = criar({ aoRta: (canal, bandas) => lidos.push([canal, bandas]), taxaMaxPorSegundo: 1000, ...extra });
+    r.c.iniciar();
+    ultimo().abrir();
+    r.c.estado.set(ID_CANAL_SELECIONADO, 7); // o canal que a mesa tinha selecionado antes
+    return { ...r, lidos };
+  }
+
+  it("liga o RTA no canal, pede as bandas ~20 vezes por segundo, repassa a leitura e devolve o canal ao parar", async () => {
+    const { c, lidos } = await conectado();
+    c.rtaPedir(16);
+    await vi.advanceTimersByTimeAsync(120);
+    expect(escritas(ultimo())).toEqual(expect.arrayContaining([[ID_RTA_LIGA, 1], [ID_CANAL_SELECIONADO, 16]]));
+    const pedidos = ultimo().enviados.filter((b) => b[2] === TIPO_RTA);
+    expect(pedidos.length).toBeGreaterThanOrEqual(2);
+    expect(Array.from(pedidos[0]!)).toEqual(Array.from(quadroRtaPedido()));
+
+    ultimo().receber(respostaRta(umKhz));
+    expect(lidos.at(-1)).toEqual([16, umKhz]);
+
+    c.rtaParar();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(escritas(ultimo())).toEqual(expect.arrayContaining([[ID_RTA_LIGA, 0], [ID_CANAL_SELECIONADO, 7]]));
+    expect(lidos.at(-1)).toEqual([null, null]);
+    const antes = ultimo().enviados.length;
+    await vi.advanceTimersByTimeAsync(300);
+    expect(ultimo().enviados.filter((b) => b[2] === TIPO_RTA).length).toBe(ultimo().enviados.slice(0, antes).filter((b) => b[2] === TIPO_RTA).length);
+  });
+
+  it("sem renovar o pedido por 5 s, desliga sozinho e devolve o canal selecionado", async () => {
+    const { c, lidos } = await conectado();
+    c.rtaPedir(3);
+    await vi.advanceTimersByTimeAsync(4000);
+    c.rtaPedir(3); // renovar mantém ligado
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(lidos.at(-1)).not.toEqual([null, null]);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(lidos.at(-1)).toEqual([null, null]);
+    expect(escritas(ultimo())).toEqual(expect.arrayContaining([[ID_RTA_LIGA, 0], [ID_CANAL_SELECIONADO, 7]]));
+  });
+
+  it("recusa canal fora de 1..25 e não liga sem conexão", () => {
+    const { c } = criar();
+    expect(() => c.rtaPedir(1)).toThrow(MesaDesconectadaError);
+    const r = criar();
+    r.c.iniciar();
+    ultimo().abrir();
+    expect(() => r.c.rtaPedir(0)).toThrow();
+    expect(() => r.c.rtaPedir(26)).toThrow();
+  });
+
+  it("se a conexão cai com o RTA ligado, para sem escrever nada", async () => {
+    const { c, lidos } = await conectado();
+    c.rtaPedir(5);
+    await vi.advanceTimersByTimeAsync(100);
+    const s = ultimo();
+    s.cair();
+    const antes = s.enviados.length;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(s.enviados.length).toBe(antes);
+    expect(lidos.some(([canal]) => canal === 5)).toBe(false); // nenhuma leitura chegou
   });
 });

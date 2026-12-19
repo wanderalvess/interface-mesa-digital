@@ -14,6 +14,7 @@ import { registrar } from "../mesaDireta/auditoria";
 import { esquecerSessao, perfilAtivo } from "../mesaDireta/perfis";
 import { demoDireto, ipDireto, modoDireto } from "./modoDireto";
 import { pedidosPendentes } from "./monitor";
+import { aoReceberRtaMesa } from "./rtaMesa";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
 import { aplicarUsuario, limparSessao, usuario } from "./sessao";
 
@@ -68,6 +69,9 @@ function aoMensagem(msg: MensagemServidor): void {
     case "medidores":
       if (!somDemoTocando.value) publicarMedidores(msg); // com a música da demo tocando, valem os medidores do som
 
+      break;
+    case "rta_mesa":
+      aoReceberRtaMesa(msg);
       break;
     case "comando_media_executado":
       comandoDeMidiaExecutado(msg.comando);

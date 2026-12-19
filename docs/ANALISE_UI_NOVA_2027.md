@@ -319,3 +319,25 @@ Mapeados com o app oficial; tudo desfeito e conferido (`a1_volta.json`: 0 difere
 | **PHANTOM GROUP** | colocar um canal no grupo grava a máscara: grupo 4, CH16 = **0x0C10 = 0x8000**; os botões ON ligam o 48 V e **não foram tocados** | máscaras em 0x0BF0..0x0C13 (a faixa do link, DCA, mute e phantom é a mesma tabela) |
 
 **Cuidado que o COPY mostrou:** o app grava o canal destino por cima sem pedir confirmação. O painel já tem "Copiar ajustes" e "Copiar para vários canais" com Desfazer; isso continua valendo.
+
+## RTA da mesa: formato calibrado com tons conhecidos (2026-12-19)
+Bluetooth do PC como fonte (entra no DIGI). Tons de 6 s gerados em Python e tocados com `System.Windows.Media.MediaPlayer` (o `SoundPlayer` não abre a sessão A2DP e a mesa fica em silêncio). Liga: 0x0CD7 = 1; desliga: 0x0CD7 = 0.
+
+| | |
+|---|---|
+| **Pedido (cliente → mesa)** | quadro de tipo **0x46**: **`80 05 46 00 1F` + CRC `0F85`** (o 0x1F é o número de bandas; o `0F` que antes parecia um byte de dados é o início do CRC), com o sufixo de assinatura do 1.0.3. Igual para o DIGI e para o CH16: **não leva o canal**; a mesa analisa o canal **selecionado** (0x003A), como no medidor de GR. ~20 pedidos por segundo |
+| **Resposta (mesa → cliente)** | tipo **0x46**, `80 24 46 00 1F` + **31 bytes** (um por banda, de 20 Hz a 20 kHz em 1/3 de oitava) + CRC |
+| **Bandas (índice 0..30)** | 20, 25, 31,5, 40, 50, 63, 80, 100, 125, 160, 200, **250 (11)**, 315, 400, 500, 630, 800, **1000 (17)**, 1250, 1600, 2000, 2500, 3150, **4000 (23)**, 5000, 6300, 8000, 10000, 12500, 16000, 20000 |
+| **Escala** | **1 unidade ≈ 1 dB**: tom de 1 kHz a −20 dBFS → 48..49; −30 dBFS → 39; −40 dBFS → 29 (10 dB = ~10 unidades). 0 = silêncio. Um tom puro cai nas bandas vizinhas em ~−10, −20 e −30 dB do pico (ex.: 49, 15, 4, 1) |
+| **Conferido** | 250 Hz → banda 11, 1 kHz → banda 17, 4 kHz → banda 23 (a −30 dBFS os três deram 37..39) |
+
+**Cuidados para o painel:** o pedido precisa ser assinado como qualquer escrita; ao ligar o RTA é preciso gravar 0x003A com o canal e 0x0CD7 = 1, e ao sair gravar 0x0CD7 = 0 (e devolver 0x003A). O pedido é sempre o mesmo (`80 05 46 00 1F` + CRC).
+
+Ao tocar no Bluetooth o app oficial pega a trava do player (0x0CE5 = 1) e a devolve ao sair (0).
+
+## RTA da mesa implementado no painel (2026-12-19)
+- **Servidor** (`mesa.py`, `protocolo.py`, `api.py`): IDs 0x0CD7 (`rta_liga`) e 0x003A (`canal_selecionado`) no mapa; `ClienteMesa.rta_pedir(canal)` grava o canal e liga o RTA, pede as 31 bandas a ~20/s e repassa cada resposta (callback `registrar_callback_rta`); `rta_parar()` desliga e **devolve o canal selecionado de antes**. Sem renovar o pedido por 5 s, desliga sozinho; perder a conexão só cancela, sem escrever. WebSocket do painel: `{"tipo":"rta_mesa","canal":c}` (liga/renova) e `{"tipo":"rta_mesa_parar"}`; resposta `{"tipo":"rta_mesa","canal":c,"bandas":[31]}` só para quem pediu, e `canal`/`bandas` nulos ao desligar. Permissão: ver o EQ do canal. Quando o último aparelho que olhava sai (ou fecha a aba), o servidor desliga o RTA.
+- **Modo direto (APK)** (`mesaDireta/cliente.ts`, `quadros.ts`, `transporte.ts`): o mesmo no cliente TypeScript (`rtaPedir`, `rtaParar`, `quadroRtaPedido`, `bandasRta`).
+- **Tela** (`EqCanal.tsx`, `useRtaMesa.ts`, `estado/rtaMesa.ts`): botão "RTA da mesa" no EQ do canal; renova o pedido a cada 2 s; as barras aparecem atrás da curva (escala −69..0 dBFS: valor − 69); avisa se a mesa não responde em 3 s (firmware anterior ao 1.0.3); ao sair da tela o RTA desliga e não religa sozinho.
+- **Teste na mesa real**: com o tom de 1 kHz (−20 dBFS) pelo Bluetooth, o servidor devolveu pico na banda 17 = 49 (vizinhas 15 e 4), 83 respostas em 5 s; ao parar de renovar, ao fechar a aba e ao sair da tela o RTA desligou e 0x003A voltou a 0. Mesa idêntica à base no fim (`r2_fim.json`).
+- **Limite**: só no EQ de canais 1..24; o DIGI (25) funciona no servidor e no cliente direto, mas ainda não tem tela de EQ com curva para mostrar as barras. O APK precisa ser recompilado para trazer isso.

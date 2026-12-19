@@ -9,6 +9,13 @@ export const TIPO_CONSULTA = 0x06;
 export const TIPO_MUDANCA = 0x25;
 export const TIPO_METERS = 0x71;
 export const TIPO_MEDIA = 0xf2;
+/** Firmware 1.0.3: pedido do RTA (cliente) e resposta com as 31 bandas (mesa). Calibrado em 2026-12-19. */
+export const TIPO_RTA = 0x46;
+export const NUM_BANDAS_RTA = 31;
+/** 1 = RTA ligado, 0 = desligado. */
+export const ID_RTA_LIGA = 0x0cd7;
+/** Canal que a mesa analisa no RTA (0 = nenhum, 1..24 = CH, 25 = DIGI). */
+export const ID_CANAL_SELECIONADO = 0x003a;
 
 /** Frequência em Hz de um valor de EQ/filtro (abaixo de 100 Hz: bit 15 + décimos de hertz). */
 const hzDaMesa = (v: number): number => (v & 0x8000 ? (v & 0x7fff) / 10 : v);
@@ -172,6 +179,17 @@ export function quadroMedia(comando: string): Uint8Array {
   const cmd = comando.toLowerCase().trim();
   if (!comandoDeMidiaValido(cmd)) throw new Error(`Comando de mídia desconhecido: '${cmd}'.`);
   return comCrc([CABECALHO, 0x06, TIPO_MEDIA, ...COMANDOS_MEDIA[cmd]!]);
+}
+
+/** Pedido do RTA: 80 05 46 00 1F + CRC (0F85). O 0x1F é o número de bandas; o pedido não leva o canal. */
+export function quadroRtaPedido(): Uint8Array {
+  return comCrc([CABECALHO, 0x05, TIPO_RTA, 0x00, NUM_BANDAS_RTA]);
+}
+
+/** As 31 bandas de uma resposta do RTA (00 1F + 31 bytes), ou null se o quadro não for essa resposta. */
+export function bandasRta(q: Quadro): number[] | null {
+  if (q.tipo !== TIPO_RTA || q.dados.length !== 2 + NUM_BANDAS_RTA || q.dados[0] !== 0x00 || q.dados[1] !== NUM_BANDAS_RTA) return null;
+  return Array.from(q.dados.subarray(2));
 }
 
 /** Batimento (keep-alive): 80 07 06 00 00 00 00 7f 13. */

@@ -91,6 +91,7 @@ export class TransporteDireto {
         this.verificarLido();
       },
       aoConexao: (conectado, motivo) => this.aoConexao(conectado, motivo ?? null),
+      aoRta: (canal, bandas) => this.op.aoMensagem({ tipo: "rta_mesa", canal, bandas }),
     };
     this.cliente = (op.criarCliente ?? ((o) => new ClienteMesaDireta(o)))(opcoes);
   }
@@ -162,6 +163,12 @@ export class TransporteDireto {
           if (!comandoDeMidiaValido(String(msg.comando))) return false;
           this.cliente.enviarMidia(String(msg.comando));
           this.op.aoMensagem({ tipo: "comando_media_executado", comando: String(msg.comando) });
+          return true;
+        case "rta_mesa":
+          this.cliente.rtaPedir(msg.canal);
+          return true;
+        case "rta_mesa_parar":
+          this.cliente.rtaParar();
           return true;
         case "mixer_ativo":
         case "tela_ativa":

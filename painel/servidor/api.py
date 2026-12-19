@@ -159,6 +159,7 @@ class GerenciadorWebSockets:
     def __init__(self):
         self.conexoes: Set[WebSocket] = set()
         self.ouvintes_mixer: Set[WebSocket] = set()
+        self.ouvintes_rta: Set[WebSocket] = set()  # quem pediu o RTA da mesa (firmware 1.0.3)
         self.info_conexoes: Dict[WebSocket, dict] = {}
         # Token da sessão de cada conexão (fica fora de info_conexoes, que é mostrado na tela).
         self.token_de: Dict[WebSocket, str] = {}
@@ -182,6 +183,7 @@ class GerenciadorWebSockets:
         async with self._lock:
             self.conexoes.discard(websocket)
             self.ouvintes_mixer.discard(websocket)
+            self.ouvintes_rta.discard(websocket)
             self.info_conexoes.pop(websocket, None)
             self.token_de.pop(websocket, None)
             self.espelhos.discard(websocket)
@@ -238,6 +240,17 @@ class GerenciadorWebSockets:
                 self.conexoes.discard(ws)
                 self.ouvintes_mixer.discard(ws)
                 self.info_conexoes.pop(ws, None)
+
+    async def broadcast_rta(self, mensagem: dict) -> None:
+        """Envia o RTA da mesa só para quem o pediu."""
+        if not self.ouvintes_rta:
+            return
+        dados_json = json.dumps(mensagem, ensure_ascii=False)
+        for ws in list(self.ouvintes_rta):
+            try:
+                await ws.send_text(dados_json)
+            except Exception:
+                self.ouvintes_rta.discard(ws)
 
     async def broadcast_medidores(self, mensagem: dict) -> None:
         """Envia mensagem de medidores apenas para quem estiver com a tela Mixer aberta."""
@@ -630,6 +643,8 @@ def _ws_negado(token: str, tipo: Any, msg: dict) -> Optional[str]:
         return "Apenas administradores podem renomear canais."
     if tipo == "comando_media" and not pode(token, "master"):
         return "Você não tem permissão para controlar a mídia."
+    if tipo == "rta_mesa" and not (pode(token, "canal", canal) and pode(token, "equalizador", canal)):
+        return "Você não tem permissão para ver o RTA deste canal."
     return None
 
 
@@ -837,8 +852,13 @@ async def lifespan(app: FastAPI):
             loop,
         )
 
+    def ao_rta(canal, bandas):
+        asyncio.run_coroutine_threadsafe(manager.broadcast_rta({"tipo": "rta_mesa", "canal": canal, "bandas": bandas}), loop)
+
     mesa_cliente.registrar_callback_mudanca(ao_mudar_parametro)
     mesa_cliente.registrar_callback_conexao(ao_mudar_conexao)
+    if hasattr(mesa_cliente, "registrar_callback_rta"):
+        mesa_cliente.registrar_callback_rta(ao_rta)
 
     # Loop em segundo plano para envio de medidores (~10 Hz)
     async def _loop_envio_medidores_ws():
@@ -2551,6 +2571,23 @@ async def websocket_endpoint(websocket: WebSocket):
                         }, ensure_ascii=False))
                 else:
                     manager.espelhos.discard(websocket)
+            elif tipo_msg == "rta_mesa":
+                # RTA da mesa (firmware 1.0.3): liga e renova o pedido (o front repete a cada ~2 s; sem renovar, desliga sozinho).
+                canal_rta = _inteiro(msg.get("canal"))
+                if mesa_cliente is None or not hasattr(mesa_cliente, "rta_pedir"):
+                    await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": "O RTA da mesa não está disponível neste modo."}, ensure_ascii=False))
+                elif not canal_rta or not 1 <= canal_rta <= 25:
+                    await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": "Canal inválido para o RTA."}, ensure_ascii=False))
+                else:
+                    try:
+                        await mesa_cliente.rta_pedir(canal_rta)
+                        manager.ouvintes_rta.add(websocket)
+                    except Exception as e:
+                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": str(e)}, ensure_ascii=False))
+            elif tipo_msg == "rta_mesa_parar":
+                manager.ouvintes_rta.discard(websocket)
+                if not manager.ouvintes_rta and mesa_cliente is not None and hasattr(mesa_cliente, "rta_parar"):
+                    await mesa_cliente.rta_parar()
             elif tipo_msg == "tela_ativa":
                 tela = str(msg.get("tela", "")).lower()
                 manager.definir_ouvinte_mixer(websocket, tela == "mixer")
@@ -2882,14 +2919,25 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         saiu = manager.info_conexoes.get(websocket, {}).get("id")
         await manager.desconectar(websocket)
+        await _parar_rta_se_ninguem_ouve()
         if saiu:
             await manager.broadcast({"tipo": "operador_saiu", "id": saiu})
     except Exception as e:
         logger.error(f"Erro na conexão WebSocket: {e}")
         saiu = manager.info_conexoes.get(websocket, {}).get("id")
         await manager.desconectar(websocket)
+        await _parar_rta_se_ninguem_ouve()
         if saiu:
             await manager.broadcast({"tipo": "operador_saiu", "id": saiu})
+
+
+async def _parar_rta_se_ninguem_ouve() -> None:
+    """Se o último aparelho que olhava o RTA da mesa saiu, desliga o RTA e devolve o canal selecionado."""
+    if not manager.ouvintes_rta and mesa_cliente is not None and hasattr(mesa_cliente, "rta_parar"):
+        try:
+            await mesa_cliente.rta_parar()
+        except Exception as e:
+            logger.error(f"Erro ao desligar o RTA da mesa: {e}")
 
 
 # ---------------------------------------------------------------------------

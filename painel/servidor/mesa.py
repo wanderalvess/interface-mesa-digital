@@ -93,6 +93,10 @@ from painel.servidor.protocolo import (
     porcentagem_para_envio,
     quadro_batimento,
     quadro_leitura,
+    quadro_rta_pedido,
+    bandas_rta,
+    ID_RTA_LIGA,
+    ID_CANAL_SELECIONADO,
     quadro_media,
     quadro_set,
     validar_parametro,
@@ -220,6 +224,17 @@ class ClienteMesa:
         self._tarefa_medidores: Optional[asyncio.Task] = None
         self._tarefa_leitura: Optional[asyncio.Task] = None
 
+        # RTA da mesa (firmware 1.0.3). A mesa analisa o canal selecionado (0x003A); o RTA só fica ligado enquanto
+        # alguém renova o pedido (a cada poucos segundos), e ao parar o painel devolve o canal selecionado de antes.
+        self.rta_bandas: Optional[List[int]] = None
+        self.rta_canal: Optional[int] = None
+        self._rta_canal_anterior: int = 0
+        self._rta_ate: float = 0.0
+        self._tarefa_rta: Optional[asyncio.Task] = None
+        self.callbacks_rta: List[Callable[[Optional[int], Optional[List[int]]], None]] = []
+        self.intervalo_rta: float = 0.05  # ~20 pedidos por segundo, como o app oficial
+        self.validade_rta: float = 5.0    # segundos sem renovar até desligar sozinho
+
         # Medidores de nível reais (VU) — IDs 0x0002..0x000E
         # Não entram no estado lido nem nas cenas.
         self.intervalo_medidores: float = 0.1  # 100 ms (~10 Hz)
@@ -341,6 +356,17 @@ class ClienteMesa:
             except Exception as e:
                 logger.error(f"Erro em callback_mudanca: {e}")
 
+    def registrar_callback_rta(self, callback: Callable[[Optional[int], Optional[List[int]]], None]) -> None:
+        """Avisa a cada leitura do RTA da mesa (canal, 31 bandas) e quando ele desliga (canal e bandas None)."""
+        self.callbacks_rta.append(callback)
+
+    def _notificar_rta(self, canal: Optional[int], bandas: Optional[List[int]]) -> None:
+        for cb in self.callbacks_rta:
+            try:
+                cb(canal, bandas)
+            except Exception as e:
+                logger.error(f"Erro em callback_rta: {e}")
+
     def _notificar_conexao(self, status: bool) -> None:
         for cb in self.callbacks_conexao:
             try:
@@ -377,6 +403,7 @@ class ClienteMesa:
         if self._tarefa_medidores is not None:
             self._tarefa_medidores.cancel()
             self._tarefa_medidores = None
+        self._rta_cancelar()
         self.medidores.clear()
         self._tempo_ultima_resposta_medidores = 0.0
 
@@ -488,6 +515,7 @@ class ClienteMesa:
                         if self._tarefa_medidores is not None:
                             self._tarefa_medidores.cancel()
                             self._tarefa_medidores = None
+                        self._rta_cancelar()
                         if self._tarefa_batimento is not None:
                             self._tarefa_batimento.cancel()
                             self._tarefa_batimento = None
@@ -746,9 +774,91 @@ class ClienteMesa:
             elif q.eh_meters:
                 pass
 
+            # 4. RTA da mesa (tipo 0x46, firmware 1.0.3): 31 bandas do canal selecionado
+            elif q.eh_rta:
+                bandas = bandas_rta(q)
+                if bandas is not None and self.rta_canal is not None:
+                    self.rta_bandas = bandas
+                    self._notificar_rta(self.rta_canal, bandas)
+
     # -----------------------------------------------------------------------
     # Escrita de parâmetros com Limitação de Taxa (Throttling / Coalescing)
     # -----------------------------------------------------------------------
+
+    # -----------------------------------------------------------------------
+    # RTA da mesa (firmware 1.0.3)
+    # -----------------------------------------------------------------------
+
+    def _rta_cancelar(self) -> None:
+        """Para o laço do RTA sem escrever nada (usado ao perder a conexão)."""
+        if self._tarefa_rta is not None:
+            self._tarefa_rta.cancel()
+            self._tarefa_rta = None
+        self.rta_canal = None
+        self.rta_bandas = None
+
+    async def rta_pedir(self, canal: int) -> None:
+        """Liga o RTA da mesa para o canal (1..24, 25 = DIGI) ou renova o pedido. Chame a cada poucos segundos.
+
+        Escreve 0x003A (canal analisado) e 0x0CD7 = 1 e passa a pedir as 31 bandas. Se ninguém renovar por
+        `validade_rta` segundos, desliga sozinho e devolve o canal selecionado que a mesa tinha.
+        """
+        import time as _time
+        if not 1 <= canal <= 25:
+            raise ValueError(f"Canal {canal} inválido para o RTA (1..24, 25 = DIGI).")
+        self._rta_ate = _time.time() + self.validade_rta
+        if self.rta_canal == canal and self._tarefa_rta is not None and not self._tarefa_rta.done():
+            return
+        if self.rta_canal is None:
+            self._rta_canal_anterior = self.estado.get(ID_CANAL_SELECIONADO, 0)
+            await self.definir(ID_RTA_LIGA, 1)
+        await self.definir(ID_CANAL_SELECIONADO, canal)
+        self.rta_canal = canal
+        self.rta_bandas = None
+        if self._tarefa_rta is None or self._tarefa_rta.done():
+            self._tarefa_rta = asyncio.create_task(self._loop_rta())
+
+    async def rta_parar(self) -> None:
+        """Desliga o RTA da mesa e devolve o canal selecionado de antes."""
+        if self.rta_canal is None:
+            return
+        self._rta_ate = 0.0
+        tarefa = self._tarefa_rta
+        self._tarefa_rta = None
+        if tarefa is not None and tarefa is not asyncio.current_task():
+            tarefa.cancel()
+        await self._rta_encerrar()
+
+    async def _rta_encerrar(self) -> None:
+        self.rta_canal = None
+        self.rta_bandas = None
+        if self.conectado:
+            try:
+                await self.definir(ID_RTA_LIGA, 0)
+                await self.definir(ID_CANAL_SELECIONADO, self._rta_canal_anterior)
+            except Exception as e:
+                self._log(f"Não foi possível devolver o canal selecionado ao desligar o RTA: {e}")
+        self._notificar_rta(None, None)
+
+    async def _loop_rta(self) -> None:
+        import time as _time
+        pedido = quadro_rta_pedido()
+        try:
+            while self._ativo and self.conectado and _time.time() < self._rta_ate:
+                ws = self._websocket
+                if ws is None:
+                    break
+                await ws.send(pedido)
+                await asyncio.sleep(self.intervalo_rta)
+        except asyncio.CancelledError:
+            return
+        except Exception as e:
+            self._log(f"Erro no laço do RTA: {e}")
+        finally:
+            if self._tarefa_rta is asyncio.current_task():
+                self._tarefa_rta = None
+        if self.rta_canal is not None:
+            await self._rta_encerrar()
 
     def _checar_escrita_permitida(self) -> None:
         """Recusa escrever enquanto o modelo não foi conferido ou se a mesa parece ser de outro modelo."""

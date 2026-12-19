@@ -6,16 +6,21 @@ import ids from "../api/gerado/ids-protocolo.json";
 import { CODIGO_MOTOR_AUSENTE, CODIGO_SEM_CONFIRMACAO } from "./motorDuonn";
 import { criarSocketPadrao } from "./socketPadrao";
 import {
+  bandasRta,
+  ID_CANAL_SELECIONADO,
+  ID_RTA_LIGA,
   infoDe,
   lerQuadros,
   quadroBatimento,
   quadroLeitura,
   quadroMedia,
+  quadroRtaPedido,
   quadroSet,
   todosOsIds,
   TIPO_CONSULTA,
   TIPO_ESCRITA,
   TIPO_MUDANCA,
+  TIPO_RTA,
   validarParametro,
 } from "./quadros";
 
@@ -84,11 +89,15 @@ export interface OpcoesClienteMesa {
   porta?: number;
   criarSocket?: (url: string) => SocketMesa;
   aoMudanca?: (id: number, valor: number) => void;
+  /** RTA da mesa: a cada leitura (canal, 31 bandas) e, ao desligar, (null, null). */
+  aoRta?: (canal: number | null, bandas: number[] | null) => void;
   /** `motivo`: por que caiu, quando a mesa disse (ex.: outro aparelho no controle). */
   aoConexao?: (conectado: boolean, motivo?: string | null) => void;
   log?: (msg: string) => void;
   intervaloBatimentoMs?: number;
   intervaloMedidoresMs?: number;
+  /** Intervalo entre pedidos do RTA da mesa (padrão 50 ms, como o app oficial). */
+  intervaloRtaMs?: number;
   reconexaoInicialMs?: number;
   reconexaoMaxMs?: number;
   taxaMaxPorSegundo?: number;
@@ -413,6 +422,7 @@ export class ClienteMesaDireta {
   }
 
   private marcarDesconectado(): void {
+    this.cancelarRta();
     this.medidores.clear();
     this.conhecidos.clear(); // o que sabíamos pode ter ficado velho
     if (this.conectado) {
@@ -458,6 +468,55 @@ export class ClienteMesaDireta {
 
   private ultimaMidia = 0;
 
+  // RTA da mesa (firmware 1.0.3): a mesa analisa o canal selecionado (0x003A). O RTA só fica ligado enquanto alguém
+  // renova o pedido (a tela renova a cada ~2 s); sem renovar por 5 s desliga sozinho e devolve o canal de antes.
+  private rtaCanal: number | null = null;
+  private rtaCanalAnterior = 0;
+  private rtaAte = 0;
+  private timerRta: ReturnType<typeof setInterval> | null = null;
+
+  rtaPedir(canal: number): void {
+    if (!Number.isInteger(canal) || canal < 1 || canal > 25) throw new Error(`Canal ${canal} inválido para o RTA (1..24, 25 = DIGI).`);
+    if (!this.conectado || !this.socket) throw new MesaDesconectadaError();
+    this.rtaAte = Date.now() + 5000;
+    if (this.rtaCanal === canal && this.timerRta !== null) return;
+    if (this.rtaCanal === null) {
+      this.rtaCanalAnterior = this.estado.get(ID_CANAL_SELECIONADO) ?? 0;
+      this.definir(ID_RTA_LIGA, 1);
+    }
+    this.definir(ID_CANAL_SELECIONADO, canal);
+    this.rtaCanal = canal;
+    this.timerRta ??= setInterval(() => this.passoRta(), this.op.intervaloRtaMs ?? 50);
+  }
+
+  /** Desliga o RTA e devolve o canal selecionado de antes. */
+  rtaParar(): void {
+    if (this.rtaCanal === null) return;
+    this.cancelarRta();
+    if (this.conectado) {
+      try {
+        this.definir(ID_RTA_LIGA, 0);
+        this.definir(ID_CANAL_SELECIONADO, this.rtaCanalAnterior);
+      } catch (e) {
+        this.log(`Não foi possível devolver o canal selecionado ao desligar o RTA: ${String(e)}`);
+      }
+    }
+    this.op.aoRta?.(null, null);
+  }
+
+  /** Para o laço sem escrever nada (usado ao perder a conexão). */
+  private cancelarRta(): void {
+    if (this.timerRta !== null) clearInterval(this.timerRta);
+    this.timerRta = null;
+    this.rtaCanal = null;
+  }
+
+  private passoRta(): void {
+    if (!this.conectado || !this.socket) return this.cancelarRta();
+    if (Date.now() >= this.rtaAte) return this.rtaParar();
+    this.enviar(this.socket, quadroRtaPedido());
+  }
+
   private enviarEscrita(id: number, valor: number): void {
     if (this.socket) this.enviar(this.socket, quadroSet(id, valor, false));
   }
@@ -499,6 +558,11 @@ export class ClienteMesaDireta {
 
   private processar(bytes: Uint8Array): void {
     for (const q of lerQuadros(bytes)) {
+      if (q.tipo === TIPO_RTA) {
+        const bandas = bandasRta(q);
+        if (bandas !== null && this.rtaCanal !== null) this.op.aoRta?.(this.rtaCanal, bandas);
+        continue;
+      }
       if (q.tipo !== TIPO_ESCRITA && q.tipo !== TIPO_MUDANCA && q.tipo !== TIPO_CONSULTA) continue;
       for (const [id, valor] of q.pares) {
         if (ehIdMedidor(id)) {

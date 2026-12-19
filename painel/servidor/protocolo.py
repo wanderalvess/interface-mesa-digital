@@ -22,6 +22,14 @@ TIPO_CONSULTA = 0x06  # Cliente -> Mesa: pedido de leitura ou batimento (keep-al
 TIPO_MUDANCA = 0x25   # Mesa -> Cliente: alteração/despejo de 1 a N pares (ID, VALOR).
 TIPO_METERS = 0x71    # Mesa -> Cliente: medidores de nível (VU) / ruído periódico.
 TIPO_MEDIA = 0xF2     # Cliente -> Mesa: comandos de transporte de mídia (Play, Rec, Nav, etc.).
+TIPO_RTA = 0x46       # Firmware 1.0.3: pedido do RTA (cliente) e resposta com as 31 bandas (mesa). Calibrado em 2026-12-19.
+NUM_BANDAS_RTA = 31
+# Centros das 31 bandas do RTA da mesa (1/3 de oitava, 20 Hz a 20 kHz; 1 kHz = índice 17).
+CENTROS_RTA = (20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000)
+# Escala medida com tons conhecidos: 1 unidade = 1 dB e 0 dBFS = 69 (−20 dBFS → 49, −30 → 39, −40 → 29); 0 = silêncio.
+RTA_ZERO_DBFS = 69
+ID_RTA_LIGA = 0x0CD7            # 1 = RTA ligado, 0 = desligado (firmware 1.0.3)
+ID_CANAL_SELECIONADO = 0x003A   # canal que a mesa analisa no RTA e no medidor de redução de ganho: 0 = nenhum, 1..24 = CH, 25 = DIGI
 
 # Passo entre canais (62 IDs por canal)
 # Confirmado na mesa real para todos os 24 canais (PROTOCOLO.md: "Mapa dos 24 canais confirmado").
@@ -1225,6 +1233,16 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
         somente_leitura=False,
     )
 
+    # Firmware 1.0.3: RTA da mesa (liga/desliga) e canal que a mesa analisa nele (mapeados com o app oficial em 2026-12-19).
+    mapa[ID_RTA_LIGA] = ParametroInfo(
+        id=ID_RTA_LIGA, canal="sistema", tipo="rta_liga", min_val=0, max_val=1,
+        nome="RTA_LIGA", descricao="RTA da mesa: 1 = ligado, 0 = desligado (firmware 1.0.3)", somente_leitura=False,
+    )
+    mapa[ID_CANAL_SELECIONADO] = ParametroInfo(
+        id=ID_CANAL_SELECIONADO, canal="sistema", tipo="canal_selecionado", min_val=0, max_val=25,
+        nome="CANAL_SELECIONADO", descricao="Canal analisado pelo RTA e pelo medidor de redução de ganho (0 = nenhum, 1..24 = CH, 25 = DIGI)", somente_leitura=False,
+    )
+
     # GEQ da saida (MAIN L e R), Hi-Z e LINKs (mapeados em 2026-11-13)
     for lado, off in (("L", 0), ("R", OFFSET_GEQ_R)):
         for b in range(1, NUM_BANDAS_GEQ + 1):
@@ -1889,6 +1907,24 @@ def quadro_leitura(ids: List[int]) -> bytes:
     return corpo + crc.to_bytes(2, "big")
 
 
+def quadro_rta_pedido() -> bytes:
+    """Pedido do RTA (tipo 0x46): 80 05 46 00 1F + CRC (0x0F85). O 0x1F é o número de bandas; não leva o canal."""
+    corpo = bytes([CABECALHO, 0x05, TIPO_RTA, 0x00, NUM_BANDAS_RTA])
+    return corpo + calcular_crc(corpo).to_bytes(2, "big")
+
+
+def bandas_rta(quadro: "Quadro") -> Optional[List[int]]:
+    """As 31 bandas de uma resposta do RTA (tipo 0x46: 00 1F + 31 bytes), ou None se o quadro não for essa resposta."""
+    if quadro.tipo != TIPO_RTA or len(quadro.dados) != 2 + NUM_BANDAS_RTA or quadro.dados[:2] != bytes([0x00, NUM_BANDAS_RTA]):
+        return None
+    return list(quadro.dados[2:])
+
+
+def rta_em_dbfs(bandas: List[int]) -> List[Optional[float]]:
+    """Converte as bandas (1 unidade = 1 dB) em dBFS aproximados; 0 (silêncio) vira None."""
+    return [None if v == 0 else float(v - RTA_ZERO_DBFS) for v in bandas]
+
+
 def quadro_batimento() -> bytes:
     """Retorna o quadro de batimento (keep-alive) periódico enviado pelo cliente.
 
@@ -1997,6 +2033,10 @@ class Quadro:
     @property
     def eh_media(self) -> bool:
         return self.tipo == TIPO_MEDIA
+
+    @property
+    def eh_rta(self) -> bool:
+        return self.tipo == TIPO_RTA
 
     @property
     def eh_batimento(self) -> bool:

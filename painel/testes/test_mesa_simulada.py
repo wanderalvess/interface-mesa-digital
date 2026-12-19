@@ -1002,3 +1002,71 @@ async def test_fechamento_comum_nao_inventa_motivo_e_reconecta_logo():
     assert len(conexoes) >= 3
     assert cliente.ultimo_codigo_fechamento == 1000
     assert cliente.motivo_desconexao is None
+
+
+# ---------------------------------------------------------------------------- RTA da mesa (firmware 1.0.3)
+
+def test_rta_pedido_e_resposta_do_firmware_1_0_3():
+    """Quadros conferidos com o app oficial: o pedido é 80 05 46 00 1F + CRC 0F85; a resposta traz 31 bandas."""
+    from painel.servidor.protocolo import bandas_rta, calcular_crc, decodificar_quadro, quadro_rta_pedido, rta_em_dbfs
+    assert quadro_rta_pedido().hex() == "800546001f0f85"
+    corpo = bytes([0x80, 0x24, 0x46, 0x00, 0x1F]) + bytes([0] * 14 + [1, 4, 15, 49, 15, 4, 1] + [0] * 10)
+    quadro = decodificar_quadro(corpo + calcular_crc(corpo).to_bytes(2, "big"))
+    bandas = bandas_rta(quadro)
+    assert bandas is not None and len(bandas) == 31 and bandas[17] == 49   # 1 kHz = banda 17
+    dbfs = rta_em_dbfs(bandas)
+    assert dbfs[17] == -20.0 and dbfs[0] is None                           # 49 − 69 = −20 dBFS; 0 = silêncio
+    outro = bytes([0x80, 0x05, 0x06, 0x00, 0x1F])
+    assert bandas_rta(decodificar_quadro(outro + calcular_crc(outro).to_bytes(2, "big"))) is None
+
+
+@pytest.mark.asyncio
+async def test_rta_liga_pede_as_bandas_recebe_e_devolve_o_canal_selecionado():
+    from painel.servidor.protocolo import ID_CANAL_SELECIONADO, ID_RTA_LIGA, calcular_crc, quadro_rta_pedido
+    from painel.servidor.mesa import ClienteMesa
+    cli = ClienteMesa("127.0.0.1", 1)
+    cli.permitir_estado_local = True
+    cli.conectado = True
+    cli._ativo = True
+    cli.intervalo_rta = 0.01
+    cli.validade_rta = 0.3
+    cli.estado[ID_CANAL_SELECIONADO] = 7        # canal que a mesa tinha selecionado antes
+    escritas, enviados, avisos = [], [], []
+
+    async def falso_enviar(p, v):
+        escritas.append((p, v))
+
+    class WsFalso:
+        async def send(self, dados):
+            enviados.append(dados)
+    cli._enviar_escrita = falso_enviar
+    cli._websocket = WsFalso()
+    cli.registrar_callback_rta(lambda canal, bandas: avisos.append((canal, bandas)))
+
+    await cli.rta_pedir(16)
+    assert (ID_RTA_LIGA, 1) in escritas and (ID_CANAL_SELECIONADO, 16) in escritas
+    await asyncio.sleep(0.1)
+    assert enviados and all(e == quadro_rta_pedido() for e in enviados)
+
+    corpo = bytes([0x80, 0x24, 0x46, 0x00, 0x1F]) + bytes([0] * 17 + [48] + [0] * 13)
+    cli._processar_mensagem_mesa(corpo + calcular_crc(corpo).to_bytes(2, "big"))
+    assert cli.rta_bandas is not None and cli.rta_bandas[17] == 48
+    assert avisos[-1][0] == 16 and avisos[-1][1][17] == 48
+
+    # sem renovar o pedido, desliga sozinho e devolve o canal selecionado de antes
+    await asyncio.sleep(0.5)
+    assert cli.rta_canal is None and cli.rta_bandas is None
+    cli._ultimo_envio.clear()
+    assert (ID_RTA_LIGA, 0) in escritas
+    assert escritas[-1] == (ID_CANAL_SELECIONADO, 7) or (ID_CANAL_SELECIONADO, 7) in escritas
+    assert avisos[-1] == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_rta_recusa_canal_fora_da_faixa_e_nao_liga_sem_conexao():
+    from painel.servidor.mesa import ClienteMesa
+    cli = ClienteMesa("127.0.0.1", 1)
+    with pytest.raises(ValueError):
+        await cli.rta_pedir(0)
+    with pytest.raises(ValueError):
+        await cli.rta_pedir(26)

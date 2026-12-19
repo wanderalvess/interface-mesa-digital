@@ -237,6 +237,12 @@ export interface MsgModoDemo {
   tipo: "modo_demo";
   ativo: boolean;
 }
+/** RTA da mesa (firmware 1.0.3): as 31 bandas do canal analisado, 1 unidade = 1 dB, 0 = silêncio. `canal` e `bandas` nulos = RTA desligado. */
+export interface MsgRtaMesa {
+  tipo: "rta_mesa";
+  canal: number | null;
+  bandas: number[] | null;
+}
 
 export type MensagemServidor =
   | MsgEstadoInicial
@@ -251,6 +257,7 @@ export type MensagemServidor =
   | MsgComandoMedia
   | MsgMedidores
   | MsgModoDemo
+  | MsgRtaMesa
   | MsgPosicaoOperador
   | MsgOperadorSaiu
   | MsgMonitorAtualizado;
@@ -267,6 +274,8 @@ export type MensagemCliente =
   | { tipo: "desmutar_tudo" }
   | { tipo: "renomear_canal"; canal: number; nome: string }
   | { tipo: "eq_canal_zerar_ganhos"; canal: number }
+  | { tipo: "rta_mesa"; canal: number }
+  | { tipo: "rta_mesa_parar" }
   | { tipo: "mixer_ativo"; ativo: boolean }
   | { tipo: "tela_ativa"; tela: string }
   | { tipo: "posicao"; tela: string; canal: number }

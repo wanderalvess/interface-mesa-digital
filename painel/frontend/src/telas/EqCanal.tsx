@@ -1,9 +1,11 @@
 import { AbasCanais } from "../componentes/AbasCanais";
 import { signal } from "@preact/signals";
+import { useEffect } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
+import { useRtaMesa } from "../componentes/useRtaMesa";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import {
   EQ_GANHO_ZERO,
@@ -29,6 +31,8 @@ import { admin, permissoes } from "../estado/sessao";
 
 const BANDAS = [1, 2, 3, 4, 5];
 const bandaAtiva = signal("3");
+/** RTA da própria mesa ao fundo da curva (firmware 1.0.3). Fica ligado só nesta tela e é desligado ao sair. */
+const rtaMesaLigado = signal(false);
 
 /** Curva do EQ do canal com pontos arrastáveis, para usar dentro de outras telas (visão Strip do canal). */
 export function CurvaEqDoCanal({ c }: { c: number }) {
@@ -73,6 +77,9 @@ export function EqCanal() {
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa em 2026-12-15)
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
+  const rta = useRtaMesa(c, rtaMesaLigado.value && pode);
+  // Ao sair da tela o RTA da mesa volta a ficar desligado (voltar depois não religa sozinho).
+  useEffect(() => () => void (rtaMesaLigado.value = false), []);
 
   const arrastar = (banda: number, hz: number, db: number) => {
     if (travado) return;
@@ -117,6 +124,16 @@ export function EqCanal() {
           >
             {eqAtivo ? "EQ ativo" : "EQ desligado (bypass)"}
           </button>
+          <button
+            type="button"
+            class="botao botao-alternar"
+            aria-pressed={rtaMesaLigado.value}
+            disabled={!pode || !lido}
+            title="Mostra o som que passa por este canal, medido pela própria mesa"
+            onClick={() => (rtaMesaLigado.value = !rtaMesaLigado.value)}
+          >
+            {rtaMesaLigado.value ? "RTA da mesa: ligado" : "RTA da mesa"}
+          </button>
           <Botao disabled={travado} onClick={() => void zerar()}>
             Zerar ganhos
           </Botao>
@@ -127,7 +144,13 @@ export function EqCanal() {
 
       <div class="eq-tela">
         <section class="cartao eq-curva-cartao">
+          {rta.aviso && (
+            <p class="suave" role="status">
+              {rta.aviso}
+            </p>
+          )}
           <CurvaEq
+            rta={rta.leitura}
             bandas={bandas}
             hp={hp}
             lp={lp}
