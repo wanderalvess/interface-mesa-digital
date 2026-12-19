@@ -27,6 +27,9 @@ Na tela "Conectar à mesa" há o link "Ver o app sem a mesa (demonstração)": o
 (canais 1 a 6 abertos com medidores animados, o resto fechado; escritas são aceitas e ecoadas como na mesa real).
 Não grava nada em mesa nenhuma e não derruba o painel do PC. Código: `painel/frontend/src/mesaDireta/simulador.ts`.
 
+## Fone e solo no app
+A tela Sistema não existe no app, então o modal "Fone e solo" (modo de solo "Um por vez"/"Vários juntos", "Limpar todos os solos" e PRE/POST do fone em cada fonte) fica em **Configurações > Mesa > cartão "Fone e solo" > Abrir Fone e solo**. É o mesmo modal do painel do PC (`telas/sistema/Fone.tsx`). Só o administrador alcança (Configurações já é só dele no app direto); em perfil somente leitura os botões ficam desativados. A escrita vai pelo cliente direto (`ID_MODO_SOLO`, `ID_LIMPAR_SOLO` e os IDs de `fontesFone()` estão na lista permitida de `quadros.ts`, coberto por `telas/FoneNoApp.test.tsx`). **Não testado em aparelho nem na mesa.**
+
 ## Mesa com firmware 1.0.3 ou mais novo
 A partir do 1.0.3 a mesa exige duas coisas que o app original faz e um WebSocket comum não faz:
 1. **Header `Origin` igual ao endereço dela** (`http://192.168.1.1`). Com qualquer outro (`http://localhost`, que é o do WebView) ela fecha com 1008.

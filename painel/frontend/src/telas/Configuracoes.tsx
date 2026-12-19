@@ -4,6 +4,7 @@ import { Botao } from "../componentes/Botao";
 import { ConfiguracoesGuardadas } from "./ConfiguracoesGuardadas";
 import { ModalCatalogo } from "./sistema/Catalogo";
 import { ModalInterface } from "./sistema/Interface";
+import { ModalFone } from "./sistema/Fone";
 import { confirmar } from "../componentes/Confirmacao";
 import { entregarArquivo } from "../componentes/entregarArquivo";
 
@@ -325,6 +326,19 @@ function AparenciaDoMixer() {
   );
 }
 
+/** Fone e solo (modo de solo, limpar solos, PRE/POST do fone): no painel do PC fica na tela Sistema, que o app não tem. */
+function FoneESolo() {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <section class="cartao" aria-labelledby="titulo-fone-solo">
+      <h2 id="titulo-fone-solo">Fone e solo</h2>
+      <p class="suave">Modo de solo (um por vez ou vários juntos), limpar todos os solos e o que o fone escuta, antes ou depois do volume, em cada fonte.</p>
+      <Botao onClick={() => setAberto(true)}>Abrir Fone e solo</Botao>
+      {aberto && <ModalFone aoFechar={() => setAberto(false)} />}
+    </section>
+  );
+}
+
 /** Backup do app: tudo o que está guardado neste aparelho num arquivo, e a volta. */
 function BackupDoApp() {
   const campo = useRef<HTMLInputElement>(null);
@@ -438,6 +452,7 @@ export function Configuracoes() {
         <div class="config-grade">
           <Mesa />
           <AparenciaDoMixer />
+          <FoneESolo />
           <ConfiguracoesGuardadas />
           <BackupDoApp />
           <TelaAcesa />
