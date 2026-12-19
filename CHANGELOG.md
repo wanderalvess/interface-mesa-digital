@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.17.0 - 2026-12-19
+
+- feat(app): o app Android avisa quando sai uma versão nova e atualiza por dentro (baixa o APK da release e abre o instalador do Android).
+- feat(mixer): no celular deitado, escolha Todos (24 canais e DCA de uma vez, sem rolagem) ou Grandes (8 canais); sem o botão + Visão.
+- feat(retornos): mute e solo valem para o par de AUX linkado; compressor e detector do AUX editáveis; atraso do AUX até 40 ms (firmware 1.0.3).
+- feat(mapa): compressor e detector do AUX, USB de gravação (REC IN com L/R) e filtros HP/LP mapeados no firmware 1.0.3.
+- fix(testes): teste da rampa de cenas usa porta livre.
+
 ## 1.15.0 - 2026-12-16
 
 - feat: tela de Roteamento de entradas e saídas (Sistema > Mesa, só administrador). Abre só para olhar; para trocar é preciso digitar SIM. Tem botão "Voltar ao padrão de fábrica". Nunca entra em cena nem em configuração guardada. Testada na mesa real.
