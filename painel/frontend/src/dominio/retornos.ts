@@ -39,7 +39,7 @@ export function textoMuteAux(valor: number | undefined): string {
 
 export function textoSolo(valor: number | undefined): string {
   if (valor === undefined) return "Solo: —";
-  return valor === SOLO_LIGADO ? "Solo: ligado" : "Solo: desligado";
+  return (valor & 0x7fff) === SOLO_LIGADO ? "Solo: ligado" : "Solo: desligado";
 }
 
 const ptBr = (n: number, casas: number): string => n.toFixed(casas).replace(".", ",");

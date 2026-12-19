@@ -123,8 +123,8 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 
 /* ---------- DIGI/FX e Mídia ---------- */
 .linha-fader { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 0.5rem; }
-.botao-pre-pos { font-size: 0.65rem; padding: 0.15rem 0.3rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn, 4px); background: transparent; color: var(--texto-secundario); cursor: pointer; white-space: nowrap; line-height: 1; }
-.botao-pre-pos-pre { background: var(--cor-nivel-bg); border-color: var(--cor-nivel-borda); color: var(--cor-nivel-fg); }
+.botao-pre-pos { font-size: var(--txt-xs); min-height: 32px; min-width: 44px; padding: var(--esp-1) var(--esp-2); border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); background: transparent; color: var(--texto-secundario); cursor: pointer; white-space: nowrap; line-height: 1; }
+.botao-pre-pos-pre { background: var(--cor-destaque-bg); border-color: var(--cor-destaque-borda); color: var(--cor-destaque-fg); }
 .botao-pre-pos:disabled { opacity: 0.5; cursor: not-allowed; }
 .transporte { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .cronometro { font-family: var(--fonte-mono); font-size: 2.5rem; text-align: center; padding: 0.5rem; }

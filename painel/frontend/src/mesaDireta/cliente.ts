@@ -195,7 +195,8 @@ export class ClienteMesaDireta {
   definir(id: number, valor: number, espelhar = true, pre?: number): void {
     const info = infoDe(id);
     let v = valor;
-    const ehEnvio = info !== undefined && /^(aux|fx|envio_aux)/.test(info.tipo);
+    // Solo: no 1.0.3 o bit 15 é a fonte do fone (PHONES: 1 = PRE). Mesmo tratamento do PRE/POS dos envios.
+    const ehEnvio = info !== undefined && /^(aux|fx|envio_aux|solo)/.test(info.tipo);
     if (ehEnvio) {
       if (pre !== undefined) v = (valor & 0x7fff) | (pre ? 0x8000 : 0);
       else v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);

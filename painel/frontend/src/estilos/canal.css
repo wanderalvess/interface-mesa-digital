@@ -81,11 +81,11 @@
 
 /* Resumo do canal: prévia ao vivo de gate, atraso, EQ e compressor; cada bloco abre o editor */
 .secao-resumo.ativa { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
-.cartao-resumo { display: grid; gap: 0.5rem; }
-.resumo-abrir { background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: 44px; }
+.cartao-resumo { display: grid; gap: var(--esp-2); }
+.resumo-abrir { background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: var(--altura-min-toque); }
 .resumo-abrir svg { width: 100%; max-height: 180px; }
-.resumo-numero { display: grid; gap: 0.25rem; align-content: center; padding: 1rem 0; }
-.resumo-numero strong { font-family: var(--fonte-mono); font-size: 1.8rem; }
+.resumo-numero { display: grid; gap: var(--esp-1); align-content: center; padding: var(--esp-4) 0; }
+.resumo-numero strong { font-family: var(--fonte-mono); font-size: var(--txt-xl); }
 .resumo-eq { cursor: default; }
 .previa-moldura { fill: none; stroke: var(--borda); }
 .previa-ref { stroke: var(--borda); stroke-dasharray: 3 3; }
@@ -93,12 +93,12 @@
 .previa-off .previa-linha { opacity: 0.35; }
 /* Resumo no celular: dois cartões por linha e prévias baixas, para ver tudo sem rolar muito */
 @media (max-width: 899px) {
-  .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-  .secao-resumo .cartao-resumo { padding: 0.5rem; gap: 0.25rem; }
-  .secao-resumo .cartao-cabecalho h2 { font-size: 0.95rem; }
+  .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
+  .secao-resumo .cartao-resumo { padding: var(--esp-2); gap: var(--esp-1); }
+  .secao-resumo .cartao-cabecalho h2 { font-size: var(--txt-md); }
   .secao-resumo .resumo-abrir svg { max-height: 96px; }
   .secao-resumo .resumo-numero { padding: 0.4rem 0; }
-  .secao-resumo .resumo-numero strong { font-size: 1.3rem; }
+  .secao-resumo .resumo-numero strong { font-size: var(--txt-lg); }
 }
 @media (max-width: 899px) {
   .secao-resumo .cartao-resumo:has(.resumo-eq) { grid-column: 1 / -1; order: 5; }

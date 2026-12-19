@@ -1,7 +1,7 @@
 import { definir, definirVarios, valorDeMute } from "../estado/comandos";
 import { nomeDoCanal, valorDe } from "../estado/mesa";
 import { idCanal } from "../dominio/ids";
-import { soloLigado, SOLO_LIGADO } from "../dominio/mixer";
+import { soloLigado, valorDoSolo } from "../dominio/mixer";
 import { Botao } from "./Botao";
 
 /** Botão M (mute). A mesa usa 0 = mutado, 1 = aberto. */
@@ -27,7 +27,7 @@ export function BotaoSolo({ id, rotulo, desabilitado }: { id: number; rotulo: st
   const v = valorDe(id).value;
   const ligado = soloLigado(v);
   return (
-    <button type="button" class="botao-ms botao-solo" aria-pressed={ligado} aria-label={rotulo} title={rotulo} disabled={desabilitado || v === undefined} onClick={() => definir(id, ligado ? 0 : SOLO_LIGADO)}>
+    <button type="button" class="botao-ms botao-solo" aria-pressed={ligado} aria-label={rotulo} title={rotulo} disabled={desabilitado || v === undefined} onClick={() => definir(id, valorDoSolo(v, !ligado))}>
       S
     </button>
   );
@@ -47,7 +47,7 @@ export function BotaoLimparSolo({ canais, desabilitado = false, class: classe }:
   if (emSolo.length === 0) return null;
   const nomes = emSolo.map((c) => nomeDoCanal(c)).join(", ");
   return (
-    <Botao class={classe} disabled={desabilitado} title={`Solo ligado: ${nomes}`} aria-label={`Limpar solo (${emSolo.length} ${emSolo.length === 1 ? "canal" : "canais"}: ${nomes})`} onClick={() => definirVarios(emSolo.map((c) => idCanal(c, "solo")), 0)}>
+    <Botao class={classe} disabled={desabilitado} title={`Solo ligado: ${nomes}`} aria-label={`Limpar solo (${emSolo.length} ${emSolo.length === 1 ? "canal" : "canais"}: ${nomes})`} onClick={() => emSolo.forEach((c) => definir(idCanal(c, "solo"), valorDoSolo(valorDe(idCanal(c, "solo")).value, false)))}>
       Limpar solo ({emSolo.length})
     </Botao>
   );

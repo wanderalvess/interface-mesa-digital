@@ -230,13 +230,17 @@ IDS_MUTE_GROUP_ATIVAR: tuple[int, ...] = tuple(BASE_MUTE_GROUP_ATIVAR + PASSO_MU
 IDS_MUTE_GROUP_MASK_LOW: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_LOW for k in range(1, NUM_MUTE_GROUPS + 1))
 IDS_MUTE_GROUP_MASK_HIGH: tuple[int, ...] = tuple(BASE_MUTE_GROUP + PASSO_MUTE_GROUP * (k - 1) + OFFSET_MUTE_GROUP_MASK_HIGH for k in range(1, NUM_MUTE_GROUPS + 1))
 
-# Mídia & Gravação (USB Player, Gravador, Bluetooth e Coaxial) — Confirmados na mesa real (2026-11-13)
-ID_MEDIA_STATUS = 0x0C68       # Estado do player / roteamento de mídia
-ID_MEDIA_CLIENT_IP_HI = 0x0C72 # IP do cliente que detém a trava (byte alto)
-ID_MEDIA_CLIENT_IP_LO = 0x0C73 # IP do cliente que detém a trava (byte baixo)
-ID_MEDIA_CLIENT_PORT = 0x0C74  # Porta TCP/WebSocket do cliente que detém a trava
-ID_MEDIA_TRAVA = 0x0C75        # Trava exclusiva do Media Player: 0 = liberado, 1 = em uso por cliente
-ID_MEDIA_MODO = 0x0C76         # Modo de mídia: 0 = Player USB, 1 = Gravador, 2 = Bluetooth, 3 = Coax
+# Mídia & Gravação (USB Player, Gravador, Bluetooth e Coaxial) — confirmados na mesa real (2026-11-13, firmware 1.0.2).
+# No firmware 1.0.3 o bloco inteiro andou +0x70 (a Duonn inseriu 112 IDs novos antes dele). Comprovado por leitura em
+# 2026-12-18: 154 de 158 valores da região 0x0C60..0x0F8F casam com +0x70 e o registro do cliente (0x8006, 192.168, 1.50,
+# porta) caiu exatamente em 0x0CDD..0x0CE0. Os endereços antigos agora são parâmetros novos (valor 100): NÃO escrever neles.
+DESLOCAMENTO_MEDIA_1_0_3 = 0x70
+ID_MEDIA_STATUS = 0x0C68 + DESLOCAMENTO_MEDIA_1_0_3       # 0x0CD8: estado do player / roteamento de mídia
+ID_MEDIA_CLIENT_IP_HI = 0x0C72 + DESLOCAMENTO_MEDIA_1_0_3 # 0x0CE2: IP do cliente que detém a trava (byte alto)
+ID_MEDIA_CLIENT_IP_LO = 0x0C73 + DESLOCAMENTO_MEDIA_1_0_3 # 0x0CE3: IP do cliente que detém a trava (byte baixo)
+ID_MEDIA_CLIENT_PORT = 0x0C74 + DESLOCAMENTO_MEDIA_1_0_3  # 0x0CE4: porta do cliente que detém a trava
+ID_MEDIA_TRAVA = 0x0C75 + DESLOCAMENTO_MEDIA_1_0_3        # 0x0CE5: trava do player: 0 = livre, 1 = em uso (o WASM pega ao conectar)
+ID_MEDIA_MODO = 0x0C76 + DESLOCAMENTO_MEDIA_1_0_3         # 0x0CE6: 0 = Player USB, 1 = Gravador, 2 = Bluetooth, 3 = Coax
 
 # Dicionário de comandos de transporte de mídia (tipo 0xF2 com payload de 3 bytes)
 COMANDOS_MEDIA: Dict[str, bytes] = {

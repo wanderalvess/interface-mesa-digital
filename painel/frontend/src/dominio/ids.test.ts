@@ -60,7 +60,7 @@ describe("ids do protocolo", () => {
   });
 
   it("mídia e erros", () => {
-    expect(ID_MEDIA_MODO).toBe(0x0c76);
+    expect(ID_MEDIA_MODO).toBe(0x0ce6); // 0x0c76 no firmware 1.0.2; o bloco da mídia andou +0x70 no 1.0.3
     expect(() => idCanal(25, "fader")).toThrow();
     expect(() => idDca(5, "fader")).toThrow();
   });

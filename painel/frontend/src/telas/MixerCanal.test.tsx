@@ -135,6 +135,19 @@ describe("Mixer: Limpar solo", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(2, "solo"), valor: 0 });
     expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "solo"), valor: 0 });
   });
+
+  it("fone em PRE (bit 15 do solo, 1.0.3): não conta como solo ligado e limpar ou ligar o solo mantém o PRE", async () => {
+    logarComo("operador");
+    valorDe(idCanal(1, "solo")).value = 0x8000; // fone em PRE, solo desligado
+    valorDe(idCanal(2, "solo")).value = 0x8000 | 1200; // fone em PRE, solo ligado
+    montar("mixer");
+    const botao = await screen.findByRole("button", { name: /^Limpar solo \(1 canal/ });
+    await userEvent.setup().click(botao);
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(2, "solo"), valor: 0x8000 });
+    expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ id: idCanal(1, "solo") }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Solo do canal 1" }));
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "solo"), valor: 0x8000 | 1200 });
+  });
 });
 
 describe("Mixer: visão detalhada (como a mesa)", () => {

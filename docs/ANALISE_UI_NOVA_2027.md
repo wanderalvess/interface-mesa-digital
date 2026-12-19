@@ -167,3 +167,77 @@ Print da UI nova (32 canais, faixa inferior com AUX1–14, FX1–4, LEFT e RIGHT
 - **GEQ INSERT:** INSERT A e B, cada um com seletor de canal, APPLY e RECOVER.
 - **Cenas sem corte:** 12 cenas locais com CALL, SAVE, RENAME, IMPORT e EXPORT; chamar a mesma cena de novo não faz nada audível; arquivos compatíveis com a versão de fábrica; cenas protegidas por senha e PIN da mesa.
 - **Mídia:** abas Player, Bluetooth, Record e USB; tocar, pausar e Bluetooth corrigidos.
+
+## Mapeamento por leitura na mesa 1.0.3 (2026-12-18)
+Só leitura, uma conexão por vez, com cadeado. Fotos em `ferramentas/varreduras/depois_20261218_1927.json` (até 0x0FFF) e `depois_ate2000.json` (até 0x1FFF), comparadas com `antes_20261218_0007.json` (1.0.2, tirada antes de atualizar). Relatório do `DEPOIS_DE_ATUALIZAR`: `software-original/atualizacoes/depois_20261218_1927/relatorio.md`.
+
+**1. A atualização voltou a mesa ao padrão de fábrica.** 325 ajustes conhecidos mudaram, todos para o valor de fábrica: faders dos canais em 0, ganhos em 0, EQ nas frequências padrão (80/250/1k/4k/12k), compressores e gates zerados, DCA e grupos de mute vazios, envios AUX em 0. A mixagem de antes está guardada inteira na foto `antes_20261218_0007.json`. Restaurar é escrita em massa: só com autorização do usuário. **Restaurada em 2026-12-18 com autorização:** 311 valores gravados (15 por segundo, faders por último) e conferidos por nova leitura (`varreduras/restaurado_20261218.json`): 311/311 iguais à foto de antes, nada de som mudou fora da lista. Ficaram de fora de propósito: DCA 1–3 (liga, fader, canais), grupos de mute 1–3 e os solos do Master. **DCA e grupos de mute confirmados e restaurados no mesmo dia:** com o app oficial (Chrome sem janela, uma conexão por vez) liguei o DCA1, pus o CH3 no DCA2, subi o fader do DCA3 e pus o CH2 no grupo de mute 1; a leitura mostrou 0x0BCB, 0x0BD8, 0x0BDE e 0x0BF2, os mesmos endereços da 1.0.2. Depois gravei os 9 valores antigos e conferi 10/10 (inclui 0x003A, estado que o app grava ao abrir o DCA, devolvido a 0). Os solos do Master (0x0A00 e 0x0A6E, 1200 de fábrica) foram desligados com autorização e conferidos por leitura (0x0A00, 0x0A01, 0x0A6D e 0x0A6E = 0) e no app oficial (botões S do MAIN apagados). Isso confirma que 0x0A00 e 0x0A6E são o solo do MAIN L e R. A mixagem agora bate com a foto de antes em todos os ajustes conhecidos. O 48 V já estava desligado em todos os canais antes e depois.
+
+**2. Nenhum ID novo acima de 0x0FFF.** De 0x1000 a 0x1FFF a mesa responde 0 para tudo. O espaço continua sendo 0x0001..0x0FFF.
+
+**3. O bloco a partir de ~0x0C14 andou +0x70 IDs.** 154 de 158 valores da região 0x0C60..0x0F8F casam com deslocamento de +0x70. O registro do cliente conectado (`0x8006, 192.168, 1.50, porta`) caiu exatamente 0x70 adiante. Consequência para o painel: os IDs da mídia mudaram. **Corrigido no código em 2026-12-18** (`DESLOCAMENTO_MEDIA_1_0_3` em `protocolo.py`):
+
+| Função | 1.0.2 | 1.0.3 |
+|---|---|---|
+| Estado do player | 0x0C68 | 0x0CD8 |
+| Cliente atual (flag, IP, IP, porta) | 0x0C6D–0x0C70 | 0x0CDD–0x0CE0 |
+| Cliente que tem o player (flag, IP, IP, porta) | 0x0C71–0x0C74 | 0x0CE1–0x0CE4 |
+| Trava do player | 0x0C75 | 0x0CE5 |
+| Modo (USB, gravador, BT, coax) | 0x0C76 | 0x0CE6 |
+
+A "escrita automática do WASM no 0x0CE5" é a trava do player: ao conectar, o painel pega o player para si (o cliente que tem o player passa a ser o PC, 192.168.1.50). Com vários aparelhos, isso pode bloquear o player para o app oficial. Decidir se o sidecar deve deixar de pegar a trava.
+
+**4. Bloco novo de 112 IDs (0x0C14..0x0C83).** Hipótese forte: 0x0C1C..0x0C83 são **104 = 26 fontes × 4 pares de AUX**, todos com valor 100 (= centro, mesma escala do pan 0..200). Bate com "envio estéreo: canal linkado para AUX linkado, com o PAN virando balance". Os 8 IDs de 0x0C14..0x0C1B podem ser o link dos pares de AUX e afins (0x0C19 = 1, 0x0C1A = 1). **Confirmar** ligando o link do AUX 1&2 no app oficial e vendo quais IDs mudam.
+
+**5. Parâmetro por canal que mudou de sentido.** No deslocamento 0x44 de cada canal (passo 0x3E: 0x0044, 0x0082, … 0x0652, 26 fontes) o valor foi de 128 para 42 em todas. Valor de fábrica novo de um parâmetro que já existia. Candidato: algo do gate ou compressor refeito (lookahead, filtro de sidechain, detecção). Confirmar mexendo no app oficial.
+
+**6. Bloco novo 0x0BC4..0x0BC9** = `[1, 128, 1, 40, 6, 20039]`, antes tudo 0, logo antes do DCA1 (0x0BCB). Candidatos: modo de solo, PHONES ou GEQ INSERT. Os IDs do DCA e dos grupos de mute **não mudaram de lugar** (confirmado com o app oficial em 2026-12-18).
+
+**O que falta e precisa de escrita ou do app oficial** (amplificadores desligados, autorização no chat): link de AUX e balance, parâmetros novos do gate e do compressor, medidor de redução de ganho (só aparece com sinal acima do limiar), modo de solo e Limpar solo, tipo bell/shelf, GEQ INSERT, PHONES, e se a mesa aceita dois aparelhos juntos.
+
+## Mapeamento com o app oficial (2026-12-18, segunda rodada)
+Método: app oficial no Chrome sem janela, controlado pela porta de depuração; o próprio Chrome mostra os quadros que o app envia (`Network.webSocketFrameSent`), então cada toque revela o ID e o valor sem conexão extra. Tudo feito em canais e AUX sem uso (CH16, AUX7&8), cada mudança desfeita; leitura final idêntica à foto de partida (`varreduras/base_mapa.json` × `m_volta.json`: 0 diferenças).
+
+| Função | ID | Valores |
+|---|---|---|
+| Link das saídas (máscara) | 0x0BF0 (no código: `LINK_MAIN`) | bit 0..3 = pares AUX1&2..AUX7&8 (AUX7&8 = 8), bit 4 = MAIN L&R (16) |
+| Balance do envio para par de AUX linkado | 0x0C1C + (fonte−1)×4 + (par−1) | 0..200, centro 100 (CH1 → par 7&8 = 0x0C1F) |
+| PAN do par de AUX linkado | 0x0C89 para o par 7&8 (os outros pares: a confirmar, provavelmente vizinhos) | 0..200, centro 100 |
+| Modo de solo | **0x2008** | 0 = LAST SOLO, 1 = MIX SOLO |
+| CLEAR SOLO | **0x2009 = 1** (comando) e um quadro de **tipo 0x25** com os pares de solo a zerar (`80 0b 25 03f9 0000 03fa 0000 …`) | escrita em lote nova |
+| Tipo da banda 1 do EQ | `EQ_TIPO_B1` (já no mapa; CH16 = 0x040C) | 7 = bell, 6 = low shelf |
+| Tipo da banda 5 do EQ | `EQ_TIPO_B5` (CH16 = 0x041C) | 7 = bell, 5 = high shelf |
+| Sidechain do gate | **0x23E4** para o CH16 (provável tabela 0x23D5 + canal − 1) | 0 = SELF, 1 = CH1, … DIGI |
+| Sidechain do compressor | **0x23FF** para o CH16 (provável 0x23F0 + canal − 1) | 0 = SELF, 1 = CH1, … |
+| Detector do compressor | offset +0x1E da faixa do canal (CH16 = 0x0404) | 0 = PEAK, 64 (bit 6) = RMS |
+| PHONES (fonte do fone) | **bit 15 dos IDs de solo** (par A/B de cada fonte: CH1 0x0057/0x0058, CH16 0x03F9/0x03FA, DIGI L 0x0627 e R 0x0666, AUX1 0x0698/0x0699, MAIN L 0x0A00) | 0x8000 = PRE, 0 = POST; solo ligado = 1200 nos bits baixos |
+
+**Faixa nova acima de 0x2000:** a mesa responde de 0x2000 a 0x27FF. Só 0x2000=1, 0x2001=255, 0x2003=255, 0x2005=1 e 0x2006=2570 não são 0 (significado desconhecido).
+
+**Consequências para o painel (a corrigir):**
+- **Solo e PHONES dividem o mesmo ID.** O painel grava solo como 0/1200 e compara `=== 1200`; com o fone em PRE o valor é 0x8000|1200, a tela erraria e um toque em Solo apagaria o PRE. Tratar como o PRE/POST dos envios: preservar o bit 15 e comparar só os bits baixos.
+- **DECAY do gate agora é em ms** (o app mostra "2 ms" para o valor 2; o padrão de fábrica do 1.0.3 é 6). A 1.0.2 tratava como multiplicador (×2..×32). Os valores restaurados (2) agora significam 2 ms; conferir de ouvido e ajustar o texto do painel.
+- Gate: a tela do 1.0.3 não mostra lookahead nem detecção; o ID novo entre o limiar e o ataque (offset do 0x0044 em cada canal, 128 → 42) continua sem nome.
+
+**Ainda não mapeado:** PAN dos outros pares de AUX, PHASE e DELAY dos AUX, RECORD LEVEL e PLAY LEVEL do canal, GEQ INSERT, RTA, cenas da mesa, medidor de redução de ganho (precisa de sinal), significado de 0x2000..0x2006 e do bloco 0x0BC4..0x0BC9.
+
+## Mapeamento com o app oficial (2026-12-18, terceira rodada)
+Mesmo método (captura dos quadros que o app envia). Testes no AUX3&4, CH16, CH2 e CH3 (fader em −∞ ou mutados); tudo desfeito e conferido: varredura até 0x27FF idêntica à base (`m2_volta.json` × `base_mapa.json`/`ate2800.json`).
+
+| Função | ID | Valores |
+|---|---|---|
+| PAN do par de AUX linkado | **0x0C86 + (par − 1)** (3&4 = 0x0C87, 7&8 = 0x0C89) | 0..200, centro 100. Desligar o link não volta o PAN para o centro |
+| PHASE do AUX | AUX3 = **0x0767**, AUX4 = 0x07D4 (passo entre AUX = 0x6D) | 1 = normal, 0 = invertida; com link, o app grava os dois |
+| MODE do AUX | AUX3 = **0x0769** (fase + 2) | 0 = AUX, 8192 (bit 13) = GROUP (subgrupo); com link, os dois |
+| DELAY do AUX | AUX3 = **0x076B** (fase + 4) | décimos de ms; independente em cada lado do par |
+| **Ligar o link de um par de AUX copia o AUX da esquerda para o da direita** | ~200 escritas: envios de todos os canais, compressor, EQ e GEQ do AUX (bloco do AUX4 = 0x07D3..0x083F), DCA e grupos de mute | O painel precisa avisar antes: linkar apaga o AUX da direita |
+| RECORD LEVEL do canal | **0x0AFF + canal** (CH16 = 0x0B0E) | porcentagem, padrão 50 |
+| PLAY LEVEL do canal | **0x0B0F + canal** (CH16 = 0x0B1E) | porcentagem, padrão 50; só ativo com a origem em REC PLAY |
+| GEQ INSERT | **0x0BAE** = canal do INSERT A, **0x0BAF** = canal do INSERT B (0 = nenhum) | APPLY também zera as 15 bandas do GEQ do insert (0x0BB0..0x0BBE e 0x0BC0); RECOVER não testado |
+| RTA | **0x0CD7** liga (1) e desliga (0); dados por quadro **tipo 0x46**: pedido `80 05 46 00 1f`, resposta `80 24 46 00 1f` + **31 bytes, um por banda** | ~20 pedidos por segundo com o RTA ligado |
+| Canal selecionado na mesa | **0x003A** | 16 = CH16; o app grava ao escolher canal, AUX ou DCA |
+| Página de cenas | o app só pergunta a trava com o comando de texto tipo 0x39 `CMD=SCENEKEYLOCK` | as 12 vagas aparecem sem nome no 1.0.3; CALL e SAVE não testados (proibidos sem autorização) |
+
+**Não mapeado de propósito ou sem como:** medidor de redução de ganho (precisa de sinal acima do limiar), o parâmetro do gate que a tela não mostra (0x0044 + passo 0x3E, 42 no 1.0.3), 0x2000..0x2006 e 0x0BC4..0x0BC9, e as telas proibidas sem autorização (PHANTOM GROUP, SIGNAL, RECORD, COPY, NETWORK, LOCK, LANGUAGE, CALL/SAVE de cena).
+
+**Corrigido no painel em 2026-12-18:** o solo preserva o bit 15 (fone em PRE) no servidor, no modo direto e no front; `soloLigado` olha só os bits baixos.

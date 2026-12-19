@@ -48,9 +48,11 @@ export function faseTexto(v: number | undefined): string {
   return v === 1 ? "Fase: normal (+)" : "Fase: invertida (−)";
 }
 
-/** Solo da mesa: 1200 = ligado, 0 = desligado. */
+/** Solo da mesa: 1200 = ligado, 0 = desligado, nos bits 0..14. O bit 15 é a fonte do fone (PHONES: 1 = PRE) no 1.0.3. */
 export const SOLO_LIGADO = 1200;
-export const soloLigado = (v: number | undefined): boolean => (v ?? 0) > 0;
+export const soloLigado = (v: number | undefined): boolean => ((v ?? 0) & 0x7fff) > 0;
+/** Novo valor do ID de solo para ligar ou desligar, sem apagar o PRE do fone (bit 15). */
+export const valorDoSolo = (atual: number | undefined, ligar: boolean): number => ((atual ?? 0) & 0x8000) | (ligar ? SOLO_LIGADO : 0);
 
 /** O que o perfil pode mexer em cada parte da tela do canal (o servidor confere de novo). */
 export interface PodeNoCanal {

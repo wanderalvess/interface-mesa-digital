@@ -920,6 +920,33 @@ async def test_envio_aux_preserva_bit_pre_ao_mudar_nivel():
     assert enviados[-1] == (pid, 800)
 
 
+@pytest.mark.asyncio
+async def test_solo_preserva_pre_do_fone():
+    """1.0.3: o bit 15 do ID de solo é a fonte do fone (PHONES PRE). Ligar ou desligar o solo não pode apagá-lo."""
+    from painel.servidor.protocolo import obter_id
+    from painel.servidor.mesa import ClienteMesa
+    cli = ClienteMesa("127.0.0.1", 1)
+    cli.permitir_estado_local = True
+    enviados = []
+
+    async def falso_enviar(p, v):
+        enviados.append((p, v))
+    cli._enviar_escrita = falso_enviar
+    for pid in (obter_id(1, "solo1"), 0x0A00):   # canal e MAIN L (o solo do AUX é só leitura no painel)
+        cli.estado[pid] = 0x8000                  # fone em PRE, solo desligado
+        await cli.definir(pid, 1200)
+        assert enviados[-1] == (pid, 0x8000 | 1200)
+        cli.estado[pid] = 0x8000 | 1200
+        cli._ultimo_envio.clear()
+        await cli.definir(pid, 0)
+        assert enviados[-1] == (pid, 0x8000)
+        cli.estado[pid] = 0                       # fone em POST: nada muda no comportamento antigo
+        cli._ultimo_envio.clear()
+        await cli.definir(pid, 1200)
+        assert enviados[-1] == (pid, 1200)
+        cli._ultimo_envio.clear()
+
+
 # ---------------------------------------------------------------------------- mesa recusa o controle (1008/1013)
 
 async def _servidor_que_fecha(porta: int, codigo: int, conexoes: list):

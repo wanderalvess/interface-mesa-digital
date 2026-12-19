@@ -799,6 +799,10 @@ class ClienteMesa:
             and pinfo_envio.tipo.startswith(("aux", "fx", "envio_aux"))
             and pinfo_envio.canal != "master"
         )
+        # Solo: no firmware 1.0.3 o bit 15 dos IDs de solo é a fonte do fone (SYSTEM > PHONES: 1 = PRE, 0 = POST),
+        # mapeado com o app oficial em 2026-12-18. Ligar ou desligar o solo não pode apagar o PRE do fone.
+        eh_solo = pinfo_envio is not None and pinfo_envio.tipo in ("solo", "solo_a", "solo_b")
+        eh_envio = eh_envio or eh_solo
         if eh_envio:
             if pre is not None:
                 valor = (valor & 0x7FFF) | (0x8000 if pre else 0)

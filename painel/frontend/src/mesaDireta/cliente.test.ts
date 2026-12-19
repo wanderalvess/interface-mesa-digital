@@ -272,6 +272,18 @@ describe("escrita", () => {
     expect(w[0]!.pares[0]).toEqual([aux1, 0x8000 | 700]);
     c.parar();
   });
+
+  it("preserva o bit 15 do solo (fone em PRE no 1.0.3) ao ligar e desligar o solo", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    const solo = (ids.canal as Record<string, number[]>).solo![0]!;
+    ultimo().receber(quadro(TIPO_MUDANCA, [[solo, 0x8000]]));
+    c.definir(solo, 1200);
+    const w = decodificados(ultimo()).filter((x) => x.tipo === TIPO_ESCRITA);
+    expect(w[0]!.pares[0]).toEqual([solo, 0x8000 | 1200]);
+    c.parar();
+  });
 });
 
 const canais = ids.canal as Record<string, number[]>;

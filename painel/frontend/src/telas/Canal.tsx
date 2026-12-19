@@ -23,7 +23,7 @@ import {
 } from "../dominio/db";
 import { alternarNaMascara, canaisDoGrupo } from "../dominio/grupos";
 import { idCanal, idDca, idEnvioAux, idEqCanal, idHiz, idMuteGroup, idOrigem } from "../dominio/ids";
-import { CAMPOS_COPIAR, canaisVisiveis, faseTexto, ganhoEntradaTexto, panTexto, permissaoDoCampo, podeNoCanalTela, soloLigado, SOLO_LIGADO, type PodeNoCanal } from "../dominio/mixer";
+import { CAMPOS_COPIAR, canaisVisiveis, faseTexto, ganhoEntradaTexto, panTexto, permissaoDoCampo, podeNoCanalTela, soloLigado, valorDoSolo, type PodeNoCanal } from "../dominio/mixer";
 import { mostrarAviso } from "../estado/avisos";
 import { ajustesCopiados, canalSelecionado, secaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
@@ -460,7 +460,7 @@ export function Canal() {
             <button type="button" class="botao botao-alternar botao-alternar-perigo" aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
               {mute === 0 ? "Mutado" : "Mutar"}
             </button>
-            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), soloLigado(solo) ? 0 : SOLO_LIGADO)}>
+            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), valorDoSolo(solo, !soloLigado(solo)))}>
               Solo
             </button>
           </div>

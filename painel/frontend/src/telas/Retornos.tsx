@@ -185,7 +185,7 @@ export function Retornos() {
             >
               {textoMuteAux(mute)}
             </button>
-            <span class={`etiqueta${solo === 1200 ? " etiqueta-ativa" : ""}`}>{textoSolo(solo)}</span>
+            <span class={`etiqueta${solo !== undefined && (solo & 0x7fff) === 1200 ? " etiqueta-ativa" : ""}`}>{textoSolo(solo)}</span>
             {pode && <Botao onClick={() => setAjustes(true)}>Compressor</Botao>}
             {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
           </div>
