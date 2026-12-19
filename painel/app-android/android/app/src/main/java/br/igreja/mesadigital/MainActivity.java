@@ -44,6 +44,7 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().addJavascriptInterface(new PonteArquivos(), "AndroidArquivos");
             ponteSocket = new PonteSocket(getBridge().getWebView());
             getBridge().getWebView().addJavascriptInterface(ponteSocket, "AndroidMesaSocket");
+            getBridge().getWebView().addJavascriptInterface(new PonteAtualizacao(this, getBridge().getWebView()), "AndroidAtualizacao");
         }
     }
 

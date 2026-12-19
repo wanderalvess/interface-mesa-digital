@@ -44,4 +44,6 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- O Capacitor pede esta junto com o microfone; sem ela o WebView nega o áudio. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Atualização do próprio app: abre o instalador do Android com o .apk baixado da release. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

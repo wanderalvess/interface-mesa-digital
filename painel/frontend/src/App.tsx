@@ -10,6 +10,7 @@ import { FaixaModoSeguro } from "./componentes/FaixaModoSeguro";
 import { SeloConexao } from "./componentes/SeloConexao";
 import { SomDemo } from "./componentes/SomDemo";
 import { FaixaAtualizacao } from "./componentes/FaixaAtualizacao";
+import { FaixaAtualizacaoApp } from "./componentes/FaixaAtualizacaoApp";
 import { MenuTelasCompacto } from "./componentes/MenuTelasCompacto";
 import { SeletorTema } from "./componentes/SeletorTema";
 import { useLargura } from "./componentes/useLargura";
@@ -259,6 +260,7 @@ export function App() {
         <MenuTelas />
       )}
       {!cheia && !modoDireto.value && <FaixaAtualizacao />}
+      {!cheia && <FaixaAtualizacaoApp />}
       {logado && <FaixaModoSeguro />}
       {nomeDaPrevia.value && (
         <div class="faixa-previa" role="status">
