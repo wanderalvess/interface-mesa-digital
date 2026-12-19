@@ -242,7 +242,8 @@ export function Mixer() {
   const masterAoLado = !baixa && (largura >= LARGURA_MASTER_AO_LADO || detalhada);
   const verMaster = podeVerMaster && !masterAoLado;
   const podeSilenciar = eAdmin || perms.mute_groups === true;
-  const tam = detalhada ? 8 : tamanhoBanco(largura);
+  // celular deitado: os 24 canais de uma vez (2 fileiras de 12), pequenos mas tudo à vista, como o app original da mesa
+  const tam = detalhada ? 8 : baixa && largura >= 700 ? 24 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   const bancos = bancosDeCanais(visiveis, tam);
   const todosLargos = !detalhada && tam >= 24;
@@ -283,7 +284,7 @@ export function Mixer() {
         {visiveis.length > 0 && <ResumoCanal />}
         <span class="mixer-topo-acoes">
           {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
-          {visiveis.length > 0 && podeCriarVisao() && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
+          {visiveis.length > 0 && podeCriarVisao() && !baixa && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
           {!somenteLeitura.value && <BotaoLimparSolo canais={visiveis.filter((c) => eAdmin || podeNoCanal(perms, c))} desabilitado={!estadoLido.value} />}
           {podeSilenciar && (
             <Botao

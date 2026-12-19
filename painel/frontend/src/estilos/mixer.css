@@ -221,3 +221,26 @@
 @media (min-width: 1600px) { .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: inline; } }
 /* A cena já aparece na barra de cima em tela larga; no Mixer ela só aparece quando a barra não mostra (tablet em pé). */
 @media (min-width: 900px) { .mixer-topo .etiqueta-cena { display: none; } }
+
+/* Celular deitado (ex.: 915x412): os 24 canais + DCA numa grade 14x2 que cabe na tela, sem rolagem lateral. Pequeno, mas tudo à vista
+   (como o app original da mesa no aparelho). Fica no fim do arquivo e com seletores fortes para vencer as regras de tablet. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tela-mixer .faixas-todas { gap: 0.15rem; overflow: hidden; }
+  .tela-mixer .faixas-todas .faixa { min-width: 0; padding: 0.15rem 0.1rem; gap: 0.15rem; }
+  .tela-mixer .faixas-todas .faixa-cabecalho { min-height: 0; padding: 0; }
+  /* 55 px não comportam o nome ("Canal 1" virava "Cana"): fica só CH n; o nome aparece ao abrir o canal. Ganha altura para o fader. */
+  .tela-mixer .faixas-todas .faixa-nome { display: none; }
+  .tela-mixer .faixas-todas .faixa-num { font-size: 0.65rem; }
+  .tela-mixer .faixas-todas .faixa-info, .tela-mixer .faixas-todas .faixa-dinamica, .tela-mixer .faixas-todas .faixa-ajustes { display: none; }
+  /* M e S um sobre o outro: cada um com a largura toda da faixa (lado a lado ficavam com 19 px) */
+  .tela-mixer .faixas-todas .faixa .faixa-botoes { display: flex; flex-direction: column; gap: 0.1rem; width: 100%; }
+  .tela-mixer .faixas-todas .faixa .faixa-botoes .botao-ms { min-width: 0; min-height: 24px; width: 100%; font-size: 0.75rem; }
+  .tela-mixer .faixas-todas .faixa .fader-valor { font-size: 0.55rem; padding: 0.05rem 0.2rem; }
+  .tela-mixer .faixas-todas .faixa-fader { gap: 0.1rem; }
+  .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader { width: 22px; }
+  /* puxador menor: o curso é curto e o de 24 px ocupava um terço dele */
+  .tela-mixer .faixas-todas .faixa { --thumb: 14px; }
+  .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader { width: 30px; }
+  .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader::-webkit-slider-thumb { width: 28px; height: 14px; margin-left: -9px; border-radius: 4px; }
+  .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader::-moz-range-thumb { width: 28px; height: 14px; border-radius: 4px; }
+}
