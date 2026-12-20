@@ -204,3 +204,23 @@ Medido pelo app oficial arrastando a alça do fader grande à direita (efeitos) 
 - Trocar de tipo pelo app mexe nas tabelas guardadas de FX1 (`0x0C7B..`) e FX2 (`0x0D1C..`/`0x0D8D..`) e em `0x0C19`/`0x0C1A`; para restaurar, escrever os IDs diretos, e **escrever o tipo faz a mesa recarregar os parâmetros guardados**, então os parâmetros (`0x0B7B/7D`, `0x0BA9`, e as cópias `0x0D37`, `0x0DD9`) precisam ser gravados por último e a conferência por varredura repetida.
 - **SINE, frequência:** com o gerador desligado, subindo pelo fader a frequência chegou a **20000 Hz e parou** (teto do app = 20 kHz; escala logarítmica, ~3 px do fader por ×1,12). **O piso não foi medido**: arrastar para baixo não diminuiu a leitura de forma confiável (provável 20 Hz). Restaurado `0x0AD3` = 1000.
 - **Pendente:** som real do gerador e dos efeitos (sem caixa); piso da frequência do SINE; nome do rótulo correto dos tipos do FX2.
+
+### 8.8 48 V, LINK L&R, cenas, 3+ clientes e REC IN/USB (2026-12-19, noite; autorizado no chat)
+Base `h0`; no fim `h3`: **só `0x0BBF` difere (1 → 12)**, o indicador de "cena atual" (ver 8.8.3). Cadeado solto.
+
+**8.8.1 48 V (CH24, entrada vazia confirmada pelo usuário):**
+- Pelo botão "48v" do canal: abre a janela "PHANTOM POWER – Are you sure…?" (CANCEL / TURN ON 48V). Confirmar grava **`0x05D3` = 1**; desligar (clicar de novo) grava `0x05D3` = 0 **sem janela**. Lido de volta 1 e depois 0.
+- **Grupo de phantom** (SYSTEM > PHANTOM GROUP): marcar CH24 no grupo 1 grava `0x0C08` = 128; o botão ON do grupo **não pede confirmação** e grava `0x0C06` = 1 **e** `0x05D3` = 1 (um quadro por canal do grupo); OFF grava `0x0C06` = 0 e `0x05D3` = 0. Confirmado: **`0x0C06 + 3(k−1)` = ON do grupo k** (k=1 visto). Tirei o CH24 do grupo (`0x0C08` = 0). Ficou 48 V = 0 em tudo.
+- Armadilha: por engano toquei o M do CH24 (`0x05DC`, mute, 1 → 0 → 1) por causa de coordenada; voltou a 1 (conferido).
+
+**8.8.2 LINK L&R do MAIN:** ligar o link no app grava `0x0BF0` = 16 e **copia o Master L inteiro para o R** (≈130 quadros `0x0A61..0x0ACD` com o fader, o EQ, HP/LP, GEQ do L e zera máscaras de grupo `0x0BD2, 0x0BDB, …, 0x0C10` e `0x0BEF`); no teste só `0x0A61` (fader R) mudou, 1195 → 1236, o resto já era igual; restaurei 1195. Desligar grava só `0x0BF0` = 0. **Escrever `0x0BF0` = 16 e 0 direto por script funciona** (lido de volta); o app é que faz a cópia L→R, então um painel que só grava a flag linka sem copiar.
+
+**8.8.3 Cenas locais (SYSTEM > SCENE), só a vaga 12:**
+- **SAVE**: quadro tipo `0x11` + número da vaga (12 = `0C`), sem janela.
+- **CALL**: quadro tipo `0x01` + vaga (`80 04 01 0C crc`), seguido de quadros do app tipo `0x39` (texto `DEVNAME=…`, `CMD=SCENEKEYLOCK…`) e ~60 quadros tipo `0x2E` (um por índice 0x00..0x3B). Prova: depois do SAVE mudei `0x05DB` (1 → 0) e `0x0AD3` (1000 → 1234); o CALL devolveu os dois (1 e 1000). Só esses valores diferiam; o resto da mesa ficou igual.
+- **`0x0BBF`** = número da última cena salva/chamada (era 1, ficou 12). **A mesa ignora escrita direta nele** (gravei 1 e leu 12). Para voltar a 1 só salvando/chamando a vaga 1, que não foi feito (não sobrescrevi outras vagas). É só um indicador.
+- **EXPORT** mostra "EXPORT SCENE SUCCESS" mas no Chrome sem tela não baixou arquivo (provável entrega pelo sistema/Android); **IMPORT** abre seletor de arquivo; um arquivo de texto qualquer **não enviou nenhum quadro** à mesa. O formato do arquivo e o efeito de um IMPORT válido **não foram testados** (sem arquivo de cena válido).
+
+**8.8.4 Três ou mais clientes:** com o app oficial aberto mais duas leituras por script, `0x2005` mostrou 3 e depois **4** e todas as conexões continuaram vivas e lendo, sem queda do app. Não testado: mais de 4, nem com escrita simultânea de todos.
+
+**8.8.5 USB REC IN (`0x0ADF..0x0AEE`):** REC1→L e REC2→R + APPLY gravam `0x0ADF` = **25** e `0x0AE0` = **26** (R = 26 confirmado) e os 16 IDs completos; RECOVER regrava a identidade (1..16). **Escrever direto `0x0ADF`/`0x0AE0` por script vale** (25/26 e de volta 1/2, lidos de volta). Sem PC gravando e sem áudio, o efeito real na gravação USB continua **sem confirmar**.
