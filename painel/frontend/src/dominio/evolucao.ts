@@ -39,14 +39,21 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
-    versao: "1.18.0",
+    versao: "1.18.1",
     data: "2026-12-20",
-    titulo: "Gerador de sinal e aviso de firmware",
+    titulo: "Aviso de firmware e EQ gráfico do retorno em tela cheia",
     itens: [
-      { estado: "conferir", texto: "Gerador de sinal na Medição (só administrador): ruído branco, ruído rosa ou senoide para as saídas escolhidas, volume até −20 dB, confirmação antes de ligar e desligamento automático ao sair da tela. Falta ouvir com caixa ligada." },
       { estado: "disponivel", texto: "O painel e o app mostram o firmware da mesa (1.0.3 ou mais novo, ou anterior) em Sistema > Mesa e em Configurações > Mesa. Com firmware anterior ao 1.0.3, só mostram a mesa e avisam que é preciso atualizar, porque vários ajustes ficam em outros números." },
       { estado: "disponivel", texto: "EQ gráfico do retorno em tela cheia, com botão próprio no retorno. As bandas são grandes, um toque não faz a banda pular, tem escala de ±12 dB e toque duplo volta a 0 dB. No celular em pé, uma linha por banda. O GEQ da saída ganhou o mesmo controle." },
       { estado: "disponivel", texto: "Esta tela diz onde cada melhoria funciona: no app ligado direto na mesa, só com o PC, ou nos dois." },
+    ],
+  },
+  {
+    versao: "1.18.0",
+    data: "2026-12-20",
+    titulo: "Gerador de sinal",
+    itens: [
+      { estado: "conferir", texto: "Gerador de sinal na Medição (só administrador): ruído branco, ruído rosa ou senoide para as saídas escolhidas, volume até −20 dB, confirmação antes de ligar e desligamento automático ao sair da tela. Falta ouvir com caixa ligada." },
     ],
   },
   {
