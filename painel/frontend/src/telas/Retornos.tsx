@@ -13,6 +13,7 @@ import { Modal } from "../componentes/Modal";
 import { compThresholdParaDb, dbParaCompThreshold, envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { Ajuste } from "../componentes/Ajuste";
 import { Geq } from "../componentes/Geq";
+import { MiniGeq } from "../componentes/MiniGeq";
 import { ID_LINK_MAIN, idAux, idBalancePar, idDigiEnvioAux, idEnvioAux, idGeqAux, idGeqAuxOn, idPanPar, parDoAux } from "../dominio/ids";
 import {
   BANCOS,
@@ -152,7 +153,7 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
   const lido = estadoLido.value;
   const travado = !lido || somenteLeitura.value;
   return (
-    <Modal aberto larga titulo={`Ajustes do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+    <Modal aberto larga titulo={`Compressor e saída do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
       <SaidaAux k={k} />
       <h3>Compressor do retorno</h3>
       <button
@@ -180,8 +181,23 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
           </button>
         </div>
       </div>
-      <Geq titulo="Equalizador gráfico (GEQ)" sub="15 bandas, ±12 dB. Vale só para este retorno." idsBanda={(b) => [idGeqAux(k, b)]} idsOn={[idGeqAuxOn(k)]} />
       <PeqAux k={k} />
+    </Modal>
+  );
+}
+
+/** GEQ do retorno em tela cheia: 15 bandas com espaço para o dedo (no celular em pé, uma linha por banda). */
+function GeqAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
+  return (
+    <Modal aberto cheia titulo={`EQ gráfico · ${nomeDoAux(k)}`} aoFechar={aoFechar} acoes={<Botao variante="primario" onClick={aoFechar}>Fechar</Botao>}>
+      <Geq
+        telaCheia
+        titulo={`EQ gráfico do ${nomeDoAux(k)}`}
+        sub="15 bandas, ±12 dB. Vale só para este retorno."
+        idsBanda={(b) => [idGeqAux(k, b)]}
+        idsOn={[idGeqAuxOn(k)]}
+        desabilitado={somenteLeitura.value}
+      />
     </Modal>
   );
 }
@@ -227,6 +243,7 @@ function RenomearAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
 
 export function Retornos() {
   const [ajustes, setAjustes] = useState(false);
+  const [geqAberto, setGeqAberto] = useState(false);
   const [renomeando, setRenomeando] = useState(false);
   const [musicos, setMusicos] = useState(false);
   const largura = useLargura();
@@ -320,7 +337,13 @@ export function Retornos() {
                 Sem link
               </span>
             )}
-            {pode && <Botao onClick={() => setAjustes(true)}>Compressor</Botao>}
+            {pode && (
+              <button type="button" class="botao botao-geq-aux" onClick={() => setGeqAberto(true)} aria-label={`EQ gráfico do AUX ${k}`}>
+                <span>EQ gráfico</span>
+                <MiniGeq k={k} />
+              </button>
+            )}
+            {pode && <Botao onClick={() => setAjustes(true)}>Compressor e saída</Botao>}
             {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
           </div>
         </aside>
@@ -356,6 +379,7 @@ export function Retornos() {
       </div>
       {liberados.length === 0 && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
       {ajustes && <AjustesAux k={k} aoFechar={() => setAjustes(false)} />}
+      {geqAberto && <GeqAux k={k} aoFechar={() => setGeqAberto(false)} />}
       <Modal aberto={musicos} titulo="Músicos no celular" aoFechar={() => setMusicos(false)}>
         {musicos && <MonitorPessoal />}
       </Modal>

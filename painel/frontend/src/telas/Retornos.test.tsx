@@ -1,5 +1,5 @@
 import { valorParaPosicao } from "../dominio/fader";
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,7 +128,7 @@ describe("Retornos", () => {
     valorDe(idAux(1, "comp_ganho")).value = 1230;
     render(<Retornos />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "Compressor" }));
+    await u.click(screen.getByRole("button", { name: "Compressor e saída" }));
     expect(screen.getByText("+3,0 dB")).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Compressor: desligado" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(1, "comp_on"), valor: 1 });
@@ -275,7 +275,7 @@ describe("Retornos: fase, modo, atraso e limiter do AUX (firmware 1.0.3)", () =>
   const abrir = async () => {
     logarComo("operador");
     render(<Retornos />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor e saída" }));
   };
   const escritas = () => enviarFalso.mock.calls.map((c) => c[0] as { tipo: string; id: number; valor: number }).filter((m) => m.tipo === "definir");
   beforeEach(() => {
@@ -379,7 +379,7 @@ describe("Retornos: compressor do AUX editável (firmware 1.0.3)", () => {
   const abrir = async () => {
     logarComo("operador");
     render(<Retornos />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor e saída" }));
   };
 
   it("ratio, attack, release, threshold e ganho gravam nos IDs do AUX", async () => {
@@ -406,3 +406,31 @@ describe("Retornos: compressor do AUX editável (firmware 1.0.3)", () => {
     expect(escritas()).toContainEqual({ tipo: "definir", id: idAux(1, "modo_saida"), valor: 0x0080 | (5 << 8) | 0x0040 });
   });
 });
+
+describe("Retornos: EQ gráfico do AUX em tela cheia", () => {
+  it("tem botão próprio, abre em tela cheia com as 15 bandas e o toque sem arrastar não muda nada", async () => {
+    const { idGeqAux } = await import("../dominio/ids");
+    logarComo("operador");
+    for (let b = 1; b <= 15; b++) valorDe(idGeqAux(1, b)).value = 500;
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "EQ gráfico do AUX 1" }));
+    const d = screen.getByRole("dialog", { name: /EQ gráfico/ });
+    expect(d.className).toContain("modal-cheia");
+    const bandas = within(d).getAllByRole("slider", { name: /^GEQ .* Hz$/ });
+    expect(bandas).toHaveLength(15);
+    enviarFalso.mockClear();
+    fireEvent.pointerDown(bandas[8]!, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(bandas[8]!, { pointerId: 1, clientX: 10, clientY: 10 });
+    expect(enviarFalso).not.toHaveBeenCalled(); // tocar não pula para onde o dedo encostou
+    fireEvent.keyDown(bandas[8]!, { key: "ArrowUp" });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqAux(1, 9), valor: 505 });
+  });
+
+  it("o modal Compressor e saída não tem mais o GEQ espremido", async () => {
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Compressor e saída" }));
+    expect(screen.queryAllByRole("slider", { name: /^GEQ .* Hz$/ })).toHaveLength(0);
+  });
+});
+

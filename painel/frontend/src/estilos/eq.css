@@ -22,21 +22,55 @@
 .eq-ponto-filtro circle { stroke: var(--borda-controle); }
 .leituras.leituras-linha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 
-/* ---------- GEQ ---------- */
-.geq-grade { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 0.1rem; overflow: hidden; }
-.geq-banda { display: grid; justify-items: center; gap: 0.2rem; min-width: 0; }
-.geq-valor { font-family: var(--fonte-mono); font-size: 0.7rem; }
-.geq-freq { font-size: 0.7rem; color: var(--texto-secundario); }
-.geq-slider { writing-mode: vertical-lr; direction: rtl; width: 100%; max-width: 32px; height: 150px; }
-.geq-slider::-webkit-slider-runnable-track { width: 6px; height: 100%; background: var(--trilha-fader); }
-.geq-slider::-webkit-slider-thumb { margin-top: 0; margin-left: -11px; }
-/* As 15 bandas sempre cabem na largura (sem rolagem lateral): em tela estreita encolhem o texto e a alça. */
-@media (max-width: 700px) {
-  .geq-grade { gap: 0.05rem; }
-  .geq-valor, .geq-freq { font-size: 0.55rem; letter-spacing: -0.04em; }
-  .geq-slider { max-width: 20px; }
-  .geq-slider::-webkit-slider-thumb { margin-left: -8px; }
-}
+/* ---------- GEQ ----------
+   Fader próprio (componentes/Geq.tsx): a coluna inteira é a área de toque, a alça é larga (44 px) e o valor anda
+   o quanto o dedo andou. Em pé quando cada coluna tem 46 px ou mais; senão, uma linha por banda (celular em pé). */
+.geq-grade { display: grid; }
+.geq-grade-v { grid-template-columns: 2.2rem repeat(15, minmax(0, 1fr)); gap: 0.25rem; height: clamp(240px, 48vh, 460px); }
+.geq-grade-h { grid-template-columns: 1fr; gap: 0.1rem; }
+.geq-banda { display: grid; align-items: center; justify-items: center; min-width: 0; }
+.geq-banda-v { grid-template-rows: auto 1fr auto; gap: 0.35rem; height: 100%; }
+.geq-banda-h { grid-template-columns: 3rem minmax(0, 1fr) 3.4rem; gap: 0.6rem; min-height: var(--altura-min-toque, 44px); }
+.geq-banda-h .geq-freq { order: -1; justify-self: start; }
+.geq-banda-h .geq-valor { order: 1; justify-self: end; }
+.geq-valor { font-family: var(--fonte-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--texto-principal); }
+.geq-freq { font-size: 0.8rem; color: var(--texto-secundario); white-space: nowrap; }
+.geq-reforco .geq-valor { color: var(--cor-destaque); }
+.geq-corte .geq-valor { color: var(--cor-aviso, var(--texto-principal)); }
+
+.geq-trilha { position: relative; width: 100%; height: 100%; cursor: ns-resize; touch-action: none; border-radius: 10px; outline: none; }
+.geq-banda-h .geq-trilha { height: var(--altura-min-toque, 44px); cursor: ew-resize; touch-action: pan-y; }
+.geq-trilha[aria-disabled="true"] { cursor: default; opacity: 0.45; }
+.geq-trilha:focus-visible { box-shadow: 0 0 0 2px var(--cor-destaque); }
+/* trilha fina desenhada no meio da área de toque */
+.geq-trilha::before { content: ""; position: absolute; background: var(--trilha-fader); border-radius: 3px; }
+.geq-banda-v .geq-trilha::before { left: 50%; top: 0; bottom: 0; width: 6px; transform: translateX(-50%); }
+.geq-banda-h .geq-trilha::before { top: 50%; left: 0; right: 0; height: 6px; transform: translateY(-50%); }
+.geq-linha-zero { position: absolute; background: var(--borda-controle); }
+.geq-banda-v .geq-linha-zero { left: 15%; right: 15%; top: 50%; height: 2px; transform: translateY(-1px); }
+.geq-banda-h .geq-linha-zero { top: 20%; bottom: 20%; left: 50%; width: 2px; transform: translateX(-1px); }
+.geq-faixa { position: absolute; background: var(--cor-destaque); border-radius: 3px; }
+.geq-corte .geq-faixa { background: var(--cor-aviso, var(--cor-destaque)); }
+.geq-banda-v .geq-faixa { left: 50%; width: 6px; transform: translateX(-50%); }
+.geq-banda-h .geq-faixa { top: 50%; height: 6px; transform: translateY(-50%); }
+.geq-alca { position: absolute; background: var(--thumb-fader); border-radius: 8px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 5px 12px -3px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 rgb(0 0 0 / 0.12); pointer-events: none; }
+.geq-banda-v .geq-alca { left: 50%; width: min(44px, 92%); height: 22px; transform: translate(-50%, 50%); }
+.geq-banda-h .geq-alca { top: 50%; width: 22px; height: 36px; transform: translate(-50%, -50%); }
+.geq-alca::after { content: ""; position: absolute; background: var(--cor-destaque); border-radius: 1px; }
+.geq-banda-v .geq-alca::after { left: 18%; right: 18%; top: 50%; height: 2px; transform: translateY(-1px); }
+.geq-banda-h .geq-alca::after { top: 18%; bottom: 18%; left: 50%; width: 2px; transform: translateX(-1px); }
+
+.geq-marca { position: absolute; background: var(--borda-suave); }
+.geq-banda-v .geq-marca { left: 30%; right: 30%; height: 1px; }
+.geq-banda-h .geq-marca { top: 30%; bottom: 30%; width: 1px; }
+.geq-escala-trilha { position: relative; width: 100%; height: 100%; }
+.geq-escala-trilha > span { position: absolute; right: 0.2rem; transform: translateY(50%); font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--texto-secundario); }
+
+/* Editor em tela cheia (GEQ do retorno): as bandas usam toda a altura que sobrar. */
+.geq-tela { display: flex; flex-direction: column; gap: 0.75rem; height: 100%; min-height: 0; }
+.geq-tela > .cartao-cabecalho { flex: none; }
+.geq-tela .geq-grade-v { flex: 1 1 auto; height: auto; min-height: 220px; }
+.geq-tela .geq-grade-h { overflow-y: auto; scrollbar-gutter: stable; padding-right: 0.35rem; }
 
 /* EQ do canal em tela cheia: curva grande à esquerda, banda escolhida à direita; abas com a cor da banda */
 :root { --eq-banda-1: #e5484d; --eq-banda-2: #f08a24; --eq-banda-3: #e5c13a; --eq-banda-4: #3dd68c; --eq-banda-5: #3aa7e8; }
@@ -77,7 +111,7 @@
 .cartao .saida-leituras dd { margin: 0; font-family: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 .saida-valor { font-size: 1.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .saida-atraso .linha-passos .botao { min-width: 64px; }
-.saida-secao .geq-slider { height: clamp(150px, 40vh, 340px); }
+.saida-secao .geq-grade-v { height: clamp(240px, 46vh, 420px); }
 @media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
   .saida-parametrico.ativa { grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); align-items: start; }
 }
@@ -90,4 +124,13 @@
   .saida-topo h1 { font-size: 1rem; }
   .saida-curva .cartao-cabecalho > .suave, .saida-banda p.suave { display: none; }
   .saida-curva .curva-eq { height: clamp(140px, 40vh, 220px); }
+}
+/* Celular deitado: pouca altura. Esconde a explicação, compacta o topo e fecha pelo X: as bandas ficam com a altura toda. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .geq-tela { gap: 0.35rem; }
+  .geq-tela > .cartao-cabecalho .suave { display: none; }
+  .geq-tela .geq-grade-v { min-height: 0; }
+  .geq-tela .geq-valor, .geq-tela .geq-freq { font-size: 0.72rem; }
+  .modal.modal-cheia .modal-topo { padding: 0.2rem 0.75rem 0; }
+  .modal.modal-cheia .modal-rodape { display: none; }
 }

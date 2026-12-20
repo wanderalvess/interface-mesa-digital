@@ -11,13 +11,15 @@ interface Props {
   acoes?: ComponentChildren;
   /** Clicar no fundo fecha? Desligue em confirmações perigosas. */
   fecharAoClicarFora?: boolean;
-  /** Janela larga, para telas com muitos controles (EQ gráfico de 15 bandas). */
+  /** Janela larga, para telas com muitos controles. */
   larga?: boolean;
+  /** Ocupa a tela inteira (editor do GEQ do retorno): o corpo vira uma área flexível sem rolagem própria. */
+  cheia?: boolean;
 }
 
 const FOCAVEIS = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ aberto, titulo, aoFechar, children, acoes, fecharAoClicarFora = true, larga = false }: Props) {
+export function Modal({ aberto, titulo, aoFechar, children, acoes, fecharAoClicarFora = true, larga = false, cheia = false }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,14 +65,14 @@ export function Modal({ aberto, titulo, aoFechar, children, acoes, fecharAoClica
   if (!aberto) return null;
   return (
     <div
-      class="modal-fundo"
+      class={cheia ? "modal-fundo modal-fundo-cheio" : "modal-fundo"}
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (fecharAoClicarFora) aoFechar();
         else e.preventDefault(); // não deixa o foco escapar do modal
       }}
     >
-      <div class={larga ? "modal modal-larga" : "modal"} role="dialog" aria-modal="true" aria-label={titulo} ref={caixa}>
+      <div class={cheia ? "modal modal-cheia" : larga ? "modal modal-larga" : "modal"} role="dialog" aria-modal="true" aria-label={titulo} ref={caixa}>
         <header class="modal-topo">
           <h2>{titulo}</h2>
           <button type="button" class="modal-fechar" aria-label="Fechar" onClick={aoFechar}>

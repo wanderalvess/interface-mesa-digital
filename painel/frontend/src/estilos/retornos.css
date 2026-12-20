@@ -99,3 +99,9 @@
 .par-linkado strong { font-size: var(--txt-xs); }
 .par-sem-link { font-size: var(--txt-xs); text-align: center; }
 .solo-automatico { display: flex; align-items: center; gap: var(--esp-1); font-size: var(--txt-xs); color: var(--texto-suave); cursor: pointer; min-height: var(--altura-min-toque); }
+
+/* Botão do GEQ do retorno: o nome e a miniatura da curva, para ver de longe se tem EQ e abrir o editor grande. */
+.botao-geq-aux { display: inline-flex; flex-direction: column; align-items: stretch; gap: 0.25rem; padding-block: 0.4rem; }
+.botao-geq-aux .mini-geq { width: 100%; height: 22px; }
+/* Coluna do retorno é estreita: os nomes dos botões quebram em duas linhas em vez de serem cortados. */
+.faixa-aux-acoes .botao { white-space: normal; line-height: 1.2; text-align: center; }

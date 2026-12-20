@@ -57,7 +57,7 @@ describe("modo direto", () => {
   it("mostra o aviso do PC e só conecta com endereço válido, direto na mesa (porta 8088)", async () => {
     const u = userEvent.setup();
     render(<ConectarDireto />);
-    expect(screen.getByText(/painel do PC e o app original desconectam/i)).toBeTruthy();
+    expect(screen.getByText(/Até dois aparelhos juntos/i)).toBeTruthy();
     const campo = screen.getByLabelText(/endereço da mesa/i);
     await u.clear(campo);
     await u.type(campo, "10.0.0");

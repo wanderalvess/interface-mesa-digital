@@ -138,7 +138,7 @@ export function ConectarDireto() {
               <path d="M10 9v5M10 6.2v.1" />
             </svg>
             <p>
-              <strong>Um controle por vez.</strong> Ao conectar, o painel do PC e o app original desconectam.
+              <strong>Até dois aparelhos juntos.</strong> Com a mesa no firmware 1.0.3, este app e o painel do PC (ou o app original) ficam conectados ao mesmo tempo. Mais de dois ainda não foi testado. Com firmware anterior, quem conecta derruba o outro.
             </p>
           </div>
           {!tentando && !escolhendo && (

@@ -101,7 +101,8 @@ describe("EQ da saída", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0064, valor: 0 });
     valorDe(idCanal(1, "eq_bypass")).value = 0;
     await u.click(await screen.findByRole("button", { name: "EQ desligado (bypass)" }));
-    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0064, valor: 1 });
+    // Dois cliques seguidos no mesmo ID: o segundo envio espera o intervalo de 40 ms (comandos.ts).
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: 0x0064, valor: 1 }));
   });
 
   it("seletor de lado: escolhendo R, ganho, bypass e GEQ só mexem no R", async () => {
@@ -111,8 +112,9 @@ describe("EQ da saída", () => {
     fireEvent.input(screen.getByLabelText(/Ganho da banda \(R\)/), { target: { value: "540" } });
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda("r", "ganho", 3), valor: 540 });
     expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda("l", "ganho", 3), valor: 540 });
-    fireEvent.input(screen.getByLabelText("GEQ 1k Hz"), { target: { value: "520" } });
-    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("r", 9), valor: 520 });
+    (["l", "r"] as const).forEach((l) => (valorDe(idGeqMaster(l, 9)).value = 500)); // a mesa já informou a banda
+    for (let i = 0; i < 4; i++) fireEvent.keyDown(screen.getByLabelText("GEQ 1k Hz"), { key: "ArrowUp" }); // 4 × 0,5 dB = +2 dB (520)
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("r", 9), valor: 520 }));
     expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("l", 9), valor: 520 });
     await u.click(screen.getByRole("button", { name: "EQ ativo" }));
     expect(enviarFalso).not.toHaveBeenCalledWith({ tipo: "definir", id: idEqMaster("l", "bypass"), valor: 0 });
@@ -133,8 +135,9 @@ describe("EQ da saída", () => {
   it("GEQ: 15 bandas que escrevem L e R; liga/desliga os dois lados", async () => {
     comConfirmacao(<EqSaida />);
     expect(screen.getAllByLabelText(/^GEQ .* Hz$/)).toHaveLength(15);
-    fireEvent.input(screen.getByLabelText("GEQ 1k Hz"), { target: { value: "520" } });
-    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("l", 9), valor: 520 });
+    (["l", "r"] as const).forEach((l) => (valorDe(idGeqMaster(l, 9)).value = 500)); // a mesa já informou a banda
+    for (let i = 0; i < 4; i++) fireEvent.keyDown(screen.getByLabelText("GEQ 1k Hz"), { key: "ArrowUp" }); // 4 × 0,5 dB = +2 dB (520)
+    await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("l", 9), valor: 520 }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idGeqMaster("r", 9), valor: 520 });
     await userEvent.setup().click(screen.getByRole("button", { name: "GEQ: ligado" }));
     IDS_GEQ_MASTER_ON.forEach((id) => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id, valor: 0 }));

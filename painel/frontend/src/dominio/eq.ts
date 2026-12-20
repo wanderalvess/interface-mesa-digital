@@ -121,6 +121,46 @@ export function bandaDesligada(valorFreq: number | undefined): boolean {
   return Boolean((valorFreq ?? 0) & BIT_DESLIGADA);
 }
 
+const limitarGeq = (v: number): number => Math.max(EQ_GANHO_MIN, Math.min(EQ_GANHO_MAX, Math.round(v)));
+
+/**
+ * Fader do GEQ: o valor muda pelo quanto o dedo andou, a partir de onde estava (nunca pula para onde se tocou).
+ * O curso inteiro da trilha vale os 24 dB; `deltaPx` positivo = para cima (vertical) ou para a direita (horizontal).
+ */
+export function geqValorArrastado(inicial: number, deltaPx: number, comprimentoPx: number): number {
+  if (comprimentoPx <= 0) return limitarGeq(inicial);
+  return limitarGeq(inicial + (deltaPx / comprimentoPx) * (EQ_GANHO_MAX - EQ_GANHO_MIN));
+}
+
+/** Teclado no fader do GEQ: setas 0,5 dB, Page Up/Down 3 dB, Home = +12, End = −12, 0 ou Delete = 0 dB. null = tecla sem uso. */
+export function geqValorTecla(valor: number, tecla: string): number | null {
+  switch (tecla) {
+    case "ArrowUp":
+    case "ArrowRight":
+      return limitarGeq(valor + 5);
+    case "ArrowDown":
+    case "ArrowLeft":
+      return limitarGeq(valor - 5);
+    case "PageUp":
+      return limitarGeq(valor + 30);
+    case "PageDown":
+      return limitarGeq(valor - 30);
+    case "Home":
+      return EQ_GANHO_MAX;
+    case "End":
+      return EQ_GANHO_MIN;
+    case "0":
+    case "Delete":
+    case "Backspace":
+      return EQ_GANHO_ZERO;
+    default:
+      return null;
+  }
+}
+
+/** Posição do GEQ na trilha, de 0 (−12 dB) a 1 (+12 dB). */
+export const geqFracao = (valor: number): number => (limitarGeq(valor) - EQ_GANHO_MIN) / (EQ_GANHO_MAX - EQ_GANHO_MIN);
+
 /** Texto do GEQ: "+1,5", "0,0", "−3,0" (sem "dB", cabe embaixo da barrinha). */
 export function geqTextoDb(valor: number): string {
   const db = (valor - EQ_GANHO_ZERO) / 10;

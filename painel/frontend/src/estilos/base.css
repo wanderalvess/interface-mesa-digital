@@ -185,6 +185,10 @@ a { color: var(--cor-destaque-fg); }
 }
 /* Janela larga (EQ do AUX e do efeito): sem isso o GEQ de 15 bandas vira uma fresta. */
 .modal.modal-larga { width: min(100%, 940px); }
+/* Tela cheia (editor do GEQ do retorno): ocupa tudo, sem borda; o corpo não rola, quem rola é o conteúdo. */
+.modal-fundo.modal-fundo-cheio { padding: 0; place-items: stretch; overflow: hidden; }
+.modal.modal-cheia { width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; border: 0; }
+.modal.modal-cheia .modal-corpo { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
 .modal-topo { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 1rem 1rem 0.5rem; }
 .modal-fechar { border: 0; background: transparent; color: var(--texto-secundario); cursor: pointer; display: grid; min-width: 36px; min-height: 36px; place-items: center; }
 .modal-corpo { padding: 0.5rem 1rem 1rem; overflow: auto; flex: 1 1 auto; }

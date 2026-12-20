@@ -6,6 +6,8 @@
 - feat(servidor): escrita do gerador (0x0AD1..0x0ADE) liberada; fica fora de cenas, fotos de configuração e macros.
 - feat(firmware): o painel e o app descobrem, ao conectar, se a mesa está no firmware 1.0.3 ou mais novo (ela pede a verificação de conexão) ou num anterior, e mostram isso em Sistema > Mesa e em Configurações > Mesa. Com firmware anterior ao 1.0.3 o painel e o app só mostram a mesa (o mapa de ajustes é o do 1.0.3) e avisam que é preciso atualizar; o administrador não pode liberar a escrita nesse caso.
 - fix(sistema): o teste de conexão mostrava sempre "firmware 25.09.12", um texto fixo; agora mostra o firmware visto na conexão.
+- feat(retornos): EQ gráfico do AUX em tela cheia, com botão próprio (com a miniatura da curva) em vez de escondido no modal do compressor. Fader novo em todos os GEQ (retorno e saída): o valor anda o quanto o dedo andou (um toque não faz a banda pular), coluna inteira como área de toque, alça larga, escala de ±12 dB, toque duplo volta a 0 dB e setas do teclado de 0,5 em 0,5 dB. No celular em pé, uma linha por banda.
+- fix(app): a tela de conexão dizia "um controle por vez"; no firmware 1.0.3 a mesa aceita dois aparelhos juntos.
 - feat(evolucao): cada melhoria diz onde funciona (no app sem o PC, só com o PC, ou nos dois), com filtro; no app a tela abre mostrando o que funciona nele. Lista "A seguir" atualizada.
 - docs(mapa): gerador, tipos e faixas dos efeitos, 48 V, LINK L&R, SAVE/CALL de cena e contador de clientes mapeados na mesa real.
 
