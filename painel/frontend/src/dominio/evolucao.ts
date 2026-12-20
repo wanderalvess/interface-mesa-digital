@@ -23,6 +23,25 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.0",
+    data: "2026-12-20",
+    titulo: "Gerador de sinal para testar as caixas",
+    itens: [
+      { estado: "conferir", texto: "Gerador de sinal na Medição (só administrador): ruído branco, ruído rosa ou senoide para as saídas que você escolher, com volume até −20 dB, confirmação antes de ligar e desligar sozinho ao sair da tela. Falta ouvir com caixa ligada." },
+      { estado: "disponivel", texto: "Escrita do gerador liberada no servidor só para o administrador, sem entrar em cenas, fotos de configuração nem macros." },
+    ],
+  },
+  {
+    versao: "1.17.0",
+    data: "2026-12-19",
+    titulo: "Atualização pelo próprio app e mixer no celular",
+    itens: [
+      { estado: "disponivel", texto: "O app Android avisa quando sai uma versão nova e atualiza por dentro." },
+      { estado: "disponivel", texto: "No celular deitado, o mixer mostra os 24 canais de uma vez (Todos) ou 8 grandes (Grandes), à sua escolha." },
+      { estado: "disponivel", texto: "Retornos: mute e solo valem para o par de AUX linkado; compressor, detector e atraso do AUX editáveis." },
+    ],
+  },
+  {
     versao: "1.15.0",
     data: "2026-12-16",
     titulo: "Roteamento e preparo para a atualização da mesa",

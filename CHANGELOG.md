@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.18.0 - 2026-12-20
+
+- feat(medicao): gerador de sinal da mesa (ruído branco, ruído rosa e senoide) na tela Medição, só para o administrador. Confirma antes de ligar, limita o volume a −20 dB e desliga sozinho ao sair da tela.
+- feat(servidor): escrita do gerador (0x0AD1..0x0ADE) liberada; fica fora de cenas, fotos de configuração e macros.
+- docs(mapa): gerador, tipos e faixas dos efeitos, 48 V, LINK L&R, SAVE/CALL de cena e contador de clientes mapeados na mesa real.
+
 ## 1.17.1 - 2026-12-19
 
 - fix(retornos): no celular, com o par de AUX linkado, a janela "Ajustes do AUX" abria mais larga que a tela e cortava o X e os sliders.
