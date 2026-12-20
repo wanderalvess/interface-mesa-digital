@@ -6,6 +6,7 @@ import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
 import { modoDireto } from "../estado/modoDireto";
 import { CapturaMicrofone } from "../estado/microfone";
+import { GeradorSinal } from "./GeradorSinal";
 import { DetectorMicrofonia, espectroTercoOitava, FS_PADRAO } from "../dominio/rta";
 
 // Medição da sala (só administrador): espectro ao vivo (RTA) e teste com sweep (resposta, RT60).
@@ -451,6 +452,7 @@ export function Medicao() {
           )}
         </section>
       )}
+      <GeradorSinal />
     </section>
   );
 }

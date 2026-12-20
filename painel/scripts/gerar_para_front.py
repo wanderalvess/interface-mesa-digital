@@ -76,6 +76,12 @@ def ids_protocolo() -> dict:
             "entrada": [P.BASE_ROTEAMENTO_ENTRADA + i for i in range(P.NUM_ROTEAMENTO_ENTRADAS)],
             "saida": [P.BASE_ROTEAMENTO_SAIDA + i for i in range(P.NUM_ROTEAMENTO_SAIDAS)],
         },
+        # Gerador de sinal (SIGNAL): destino[0..7] = AUX1..8, destino[8] = LEFT, destino[9] = RIGHT.
+        "gerador": {
+            "liga": P.ID_GERADOR_LIGA, "modo": P.ID_GERADOR_MODO, "freq": P.ID_GERADOR_FREQ, "volume": P.ID_GERADOR_VOLUME,
+            "destino": [P.ID_GERADOR_DESTINO + i for i in range(10)],
+            "freq_min": P.GERADOR_FREQ_MIN, "freq_max": P.GERADOR_FREQ_MAX, "volume_max": P.GERADOR_VOLUME_MAX,
+        },
         "aux": {
             "master_fader": [nome("AUX{}_MASTER_FADER", k) for k in aux],
             "mute": [nome("AUX{}_MUTE", k) for k in aux],

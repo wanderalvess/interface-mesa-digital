@@ -235,7 +235,7 @@ class GerenciadorCenas:
     @staticmethod
     def _eh_roteamento(pid: int) -> bool:
         pinfo = obter_parametro(int(pid))
-        return pinfo is not None and pinfo.tipo == "roteamento"
+        return pinfo is not None and pinfo.tipo in ("roteamento", "gerador")
 
     @staticmethod
     def _canal_do_parametro(pid: int) -> Optional[int]:

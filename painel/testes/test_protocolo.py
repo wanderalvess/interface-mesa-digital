@@ -204,7 +204,7 @@ class TestMapaIDs:
         # Mídia: 3 controles (status, trava, modo) = 3 controles
         # GEQ da saída (2 lados * (15 bandas + ON)) = 32, Hi-Z dos CH1 e CH2 = 2, LINKs (somente leitura) = 2: 35 controles
         # Total = 1338 parâmetros permitidos
-        assert len(todos) == 2371  # 2355 + 16: fase e modo (subgrupo, limiter, ceiling) dos 8 AUX e atraso do AUX gravável (firmware 1.0.3); 2337 + 18: GEQ de insert A e B (firmware 1.0.3); 2331 + 6: solo do DIGI (4), modo de solo e limpar solo (firmware 1.0.3); 2223 + 108: balance dos envios (26 fontes × 4 pares) e PAN dos 4 pares de AUX linkados (firmware 1.0.3); 2221 + 2: RTA da mesa (0x0CD7) e canal selecionado (0x003A), firmware 1.0.3; 2149 + 72: detector e sidechain do gate e do compressor dos 24 canais (firmware 1.0.3, app oficial 2026-12-18); 2117 + 32: roteamento SYSTEM > INPUT (24) e OUTPUT (8), IDs 0x0B2F..0x0B48 e 0x0B49..0x0B50 (mesa real 2026-12-15); 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
+        assert len(todos) == 2385  # 2371 + 14: gerador de sinal SIGNAL (liga, modo, frequência, volume e 10 destinos, mesa real 2026-12-19); 2355 + 16: fase e modo (subgrupo, limiter, ceiling) dos 8 AUX e atraso do AUX gravável (firmware 1.0.3); 2337 + 18: GEQ de insert A e B (firmware 1.0.3); 2331 + 6: solo do DIGI (4), modo de solo e limpar solo (firmware 1.0.3); 2223 + 108: balance dos envios (26 fontes × 4 pares) e PAN dos 4 pares de AUX linkados (firmware 1.0.3); 2221 + 2: RTA da mesa (0x0CD7) e canal selecionado (0x003A), firmware 1.0.3; 2149 + 72: detector e sidechain do gate e do compressor dos 24 canais (firmware 1.0.3, app oficial 2026-12-18); 2117 + 32: roteamento SYSTEM > INPUT (24) e OUTPUT (8), IDs 0x0B2F..0x0B48 e 0x0B49..0x0B50 (mesa real 2026-12-15); 2113 + 4: máscara dos AUX 5..8 dos 4 grupos de mute (base+2, 2026-12-15); 2041 + 72: processamento do DIGI L e R (gate, compressor, bypass/HP/LP/modos e 5 bandas do EQ; canais 25 e 26, mesa real 2026-12-15); 2017 + 24: bypass do EQ dos 24 canais (ID 0x0064 + 62*(c-1), 0 = bypass ligado; mesa real 2026-12-15); 2013 + 4: tipo/inclinação do HP e do LP do Master L e R (2026-12-14); 1993 + 20: tipo/inclinação do HP e do LP dos AUX 1..8 e dos FX1/FX2 (2026-12-14); 1945 + 48: tipo/inclinação do HP e do LP dos 24 canais (2026-12-14); 1945 = 1921 + 24: LP dos 24 canais (2026-12-14), HP/LP dos FX liberados (sem mudar a contagem); 1885 + 36: tipo (leitura), parâmetros 1 e 2 e PEQ (bypass, HP, LP, 4 bandas) dos retornos FX1 e FX2 (2026-12-14); 1701 + 184: bypass, HP, LP e PEQ de 7 bandas dos AUX 1..8 liberados (2026-12-14); 1683 + 18: envios do DIGI para AUX1..8 e MAIN (2026-12-06); 1611 + 72: gate attack, decay e hold dos 24 canais (2026-12-05); antes +6: DIGI pan, atraso e fase
         for pid in todos:
             info = obter_parametro(pid)
             assert info is not None
@@ -1373,3 +1373,18 @@ class TestFirmware103Insert:
         validar_parametro(0x2009, 1)
         with pytest.raises(ValueError):
             validar_parametro(0x2008, 2)
+
+
+def test_gerador_de_sinal_liberado_com_volume_limitado():
+    from painel.servidor import protocolo as P
+
+    for pid in (P.ID_GERADOR_LIGA, P.ID_GERADOR_MODO, P.ID_GERADOR_FREQ, P.ID_GERADOR_VOLUME, *range(P.ID_GERADOR_DESTINO, P.ID_GERADOR_DESTINO + 10)):
+        assert P.eh_id_permitido(pid)
+    P.validar_parametro(P.ID_GERADOR_VOLUME, 800)
+    for pid, valor in ((P.ID_GERADOR_VOLUME, 1001), (P.ID_GERADOR_FREQ, 19), (P.ID_GERADOR_MODO, 4), (P.ID_GERADOR_LIGA, 2)):
+        try:
+            P.validar_parametro(pid, valor)
+        except ValueError:
+            continue
+        raise AssertionError(f"0x{pid:04x}={valor} devia ser rejeitado")
+    assert P.obter_parametro(P.ID_GERADOR_LIGA).tipo == "gerador"

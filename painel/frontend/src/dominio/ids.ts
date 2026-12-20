@@ -155,7 +155,7 @@ export const idsCompSaida = (campo: "on" | "ratio" | "attack" | "release" | "thr
 export const ID_MEDIA_MODO: number = ids.media.modo;
 export const ID_MASTER = ids.master;
 
-/** LINK L&R do master na mesa (16 = ligado). Só leitura: a escrita ainda não foi confirmada na mesa. */
+/** LINK L&R do master na mesa (16 = ligado). Só leitura no painel: o app oficial copia L para R ao ligar. */
 export const ID_LINK_MAIN = 0x0bf0;
 
 /**
@@ -172,3 +172,15 @@ export const posicaoNoRoteamento = (id: number): number => {
   const i = roteamento.entrada.indexOf(id);
   return i >= 0 ? i + 1 : roteamento.saida.indexOf(id) + 1;
 };
+
+/** Gerador de sinal SIGNAL (mapeado em 2026-12-19). Faz som nas saídas escolhidas. */
+const gerador = (ids as unknown as { gerador: { liga: number; modo: number; freq: number; volume: number; destino: number[]; freq_min: number; freq_max: number; volume_max: number } }).gerador;
+export const ID_GERADOR_LIGA = gerador.liga;
+export const ID_GERADOR_MODO = gerador.modo;
+export const ID_GERADOR_FREQ = gerador.freq;
+export const ID_GERADOR_VOLUME = gerador.volume;
+/** Destinos do gerador: posição 0..7 = AUX1..AUX8, 8 = LEFT, 9 = RIGHT. */
+export const IDS_GERADOR_DESTINO: number[] = gerador.destino;
+export const GERADOR_FREQ_MIN = gerador.freq_min;
+export const GERADOR_FREQ_MAX = gerador.freq_max;
+export const GERADOR_VOLUME_MAX = gerador.volume_max;

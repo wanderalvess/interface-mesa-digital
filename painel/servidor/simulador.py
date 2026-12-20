@@ -96,6 +96,9 @@ class SimuladorMesa:
                     "threshold": 0, "gain": 1200}.get(tipo[len("comp_saida_"):])
         if tipo == "origem":
             return 1  # entrada analógica
+        if tipo == "gerador":
+            # Fábrica do SIGNAL: desligado, sem modo, 1 kHz, -40 dB, todos os destinos marcados.
+            return {"GERADOR_LIGA": 0, "GERADOR_MODO": 0, "GERADOR_FREQ": 1000, "GERADOR_VOLUME": 800}.get(pinfo.nome, 1200)
         if tipo == "roteamento":
             # Fábrica: identidade (canal lógico n recebe o físico n; saída física n leva o lógico n).
             return pinfo.id - (BASE_ROTEAMENTO_ENTRADA if canal == "rot_entrada" else BASE_ROTEAMENTO_SAIDA) + 1

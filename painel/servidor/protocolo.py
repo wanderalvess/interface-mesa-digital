@@ -229,6 +229,14 @@ IDS_SOLO_FX = (0x0B5F, 0x0B60, 0x0B8C, 0x0B8D)
 ID_MODO_SOLO = 0x2008      # 0 = um por vez (LAST SOLO), 1 = vários juntos (MIX SOLO)
 ID_LIMPAR_SOLO = 0x2009    # gravar 1 apaga todos os solos (a própria mesa responde com os solos zerados)
 ID_LINK_MAIN = 0x0BF0          # LINK L&R do master (16 = ligado, confirmado pela varredura; somente leitura)
+ID_GERADOR_LIGA = 0x0AD1        # gerador de sinal: 0 = desligado, 1 = ligado
+ID_GERADOR_MODO = 0x0AD2        # 0 nenhum, 1 WHITE, 2 PINK, 3 SINE
+ID_GERADOR_FREQ = 0x0AD3        # Hz direto (a mesa não limita; o painel usa 20..20000)
+ID_GERADOR_VOLUME = 0x0AD4      # mesma escala dos faders (800 = -40 dB)
+ID_GERADOR_DESTINO = 0x0AD5     # 0x0AD5..0x0ADC = AUX1..AUX8, 0x0ADD = LEFT, 0x0ADE = RIGHT (1200 = selecionado)
+GERADOR_FREQ_MIN = 20
+GERADOR_FREQ_MAX = 20000
+GERADOR_VOLUME_MAX = 1000       # -20 dB
 # Compressor da saída MAIN L (CONFIRMADO na mesa real em 2026-11-13; R = L + 0x6D):
 # ON=0x09FA (1 = ligado), ratio=+1 (100 = 1:1), attack=+2 (0,1 ms; faixa vista 30..2532), release=+3 (0,1 ms; 5000 = 500 ms),
 # threshold=+4 (0,1 dB, bit 15 = negativo), gain=+5 (1200 = 0 dB). IDs de attack, release, threshold e gain CONFIRMADOS
@@ -1496,6 +1504,22 @@ def _gerar_mapa_parametros() -> Dict[int, ParametroInfo]:
             nome=f"ROT_SAIDA_FISICA_{a}", descricao=f"Roteamento OUTPUT: canal lógico (AUX) que sai pela saída física {a} (0 = nenhum)",
             somente_leitura=False,
         )
+
+    # Gerador de sinal SIGNAL (mapeado e testado na mesa em 2026-12-19, ver docs/mapeamento_restante.md seção 8.1).
+    # Faz SOM nas saídas escolhidas: nunca entra em cena, foto de configuração nem macro (tipo "gerador").
+    # O volume é limitado a -20 dB (1000) por segurança: o app oficial deixa subir mais, mas ninguém precisa disso num teste.
+    for pid, nome, mn, mx, desc in (
+        (ID_GERADOR_LIGA, "GERADOR_LIGA", 0, 1, "Liga/desliga o gerador de sinal (0 = desligado)"),
+        (ID_GERADOR_MODO, "GERADOR_MODO", 0, 3, "Modo do gerador: 0 nenhum, 1 branco, 2 rosa, 3 senoide"),
+        (ID_GERADOR_FREQ, "GERADOR_FREQ", GERADOR_FREQ_MIN, GERADOR_FREQ_MAX, "Frequência da senoide em Hz"),
+        (ID_GERADOR_VOLUME, "GERADOR_VOLUME", 0, GERADOR_VOLUME_MAX, "Volume do gerador (800 = -40 dB; limitado a -20 dB)"),
+    ):
+        mapa[pid] = ParametroInfo(id=pid, canal="gerador", tipo="gerador", min_val=mn, max_val=mx, nome=nome, descricao=desc)
+    for i in range(10):
+        pid = ID_GERADOR_DESTINO + i
+        nome_dest = f"AUX{i + 1}" if i < 8 else ("LEFT" if i == 8 else "RIGHT")
+        mapa[pid] = ParametroInfo(id=pid, canal="gerador", tipo="gerador", min_val=0, max_val=1200,
+                                  nome=f"GERADOR_DESTINO_{nome_dest}", descricao=f"Destino do gerador: {nome_dest} (1200 = selecionado, 0 = não)")
 
     return mapa
 
