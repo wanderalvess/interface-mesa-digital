@@ -1,3 +1,4 @@
+import { firmwareMesa } from "./firmware";
 import { motivoSoLeitura } from "./modoSeguro";
 import { batch, signal, type Signal } from "@preact/signals";
 import type { Cena, MensagemServidor } from "../api/tipos";
@@ -74,6 +75,7 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
         if (msg.modo_demo !== undefined) modoDemo.value = Boolean(msg.modo_demo);
         definirStatus(msg.conectado, msg.estado_lido);
         motivoSoLeitura.value = msg.so_leitura ?? null;
+        firmwareMesa.value = msg.conectado ? (msg.firmware ?? null) : null;
         if (msg.ip_mesa) ipMesa.value = msg.ip_mesa;
         if (msg.conexao_id) minhaConexao.value = msg.conexao_id;
         if (msg.nomes) nomes.value = msg.nomes;
@@ -90,6 +92,7 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
     case "status_conexao":
       definirStatus(msg.conectado, msg.estado_lido, msg.motivo);
       motivoSoLeitura.value = msg.conectado ? (msg.so_leitura ?? null) : null;
+      firmwareMesa.value = msg.conectado ? (msg.firmware ?? null) : null;
       break;
     case "estado_lido":
       estadoLido.value = Boolean(msg.estado_lido);
@@ -138,6 +141,7 @@ export function resetarMesa(): void {
     mesaConectada.value = false;
     motivoMesaFora.value = null;
     motivoSoLeitura.value = null;
+    firmwareMesa.value = null;
     estadoLido.value = false;
     modoDemo.value = false;
     nomes.value = {};

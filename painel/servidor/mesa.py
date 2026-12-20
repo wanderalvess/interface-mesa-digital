@@ -100,6 +100,8 @@ from painel.servidor.protocolo import (
     quadro_media,
     quadro_set,
     validar_parametro,
+    FIRMWARE_ANTIGO,
+    FIRMWARE_NOVO,
     COMANDOS_MEDIA,
     TIPO_CONSULTA,
     TIPO_ESCRITA,
@@ -156,7 +158,14 @@ class MesaDesconectadaError(ConnectionError):
 
 
 class MesaSomenteLeituraError(MesaDesconectadaError):
-    """Comando recusado porque a mesa parece ser de outro modelo (o painel só conhece a AXIOS 24S). Nada foi enviado."""
+    """Comando recusado porque o painel só olha a mesa: firmware anterior ao 1.0.3 ou mesa de outro modelo. Nada foi enviado."""
+
+
+# Mesa com firmware anterior ao 1.0.3: o painel só olha, e o administrador NÃO pode liberar (o mapa inteiro é do 1.0.3).
+MOTIVO_FIRMWARE_ANTIGO = (
+    "A mesa está com firmware anterior ao 1.0.3. Este painel foi feito para o 1.0.3 e, nas versões anteriores, vários ajustes "
+    "ficam em outros números: mexer por aqui poderia mudar o ajuste errado. O painel só mostra a mesa até ela ser atualizada para o 1.0.3."
+)
 
 
 MODELO_DO_PAINEL = "AXIOS24S"
@@ -272,6 +281,8 @@ class ClienteMesa:
         self.motivo_desconexao: Optional[str] = None
         # Modelo lido na página da mesa e, se for outro que não a 24S, por que o painel só olha.
         self.modelo_da_mesa: Optional[str] = None
+        # Família do firmware vista no handshake desta conexão: FIRMWARE_NOVO (1.0.3+), FIRMWARE_ANTIGO ou None (sem sidecar: não sabe).
+        self.firmware: Optional[str] = None
         self.motivo_so_leitura: Optional[str] = None
         self.modelo_liberado: bool = False  # o administrador confirmou que pode escrever mesmo assim (vale até reiniciar o painel)
         self._modelo_verificado: bool = False
@@ -459,6 +470,7 @@ class ClienteMesa:
             uri = f"ws://{self.ip}:{self.porta}/"
             codigo: Optional[int] = None
             try:
+                self.firmware = None
                 via_sidecar = type(self).usar_sidecar and self.ip not in ENDERECOS_LOCAIS
                 if via_sidecar:
                     await self._iniciar_sidecar()
@@ -607,6 +619,11 @@ class ClienteMesa:
                 raise SidecarErro("Sidecar não ficou pronto a tempo") from None
             if linha is None:
                 raise SidecarErro(f"Sidecar encerrou sem ficar pronto (mesa inalcançável?)", codigo=codigo)
+            if linha.startswith("FIRMWARE "):
+                familia = linha.split()[1] if len(linha.split()) > 1 else ""
+                self.firmware = familia if familia in (FIRMWARE_NOVO, FIRMWARE_ANTIGO) else None
+                self._log(f"Firmware da mesa: {'1.0.3 ou mais novo' if self.firmware == FIRMWARE_NOVO else 'anterior ao 1.0.3' if self.firmware else 'não identificado'}")
+                continue
             if linha.startswith("PRONTO "):
                 self._porta_sidecar = int(linha.split()[1])
                 break
@@ -806,6 +823,8 @@ class ClienteMesa:
         import time as _time
         if not 1 <= canal <= 25:
             raise ValueError(f"Canal {canal} inválido para o RTA (1..24, 25 = DIGI).")
+        if self.firmware == FIRMWARE_ANTIGO:
+            raise MesaSomenteLeituraError("O RTA da mesa só existe no firmware 1.0.3 ou mais novo.")
         self._rta_ate = _time.time() + self.validade_rta
         if self.rta_canal == canal and self._tarefa_rta is not None and not self._tarefa_rta.done():
             return
@@ -861,7 +880,10 @@ class ClienteMesa:
             await self._rta_encerrar()
 
     def _checar_escrita_permitida(self) -> None:
-        """Recusa escrever enquanto o modelo não foi conferido ou se a mesa parece ser de outro modelo."""
+        """Recusa escrever com firmware anterior ao 1.0.3 (sem exceção), enquanto o modelo não foi conferido ou se a mesa
+        parece ser de outro modelo (este último o administrador pode liberar)."""
+        if self.firmware == FIRMWARE_ANTIGO:
+            raise MesaSomenteLeituraError(MOTIVO_FIRMWARE_ANTIGO)
         if not self.verificar_modelo or self.modelo_liberado:
             return
         if self.motivo_so_leitura:
@@ -975,6 +997,9 @@ class ClienteMesa:
         """
         if self.verificar_modelo and not self.modelo_liberado and self.conectado and (self.motivo_so_leitura or not self._modelo_verificado):
             self._log(f"Escrita em 0x{pid:04x} descartada: modelo da mesa não conferido ou diferente.")
+            return
+        if self.firmware == FIRMWARE_ANTIGO:
+            self._log(f"Escrita em 0x{pid:04x} descartada: mesa com firmware anterior ao 1.0.3.")
             return
         if self._websocket is not None and self.conectado:
             try:

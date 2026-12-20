@@ -33,7 +33,7 @@ IP_FALSO = "127.0.0.2"  # fora de ENDERECOS_LOCAIS: força o caminho do sidecar
 
 
 class MesaFalsa:
-    """Mesa 1.0.3 de mentira: desafio A1, espera A2, responde A3. `modo`: 'ok' | 'fecha1008' | 'muda'."""
+    """Mesa 1.0.3 de mentira: desafio A1, espera A2, responde A3. `modo`: 'ok' | 'fecha1008' | 'muda' | 'antiga' (sem desafio)."""
 
     def __init__(self, modo: str = "ok"):
         self.modo = modo
@@ -46,6 +46,13 @@ class MesaFalsa:
         self.conexoes += 1
         if self.modo == "fecha1008":
             await ws.close(1008, "origin")
+            return
+        if self.modo == "antiga":  # firmware anterior ao 1.0.3: não pede handshake, só recebe
+            try:
+                async for msg in ws:
+                    self.recebidos.append(bytes(msg))
+            except websockets.ConnectionClosed:
+                pass
             return
         await ws.send(DESAFIO)
         try:
@@ -89,6 +96,7 @@ async def test_sidecar_faz_handshake_e_so_entrega_com_a_mesa_pronta(com_sidecar)
             # O Python só conectou no proxy depois do 0xA3: a mesa já recebeu a resposta 0xA2.
             assert any(m[2] == 0xA2 for m in mesa.recebidos)
             assert await esperar(lambda: any(m[2] == 0x06 for m in mesa.recebidos))  # quadros do Python passam
+            assert c.firmware == "novo"  # pediu o handshake: 1.0.3 ou mais novo
             proc = c._sidecar_proc
             assert proc is not None and proc.poll() is None
         assert c._sidecar_proc is None
@@ -185,3 +193,22 @@ async def test_simulador_local_nao_usa_sidecar(monkeypatch):
 def test_sidecar_erro_carrega_codigo_e_motivo():
     e = SidecarErro("x", codigo=1008, motivo="m")
     assert e.codigo == 1008 and e.motivo == "m" and isinstance(e, OSError)
+
+
+@precisa_sidecar
+@pytest.mark.asyncio
+async def test_mesa_sem_desafio_e_firmware_antigo_e_nada_e_escrito(com_sidecar):
+    from painel.servidor.mesa import MesaSomenteLeituraError
+    from painel.servidor.protocolo import obter_id
+
+    async with MesaFalsa("antiga") as mesa:
+        async with ClienteMesa(ip=IP_FALSO, porta=mesa.porta, intervalo_batimento=0.3, reconexao_inicial=0.5) as c:
+            assert await esperar(lambda: c.conectado)
+            assert c.firmware == "antigo"
+            with pytest.raises(MesaSomenteLeituraError):
+                await c.definir(obter_id(1, "fader"), 900)
+            await asyncio.sleep(0.5)
+            escritas = [m.hex() for m in mesa.recebidos if len(m) > 2 and m[2] == 0x03]
+            # Nenhuma escrita chegou à mesa: nem a do Python nem as do motor da Duonn (ele pega a trava do player, 0x0CE5,
+            # que no firmware antigo é outro ajuste).
+            assert not escritas

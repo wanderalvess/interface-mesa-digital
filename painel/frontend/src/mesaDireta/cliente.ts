@@ -2,6 +2,8 @@
 // Espelha painel/servidor/mesa.py (ClienteMesa): batimento de 1 s, medidores a 10 Hz, leitura inicial em lotes
 // de 30 IDs com repetição, reconexão com espera dobrando, limite de 20 escritas por segundo por ID, e a regra
 // de ouro: NUNCA escrever ao conectar (só ler).
+import type { FamiliaFirmware } from "../api/tipos";
+import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
 import ids from "../api/gerado/ids-protocolo.json";
 import { CODIGO_MOTOR_AUSENTE, CODIGO_SEM_CONFIRMACAO } from "./motorDuonn";
 import { criarSocketPadrao } from "./socketPadrao";
@@ -49,6 +51,14 @@ export class MesaDesconectadaError extends Error {
   }
 }
 
+/** Mesa com firmware anterior ao 1.0.3: o mapa do app é do 1.0.3, então nada é escrito (igual ao servidor do PC). */
+export class FirmwareAntigoError extends Error {
+  constructor() {
+    super(MOTIVO_FIRMWARE_ANTIGO);
+    this.name = "FirmwareAntigoError";
+  }
+}
+
 /**
  * Códigos de fechamento com que a mesa recusa ou derruba um controle. A interface nova da Duonn (2027) espera 2 s
  * depois de 1008 e 3 s depois de 1013: sinal de que o firmware novo fecha assim quando outro aparelho já está no
@@ -82,6 +92,8 @@ export interface SocketMesa {
   onerror: ((e: unknown) => void) | null;
   send(dados: Uint8Array): void;
   close(): void;
+  /** Família do firmware vista no handshake (só o socket do app sabe). Ausente = não identificado. */
+  firmware?: FamiliaFirmware | null;
 }
 
 export interface OpcoesClienteMesa {
@@ -127,6 +139,8 @@ export class ClienteMesaDireta {
   private espera: number;
   /** Por que a última conexão caiu, em texto para a pessoa (null = sem motivo conhecido). */
   motivoDesconexao: string | null = null;
+  /** Firmware da mesa desta conexão ("novo" = 1.0.3+, "antigo" = anterior, null = não identificado). */
+  firmware: FamiliaFirmware | null = null;
   ultimoCodigoFechamento: number | undefined;
   private timers: Array<ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>> = [];
   private reconexao: ReturnType<typeof setTimeout> | null = null;
@@ -211,7 +225,7 @@ export class ClienteMesaDireta {
       else v = (valor & 0x7fff) | ((this.estado.get(id) ?? 0) & 0x8000);
     }
     validarParametro(id, ehEnvio ? v & 0x7fff : v);
-    if (!this.conectado) throw new MesaDesconectadaError();
+    this.checarEscrita();
 
     if (espelhar) {
       if (ESPELHADOS_L.has(id)) this.definir(id + OFFSET_MASTER_R, valor, false);
@@ -251,9 +265,15 @@ export class ClienteMesaDireta {
     return (this.op.esperar ?? dormir)(ms);
   }
 
+  /** Pode escrever agora? Desconectada ou com firmware anterior ao 1.0.3, recusa (nada é enviado). */
+  private checarEscrita(): void {
+    if (!this.conectado) throw new MesaDesconectadaError();
+    if (this.firmware === "antigo") throw new FirmwareAntigoError();
+  }
+
   /** "Silenciar tudo": muta os 24 canais e o Master, guardando o mute de antes para o "desfazer". */
   silenciarTudo(): void {
-    if (!this.conectado) throw new MesaDesconectadaError();
+    this.checarEscrita();
     const idsMute = [...canais.mute!, ids.master.mute_l, ids.master.mute_r];
     // Sem leitura real do canal, o "antes" vale como mutado (o mais seguro).
     this.mutesAntesDeSilenciar ??= new Map(idsMute.map((id) => [id, this.conhecidos.has(id) ? (this.estado.get(id) ?? MUTE_MUTADO) : MUTE_MUTADO]));
@@ -372,6 +392,7 @@ export class ClienteMesaDireta {
 
     sock.onopen = () => {
       if (this.socket !== sock || minha !== this.geracao) return;
+      this.firmware = sock.firmware ?? null;
       this.conectado = true;
       this.motivoDesconexao = null;
       this.espera = this.op.reconexaoInicialMs ?? 1000;
@@ -459,7 +480,8 @@ export class ClienteMesaDireta {
   /** Comando de transporte de mídia (play, próxima, gravar...). No máximo um a cada 300 ms, como o servidor do PC. */
   enviarMidia(comando: string): void {
     const quadro = quadroMedia(comando);
-    if (!this.conectado || !this.socket) throw new MesaDesconectadaError();
+    if (!this.socket) throw new MesaDesconectadaError();
+    this.checarEscrita();
     const agora = Date.now();
     if (agora - this.ultimaMidia < 300) return;
     this.ultimaMidia = agora;
@@ -477,7 +499,8 @@ export class ClienteMesaDireta {
 
   rtaPedir(canal: number): void {
     if (!Number.isInteger(canal) || canal < 1 || canal > 25) throw new Error(`Canal ${canal} inválido para o RTA (1..24, 25 = DIGI).`);
-    if (!this.conectado || !this.socket) throw new MesaDesconectadaError();
+    if (!this.socket) throw new MesaDesconectadaError();
+    this.checarEscrita();
     this.rtaAte = Date.now() + 5000;
     if (this.rtaCanal === canal && this.timerRta !== null) return;
     if (this.rtaCanal === null) {
@@ -518,6 +541,7 @@ export class ClienteMesaDireta {
   }
 
   private enviarEscrita(id: number, valor: number): void {
+    if (this.firmware === "antigo") return; // última barreira: nada de escrita numa mesa de firmware anterior
     if (this.socket) this.enviar(this.socket, quadroSet(id, valor, false));
   }
 

@@ -13,6 +13,7 @@ import { atualizacao, conferirAtualizacao } from "../estado/atualizacao";
 import { mostrarAviso } from "../estado/avisos";
 import { conexao, iniciarTempoReal, sair } from "../estado/controlador";
 import { ipMesa, modoDemo } from "../estado/mesa";
+import { LinhaFirmware } from "../componentes/LinhaFirmware";
 import { instalado, instalar, origemSegura, podeInstalar } from "../estado/pwa";
 import { admin, usuario } from "../estado/sessao";
 import { rotuloPapel } from "../dominio/perfis";
@@ -354,6 +355,7 @@ export function Sistema() {
                   ? "Simulação local ativa · Todos os controles liberados para teste"
                   : `Duonn AXIOS 24S · endereço ${ipMesa.value}:8088`}
               </span>
+              <LinhaFirmware />
               {conexao.value === "mesa_fora" && (
                 <Botao
                   variante="primario"
@@ -591,7 +593,7 @@ export function Sistema() {
               />
               <Item
                 titulo="Novidades"
-                sub="O que mudou em cada versão do painel"
+                sub="O que mudou em cada versão e onde funciona (app ou PC)"
                 aoClicar={() => setAberto("novidades")}
               />
               <Item

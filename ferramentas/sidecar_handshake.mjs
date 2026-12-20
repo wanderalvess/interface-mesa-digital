@@ -8,6 +8,7 @@
 // Vida curta, UMA conexão com a mesa: o painel Python sobe um sidecar por conexão e, quando a mesa fecha, o sidecar
 // repassa o código de fechamento ao Python e sai (quem faz a espera/backoff é o Python; o sidecar nunca reconecta).
 // Também sai sozinho se o stdin fechar (Python morreu). O estado sai em linhas no stdout:
+//   FIRMWARE novo|antigo  logo antes do PRONTO: a mesa pediu o handshake (firmware 1.0.3 ou mais novo) ou não (anterior)
 //   PRONTO <porta>        handshake feito: o Python já pode conectar em ws://127.0.0.1:<porta>/
 //   FECHOU <codigo>       a mesa fechou a conexão (antes ou depois do PRONTO)
 //   ERRO <motivo>         sem-conexao | sem-confirmacao | blobs | python-nao-veio
@@ -142,10 +143,36 @@ const ENOENT = 44, EBADF = 8, ENOSYS = 52;
 
 let ger = 0, mesaAberta = false, wsMesa = null;
 
+// O motor da Duonn manda quadros próprios assim que conecta (ex.: pega a trava do player, ID 0x0CE5 no mapa do 1.0.3).
+// Numa mesa anterior ao 1.0.3 esse número é outro ajuste. Por isso o motor só fala com a mesa DEPOIS que ela pede o
+// handshake (0xA1): até lá o que ele manda fica na fila; com o desafio, a fila sai na ordem; sem desafio (firmware
+// antigo), a fila é jogada fora e o motor fica calado (o Python fala sozinho, como antes do 1.0.3).
+let filaMotor = [];
+let motorLiberado = false;
+let motorCalado = false;
+
 function enviaParaMesa(b) {
+  if (motorCalado) return;
+  if (!motorLiberado) { filaMotor.push(b); return; }
   if (wsMesa && wsMesa.readyState === 1) {
     wsMesa.send(b);
   }
+}
+
+function liberarMotor() {
+  if (motorLiberado || motorCalado) return;
+  motorLiberado = true;
+  const fila = filaMotor;
+  filaMotor = [];
+  for (const b of fila) enviaParaMesa(b);
+}
+
+function calarMotor() {
+  if (motorCalado) return;
+  motorCalado = true;
+  if (filaMotor.length) log(`Firmware antigo: ${filaMotor.length} quadro(s) do motor descartados (não vão para a mesa)`);
+  filaMotor = [];
+  if (timer) { clearInterval(timer); timer = null; }
 }
 
 const env = {
@@ -244,9 +271,11 @@ let timerPython = null;
 function marcarPronta() {
   if (prontoEmitido || saindo) return;
   prontoEmitido = true;
+  if (!desafioVisto) calarMotor();
   if (timerHandshake) clearTimeout(timerHandshake);
   // Espera 1 tick (200ms) para o WASM derivar a chave de sessão
   setTimeout(() => {
+    linha(`FIRMWARE ${desafioVisto ? 'novo' : 'antigo'}`);
     chaveSipHash = lerChaveSipHash();
     if (chaveSipHash) {
       log(`Chave SipHash extraída (${chaveSipHash.toString('hex').substring(0, 8)}...)`);
@@ -283,10 +312,11 @@ wsMesa.on('message', (data) => {
   const b = new Uint8Array(data);
   if (b.length < 3) return;
   const tipo = b[2];
+  if (tipo === 0xA1 && !motorCalado) desafioVisto = true;
   recebeNoWasm(b);
+  if (desafioVisto) liberarMotor();
   if (TIPOS_HANDSHAKE.has(tipo)) {
     if (tipo === 0xA1) {
-      desafioVisto = true;
       armar(8000, () => { linha('ERRO sem-confirmacao'); sair(4); });
     } else if (tipo === 0xA3) {
       marcarPronta();

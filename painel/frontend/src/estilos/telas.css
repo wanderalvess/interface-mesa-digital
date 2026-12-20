@@ -259,6 +259,14 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .chip-evolucao-disponivel { color: var(--ok, inherit); border-color: var(--ok, var(--borda)); }
 .chip-evolucao-conferir { color: var(--aviso, inherit); border-color: var(--aviso, var(--borda)); }
 .chip-evolucao-proximo { color: var(--texto-suave, inherit); }
+/* Onde a melhoria funciona: cor neutra, só a borda muda (o chip de estado já usa as cores de ok/aviso). */
+.chip-onde { color: var(--texto-secundario, inherit); }
+.chip-onde-app { border-color: var(--cor-destaque, var(--borda)); color: var(--cor-destaque, inherit); }
+.chip-onde-pc { border-style: dashed; }
+.evolucao-legenda { margin: 0 0 0.5rem; }
+.evolucao-filtro { margin-bottom: 0.75rem; width: max-content; max-width: 100%; }
+.evolucao-filtro .aba { white-space: nowrap; }
+.linha-firmware { margin: 0.25rem 0 0; }
 
 /* Ajuda: glossário */
 .cartao .glossario { display: grid; grid-template-columns: 1fr; gap: var(--esp-3); margin: 0; }
@@ -372,3 +380,5 @@ body:has(.modal-fundo) .avisos { top: var(--esp-2); bottom: auto; }
 .rota-dono { min-width: 5.5rem; font-weight: 600; }
 .rota-trava { display: grid; gap: var(--esp-2, 0.5rem); padding: var(--esp-3, 0.75rem); border: 1px solid var(--borda-suave); border-radius: var(--raio-md, 0.5rem); }
 .rota-trava-campo { display: grid; gap: 0.25rem; }
+.notas-tecnicas { margin-top: 1rem; border-top: 1px solid var(--borda-suave); padding-top: 0.75rem; }
+.notas-tecnicas > summary { cursor: pointer; color: var(--texto-secundario); min-height: 32px; }

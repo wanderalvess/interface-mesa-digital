@@ -229,6 +229,12 @@ IDS_SOLO_FX = (0x0B5F, 0x0B60, 0x0B8C, 0x0B8D)
 ID_MODO_SOLO = 0x2008      # 0 = um por vez (LAST SOLO), 1 = vários juntos (MIX SOLO)
 ID_LIMPAR_SOLO = 0x2009    # gravar 1 apaga todos os solos (a própria mesa responde com os solos zerados)
 ID_LINK_MAIN = 0x0BF0          # LINK L&R do master (16 = ligado, confirmado pela varredura; somente leitura)
+# Firmware: a mesa 1.0.3 ou mais nova pede o handshake (0xA1) ao conectar; a anterior não. O mapa de IDs deste painel é o do
+# 1.0.3: na atualização, blocos inteiros mudaram de lugar (mídia +0x70, blocos novos a partir de 0x0BC0, faixa 0x2000+) e várias
+# faixas mudaram (gate, compressor). Numa mesa anterior, escrever com este mapa pode mexer no ajuste errado: o painel só olha.
+FIRMWARE_NOVO = "novo"          # 1.0.3 ou mais novo (pediu o handshake)
+FIRMWARE_ANTIGO = "antigo"      # anterior ao 1.0.3 (não pediu)
+
 ID_GERADOR_LIGA = 0x0AD1        # gerador de sinal: 0 = desligado, 1 = ligado
 ID_GERADOR_MODO = 0x0AD2        # 0 nenhum, 1 WHITE, 2 PINK, 3 SINE
 ID_GERADOR_FREQ = 0x0AD3        # Hz direto (a mesa não limita; o painel usa 20..20000)

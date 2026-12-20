@@ -3,9 +3,14 @@
 
 export type EstadoEvolucao = "disponivel" | "conferir" | "proximo";
 
+/** Onde a melhoria funciona: no app Android ligado direto na mesa, só com o PC (painel do computador) ou nos dois. */
+export type OndeFunciona = "ambos" | "pc" | "app";
+
 export interface ItemEvolucao {
   texto: string;
   estado: EstadoEvolucao;
+  /** Padrão: "ambos". */
+  onde?: OndeFunciona;
 }
 
 export interface VersaoEvolucao {
@@ -14,6 +19,17 @@ export interface VersaoEvolucao {
   titulo: string;
   itens: ItemEvolucao[];
 }
+
+export const ROTULO_ONDE: Record<OndeFunciona, string> = {
+  ambos: "No app e no PC",
+  pc: "Só com o PC",
+  app: "Só no app",
+};
+
+export const ondeDe = (i: ItemEvolucao): OndeFunciona => i.onde ?? "ambos";
+
+/** O item vale para quem está no app (sem o PC)? */
+export const valeNoApp = (i: ItemEvolucao): boolean => ondeDe(i) !== "pc";
 
 export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
   disponivel: "Disponível",
@@ -25,20 +41,30 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
     versao: "1.18.0",
     data: "2026-12-20",
-    titulo: "Gerador de sinal para testar as caixas",
+    titulo: "Gerador de sinal e aviso de firmware",
     itens: [
-      { estado: "conferir", texto: "Gerador de sinal na Medição (só administrador): ruído branco, ruído rosa ou senoide para as saídas que você escolher, com volume até −20 dB, confirmação antes de ligar e desligar sozinho ao sair da tela. Falta ouvir com caixa ligada." },
-      { estado: "disponivel", texto: "Escrita do gerador liberada no servidor só para o administrador, sem entrar em cenas, fotos de configuração nem macros." },
+      { estado: "conferir", texto: "Gerador de sinal na Medição (só administrador): ruído branco, ruído rosa ou senoide para as saídas escolhidas, volume até −20 dB, confirmação antes de ligar e desligamento automático ao sair da tela. Falta ouvir com caixa ligada." },
+      { estado: "disponivel", texto: "O painel e o app mostram o firmware da mesa (1.0.3 ou mais novo, ou anterior) em Sistema > Mesa e em Configurações > Mesa. Com firmware anterior ao 1.0.3, só mostram a mesa e avisam que é preciso atualizar, porque vários ajustes ficam em outros números." },
+      { estado: "disponivel", texto: "Esta tela diz onde cada melhoria funciona: no app ligado direto na mesa, só com o PC, ou nos dois." },
     ],
   },
   {
     versao: "1.17.0",
     data: "2026-12-19",
-    titulo: "Atualização pelo próprio app e mixer no celular",
+    titulo: "Firmware 1.0.3 da mesa, retornos em par e atualização pelo app",
     itens: [
-      { estado: "disponivel", texto: "O app Android avisa quando sai uma versão nova e atualiza por dentro." },
+      { estado: "disponivel", texto: "Funciona com a mesa no firmware 1.0.3: a verificação de conexão nova da Duonn é feita pelo próprio painel e pelo app." },
+      { estado: "disponivel", texto: "Dois aparelhos mexendo na mesa ao mesmo tempo (testado com dois; três ou mais ainda não)." },
+      { estado: "disponivel", texto: "RTA da própria mesa no EQ do canal: o espectro vem da mesa, sem microfone." },
+      { estado: "disponivel", texto: "Dinâmica do canal com as faixas do 1.0.3: sidechain do gate e do compressor, detector e decaimento em milissegundos." },
+      { estado: "disponivel", texto: "EQ do canal com banda 1 e 5 em sino ou prateleira, e GEQ do insert (A e B) por canal." },
+      { estado: "disponivel", texto: "Envios em PRE ou POST direto no botão do envio." },
+      { estado: "disponivel", texto: "Retornos com par de AUX linkado: balance de cada envio, PAN do par, e mute e solo valendo para os dois." },
+      { estado: "disponivel", texto: "Ajustes do AUX: fase, modo de saída, atraso até 40 ms, compressor e detector." },
+      { estado: "disponivel", texto: "Fone e solo (fonte do fone PRE ou POST e modo de solo) em Sistema.", onde: "pc" },
+      { estado: "disponivel", texto: "Músico ajusta o próprio retorno pelo celular (Meu retorno).", onde: "pc" },
       { estado: "disponivel", texto: "No celular deitado, o mixer mostra os 24 canais de uma vez (Todos) ou 8 grandes (Grandes), à sua escolha." },
-      { estado: "disponivel", texto: "Retornos: mute e solo valem para o par de AUX linkado; compressor, detector e atraso do AUX editáveis." },
+      { estado: "conferir", texto: "O app avisa quando sai uma versão nova e atualiza por dentro. Falta ver o ciclo completo num aparelho com internet.", onde: "app" },
     ],
   },
   {
@@ -46,10 +72,10 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "2026-12-16",
     titulo: "Roteamento e preparo para a atualização da mesa",
     itens: [
-      { estado: "disponivel", texto: "Roteamento de entradas e saídas em Sistema > Mesa (só administrador): abre só para olhar, troca liberada digitando SIM, com botão para voltar ao padrão de fábrica. Testado na mesa real." },
+      { estado: "disponivel", texto: "Roteamento de entradas e saídas em Sistema > Mesa (só administrador): abre só para olhar, troca liberada digitando SIM, com botão para voltar ao padrão de fábrica. Testado na mesa real.", onde: "pc" },
       { estado: "disponivel", texto: "Botão Limpar solo e aviso quando a mesa está ocupada por outro aparelho." },
-      { estado: "disponivel", texto: "Se a mesa responder com outro modelo que não a 24S, o painel só olha, e o administrador pode liberar." },
-      { estado: "disponivel", texto: "Ferramentas de antes e depois da atualização da mesa (só leitura) e checklist do dia." },
+      { estado: "disponivel", texto: "Se a mesa responder com outro modelo que não a 24S, o painel só olha, e o administrador pode liberar.", onde: "pc" },
+      { estado: "disponivel", texto: "Ferramentas de antes e depois da atualização da mesa (só leitura) e checklist do dia.", onde: "pc" },
     ],
   },
   {
@@ -57,8 +83,8 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "2026-12-11",
     titulo: "App sem o PC mais completo",
     itens: [
-      { estado: "disponivel", texto: "No app direto: cenas, canais protegidos, macros e backup, e exportar arquivos funciona no APK." },
-      { estado: "disponivel", texto: "Zerar os ganhos do EQ da saída funciona no app sem o PC." },
+      { estado: "disponivel", texto: "Cenas, canais protegidos, macros e backup no app sem o PC, e exportar arquivos funciona no APK.", onde: "app" },
+      { estado: "disponivel", texto: "Zerar os ganhos do EQ da saída funciona no app sem o PC.", onde: "app" },
       { estado: "disponivel", texto: "Botões de 44 px e janelas mais altas no celular (1.14.1)." },
     ],
   },
@@ -69,7 +95,7 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     itens: [
       { estado: "disponivel", texto: "Ícone único em grafite e azul no app, no atalho do Windows e no navegador." },
       { estado: "disponivel", texto: "Cena em arquivo: exportar e importar. Registro de alterações com filtro e exportação." },
-      { estado: "disponivel", texto: "O front antigo saiu; o endereço principal abre sempre o painel atual." },
+      { estado: "disponivel", texto: "O front antigo saiu; o endereço principal abre sempre o painel atual.", onde: "pc" },
     ],
   },
   {
@@ -78,7 +104,7 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     titulo: "Retornos por pessoa e EQ da saída em seções",
     itens: [
       { estado: "disponivel", texto: "Corta-graves (HP) do canal ajustável pelo painel, de 20 a 400 Hz." },
-      { estado: "disponivel", texto: "Uma tela de retorno por pessoa: o operador vê Retornos e o músico vê Meu retorno." },
+      { estado: "disponivel", texto: "Uma tela de retorno por pessoa: o operador vê Retornos e o músico vê Meu retorno.", onde: "pc" },
       { estado: "disponivel", texto: "EQ da saída em quatro seções com abas, Início como painel da mesa e visual novo (1.12.1 e 1.12.2 corrigiram botões, Retornos e a Ajuda dentro do painel)." },
     ],
   },
@@ -110,7 +136,7 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "2026-12-06",
     titulo: "Configurações em abas, RTA no tablet e presets no app",
     itens: [
-      { estado: "disponivel", texto: "Configurações organizadas em abas (Mesa, Acesso, Registro, Sobre) e com a explicação de como outros aparelhos se conectam." },
+      { estado: "disponivel", texto: "Configurações organizadas em abas (Mesa, Acesso, Registro, Sobre) e com a explicação de como outros aparelhos se conectam.", onde: "app" },
       { estado: "disponivel", texto: "O teclado do celular não cobre mais os campos do editor de Visão." },
       { estado: "disponivel", texto: "Medição: RTA no próprio aparelho (tablet) usando o microfone dele." },
       { estado: "disponivel", texto: "Tela Ajuda com glossário e busca dos termos." },
@@ -160,11 +186,12 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "2026-12-05",
     titulo: "App Android e Modo Simples",
     itens: [
-      { estado: "conferir", texto: "App Android que fala direto com a mesa, sem o PC, com perfis, PIN e registro de alterações." },
+      { estado: "disponivel", texto: "App Android que fala direto com a mesa, sem o PC, com perfis, PIN e registro de alterações.", onde: "app" },
       { estado: "disponivel", texto: "Modo Simples para voluntários: mutar e mexer no volume em botões grandes." },
       { estado: "disponivel", texto: "Mixer com visões personalizadas, cor e ícone por canal, e copiar EQ, gate e compressor entre canais." },
       { estado: "disponivel", texto: "Cenas com canais protegidos, macros e backup completo em um arquivo." },
-      { estado: "disponivel", texto: "Seis temas, fonte própria, QR Code do endereço e seguir outro aparelho." },
+      { estado: "disponivel", texto: "Seis temas e fonte própria." },
+      { estado: "disponivel", texto: "QR Code do endereço do painel e seguir outro aparelho.", onde: "pc" },
     ],
   },
   {
@@ -172,9 +199,11 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "",
     titulo: "Em planejamento",
     itens: [
-      { estado: "proximo", texto: "Receber as melhorias da interface nova da Duonn assim que a mesa for atualizada (GEQ Insert, grupo de phantom, modo SOLO, SIGNAL e RECORD)." },
-      { estado: "proximo", texto: "USB (REC IN e REC OUT) com trava de segurança, depois de testar uma gravação real." },
-      { estado: "proximo", texto: "Atualização de firmware pelo painel, só depois de existir forma de recuperação." },
+      { estado: "proximo", texto: "Fone e solo também no app sem o PC.", onde: "app" },
+      { estado: "proximo", texto: "USB (REC IN e REC OUT) com trava de segurança, depois de testar uma gravação de verdade." },
+      { estado: "proximo", texto: "Grupos de phantom (48 V) numa tela, com a mesma confirmação do 48 V do canal." },
+      { estado: "proximo", texto: "Mostrar o número exato do firmware (hoje o painel sabe se é 1.0.3 ou mais novo, ou anterior)." },
+      { estado: "proximo", texto: "Atualização de firmware pelo painel, só depois de existir forma de recuperação.", onde: "pc" },
       { estado: "proximo", texto: "Calibrar os medidores acima de −11 dB com a mesa." },
     ],
   },

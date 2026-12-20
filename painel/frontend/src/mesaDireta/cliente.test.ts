@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ids from "../api/gerado/ids-protocolo.json";
-import { ClienteMesaDireta, IDS_MEDIDORES, MOTIVO_MESA_OCUPADA, MesaDesconectadaError, motivoDoFechamento, type SocketMesa } from "./cliente";
+import { ClienteMesaDireta, FirmwareAntigoError, IDS_MEDIDORES, MOTIVO_MESA_OCUPADA, MesaDesconectadaError, motivoDoFechamento, type SocketMesa } from "./cliente";
 import { bandasRta, calcularCrc, decodificarQuadro, ID_CANAL_SELECIONADO, ID_RTA_LIGA, quadroRtaPedido, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, TIPO_RTA, todosOsIds } from "./quadros";
 
 class SocketFalso implements SocketMesa {
@@ -12,6 +12,7 @@ class SocketFalso implements SocketMesa {
   onerror: ((e: unknown) => void) | null = null;
   enviados: Uint8Array[] = [];
   fechado = false;
+  firmware?: "novo" | "antigo" | null;
   constructor(readonly url: string) {}
   send(d: Uint8Array) {
     this.enviados.push(d);
@@ -561,3 +562,31 @@ describe("RTA da mesa (firmware 1.0.3)", () => {
     expect(lidos.some(([canal]) => canal === 5)).toBe(false); // nenhuma leitura chegou
   });
 });
+
+describe("firmware anterior ao 1.0.3", () => {
+  it("o socket diz 'antigo': o cliente guarda e recusa toda escrita, mídia e RTA (nada sai para a mesa)", async () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().firmware = "antigo";
+    ultimo().abrir();
+    expect(c.firmware).toBe("antigo");
+    expect(() => c.definir(fader1, 900)).toThrow(FirmwareAntigoError);
+    expect(() => c.silenciarTudo()).toThrow(FirmwareAntigoError);
+    expect(() => c.enviarMidia("play_pause")).toThrow(FirmwareAntigoError);
+    expect(() => c.rtaPedir(1)).toThrow(FirmwareAntigoError);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(decodificados(ultimo()).some((x) => x.tipo === TIPO_ESCRITA)).toBe(false);
+    c.parar();
+  });
+
+  it("socket sem handshake (navegador, simulador) deixa o firmware como não identificado e escreve normalmente", async () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    expect(c.firmware).toBeNull();
+    c.definir(fader1, 900);
+    expect(decodificados(ultimo()).some((x) => x.tipo === TIPO_ESCRITA)).toBe(true);
+    c.parar();
+  });
+});
+

@@ -1,5 +1,6 @@
 import { api } from "../api/rest";
 import { mostrarAviso } from "../estado/avisos";
+import { firmwareMesa } from "../estado/firmware";
 import { motivoSoLeitura } from "../estado/modoSeguro";
 import { admin } from "../estado/sessao";
 import { Botao } from "./Botao";
@@ -7,8 +8,8 @@ import { confirmar } from "./Confirmacao";
 import { mensagemDe } from "./useCarga";
 
 /**
- * Aviso fixo quando a mesa respondeu como outro modelo que não a AXIOS 24S: o painel só olha.
- * Só o administrador pode liberar a escrita (vale até reiniciar o painel).
+ * Aviso fixo quando o painel só olha a mesa: ela respondeu como outro modelo que não a AXIOS 24S (o administrador pode
+ * liberar, vale até reiniciar o painel) ou está com firmware anterior ao 1.0.3 (não se libera: é preciso atualizar a mesa).
  */
 export function FaixaModoSeguro() {
   const motivo = motivoSoLeitura.value;
@@ -33,7 +34,8 @@ export function FaixaModoSeguro() {
       <span>
         <strong>Só olhando.</strong> {motivo}
       </span>
-      {admin.value && (
+      {/* Firmware anterior ao 1.0.3 não se libera: o mapa inteiro do painel é do 1.0.3 (o servidor também recusa). */}
+      {admin.value && firmwareMesa.value !== "antigo" && (
         <Botao variante="perigo" onClick={() => void liberar()}>
           Liberar mesmo assim
         </Botao>

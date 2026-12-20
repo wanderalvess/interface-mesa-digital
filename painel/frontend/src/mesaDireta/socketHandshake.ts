@@ -1,6 +1,7 @@
 // Socket da mesa para o firmware 1.0.3+: embrulha um socket "bruto" (WebSocket nativo com Origin certo) e faz por
 // cima o handshake da Duonn e o keepalive, usando o motor WASM. Para o ClienteMesaDireta ele é um socket comum:
 // o onopen só dispara DEPOIS do handshake e os quadros 0xA1/0xA2/0xA3/0xA7/0xA9 nunca chegam até ele.
+import type { FamiliaFirmware } from "../api/tipos";
 import type { SocketMesa } from "./cliente";
 import {
   CODIGO_MOTOR_AUSENTE,
@@ -44,6 +45,12 @@ export class SocketComHandshake implements SocketMesa {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private encerrado = false;
   private esperandoMotor = false;
+  /** Firmware visto: "novo" se a mesa pediu o handshake (1.0.3+), "antigo" se conectou sem pedir. null até concluir. */
+  firmware: FamiliaFirmware | null = null;
+  /** Quadros do motor esperando o desafio (ver aoEnviar). */
+  private filaMotor: Uint8Array[] = [];
+  /** Firmware antigo: o motor nunca fala com a mesa. */
+  private motorCalado = false;
 
   constructor(private readonly op: OpcoesHandshake) {
     MotorDuonn.obter(op.carregarBlobs).then(
@@ -69,6 +76,13 @@ export class SocketComHandshake implements SocketMesa {
     this.bruto = bruto;
     bruto.binaryType = "arraybuffer";
     m.aoEnviar = (q) => {
+      // O motor manda quadros próprios ao conectar (ex.: pega a trava do player, ID 0x0CE5 no mapa do 1.0.3), que numa
+      // mesa anterior ao 1.0.3 caem em outro ajuste. Só falam com a mesa depois do desafio 0xA1; antes ficam na fila.
+      if (this.motorCalado) return;
+      if (!this.visto) {
+        this.filaMotor.push(q);
+        return;
+      }
       if (bruto.readyState === ABERTO) bruto.send(q);
       // Na mesa real, falar antes do primeiro quadro do motor faz ela fechar com 1008: o app só começa depois dele.
       if (this.esperandoMotor && !TIPOS_HANDSHAKE.has(q[2] ?? 0)) {
@@ -96,11 +110,11 @@ export class SocketComHandshake implements SocketMesa {
     if (q.length < 3) return;
     const tipo = q[2]!;
     if (!this.motor) return;
+    if (tipo === TIPO_DESAFIO && !this.motorCalado) this.liberarMotor();
     // O motor vê TUDO (é assim que ele acompanha o estado da sessão); o app só vê o que não é handshake.
     this.motor.receber(q);
     if (TIPOS_HANDSHAKE.has(tipo)) {
       if (tipo === TIPO_DESAFIO) {
-        this.visto = true;
         this.armar(this.op.esperaConfirmacaoMs ?? ESPERA_CONFIRMACAO_MS, () => this.falhar(new Error("A mesa não confirmou o handshake"), CODIGO_SEM_CONFIRMACAO));
       } else if (tipo === TIPO_CONFIRMA) {
         this.esperandoMotor = true;
@@ -113,11 +127,26 @@ export class SocketComHandshake implements SocketMesa {
     this.onmessage?.({ data: q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength) as ArrayBuffer });
   }
 
+  /** A mesa pediu o handshake: o motor pode falar. Manda primeiro o que ele já tinha tentado, na ordem. */
+  private liberarMotor(): void {
+    if (this.visto) return;
+    this.visto = true;
+    const fila = this.filaMotor;
+    this.filaMotor = [];
+    for (const q of fila) this.motor?.aoEnviar?.(q);
+  }
+
   private concluir(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.esperandoMotor = false;
     if (this.readyState === ABERTO || this.encerrado) return;
+    this.firmware = this.visto ? "novo" : "antigo";
+    if (!this.visto) {
+      // Firmware antigo: o que o motor tentou mandar não vai para a mesa, e ele fica calado daqui em diante.
+      this.motorCalado = true;
+      this.filaMotor = [];
+    }
     this.readyState = ABERTO;
     this.onopen?.({});
   }

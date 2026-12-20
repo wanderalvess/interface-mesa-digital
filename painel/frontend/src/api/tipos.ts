@@ -134,6 +134,9 @@ export interface RespostaAutostart {
   porta: number;
 }
 
+/** Firmware da mesa visto no handshake: "novo" = 1.0.3 ou mais novo; "antigo" = anterior ao 1.0.3. */
+export type FamiliaFirmware = "novo" | "antigo";
+
 export interface RespostaTesteMesa {
   sucesso: boolean;
   mesa_encontrada: boolean;
@@ -141,7 +144,8 @@ export interface RespostaTesteMesa {
   porta: number;
   tempo_resposta_ms: number | null;
   modelo: string;
-  firmware: string;
+  /** Família do firmware vista ao conectar ("novo" = 1.0.3 ou mais, "antigo" = anterior); null = não identificado. */
+  firmware: FamiliaFirmware | null;
   mensagem: string;
 }
 
@@ -158,6 +162,8 @@ export interface MsgEstadoInicial {
   ip_mesa?: string;
   /** Mesa de outro modelo: o painel só olha. */
   so_leitura?: string | null;
+  /** Firmware visto no handshake (null = não identificado: mesa simulada ou sem o motor). */
+  firmware?: FamiliaFirmware | null;
   nomes?: Record<string, string>;
   cenas?: Cena[];
   cena_ativa?: string;
@@ -191,6 +197,8 @@ export interface MsgStatusConexao {
   motivo?: string | null;
   /** Mesa de outro modelo: o painel só olha. null/ausente = pode escrever. */
   so_leitura?: string | null;
+  /** Firmware visto no handshake (null = não identificado: mesa simulada ou sem o motor). */
+  firmware?: FamiliaFirmware | null;
 }
 export interface MsgEstadoLido {
   tipo: "estado_lido";

@@ -68,3 +68,19 @@ describe("Mesa de outro modelo: só olhar", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
 });
+
+describe("Mesa com firmware anterior ao 1.0.3", () => {
+  it("só olha, o administrador não vê 'Liberar' e o firmware fica guardado", async () => {
+    const { firmwareMesa } = await import("../estado/firmware");
+    const { MOTIVO_FIRMWARE_ANTIGO } = await import("../dominio/firmware");
+    logarComo("admin");
+    montar();
+    aplicarMensagemMesa({ tipo: "status_conexao", conectado: true, estado_lido: true, so_leitura: MOTIVO_FIRMWARE_ANTIGO, firmware: "antigo" });
+    expect(firmwareMesa.value).toBe("antigo");
+    expect(somenteLeitura.value).toBe(true);
+    expect((await screen.findByRole("alert")).textContent).toContain("1.0.3");
+    expect(screen.queryByRole("button", { name: /Liberar/ })).toBeNull();
+    aplicarMensagemMesa({ tipo: "status_conexao", conectado: false, estado_lido: false });
+    expect(firmwareMesa.value).toBeNull();
+  });
+});

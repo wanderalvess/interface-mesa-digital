@@ -43,7 +43,7 @@ from painel.servidor.auth import (
     obter_token_websocket,
 )
 from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
-from painel.servidor.mesa import ClienteMesa, MesaDesconectadaError
+from painel.servidor.mesa import MOTIVO_FIRMWARE_ANTIGO, ClienteMesa, MesaDesconectadaError
 from painel.servidor import descoberta
 from painel.servidor.monitor import ErroMonitor, GerenciadorMonitor
 from painel.servidor.presets import (
@@ -64,6 +64,7 @@ from painel.servidor import atualizador
 from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
+    FIRMWARE_ANTIGO,
     COMANDOS_MEDIA,
     ID_MASTER_FADER_L,
     ID_MASTER_MUTE_L,
@@ -719,9 +720,20 @@ def limitar_pelo_perfil(token: str, param_id: int, valor: int) -> int:
     return min(valor, max(TETO_SIMPLES, atual))
 
 
+def firmware_atual() -> Optional[str]:
+    """Família do firmware vista no handshake da conexão atual: "novo" (1.0.3+), "antigo" ou None (não identificado)."""
+    if mesa_cliente is None or not mesa_cliente.conectado:
+        return None
+    return getattr(mesa_cliente, "firmware", None)
+
+
 def motivo_so_leitura_atual() -> Optional[str]:
-    """Por que o painel só olha a mesa agora (mesa de outro modelo), ou None se pode escrever."""
-    if mesa_cliente is None or not mesa_cliente.conectado or getattr(mesa_cliente, "modelo_liberado", False):
+    """Por que o painel só olha a mesa agora (firmware anterior ao 1.0.3 ou mesa de outro modelo), ou None se pode escrever."""
+    if mesa_cliente is None or not mesa_cliente.conectado:
+        return None
+    if getattr(mesa_cliente, "firmware", None) == FIRMWARE_ANTIGO:
+        return MOTIVO_FIRMWARE_ANTIGO  # o administrador não libera: o mapa inteiro do painel é do 1.0.3
+    if getattr(mesa_cliente, "modelo_liberado", False):
         return None
     return getattr(mesa_cliente, "motivo_so_leitura", None)
 
@@ -855,8 +867,10 @@ async def lifespan(app: FastAPI):
                 "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
                 # Por que caiu, quando a mesa disse (ex.: outro aparelho no controle). None = sem motivo conhecido.
                 "motivo": None if conectado or not mesa_cliente else getattr(mesa_cliente, "motivo_desconexao", None),
-                # Mesa de outro modelo: o painel só olha. None = pode escrever.
+                # Firmware anterior ao 1.0.3 ou mesa de outro modelo: o painel só olha. None = pode escrever.
                 "so_leitura": motivo_so_leitura_atual(),
+                # Família do firmware vista no handshake ("novo" = 1.0.3+, "antigo"); None = não identificado.
+                "firmware": firmware_atual(),
             }),
             loop,
         )
@@ -1172,6 +1186,7 @@ async def obter_info(request: Request):
         "motivo_desconexao": getattr(mesa_cliente, "motivo_desconexao", None) if mesa_cliente and not mesa_cliente.conectado else None,
         "modelo_da_mesa": getattr(mesa_cliente, "modelo_da_mesa", None) if mesa_cliente else None,
         "so_leitura": motivo_so_leitura_atual(),
+        "firmware": firmware_atual(),
     }
     if logado and mesa_cliente:
         info["ip_mesa"] = mesa_cliente.ip
@@ -2418,7 +2433,8 @@ async def conectar_mesa_endpoint(cmd: ComandoConectarMesa, _token: str = Depends
         "porta_aberta": respondendo,
         "tempo_resposta_ms": rtt_ms if respondendo else None,
         "modelo": "Duonn AXIOS 24S",
-        "firmware": "25.09.12",
+        # Só se sabe o firmware conectando (pelo handshake): o teste de porta não descobre. None = não identificado.
+        "firmware": firmware_atual() if mesa_cliente is not None and mesa_cliente.ip == ip else None,
         "conectado": mesa_cliente.conectado if mesa_cliente else False,
         "modo_demo": gerenciador_modo_demo.ativo,
         "mensagem": f"Mesa encontrada em {ip}:{porta} ({rtt_ms} ms)" if respondendo else f"Não foi possível conectar a {ip}:{porta}",
@@ -2457,6 +2473,8 @@ async def liberar_modelo_da_mesa(_token: str = Depends(exigir_admin)):
     """O administrador confirma que o painel pode escrever numa mesa que respondeu como outro modelo (até reiniciar o painel)."""
     if mesa_cliente is None or not mesa_cliente.conectado:
         raise HTTPException(status_code=503, detail="A mesa está desconectada.")
+    if getattr(mesa_cliente, "firmware", None) == FIRMWARE_ANTIGO:
+        raise HTTPException(status_code=409, detail="Com firmware anterior ao 1.0.3 a escrita não pode ser liberada: atualize a mesa para o 1.0.3.")
     mesa_cliente.liberar_modelo()
     logger.warning("Administrador liberou a escrita numa mesa de modelo %s.", getattr(mesa_cliente, "modelo_da_mesa", None))
     return {"sucesso": True}
@@ -2515,6 +2533,7 @@ async def websocket_endpoint(websocket: WebSocket):
             "cenas": gerenciador_cenas.listar_cenas(),
             "ip_mesa": mesa_cliente.ip,
             "so_leitura": motivo_so_leitura_atual(),
+            "firmware": firmware_atual(),
             "modo_demo": gerenciador_modo_demo.ativo,
             "usuario": usuario_info,
             "monitor_pendentes": gerenciador_monitor.pendentes(),

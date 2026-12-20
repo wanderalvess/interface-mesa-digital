@@ -111,3 +111,56 @@ async def test_enquanto_confere_o_modelo_nao_escreve(monkeypatch):
 def test_liberar_modelo_exige_login():
     with TestClient(app) as c:
         assert c.post("/api/mesa/liberar-modelo").status_code in (401, 403)
+
+
+# ---------------------------------------------------------------------------
+# Firmware anterior ao 1.0.3: só olha, sem liberação (o mapa inteiro do painel é do 1.0.3)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_firmware_antigo_recusa_escrita_mesmo_liberado(monkeypatch):
+    from painel.servidor.mesa import MOTIVO_FIRMWARE_ANTIGO
+
+    sim, mesa, _ = await _com_mesa(monkeypatch, "AXIOS24S", 8090)
+    try:
+        await asyncio.sleep(0.5)
+        mesa.firmware = "antigo"  # o sidecar viu a mesa conectar sem pedir o handshake
+        mesa.liberar_modelo()  # nem o administrador libera
+        with pytest.raises(MesaSomenteLeituraError) as e:
+            await mesa.definir(obter_id(1, "fader"), 900)
+        assert str(e.value) == MOTIVO_FIRMWARE_ANTIGO
+        with pytest.raises(MesaSomenteLeituraError):
+            await mesa.rta_pedir(1)
+        await mesa._enviar_escrita(obter_id(1, "fader"), 900)  # última barreira: nem o envio direto passa
+        await asyncio.sleep(0.3)
+        assert sim.total_escritas == 0
+        mesa.firmware = "novo"
+        await mesa.definir(obter_id(1, "fader"), 900)
+        await asyncio.sleep(0.3)
+        assert sim.total_escritas == 1
+    finally:
+        await mesa.parar()
+        await sim.parar()
+
+
+class _MesaFalsaApi:
+    conectado = True
+    modelo_liberado = True
+    motivo_so_leitura = None
+    ip = "192.168.1.1"
+
+    def __init__(self, firmware):
+        self.firmware = firmware
+
+
+def test_api_informa_firmware_e_so_leitura(monkeypatch):
+    from painel.servidor import api
+    from painel.servidor.mesa import MOTIVO_FIRMWARE_ANTIGO
+
+    monkeypatch.setattr(api, "mesa_cliente", _MesaFalsaApi("antigo"))
+    assert api.firmware_atual() == "antigo"
+    assert api.motivo_so_leitura_atual() == MOTIVO_FIRMWARE_ANTIGO  # mesmo com o modelo liberado
+    monkeypatch.setattr(api, "mesa_cliente", _MesaFalsaApi("novo"))
+    assert api.firmware_atual() == "novo" and api.motivo_so_leitura_atual() is None
+    monkeypatch.setattr(api, "mesa_cliente", _MesaFalsaApi(None))
+    assert api.firmware_atual() is None

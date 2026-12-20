@@ -97,7 +97,7 @@ describe.skipIf(!temBlobs)("handshake do firmware 1.0.3 com o WASM oficial", () 
     expect(bruto.fechado).toBe(true);
   });
 
-  it("firmware antigo (sem desafio) abre depois da espera", async () => {
+  it("firmware antigo (sem desafio) abre depois da espera, diz 'antigo' e o motor não manda nada à mesa", async () => {
     const bruto = new SocketBrutoFalso();
     const s = new SocketComHandshake({ carregarBlobs: carregar, criarBruto: () => bruto, esperaDesafioMs: 50 });
     const aberto = vi.fn();
@@ -105,6 +105,28 @@ describe.skipIf(!temBlobs)("handshake do firmware 1.0.3 com o WASM oficial", () 
     await esperar(() => s["bruto"] !== null);
     bruto.abrir();
     await esperar(() => aberto.mock.calls.length > 0);
+    expect(s.firmware).toBe("antigo");
+    // O motor da Duonn grava a trava do player (0x0CE5 no mapa do 1.0.3) ao conectar: numa mesa antiga isso é outro ajuste.
+    s["motor"]!.passo();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(bruto.enviados).toEqual([]);
+    s.close();
+  });
+
+  it("com o desafio, diz 'novo' e o que o motor tentou mandar antes sai na ordem, antes da resposta 0xA2", async () => {
+    const bruto = new SocketBrutoFalso();
+    const s = new SocketComHandshake({ carregarBlobs: carregar, criarBruto: () => bruto });
+    await esperar(() => s["bruto"] !== null);
+    bruto.abrir();
+    s["motor"]!.aoEnviar!(hex("8007030ce50001180c")); // o motor tentou falar antes do desafio
+    expect(bruto.enviados).toEqual([]);
+    bruto.chega(hex(DESAFIO));
+    await esperar(() => bruto.enviados.some((q) => q[2] === 0xa2));
+    expect(bruto.enviados[0]![2]).toBe(0x03);
+    bruto.chega(hex(CONFIRMA));
+    bruto.chega(hex("801ca70235cb4d64af18d1ec5f6912d734ce08a5505e5e146bb5eb3d784f"));
+    await esperar(() => s.readyState === 1, 4000);
+    expect(s.firmware).toBe("novo");
     s.close();
   });
 });

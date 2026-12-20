@@ -9,6 +9,7 @@ import { entregarArquivo } from "../componentes/entregarArquivo";
 
 import { GRUPOS, lerBackup, montarBackup, nomeDoArquivoDeBackup, restaurarBackup, resumoDoBackup, type ArquivoDeBackup } from "../dominio/backupApp";
 import { Evolucao } from "../componentes/Evolucao";
+import { LinhaFirmware } from "../componentes/LinhaFirmware";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { mostrarAviso } from "../estado/avisos";
@@ -69,6 +70,7 @@ function Mesa() {
       ) : (
         <p class="suave">Endereço da mesa na rede. Ao salvar, o app reconecta.</p>
       )}
+      <LinhaFirmware />
       <CampoTexto
         rotulo="Endereço da mesa"
         value={ipTexto.value}

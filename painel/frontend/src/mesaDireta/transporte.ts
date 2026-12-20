@@ -7,6 +7,7 @@ import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal } from "./nomes";
 import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
+import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
 import { auditarMensagem } from "./auditoria";
 import { perfilAtivo, usuarioDoPerfil } from "./perfis";
 
@@ -217,6 +218,9 @@ export class TransporteDireto {
       conectado: true,
       estado_lido: this.cliente.estadoLido(),
       ip_mesa: this.cliente.ip,
+      firmware: this.cliente.firmware,
+      // Igual ao servidor do PC: firmware anterior ao 1.0.3 deixa o app só olhando.
+      so_leitura: this.cliente.firmware === "antigo" ? MOTIVO_FIRMWARE_ANTIGO : null,
       estado,
       nomes: lerNomes(),
     });

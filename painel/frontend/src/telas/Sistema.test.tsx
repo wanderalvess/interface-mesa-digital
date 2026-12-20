@@ -127,13 +127,16 @@ describe("Sistema: o que cada perfil vê", () => {
 });
 
 describe("Sistema: novidades e conectados", () => {
-  it("mostra a versão e as notas de versão", async () => {
+  it("mostra a versão, a Evolução para quem usa (com onde funciona) e o histórico técnico recolhido", async () => {
     simularRest(ROTAS_BASE);
     logarComo("operador");
     montar();
     await userEvent.setup().click(screen.getByRole("button", { name: /Novidades/ }));
     expect(await screen.findByText(/Versão do painel: 9\.9\.9/)).toBeTruthy();
-    expect(screen.getByText("teste")).toBeTruthy();
+    expect(screen.getAllByText("No app e no PC").length).toBeGreaterThan(0);
+    const tecnico = screen.getByText("Histórico técnico (para quem mantém o painel)").closest("details")!;
+    expect(tecnico.open).toBe(false);
+    expect(within(tecnico).getByText("teste")).toBeTruthy();
   });
 
   it("lista os aparelhos conectados com o perfil por extenso", async () => {

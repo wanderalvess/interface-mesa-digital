@@ -3,6 +3,7 @@ import { api } from "../../api/rest";
 import type { RespostaProcuraMesa, RespostaTesteMesa } from "../../api/tipos";
 import { Botao } from "../../componentes/Botao";
 import { Evolucao } from "../../componentes/Evolucao";
+import { textoFirmware } from "../../dominio/firmware";
 import { CampoTexto } from "../../componentes/CampoTexto";
 import { Modal } from "../../componentes/Modal";
 import { mensagemDe, useCarga } from "../../componentes/useCarga";
@@ -36,15 +37,6 @@ export function ModalConectados({ aoFechar }: { aoFechar: () => void }) {
   );
 }
 
-/** Evolução do painel: o que ficou disponível em cada versão e o que vem a seguir. */
-export function ModalEvolucao({ aoFechar }: { aoFechar: () => void }) {
-  return (
-    <Modal aberto titulo="Evolução" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
-      <Evolucao />
-    </Modal>
-  );
-}
-
 /** Mostra o CHANGELOG (markdown simples) como títulos e listas, sem os símbolos # e -. */
 function NotasDeVersao({ texto }: { texto: string }) {
   const linhas = texto.split(/\r?\n/).filter((l) => l.trim() !== "");
@@ -71,14 +63,21 @@ function NotasDeVersao({ texto }: { texto: string }) {
   );
 }
 
-/** Notas de versão (o CHANGELOG do projeto) e a versão do painel. */
+/**
+ * Novidades: a Evolução em linguagem de quem usa (com onde cada coisa funciona). O CHANGELOG técnico fica recolhido no
+ * fim, para quem mantém o painel.
+ */
 export function ModalNovidades({ aoFechar }: { aoFechar: () => void }) {
   const carga = useCarga(() => api.novidades());
   return (
     <Modal aberto titulo="Novidades" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
       {carga.dados && <p class="suave">Versão do painel: {carga.dados.versao_painel || "—"}</p>}
-      {carga.erro && <p class="msg-erro">Não foi possível carregar as novidades.</p>}
-      {carga.dados && (carga.dados.texto ? <NotasDeVersao texto={carga.dados.texto} /> : <p>Sem notas de versão.</p>)}
+      <Evolucao />
+      <details class="notas-tecnicas">
+        <summary>Histórico técnico (para quem mantém o painel)</summary>
+        {carga.erro && <p class="msg-erro">Não foi possível carregar o histórico técnico.</p>}
+        {carga.dados && (carga.dados.texto ? <NotasDeVersao texto={carga.dados.texto} /> : <p>Sem notas de versão.</p>)}
+      </details>
     </Modal>
   );
 }
@@ -207,7 +206,7 @@ export function ModalConectarMesa({ aoFechar, procurarAoAbrir = false }: { aoFec
         {teste && (
           <p role="status" class={teste.mesa_encontrada ? "msg-ok" : "msg-erro"}>
             {teste.mesa_encontrada
-              ? `Mesa encontrada: ${teste.modelo} · firmware ${teste.firmware} · resposta em ${teste.tempo_resposta_ms} ms`
+              ? `Mesa encontrada: ${teste.modelo} · firmware ${textoFirmware(teste.firmware)} · resposta em ${teste.tempo_resposta_ms} ms`
               : `Mesa não respondeu. Confira se está ligada e no mesmo roteador. (${teste.mensagem})`}
           </p>
         )}
