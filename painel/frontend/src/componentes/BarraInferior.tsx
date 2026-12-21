@@ -13,7 +13,7 @@ const ICONES: Record<string, () => JSX.Element> = {
 };
 
 /** Rótulos curtos: cabem em 5 colunas de um celular em pé. */
-const CURTOS: Partial<Record<Tela, string>> = { simples: "Volume" };
+const CURTOS: Partial<Record<Tela, string>> = { simples: "Volume", config: "Config.", medicao: "Medição" };
 
 /**
  * Navegação do celular em pé: as telas de uso diário fixas na base da tela (alcance do polegar) e um "Mais" que abre
@@ -68,7 +68,7 @@ export function BarraInferior({ extras }: { extras?: ComponentChildren } = {}) {
         {(resto.length > 0 || extras) && (
           <button type="button" class="barra-inferior-item" aria-expanded={mais} aria-current={atualNoResto ? "page" : undefined} onClick={() => setMais(!mais)}>
             <IconeMais tamanho={24} />
-            <span>{atualNoResto ? (telasVisiveis.value.find((t) => t.id === telaAtual.value)?.rotulo ?? "Mais") : "Mais"}</span>
+            <span>{atualNoResto ? (CURTOS[telaAtual.value] ?? telasVisiveis.value.find((t) => t.id === telaAtual.value)?.rotulo ?? "Mais") : "Mais"}</span>
           </button>
         )}
       </nav>

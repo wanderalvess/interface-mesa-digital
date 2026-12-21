@@ -1,8 +1,35 @@
 # O que realmente falta
 
-Atualizado em 2026-12-11 (a revisão completa de código, testes e documentos foi em 2026-11-27; em 2026-12-11 os itens que já estavam feitos foram riscados e entrou a seção "Feito em 2026-12-11"). **Esta é a lista única**: os outros documentos de planejamento são histórico ou roteiro. Quando algo daqui for feito, risque aqui.
+Atualizado em 2026-12-21, versão 1.18.4 (veja a lista "Lista de melhorias e correções" logo abaixo; o resto do texto é de 2026-12-11 e anterior). Revisão anterior: 2026-12-11 (a revisão completa de código, testes e documentos foi em 2026-11-27; em 2026-12-11 os itens que já estavam feitos foram riscados e entrou a seção "Feito em 2026-12-11"). **Esta é a lista única**: os outros documentos de planejamento são histórico ou roteiro. Quando algo daqui for feito, risque aqui.
 
 Estado em uma frase (2026-12-11, versão 1.12.2): o painel novo é o padrão das instalações novas (`"front": "novo"`), tem **todas as telas** do antigo e mais várias, com 691 testes do front e 660 do Python (os que rodavam o front antigo saíram com ele) passando; o protocolo e as escritas de atraso, compressor e gate foram conferidos na mesa em 05 e 06/12, **mas o teste guiado do painel inteiro (A1) e vários recursos novos ainda não passaram pela mesa real**. O front antigo foi removido na 1.13.0.
+
+## Lista de melhorias e correções (2026-12-21, versão 1.18.3)
+Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1.18.3). Marque `[x]` ao concluir; o que está marcado "com a mesa" só você consegue fechar.
+
+**Sem a mesa (vou fazendo)**
+- [x] **L1. Mídia: ver o que faltou.** Aba Coaxial e as telas 844×390 e 390×844 da Mídia nova (só vi Pendrive, Gravar e Bluetooth em 760×343 e 390×844).
+- [x] **L2. Celular deitado: telas ainda não revisadas.** EQ Saída, Medição, Configurações, Sistema, Ajuda e a tela de entrada (PIN), que rola.
+- [~] **L3. Celular em pé: revisar tela por tela** (390×844) com o mesmo critério do deitado: nada cortado, sem rolagem lateral, alvos de toque de 44 px.
+- [x] **L4. Suíte completa do servidor** (`pytest painel/testes`): só rodei os testes de ajuda, changelog e Evolução nas versões 1.18.x.
+- [ ] **L5. Instalar a 1.18.3 no celular** (o celular saiu do cabo; o tablet já está na 1.18.3).
+- [x] **L6. Este documento:** o resumo do topo ainda diz 1.12.2.
+
+**Com a mesa ou com você**
+- [ ] **L7. "A tela de Mídia nem abria":** não consegui reproduzir (abre no simulador, na demonstração do navegador e na do celular). Preciso saber o sintoma (tela branca, volta para outra tela, toque sem efeito) e abrir com o celular no Wi-Fi AXIOS24S, só leitura.
+- [ ] **L8. Botões do player** (tocar, próxima, repetir, pasta, páginas, reler): o app original manda o tipo `0x72`, o painel manda `0xF2`; calibrar com pendrive e MP3 na mesa. Mesmo teste para Iniciar/Parar gravação.
+- [ ] **L9. Dados que a Mídia nova não mostra** (lista de músicas, nome da faixa, tempo e barra de progresso): mapear com o app original tocando.
+- [ ] **L10. Push e release da 1.18.3** (commit `04932f2` está só local).
+- [ ] **L11. Auto-atualização do app:** nunca testada de ponta a ponta (precisa de internet e de uma versão nova no GitHub).
+- [ ] **L12. GEQ novo e retornos do firmware 1.0.3** com a mesa real; medidores de Master e FX.
+
+### Andamento da lista
+- **L1 feito (2026-12-21):** Coaxial conferida a 760×343 (medidores CH 23/24 e Som da mídia cabem sem rolar). Não vi a Mídia em 844×390.
+- **L2 feito:** EQ Saída (as quatro abas), Medição, Configurações e Ajuda a 760×343: sem rolagem lateral e sem texto cortado nas telas; o rótulo "Configurações" do botão Mais era cortado e virou "Config."; a Medição do app mostrava "2. Espectro" sem o "1." e foi corrigida. Sistema não abre na demonstração (só o administrador do PC) e a tela de PIN não foi revisada.
+- **L3 parcial:** medi todas as telas a 390×844: nenhuma rolagem lateral e nenhuma página rolando, exceto Início, Cenas, Pads e Configurações (rolam dentro do próprio conteúdo, como esperado). Botões e abas estavam com 38 px (o desenho pede 44): corrigido para o app e o tablet (celular deitado continua compacto). **Fica:** Mixer (altura do botão definida por `--alt-mixer`, de propósito, para caber 24 canais), Retornos e Grupos ainda têm botões de 32 a 40 px; decidir se aceita ou se ganham mais altura.
+- **L4 feito:** 724 testes do servidor passaram e 883 do front, tsc limpo.
+- **L6 feito:** cabeçalho atualizado.
+- Versão 1.18.4 (alvos de 44 px, rótulos).
 
 ## Feito em 2026-12-11 (sem a mesa)
 - **Teto de +6 dB do voluntário no servidor.** Antes só o front segurava; agora o servidor limita o fader de canal a +6 dB para o perfil só de volume e mute, por REST e por WebSocket, inclusive pelo Mixer completo. Se alguém com mais permissão deixou o fader acima disso, o voluntário pode descer, mas não subir.

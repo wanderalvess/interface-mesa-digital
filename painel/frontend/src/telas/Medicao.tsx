@@ -353,7 +353,7 @@ export function Medicao() {
 
       <section class="cartao">
         <header class="cartao-cabecalho">
-          <h2>2. Espectro ao vivo (RTA)</h2>
+          <h2>{modoDireto.value ? "" : "2. "}Espectro ao vivo (RTA)</h2>
           <Botao variante={rtaLigado ? "secundario" : "primario"} onClick={() => void alternarRta()}>
             {rtaLigado ? "Desligar RTA" : "Ligar RTA"}
           </Botao>

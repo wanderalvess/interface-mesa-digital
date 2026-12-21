@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.18.4 - 2026-12-21
+
+- fix(layout): botões e abas do app com 44 px de altura (o desenho pede 44; estavam em 38) no celular em pé e no tablet; o celular deitado continua compacto. O rótulo do "Mais" na barra do celular deixou de ser cortado ("Config." em vez de "Configura…"). Na Medição do app, o título do espectro não aparece mais como "2." sem existir o "1.".
+
 ## 1.18.3 - 2026-12-21
 
 - feat(midia): tela de Mídia refeita. A fonte é escolhida em quatro blocos (Pendrive, Gravar, Bluetooth, Coaxial) com ícone e o que cada um faz. Ao lado do player e do Bluetooth fica o "Som da mídia": volume, mute e medidor L/R do canal DIGI, que antes só existiam na tela DIGI e FX. Tocar ficou grande, com anterior e próxima dos lados. O gravador ganhou passo a passo e deixou de mostrar o medidor do DIGI, que não é o som gravado. Nomes das abas simplificados.

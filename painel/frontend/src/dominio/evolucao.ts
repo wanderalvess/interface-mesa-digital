@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.4",
+    data: "2026-12-21",
+    titulo: "Alvos de toque e rótulos",
+    itens: [
+      { estado: "disponivel", texto: "Botões e abas do app com 44 px de altura no celular em pé e no tablet (no celular deitado seguem compactos)." },
+      { estado: "disponivel", texto: "Rótulo do botão Mais não é mais cortado; a Medição do app não numera o espectro como 2." },
+    ],
+  },
+  {
     versao: "1.18.3",
     data: "2026-12-21",
     titulo: "Tela de Mídia refeita",

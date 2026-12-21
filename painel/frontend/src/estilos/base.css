@@ -285,7 +285,9 @@ input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outlin
 .barra-cheia-acoes { flex: none; display: flex; align-items: center; gap: 0.5rem; }
 .app-cheia > .conteudo { padding: 0.3rem 0.4rem; }
 .app-cheia .tela-mixer > .mixer-topo .resumo-canal { display: none; }
-.app-cheia .botao, .app-cheia .aba { min-height: 38px; }
+.app-cheia .botao, .app-cheia .aba { min-height: 44px; }
+/* celular deitado: pouca altura, mantém o compacto (o desenho pede 44 px nos demais) */
+@media (orientation: landscape) and (max-height: 520px) { .app-cheia .botao, .app-cheia .aba { min-height: 38px; } }
 @media (max-width: 899px) { .botao-tela-cheia-texto { display: none; } }
 @media (max-width: 899px) { .barra-cheia-acoes .etiqueta { display: none; } .barra-cheia { gap: 0.25rem; } .barra-cheia-acoes { gap: 0.25rem; } }
 
