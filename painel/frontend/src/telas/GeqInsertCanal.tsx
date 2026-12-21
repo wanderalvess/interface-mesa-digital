@@ -1,45 +1,24 @@
-import { useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
+import { BandasGeq, type FonteBanda } from "../componentes/Geq";
 import { confirmar } from "../componentes/Confirmacao";
-import { GEQ_BANDAS, GEQ_FREQS } from "../dominio/eq";
-import { GEQ_INSERT_MAX, GEQ_INSERT_MIN, geqDoCanal, geqInsertTexto, geqLivre, gravarGanhoNoPar, lerGanhoDoPar, nomeDoGeq } from "../dominio/geqInsert";
+import { EQ_GANHO_ZERO } from "../dominio/eq";
+import { geqDoCanal, geqLivre, gravarGanhoNoPar, lerGanhoDoPar, nomeDoGeq } from "../dominio/geqInsert";
 import { IDS_GEQ_INSERT_CANAL, idGeqInsertBanda, idsGeqInsertBanco } from "../dominio/ids";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 
-function BandaGeqInsert({ g, b, desabilitado }: { g: number; b: number; desabilitado: boolean }) {
+/** Banda `b` do GEQ `g` na escala do componente Geq (500 = 0,0 dB): a mesa guarda dois ganhos por ID, em décimos de dB com sinal. */
+function fonteDaBanda(g: number, b: number): FonteBanda {
   const { id, alto } = idGeqInsertBanda(g, b);
-  const palavra = valorDe(id).value;
-  const [arrastando, setArrastando] = useState<number | null>(null);
-  const v = arrastando ?? (palavra === undefined ? 0 : lerGanhoDoPar(palavra, alto));
-  return (
-    <div class="geq-banda">
-      <output class="geq-valor">{palavra === undefined && arrastando === null ? "—" : geqInsertTexto(v)}</output>
-      <input
-        type="range"
-        class="fader geq-slider"
-        min={GEQ_INSERT_MIN}
-        max={GEQ_INSERT_MAX}
-        step={1}
-        value={v}
-        disabled={desabilitado || palavra === undefined}
-        aria-label={`GEQ do canal ${GEQ_FREQS[b - 1]} Hz`}
-        aria-valuetext={`${geqInsertTexto(v)} dB`}
-        onInput={(e) => {
-          const n = Number((e.target as HTMLInputElement).value);
-          setArrastando(n);
-          // A outra banda que mora no mesmo ID é preservada: troca-se só o byte desta.
-          definir(id, gravarGanhoNoPar(valorDe(id).value ?? 0, alto, n));
-        }}
-        onChange={() => setArrastando(null)}
-        onPointerUp={() => setArrastando(null)}
-        onBlur={() => setArrastando(null)}
-        style={{ "--pos": `${((v - GEQ_INSERT_MIN) / (GEQ_INSERT_MAX - GEQ_INSERT_MIN)) * 100}%` }}
-      />
-      <span class="geq-freq">{GEQ_FREQS[b - 1]}</span>
-    </div>
-  );
+  return {
+    ler: () => {
+      const palavra = valorDe(id).value;
+      return palavra === undefined ? undefined : EQ_GANHO_ZERO + lerGanhoDoPar(palavra, alto);
+    },
+    // A outra banda que mora no mesmo ID é preservada: troca-se só o byte desta.
+    gravar: (n) => definir(id, gravarGanhoNoPar(valorDe(id).peek() ?? 0, alto, n - EQ_GANHO_ZERO)),
+  };
 }
 
 /**
@@ -103,11 +82,7 @@ export function GeqInsertCanal({ c, travado }: { c: number; travado: boolean }) 
         </p>
       )}
       {meu >= 0 && (
-        <div class="geq-grade" role="group" aria-label="GEQ do canal">
-          {Array.from({ length: GEQ_BANDAS }, (_, i) => i + 1).map((b) => (
-            <BandaGeqInsert key={b} g={meu} b={b} desabilitado={travado} />
-          ))}
-        </div>
+        <BandasGeq fonte={(b) => fonteDaBanda(meu, b)} titulo="GEQ do canal" travado={travado} />
       )}
     </section>
   );

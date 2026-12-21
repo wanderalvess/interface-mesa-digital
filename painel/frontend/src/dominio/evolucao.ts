@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.6",
+    data: "2026-12-21",
+    titulo: "GEQ do canal como equalizador gráfico",
+    itens: [
+      { estado: "disponivel", texto: "GEQ do canal com faders em pé lado a lado, escala em dB e toque duplo para zerar a banda (antes eram 15 sliders empilhados)." },
+      { estado: "conferir", texto: "A escrita do GEQ do canal na mesa é a mesma da 1.18.0; conferir na mesa real que mexer numa banda não muda a vizinha." },
+    ],
+  },
+  {
     versao: "1.18.5",
     data: "2026-12-21",
     titulo: "Conexão deitada e botões maiores",

@@ -18,8 +18,14 @@ interface Props {
   telaCheia?: boolean;
 }
 
+/** De onde cada banda lê e para onde escreve (valores na escala do GEQ: 500 = 0,0 dB, passo de 0,1 dB). */
+export interface FonteBanda {
+  ler: () => number | undefined;
+  gravar: (valor: number) => void;
+}
+
 /** Largura mínima de cada coluna para as bandas ficarem em pé; abaixo disso viram linhas (celular em pé). */
-const LARGURA_MIN_COLUNA = 46;
+const LARGURA_MIN_COLUNA = 38;
 /** Marcas de ±6 e ±12 dB na trilha (em % do curso). */
 const MARCAS = [0, 25, 75, 100];
 /** Escala ao lado das bandas em pé. */
@@ -38,8 +44,8 @@ const TOQUE_DUPLO_MS = 320;
  * (um toque nunca faz a banda pular), a área de toque é a coluna (ou a linha) inteira, toque duplo volta a 0 dB e
  * as setas do teclado ajustam de 0,5 em 0,5 dB.
  */
-function FaderGeq({ b, ids, desabilitado, vertical }: { b: number; ids: number[]; desabilitado: boolean; vertical: boolean }) {
-  const bruto = valorDe(ids[0]!).value;
+function FaderGeq({ b, fonte, desabilitado, vertical }: { b: number; fonte: FonteBanda; desabilitado: boolean; vertical: boolean }) {
+  const bruto = fonte.ler();
   const [arrastando, setArrastando] = useState<number | null>(null);
   const trilha = useRef<HTMLDivElement>(null);
   const inicio = useRef<{ p: number; v: number } | null>(null);
@@ -53,7 +59,7 @@ function FaderGeq({ b, ids, desabilitado, vertical }: { b: number; ids: number[]
 
   const escrever = (n: number) => {
     setArrastando(n);
-    ids.forEach((id) => definir(id, n));
+    fonte.gravar(n);
   };
   const posicao = (e: PointerEvent) => (vertical ? -e.clientY : e.clientX);
 
@@ -91,10 +97,10 @@ function FaderGeq({ b, ids, desabilitado, vertical }: { b: number; ids: number[]
   const aoTeclar = (e: KeyboardEvent) => {
     if (travado) return;
     // Lê o valor atual (não o da última pintura): teclas repetidas rápido somam certo.
-    const n = geqValorTecla(valorDe(ids[0]!).peek() ?? v, e.key);
+    const n = geqValorTecla(fonte.ler() ?? v, e.key);
     if (n === null) return;
     e.preventDefault();
-    ids.forEach((id) => definir(id, n));
+    fonte.gravar(n);
   };
 
   // Preenchimento a partir da linha de 0 dB: para cima (reforço) ou para baixo (corte).
@@ -142,8 +148,8 @@ function FaderGeq({ b, ids, desabilitado, vertical }: { b: number; ids: number[]
   );
 }
 
-/** As 15 bandas: em pé quando cabem (coluna de pelo menos 46 px), deitadas (uma linha por banda) quando não. */
-function BandasGeq({ idsBanda, titulo, travado }: { idsBanda: (b: number) => number[]; titulo: string; travado: boolean }) {
+/** As 15 bandas: em pé quando cabem (coluna de pelo menos 38 px), deitadas (uma linha por banda) quando não. */
+export function BandasGeq({ fonte, titulo, travado }: { fonte: (b: number) => FonteBanda; titulo: string; travado: boolean }) {
   const [ref, { w }] = useTamanho<HTMLDivElement>({ w: 1000, h: 300 });
   const vertical = w / GEQ_BANDAS >= LARGURA_MIN_COLUNA;
   return (
@@ -162,7 +168,7 @@ function BandasGeq({ idsBanda, titulo, travado }: { idsBanda: (b: number) => num
         </div>
       )}
       {Array.from({ length: GEQ_BANDAS }, (_, i) => i + 1).map((b) => (
-        <FaderGeq key={b} b={b} ids={idsBanda(b)} desabilitado={travado} vertical={vertical} />
+        <FaderGeq key={b} b={b} fonte={fonte(b)} desabilitado={travado} vertical={vertical} />
       ))}
     </div>
   );
@@ -210,7 +216,14 @@ export function Geq({ titulo, sub, idsBanda, idsOn, desabilitado = false, telaCh
         </div>
         {acoes}
       </header>
-      <BandasGeq idsBanda={idsBanda} titulo={titulo} travado={travado} />
+      <BandasGeq
+        fonte={(b) => {
+          const ids = idsBanda(b);
+          return { ler: () => valorDe(ids[0]!).value, gravar: (n) => ids.forEach((id) => definir(id, n)) };
+        }}
+        titulo={titulo}
+        travado={travado}
+      />
     </section>
   );
 }

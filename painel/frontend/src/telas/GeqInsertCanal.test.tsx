@@ -70,10 +70,10 @@ describe("GEQ do canal (tela)", () => {
     render(<GeqInsertCanal c={3} travado={false} />);
     const sliders = screen.getAllByRole("slider");
     expect(sliders).toHaveLength(15);
-    expect((sliders[0] as HTMLInputElement).value).toBe("-17");
-    expect((sliders[1] as HTMLInputElement).value).toBe("17");
-    fireEvent.input(sliders[0]!, { target: { value: "30" } });
-    await waitFor(() => expect(escritas()).toContainEqual({ tipo: "definir", id: 0x0bb8, valor: (17 << 8) | 30 }));
+    expect(sliders[0]!.getAttribute("aria-valuenow")).toBe("-1.7");
+    expect(sliders[1]!.getAttribute("aria-valuenow")).toBe("1.7");
+    fireEvent.keyDown(sliders[0]!, { key: "Home" }); // +12 dB na banda 1; a banda 2 (byte alto) fica como estava
+    await waitFor(() => expect(escritas()).toContainEqual({ tipo: "definir", id: 0x0bb8, valor: (17 << 8) | 120 }));
     cleanup();
     escritas().length = 0;
     enviarFalso.mockClear();
@@ -86,6 +86,6 @@ describe("GEQ do canal (tela)", () => {
     valorDe(IDS_GEQ_INSERT_CANAL[0]!).value = 3;
     render(<GeqInsertCanal c={3} travado />);
     expect((screen.getByRole("button", { name: "GEQ: ligado" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getAllByRole("slider")[0] as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getAllByRole("slider")[0]!.getAttribute("aria-disabled")).toBe("true");
   });
 });

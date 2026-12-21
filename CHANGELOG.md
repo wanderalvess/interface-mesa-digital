@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.18.6 - 2026-12-21
+
+- fix(geq): o GEQ do canal (insert de 15 bandas) deixou de ser uma pilha de 15 sliders horizontais e passou a usar o mesmo equalizador gráfico em pé do EQ da saída e dos AUX: faders verticais lado a lado com escala em dB, arrastar do ponto onde o dedo está, toque duplo volta a 0 dB, setas e Page Up/Down no teclado. A escrita na mesa é a mesma (dois ganhos por ID, a banda vizinha é preservada). O equalizador em pé passa a aparecer a partir de colunas de 38 px (antes 46), então cabe no celular deitado.
+
 ## 1.18.5 - 2026-12-21
 
 - fix(layout): Retornos e Grupos com botões de 44 px no celular em pé (o POST/PRE também). Tela de conexão do app no celular deitado: texto à esquerda e formulário à direita, tudo visível sem rolar (antes o cartão ficava estreito e o botão Conectar ia para baixo da dobra).
