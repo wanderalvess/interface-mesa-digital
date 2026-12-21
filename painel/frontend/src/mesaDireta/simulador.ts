@@ -38,7 +38,9 @@ export function estadoInicialSimulado(): Map<number, number> {
     if (t === "pan") v = 100;
     else if (t === "fase" || t === "dca_liga" || t === "geq_on" || t === "eq_bypass") v = 1;
     else if (t === "main_l" || t === "main_r") v = 1200;
-    else if (t.startsWith("eq_ganho_") || t === "geq_ganho") v = 500;
+    else if (t.startsWith("eq_ganho_") || t.startsWith("peq_ganho_") || t === "geq_ganho") v = 500;
+    else if (t.startsWith("peq_freq_")) v = FREQ_EQ_MASTER[Number(t.split("_")[2])] ?? 1000;
+    else if (t.startsWith("peq_q_")) v = 100;
     else if (t.startsWith("eq_freq_")) v = (info.freqEqCanal ? FREQ_EQ_CANAL : FREQ_EQ_MASTER)[Number(t.split("_")[2])] ?? 1000;
     else if (t.startsWith("eq_q_")) v = 100;
     else if (t === "hp_freq") v = 80;
