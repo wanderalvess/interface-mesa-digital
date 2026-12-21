@@ -1,0 +1,78 @@
+/* Tela de Mídia: escolha da fonte em blocos grandes, painel da fonte e, ao lado, o som da mídia (canal DIGI).
+   Só variáveis de tokens.css. */
+
+.tela-midia { display: grid; gap: var(--esp-3); align-content: start; }
+
+/* ---------- escolha da fonte: 4 blocos com ícone, nome e o que é ---------- */
+.midia-fontes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); }
+.midia-fonte-botao {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--esp-2); align-items: center; text-align: left;
+  min-height: 58px; padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--borda-suave); border-radius: var(--raio-card); background: var(--bg-card); color: var(--texto-suave); font: inherit; cursor: pointer;
+  transition: background var(--mov-rapido), border-color var(--mov-rapido), color var(--mov-rapido);
+}
+.midia-fonte-botao svg { grid-row: 1 / 3; color: var(--texto-secundario); }
+.midia-fonte-nome { font-weight: 700; color: var(--texto-principal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.midia-fonte-resumo { font-size: var(--txt-xs); color: var(--texto-secundario); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.midia-fonte-botao:hover:not(:disabled) { background: var(--bg-card-hover); }
+.midia-fonte-botao:focus-visible { outline: none; box-shadow: var(--anel-foco); }
+.midia-fonte-botao[aria-selected="true"] { background: var(--cor-destaque-bg); border-color: var(--cor-destaque-borda); }
+.midia-fonte-botao[aria-selected="true"] svg, .midia-fonte-botao[aria-selected="true"] .midia-fonte-nome { color: var(--cor-destaque-fg); }
+.midia-fonte-botao:disabled { cursor: not-allowed; opacity: 0.55; }
+
+/* ---------- corpo: painel da fonte + som da mídia ---------- */
+.midia-corpo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--esp-3); align-items: start; }
+.midia-corpo-unico { grid-template-columns: minmax(0, 1fr); }
+.midia-dica { margin: 0; font-size: var(--txt-sm); line-height: 1.4; }
+
+/* transporte: tocar grande no meio, anterior e próxima dos lados */
+.midia-transporte { display: grid; grid-template-columns: minmax(56px, 1fr) minmax(0, 2.2fr) minmax(56px, 1fr); gap: var(--esp-2); align-items: stretch; }
+.midia-transporte .botao { min-height: 64px; font-size: 1.25rem; }
+.midia-transporte .midia-tocar { font-size: 1.15rem; font-weight: 700; }
+.midia-secundarios { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.midia-secundarios .botao { flex: 1 1 auto; }
+
+/* gravador: cronômetro grande e um só botão */
+.midia-gravador-centro { display: grid; gap: var(--esp-2); justify-items: center; }
+.midia-gravador .cronometro { font-size: clamp(2.2rem, 9vw, 3.4rem); padding: 0; line-height: 1.1; }
+.midia-gravar { min-height: 60px; width: min(100%, 26rem); font-size: 1.05rem; font-weight: 700; }
+.midia-gravando { border-color: var(--cor-perigo-borda); }
+.midia-gravando .cronometro { color: var(--cor-perigo-suave); }
+
+.midia-passos { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.3rem; color: var(--texto-suave); line-height: 1.4; }
+
+/* som da mídia (DIGI) */
+.tela-midia .medidor-deitado .medidor-trilha { min-height: 0; height: 10px; border-radius: 5px; }
+.midia-som-volume { display: grid; gap: 0.15rem; }
+.midia-rotulo { font-size: var(--txt-sm); color: var(--texto-secundario); }
+.midia-som-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.midia-som-acoes .botao { flex: 1 1 10rem; }
+
+/* celular em pé e telas estreitas: uma coluna; fontes em 2×2 */
+@media (max-width: 699px) {
+  .midia-fontes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .midia-corpo { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* celular deitado: tudo numa tela, sem rolar */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tela-midia { gap: var(--esp-2); }
+  .midia-cabecalho p { display: none; }
+  .midia-fonte-botao { min-height: 44px; padding: 0.25rem 0.6rem; }
+  .midia-fonte-resumo { display: none; }
+  .midia-fonte-botao svg { grid-row: 1; }
+  .midia-corpo { gap: var(--esp-2); }
+  .tela-midia .cartao { padding: 0.5rem 0.7rem; gap: 0.4rem; }
+  .tela-midia .cartao-cabecalho h2 { font-size: 0.95rem; margin: 0; }
+  .midia-transporte .botao { min-height: 44px; }
+  .midia-secundarios .botao { min-height: 36px; padding-inline: 0.55rem; font-size: 0.8rem; }
+  .midia-dica, .midia-passos { font-size: 0.74rem; line-height: 1.3; }
+  .midia-som-acoes .botao { min-height: 36px; font-size: 0.8rem; }
+  .midia-som .midia-dica { display: none; }
+  .midia-som-acoes { flex-wrap: nowrap; }
+  .midia-som-acoes .botao { flex: 1 1 0; min-width: 0; padding-inline: 0.4rem; }
+  .tela-midia .medidores-par { gap: 0.25rem 0.6rem; }
+  .midia-gravador-centro { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: var(--esp-3); }
+  .midia-gravador .cronometro { font-size: 2rem; }
+  .midia-gravar { min-height: 48px; width: 100%; }
+}

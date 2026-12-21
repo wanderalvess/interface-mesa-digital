@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.18.3 - 2026-12-21
+
+- feat(midia): tela de Mídia refeita. A fonte é escolhida em quatro blocos (Pendrive, Gravar, Bluetooth, Coaxial) com ícone e o que cada um faz. Ao lado do player e do Bluetooth fica o "Som da mídia": volume, mute e medidor L/R do canal DIGI, que antes só existiam na tela DIGI e FX. Tocar ficou grande, com anterior e próxima dos lados. O gravador ganhou passo a passo e deixou de mostrar o medidor do DIGI, que não é o som gravado. Nomes das abas simplificados.
+
 ## 1.18.2 - 2026-12-20
 
 - fix(layout): revisão do celular deitado (760×343, 844×390, 915×412). Mixer: o número do canal não é mais cortado nem coberto pelo valor em dB; os DCA aparecem como D1 a D4. Canal: as abas Dinâmica, Envios e Resumo usam duas colunas, a curva do compressor ficou menor e o cabeçalho cabe numa linha. Grupos: "Editar" e "ON" não passam mais da borda. Retornos: o fader do AUX ganhou altura, ao lado dos botões. DIGI e FX: as faixas usam a altura toda. Mídia: o player e a lista de arquivos ficam lado a lado, sem rolar. Todas as telas: título menor, alinhado à esquerda, sem a margem de 8 rem que sobrou do botão flutuante.

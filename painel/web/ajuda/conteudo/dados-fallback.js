@@ -1088,7 +1088,7 @@ window.DADOS_AJUDA.guia = {
       "faixa": "Visto na mesa: com música do Bluetooth, o medidor do DIGI reagiu, então o som chega pela entrada DIGI. O painel cita o nome AXIOS-24S-BT, Bluetooth 5.0, codecs AAC / aptX / SBC mas isso não foi conferido na mesa. O painel não informa mais os números de canal (antes citava \"canais 21 e 22\" e \"23 e 24\", que não batem com o teste): não informado.",
       "cuidado": "Se outro celular conectar sem querer, a música sai nas caixas. Desconecte quando acabar. Quem comanda tocar e pausar é o celular.",
       "painel": "O painel só mostra (leitura)",
-      "tela": "Mídia > Player USB",
+      "tela": "Mídia > Pendrive",
       "busca": "pendrive mp3 tocar player usb"
     },
     {
@@ -1100,7 +1100,7 @@ window.DADOS_AJUDA.guia = {
       "faixa": "O painel cita 48,0 kHz, 24 bits e \"canais 23 e 24\", mas isso não foi conferido na mesa: confirmar.",
       "cuidado": "Não ligue saída analógica nessa entrada. Quem comanda tocar e pausar é o aparelho ligado ao cabo.",
       "painel": "O painel só mostra (leitura)",
-      "tela": "Mídia > Gravador Estéreo",
+      "tela": "Mídia > Gravar",
       "busca": "gravar record wav pendrive"
     },
     {
@@ -1124,7 +1124,7 @@ window.DADOS_AJUDA.guia = {
       "faixa": "Acende quando a barra chega ao topo da escala.",
       "cuidado": "Um clip rápido pode passar sem ouvir; clip constante é problema. Como a escala acima de −11 dB é estimada, confie também nos ouvidos.",
       "painel": "O painel só mostra (leitura)",
-      "tela": "Mídia > Coaxial S/PDIF",
+      "tela": "Mídia > Coaxial",
       "busca": "coaxial spdif rca digital"
     },
     {

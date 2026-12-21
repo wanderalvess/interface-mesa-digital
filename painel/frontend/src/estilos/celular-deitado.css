@@ -2,8 +2,6 @@
    Este arquivo entra por último e só ajusta o que fica apertado nessas telas: cartões mais justos, duas colunas no lugar de uma
    fileira de controles com 1 800 px de rolagem, rótulos que não quebram e nada cortado nas bordas. */
 
-.midia-cartoes { display: grid; gap: 0.75rem; }
-
 @media (orientation: landscape) and (max-height: 520px) {
   /* ---------- Mixer: "CH 12" não cabe numa faixa de 45 px; fica só o número ---------- */
   .tela-mixer .faixas-todas .faixa-num { white-space: nowrap; font-size: 0.68rem; line-height: 1; }
@@ -39,14 +37,6 @@
   .tela-cabecalho { gap: 0; justify-items: start; text-align: left; margin-inline: 0; max-width: none; }
   .tela-cabecalho h1 { font-size: 1.1rem; margin: 0; line-height: 1.2; }
   .tela-cabecalho p { font-size: 0.8rem; line-height: 1.3; }
-
-  /* ---------- Mídia: título pequeno, sem a frase longa, e os dois cartões do player lado a lado ---------- */
-  .midia-cabecalho p { display: none; }
-  .midia-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; align-items: start; }
-  .tela:has(> .midia-cabecalho) { gap: 0.5rem; }
-  .tela:has(> .midia-cabecalho) .cartao { padding: 0.6rem 0.75rem; gap: 0.4rem; }
-  .tela:has(> .midia-cabecalho) .transporte { gap: 0.3rem; }
-  .tela:has(> .midia-cabecalho) .transporte .botao { min-height: 40px; padding-inline: 0.6rem; font-size: 0.85rem; }
 
   /* ---------- Canal: seções em duas colunas e cartões justos ---------- */
   .tela-canal .canal-secao.ativa,

@@ -85,10 +85,10 @@ describe("Mídia", () => {
     logarComo("operador");
     render(<Midia />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("tab", { name: "Gravador estéreo" }));
+    await u.click(screen.getByRole("tab", { name: "Gravar" }));
     expect(enviarFalso).toHaveBeenLastCalledWith({ tipo: "definir", id: ID_MEDIA_MODO, valor: 1 });
     reiniciarComandos(); // o teste clica mais rápido que um dedo (a fila segura repetições em 40 ms)
-    await u.click(screen.getByRole("tab", { name: "Coaxial S/PDIF" }));
+    await u.click(screen.getByRole("tab", { name: "Coaxial" }));
     expect(enviarFalso).toHaveBeenLastCalledWith({ tipo: "definir", id: ID_MEDIA_MODO, valor: 3 });
   });
 
@@ -104,13 +104,48 @@ describe("Mídia", () => {
     logarComo("operador");
     render(<Midia />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole("tab", { name: "Gravador estéreo" }));
+    await u.click(screen.getByRole("tab", { name: "Gravar" }));
     await u.click(screen.getByRole("button", { name: "Iniciar gravação estéreo" }));
     expect(enviarFalso).toHaveBeenLastCalledWith({ tipo: "comando_media", comando: "gravar_iniciar" });
     act(() => comandoDeMidiaExecutado("gravar_iniciar"));
     expect(screen.getByText("Gravando no pendrive…")).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Parar e salvar gravação" }));
     expect(enviarFalso).toHaveBeenLastCalledWith({ tipo: "comando_media", comando: "gravar_parar" });
+  });
+
+  it("som da mídia: o mute é invertido e vale para L e R; aberto de novo grava 1 nos dois", async () => {
+    logarComo("operador");
+    valorDe(idDigiMute(0)).value = 1;
+    valorDe(idDigiMute(1)).value = 1;
+    render(<Midia />);
+    const botao = screen.getByRole("button", { name: "Mute da mídia (DIGI)" });
+    expect(botao.textContent).toBe("Mutar a mídia");
+    await userEvent.setup().click(botao);
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDigiMute(0), valor: 0 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDigiMute(1), valor: 0 });
+    act(() => {
+      valorDe(idDigiMute(0)).value = 0;
+      valorDe(idDigiMute(1)).value = 0;
+    });
+    expect(screen.getByRole("button", { name: "Mute da mídia (DIGI)" }).textContent).toBe("Mídia mutada");
+  });
+
+  it("som da mídia: o volume move o DIGI L e R juntos", () => {
+    logarComo("operador");
+    valorDe(idDigiFader(0)).value = 1000;
+    valorDe(idDigiFader(1)).value = 1000;
+    render(<Midia />);
+    fireEvent.input(screen.getByLabelText("Volume da mídia (DIGI)"), { target: { value: String(valorParaPosicao(1200, 1300)) } });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDigiFader(0), valor: 1200 });
+    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idDigiFader(1), valor: 1200 });
+  });
+
+  it("no gravador o volume da mídia não aparece (a gravação é da saída principal, não do DIGI)", async () => {
+    logarComo("operador");
+    render(<Midia />);
+    expect(screen.getByRole("button", { name: "Mute da mídia (DIGI)" })).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Gravar" }));
+    expect(screen.queryByRole("button", { name: "Mute da mídia (DIGI)" })).toBeNull();
   });
 
   it("sem a mesa lida, os botões do player ficam travados", () => {

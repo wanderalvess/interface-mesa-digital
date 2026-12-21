@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.3",
+    data: "2026-12-21",
+    titulo: "Tela de Mídia refeita",
+    itens: [
+      { estado: "disponivel", texto: "Mídia: escolha da fonte em blocos grandes (Pendrive, Gravar, Bluetooth, Coaxial) e, na mesma tela, o volume, o mute e o medidor do som da mídia. Não é mais preciso ir a DIGI e FX para ver por que a música não sai." },
+      { estado: "conferir", texto: "Os botões do player (tocar, próxima, gravar) continuam sem conferência na mesa com música tocando." },
+    ],
+  },
+  {
     versao: "1.18.2",
     data: "2026-12-20",
     titulo: "Celular deitado: telas revisadas uma a uma",

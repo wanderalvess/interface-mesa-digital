@@ -7,10 +7,10 @@ export type ModoMidia = "player" | "gravador" | "bluetooth" | "coax";
 export const INDICE_MODO: Record<ModoMidia, number> = { player: 0, gravador: 1, bluetooth: 2, coax: 3 };
 
 export const MODOS: ReadonlyArray<{ id: ModoMidia; rotulo: string }> = [
-  { id: "player", rotulo: "Player USB" },
-  { id: "gravador", rotulo: "Gravador estéreo" },
+  { id: "player", rotulo: "Pendrive" },
+  { id: "gravador", rotulo: "Gravar" },
   { id: "bluetooth", rotulo: "Bluetooth" },
-  { id: "coax", rotulo: "Coaxial S/PDIF" },
+  { id: "coax", rotulo: "Coaxial" },
 ];
 
 export interface EstadoMidia {
