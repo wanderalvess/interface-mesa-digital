@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.18.2 - 2026-12-20
+
+- fix(layout): revisão do celular deitado (760×343, 844×390, 915×412). Mixer: o número do canal não é mais cortado nem coberto pelo valor em dB; os DCA aparecem como D1 a D4. Canal: as abas Dinâmica, Envios e Resumo usam duas colunas, a curva do compressor ficou menor e o cabeçalho cabe numa linha. Grupos: "Editar" e "ON" não passam mais da borda. Retornos: o fader do AUX ganhou altura, ao lado dos botões. DIGI e FX: as faixas usam a altura toda. Mídia: o player e a lista de arquivos ficam lado a lado, sem rolar. Todas as telas: título menor, alinhado à esquerda, sem a margem de 8 rem que sobrou do botão flutuante.
+- fix(midia): a tela avisa que os botões do player ainda não foram conferidos com música tocando na mesa.
+
 ## 1.18.1 - 2026-12-20
 
 - feat(firmware): o painel e o app descobrem, ao conectar, se a mesa está no firmware 1.0.3 ou mais novo (ela pede a verificação de conexão) ou num anterior, e mostram isso em Sistema > Mesa e em Configurações > Mesa. Com firmware anterior ao 1.0.3 o painel e o app só mostram a mesa (o mapa de ajustes é o do 1.0.3) e avisam que é preciso atualizar; o administrador não pode liberar a escrita nesse caso.

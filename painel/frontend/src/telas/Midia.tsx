@@ -37,13 +37,14 @@ function Transporte({ desabilitado }: { desabilitado: boolean }) {
 
 function PainelPlayer({ desabilitado }: { desabilitado: boolean }) {
   return (
-    <>
+    <div class="midia-cartoes">
       <section class="cartao">
         <header class="cartao-cabecalho">
           <h2>Player USB</h2>
           <span class="suave">{midia.value.tocando ? "Reprodução em andamento" : "Reprodução parada"}</span>
         </header>
         <Transporte desabilitado={desabilitado} />
+        <p class="suave">Estes botões ainda não foram conferidos com música tocando na mesa. Se não responderem, use a tela da própria mesa.</p>
       </section>
       <section class="cartao">
         <h2>Arquivos do pendrive</h2>
@@ -60,7 +61,7 @@ function PainelPlayer({ desabilitado }: { desabilitado: boolean }) {
           </Botao>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -107,12 +108,12 @@ export function Midia() {
 
   return (
     <section class="tela" aria-labelledby="titulo-midia">
-      <header class="tela-cabecalho">
+      <header class="tela-cabecalho midia-cabecalho">
         <h1 id="titulo-midia">Mídia e gravação</h1>
         <p class="suave">Reprodutor USB, gravador da saída principal e entradas de áudio digital.</p>
       </header>
 
-      <div class="abas" role="tablist" aria-label="Modo de mídia">
+      <div class="abas midia-abas" role="tablist" aria-label="Modo de mídia">
         {MODOS.map((m) => (
           <button key={m.id} type="button" role="tab" class="aba" aria-selected={modo === m.id} disabled={desabilitado} onClick={() => escolher(m.id)}>
             {m.rotulo}

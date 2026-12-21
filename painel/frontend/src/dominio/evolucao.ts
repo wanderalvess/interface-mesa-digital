@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.2",
+    data: "2026-12-20",
+    titulo: "Celular deitado: telas revisadas uma a uma",
+    itens: [
+      { estado: "disponivel", texto: "Mixer, Canal, Grupos, Retornos, DIGI e FX, Mídia e Cenas ajustados para o celular deitado: nada cortado nas bordas, rótulos inteiros, menos rolagem e controles maiores onde faltava altura." },
+      { estado: "conferir", texto: "Os botões do player de música (tocar, pausar, próxima) ainda não foram conferidos na mesa com música tocando; a tela de Mídia avisa isso." },
+    ],
+  },
+  {
     versao: "1.18.1",
     data: "2026-12-20",
     titulo: "Aviso de firmware e EQ gráfico do retorno em tela cheia",

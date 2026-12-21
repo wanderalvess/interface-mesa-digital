@@ -58,7 +58,8 @@ function FaixaCanal({ c }: { c: number }) {
     <div class={`faixa${selecionado ? " faixa-selecionada" : ""}`}>
       <button type="button" class="faixa-cabecalho" style={estiloDaCor(c)} onClick={abrir} aria-label={`Canal ${c}: ${nomeDoCanal(c)}`}>
         <span class="faixa-num">
-          <MarcaDoCanal c={c} /> CH {c}
+          <MarcaDoCanal c={c} /> <span class="faixa-prefixo">CH </span>
+          {c}
         </span>
         <span class="faixa-nome">{nomeDoCanal(c)}</span>
         <span class="faixa-ajustes" title="Ganho de entrada e pan do canal">
@@ -190,7 +191,7 @@ function FaixaDca({ k, noGrid = false }: { k: number; noGrid?: boolean }) {
   return (
     <div class={`faixa${noGrid ? ` faixa-dca faixa-dca-${k}` : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
-        <span class="faixa-num">DCA {k}</span>
+        <span class="faixa-num"><span class="faixa-prefixo">DCA </span>{k}</span>
         <span class="faixa-nome">Grupo</span>
       </div>
       <div class="faixa-fader">
