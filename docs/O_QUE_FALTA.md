@@ -10,7 +10,7 @@ Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1
 **Sem a mesa (vou fazendo)**
 - [x] **L1. Mídia: ver o que faltou.** Aba Coaxial e as telas 844×390 e 390×844 da Mídia nova (só vi Pendrive, Gravar e Bluetooth em 760×343 e 390×844).
 - [x] **L2. Celular deitado: telas ainda não revisadas.** EQ Saída, Medição, Configurações, Sistema, Ajuda e a tela de entrada (PIN), que rola.
-- [~] **L3. Celular em pé: revisar tela por tela** (390×844) com o mesmo critério do deitado: nada cortado, sem rolagem lateral, alvos de toque de 44 px.
+- [x] **L3. Celular em pé: revisar tela por tela** (390×844) com o mesmo critério do deitado: nada cortado, sem rolagem lateral, alvos de toque de 44 px.
 - [x] **L4. Suíte completa do servidor** (`pytest painel/testes`): só rodei os testes de ajuda, changelog e Evolução nas versões 1.18.x.
 - [ ] **L5. Instalar a 1.18.3 no celular** (o celular saiu do cabo; o tablet já está na 1.18.3).
 - [x] **L6. Este documento:** o resumo do topo ainda diz 1.12.2.
@@ -29,7 +29,8 @@ Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1
 - **L3 parcial:** medi todas as telas a 390×844: nenhuma rolagem lateral e nenhuma página rolando, exceto Início, Cenas, Pads e Configurações (rolam dentro do próprio conteúdo, como esperado). Botões e abas estavam com 38 px (o desenho pede 44): corrigido para o app e o tablet (celular deitado continua compacto). **Fica:** Mixer (altura do botão definida por `--alt-mixer`, de propósito, para caber 24 canais), Retornos e Grupos ainda têm botões de 32 a 40 px; decidir se aceita ou se ganham mais altura.
 - **L4 feito:** 724 testes do servidor passaram e 883 do front, tsc limpo.
 - **L6 feito:** cabeçalho atualizado.
-- Versão 1.18.4 (alvos de 44 px, rótulos).
+- Versão 1.18.4 (alvos de 44 px, rótulos), publicada como v1.18.4.
+- **L3 fechado (1.18.5):** Retornos e Grupos passaram a 44 px no celular em pé (o Mixer fica compacto de propósito). **Tela de conexão do app** deitada refeita (texto à esquerda, formulário à direita, sem rolar). **Mídia a 844×390** conferida: cabe sem rolar. A tela de PIN do painel do PC não foi revisada.
 
 ## Feito em 2026-12-11 (sem a mesa)
 - **Teto de +6 dB do voluntário no servidor.** Antes só o front segurava; agora o servidor limita o fader de canal a +6 dB para o perfil só de volume e mute, por REST e por WebSocket, inclusive pelo Mixer completo. Se alguém com mais permissão deixou o fader acima disso, o voluntário pode descer, mas não subir.

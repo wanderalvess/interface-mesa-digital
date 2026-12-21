@@ -4,7 +4,7 @@
 .retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: 0.5rem; min-width: 0; }
 .faixa-aux { flex: 0 0 132px; background: var(--bg-card-hover); }
 .faixa-aux-acoes { display: grid; gap: 0.3rem; justify-items: stretch; }
-.faixa-aux-acoes .botao { min-height: 40px; padding: 0 0.4rem; font-size: 0.85rem; }
+.faixa-aux-acoes .botao { min-height: 44px; padding: 0 0.4rem; font-size: 0.85rem; }
 .faixas-envios { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0.3rem; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: visible; }
 .faixa-envio { grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; padding: 0.3rem 0.15rem; }
 .faixa-envio .faixa-cabecalho { min-height: 36px; padding: 0.1rem; }
@@ -60,7 +60,7 @@
 
 /* Indicador de solo do retorno: mesma forma, altura e letra dos botões vizinhos (antes era uma pílula que quebrava em duas linhas).
    Não é botão: fundo rebaixado e texto discreto; aceso em âmbar quando o solo está ligado, como o S do mixer. */
-.faixa-aux-acoes .etiqueta { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 0.4rem; border-radius: var(--raio-btn); background: var(--sup-poco); color: var(--texto-secundario); font-size: 0.85rem; font-weight: 600; text-align: center; white-space: nowrap; }
+.faixa-aux-acoes .etiqueta { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.4rem; border-radius: var(--raio-btn); background: var(--sup-poco); color: var(--texto-secundario); font-size: 0.85rem; font-weight: 600; text-align: center; white-space: nowrap; }
 .faixa-aux-acoes .etiqueta.etiqueta-ativa { background: var(--cor-aviso); color: var(--on-aviso); box-shadow: 0 0 14px -3px var(--cor-aviso); }
 @media (max-width: 899px) { .faixa-aux-acoes .etiqueta { white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; } }
 @media (orientation: landscape) and (max-height: 520px) { .faixa-aux-acoes .etiqueta { min-height: 32px; font-size: 0.65rem; } }

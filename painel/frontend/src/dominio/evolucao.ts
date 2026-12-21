@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.5",
+    data: "2026-12-21",
+    titulo: "Conexão deitada e botões maiores",
+    itens: [
+      { estado: "disponivel", texto: "Tela de conexão do app no celular deitado cabe inteira, sem rolar." },
+      { estado: "disponivel", texto: "Retornos e Grupos com botões de 44 px no celular em pé." },
+    ],
+  },
+  {
     versao: "1.18.4",
     data: "2026-12-21",
     titulo: "Alvos de toque e rótulos",

@@ -6,7 +6,7 @@
 .faixa-grupo { grid-template-rows: auto minmax(0, 1fr) auto; }
 .faixa-titulo { margin: 0; font-size: 0.95rem; text-align: center; }
 .faixa-grupo-acoes { display: grid; gap: 0.3rem; }
-.faixa-grupo-acoes .botao { min-height: 40px; padding: 0 0.3rem; }
+.faixa-grupo-acoes .botao { min-height: 44px; padding: 0 0.3rem; }
 .faixa-grupo-texto { margin: 0; font-size: 0.8rem; text-align: center; align-self: center; }
 .grupos-fixo > .cartao { align-content: start; overflow: auto; min-height: 0; }
 .grupos-fixo .grade-canais { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }

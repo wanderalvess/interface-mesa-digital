@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.18.5 - 2026-12-21
+
+- fix(layout): Retornos e Grupos com botões de 44 px no celular em pé (o POST/PRE também). Tela de conexão do app no celular deitado: texto à esquerda e formulário à direita, tudo visível sem rolar (antes o cartão ficava estreito e o botão Conectar ia para baixo da dobra).
+
 ## 1.18.4 - 2026-12-21
 
 - fix(layout): botões e abas do app com 44 px de altura (o desenho pede 44; estavam em 38) no celular em pé e no tablet; o celular deitado continua compacto. O rótulo do "Mais" na barra do celular deixou de ser cortado ("Config." em vez de "Configura…"). Na Medição do app, o título do espectro não aparece mais como "2." sem existir o "1.".
