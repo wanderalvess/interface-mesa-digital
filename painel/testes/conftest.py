@@ -54,6 +54,7 @@ def isolar_painel(tmp_path, monkeypatch):
     pasta = tmp_path / "cenas"
     pasta.mkdir()
     monkeypatch.setattr(cenas_mod, "ARQ_ESTADO_CENA_ATIVA", tmp_path / "cena_ativa.txt")
+    monkeypatch.setattr(api_mod.gerenciador_cenas, "arquivo_protecao", tmp_path / "cenas_protegidas.json")
     monkeypatch.setattr(api_mod.gerenciador_cenas, "dir_cenas", pasta)
     api_mod.gerenciador_cenas.cena_ativa = None
     # Presets do usuário em arquivo temporário.

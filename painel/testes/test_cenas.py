@@ -132,13 +132,14 @@ class TestEndpointsCenasRest:
     """Testes dos endpoints REST de Cenas na API FastAPI."""
 
     @pytest.fixture
-    def client(self):
+    def client(self, monkeypatch):
         from painel.servidor import api as api_mod
         with TestClient(app) as c:
             resp = c.post("/api/login", json={"pin": "123456"})
             assert resp.status_code == 200
             # Simula que a mesa já foi lida por completo (sem isso salvar cena é recusado).
-            api_mod.mesa_cliente.conhecidos.update(api_mod.mesa_cliente.ids_nao_lidos())
+            # Não basta marcar os IDs como lidos: a tentativa de conexão em segundo plano falha e limpa a marca no meio do teste.
+            monkeypatch.setattr(api_mod.mesa_cliente, "ids_nao_lidos", lambda: [])
             yield c
 
     def test_salvar_cena_recusado_se_mesa_nao_foi_lida(self):
@@ -308,11 +309,12 @@ class TestCena48vConfirmacaoApi:
     """409 com canais_48v_ligar; nada tocado sem confirmar_48v=true; preamp exigido."""
 
     @pytest.fixture
-    def client(self):
+    def client(self, monkeypatch):
         from painel.servidor import api as api_mod
         with TestClient(app) as c:
             assert c.post("/api/login", json={"pin": "123456"}).status_code == 200
-            api_mod.mesa_cliente.conhecidos.update(api_mod.mesa_cliente.ids_nao_lidos())
+            # Não basta marcar os IDs como lidos: a tentativa de conexão em segundo plano falha e limpa a marca no meio do teste.
+            monkeypatch.setattr(api_mod.mesa_cliente, "ids_nao_lidos", lambda: [])
             yield c
 
     def _preparar(self, nome, valores, estado_inicial):

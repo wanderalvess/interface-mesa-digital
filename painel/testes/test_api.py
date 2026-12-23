@@ -420,9 +420,9 @@ class TestWebSocketTempoReal:
             assert "cenas" in msg
             assert "cena_ativa" in msg
 
-    def test_websocket_salvar_e_carregar_cena_broadcast(self, client):
+    def test_websocket_salvar_e_carregar_cena_broadcast(self, client, monkeypatch):
         from painel.servidor import api as api_mod
-        api_mod.mesa_cliente.conhecidos.update(api_mod.mesa_cliente.ids_nao_lidos())
+        monkeypatch.setattr(api_mod.mesa_cliente, "ids_nao_lidos", lambda: [])
         with client.websocket_connect("/ws") as ws1:
             ws1.receive_json()
             with client.websocket_connect("/ws") as ws2:
