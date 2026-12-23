@@ -9,11 +9,13 @@ import { entregarArquivo } from "../componentes/entregarArquivo";
 
 import { mensagemDe } from "../componentes/useCarga";
 import { canais48vDoErro, cenaDeArquivo, motivoMesaNaoPronta, nomeDoArquivoDeCena, podeCarregarCena, podeSalvarCena, textoAviso48v } from "../dominio/cenas";
+import { abrirAssistente, assistenteAberto, respostas } from "../estado/assistenteCena";
 import { mostrarAviso } from "../estado/avisos";
 import { fonteCenas } from "../estado/cenasLocal";
 import { modoDireto } from "../estado/modoDireto";
 import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
+import { AssistenteCena } from "./AssistenteCena";
 import { Macros } from "./Macros";
 import { ProtecaoDeCanais } from "./ProtecaoDeCanais";
 
@@ -221,6 +223,8 @@ export function Cenas() {
     }
   };
 
+  if (salvar && assistenteAberto.value) return <AssistenteCena protegidos={protegidos} aoSalvar={recarregarLista} />;
+
   return (
     <section class="tela" aria-labelledby="titulo-cenas">
       <header class="tela-cabecalho">
@@ -284,6 +288,12 @@ export function Cenas() {
         >
           + Salvar posição atual como nova cena
         </Botao>
+      )}
+      {salvar && (
+        <p class="linha suave">
+          <Botao onClick={abrirAssistente}>{respostas.value ? "Continuar a cena que comecei" : "Montar cena com ajuda"}</Botao>
+          <span>Diga o que vai ter no palco e receba uma cena pronta, com tudo mudo. A mesa não muda até você carregar.</span>
+        </p>
       )}
       {salvar && (
         <p class="linha suave">
