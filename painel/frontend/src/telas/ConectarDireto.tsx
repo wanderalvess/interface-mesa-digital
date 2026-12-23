@@ -9,7 +9,7 @@ import { procurarMesa } from "../mesaDireta/procurar";
 import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal, tentativaWs } from "../estado/controlador";
-import { esquecerCenaDaDemo } from "../estado/cenasLocal";
+import { cenasLocal, esquecerCenaDaDemo } from "../estado/cenasLocal";
 import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
 
 const texto = signal(ipDireto.peek());
@@ -33,6 +33,7 @@ function conectar(e: Event): void {
   if (!ipValido(texto.value)) return;
   comPerfil(() => {
     demoDireto.value = false;
+    void cenasLocal.cenas(); // a cena em uso é a da mesa real, não a da demonstração
     ativarModoDireto(texto.value);
     iniciarSessao(true);
   });
@@ -43,6 +44,7 @@ function verDemonstracao(): void {
   comPerfil(() => {
     esquecerCenaDaDemo();
     demoDireto.value = true;
+    void cenasLocal.cenas(); // sem isto, o Início mostraria a cena em uso da mesa real
     ativarModoDireto(texto.value && ipValido(texto.value) ? texto.value : ipDireto.value);
     iniciarSessao(true);
   });

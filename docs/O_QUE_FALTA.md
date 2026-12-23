@@ -191,7 +191,7 @@ Plano detalhado, passo a passo e testes de cada item em [PLANO_MELHORIAS_DSMIXER
 - [ ] **H14a. Fase 0 (sem escrever na mesa):** descobrir a versão atual do firmware, comparar o app 26.09.03 com o protocolo mapeado, observar como o DFUTool fala com a mesa e pedir à Duonn o procedimento de recuperação.
 - [ ] **H14b. Fase 1: Sistema → Firmware** (biblioteca com SHA-256, catálogo, assistente passo a passo, teste pós-atualização, cartão do driver USB). Não grava nada na mesa.
 - [ ] **H14c. Fase 2: atualizar pelo painel.** Bloqueada até a Fase 0 entender o DFU e existir forma de recuperação; nunca testar a primeira gravação na única mesa da igreja.
-- [x] **Modo Simples para voluntários** (2026-12-05): tela "Volume e mute" com botões grandes (mutar/desmutar e −/+ de 2 dB, teto de +6 dB, piso de −70 dB). É a tela inicial do perfil Voluntário. O teto vale também no servidor desde 2026-12-11. Pendente: testar com a mesa e com 2 pessoas ao mesmo tempo (exige o servidor no PC/mini-PC).
+- [x] **Modo Simples para voluntários** (2026-12-05): tela "Volume e mute" com botões grandes (mutar/desmutar e −/+ de 2 dB, teto de +6 dB, piso de −70 dB). Escondida desde 2026-12-23 a pedido (`TELAS_ESCONDIDAS` em `dominio/permissoes.ts`); o Voluntário abre no Mixer. O teto vale também no servidor desde 2026-12-11. Pendente: testar com a mesa e com 2 pessoas ao mesmo tempo (exige o servidor no PC/mini-PC).
 
 ---
 

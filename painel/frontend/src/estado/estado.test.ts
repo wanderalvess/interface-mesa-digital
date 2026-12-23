@@ -123,11 +123,11 @@ describe("sessão e roteador", () => {
 
   it("menu mostra só o que o perfil pode ver (Início e Sistema são de todos)", () => {
     aplicarUsuario(como("basico"));
-    expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "simples", "mixer", "sistema", "ajuda"]);
+    expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "mixer", "sistema", "ajuda"]);
     aplicarUsuario(como("musico"));
     expect(telasVisiveis.value.map((t) => t.id)).toEqual(["inicio", "meu_retorno", "sistema", "ajuda"]);
     aplicarUsuario(como("admin"));
-    expect(telasVisiveis.value).toHaveLength(13);
+    expect(telasVisiveis.value).toHaveLength(12);
   });
 
   it("tela proibida cai na tela inicial do perfil", () => {

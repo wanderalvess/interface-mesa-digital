@@ -15,6 +15,7 @@ Testado na demonstração e no simulador; falta o teste na mesa real (`docs/ROTE
 - fix(layout): nos Retornos do tablet, "CH 20" a "CH 24" não quebram mais em duas linhas.
 - fix(avisos): as mensagens rápidas aparecem no topo e o toque passa por elas. Embaixo, cobriam o menu do celular e o botão Repor.
 - feat(cenas): a cena em uso ganha "Carregar de novo", para desfazer o que mudou depois.
+- change(telas): a tela "Volume e mute" fica escondida por enquanto; o voluntário abre no Mixer.
 - feat(cenas): enquanto a cena carrega, um aviso pede para esperar; no app, os textos não prometem mais 3 segundos.
 - fix(cenas): a cena em uso na demonstração não aparece mais como em uso na mesa real, e a cena criada lá diz "feita na demonstração".
 - fix(canal): na aba Dinâmica do celular, a página não rola mais além da barra de baixo.

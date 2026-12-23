@@ -95,9 +95,9 @@ describe("perfis do app e as telas que cada um vê", () => {
     return { perms: u.permissoes, admin: ehAdmin(u.papel, u.permissoes) };
   };
 
-  it("voluntário abre direto no Modo Simples e não vê Configurações nem Mídia", () => {
+  it("voluntário abre no Mixer e não vê Configurações nem Mídia", () => {
     const { perms, admin } = de("basico");
-    expect(telaInicialDoPerfil(perms, admin)).toBe("simples");
+    expect(telaInicialDoPerfil(perms, admin)).toBe("mixer");
     expect(perfilPodeVer("config", perms, admin)).toBe(false);
     expect(perfilPodeVer("media", perms, admin)).toBe(false);
     expect(perfilPodeVer("pads", perms, admin)).toBe(false);

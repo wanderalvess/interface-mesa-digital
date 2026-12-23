@@ -13,7 +13,7 @@ Eles anunciam que estão prontos para o firmware 1.0.4. O nosso app reconhece "1
 
 | Novidade deles | No nosso app |
 |---|---|
-| Modo Voluntário com PIN | Perfis com PIN e a tela Volume e mute. Desde a 1.19.0 ele vê EQ, gate e compressor sem mexer |
+| Modo Voluntário com PIN | Perfis com PIN (a tela Volume e mute está escondida desde 2026-12-23). Desde a 1.19.0 ele vê EQ, gate e compressor sem mexer |
 | Gerente de Monitor | Perfil liberado para vários retornos, na tela Retornos |
 | Monitor Pessoal | Meu retorno, com pedido e aprovação |
 | Solo LAST ou MIX e limpar solo | Sistema, Fone e solo |

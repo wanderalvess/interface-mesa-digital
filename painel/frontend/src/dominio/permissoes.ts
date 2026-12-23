@@ -36,12 +36,18 @@ export type Tela =
   | "ajuda"
   | "grupos";
 
+/**
+ * Telas escondidas de todos por enquanto (pedido de 2026-12-23): somem do menu, do Início, dos atalhos e do endereço.
+ * Para voltar com "Volume e mute", tire "simples" daqui; o voluntário volta a abrir nela.
+ */
+export const TELAS_ESCONDIDAS: ReadonlyArray<Tela | string> = ["simples"];
+
 /** Ordem em que a tela inicial do perfil é escolhida. */
 const ORDEM_INICIAL: Tela[] = ["mixer", "retornos", "meu_retorno", "digifx", "grupos", "cenas", "media"];
 
 const temLista = (l: Lista | undefined): boolean => l === "*" || (Array.isArray(l) && l.length > 0);
 
-/** Voluntário: só sobe, desce e muta canais. Para ele a tela inicial é a tela Simples. */
+/** Voluntário: só sobe, desce e muta canais. A tela Simples é a inicial dele, quando não está escondida. */
 export function perfilSimples(perms: Permissoes, admin: boolean): boolean {
   if (admin) return false;
   return (
@@ -87,6 +93,7 @@ export function cuidaDeUmRetornoSo(perms: Permissoes, admin: boolean): boolean {
 }
 
 export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boolean): boolean {
+  if (TELAS_ESCONDIDAS.includes(tela)) return false;
   if (tela === "meu_retorno") return cuidaDeUmRetornoSo(perms, admin);
   if (admin) return true;
   const temRetorno = temLista(perms.retornos);
@@ -111,7 +118,7 @@ export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boo
 
 /** Primeira tela que o perfil pode usar (leitura e voluntário abrem no mixer; músico no retorno). */
 export function telaInicialDoPerfil(perms: Permissoes, admin: boolean): Tela {
-  if (perfilSimples(perms, admin)) return "simples";
+  if (perfilPodeVer("simples", perms, admin) && perfilSimples(perms, admin)) return "simples";
   for (const t of ORDEM_INICIAL) if (perfilPodeVer(t, perms, admin)) return t;
   return "sistema";
 }

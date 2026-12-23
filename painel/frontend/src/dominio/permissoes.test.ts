@@ -9,6 +9,7 @@ import {
   perfilSimples,
   telaInicialDoPerfil,
   type Permissoes,
+  TELAS_ESCONDIDAS,
 } from "./permissoes";
 
 // Os perfis vêm do servidor (servidor/auth.py) por `npm run gerar`. Casos espelham
@@ -70,6 +71,11 @@ describe("visibilidade por perfil", () => {
     expect(perfilPodeVer("eq_saida", { master: true, equalizador: true }, false)).toBe(true);
   });
 
+  it("tela escondida não abre para ninguém", () => {
+    expect(TELAS_ESCONDIDAS).toEqual(["simples"]);
+    for (const [perms, adm] of [[P.basico!, false], [P.operador!, false], [P.admin!, true]] as const) expect(perfilPodeVer("simples", perms, adm)).toBe(false);
+  });
+
   it("medição é só do administrador", () => {
     expect(perfilPodeVer("medicao", P.operador!, false)).toBe(false);
     expect(perfilPodeVer("medicao", P.admin!, true)).toBe(true);
@@ -79,7 +85,7 @@ describe("visibilidade por perfil", () => {
 describe("tela inicial", () => {
   it("cada perfil abre onde pode", () => {
     expect(telaInicialDoPerfil(P.admin!, true)).toBe("mixer");
-    expect(telaInicialDoPerfil(P.basico!, false)).toBe("simples");
+    expect(telaInicialDoPerfil(P.basico!, false)).toBe("mixer"); // "Volume e mute" está escondida
     expect(telaInicialDoPerfil(P.leitura!, false)).toBe("mixer");
     expect(telaInicialDoPerfil(P.musico!, false)).toBe("meu_retorno");
     expect(telaInicialDoPerfil({}, false)).toBe("mixer"); // vazio = "somente leitura"

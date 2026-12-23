@@ -9,7 +9,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   reiniciarPerfis();
   usuario.value = null;
-  telaAtual.value = "mixer";
+  telaAtual.value = "ajuda";
 });
 afterEach(() => {
   pararTempoReal();
@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("sessão do app direto com perfil", () => {
-  it("demonstração com perfil voluntário: entra como voluntário e abre no Modo Simples", async () => {
+  it("demonstração com perfil voluntário: entra como voluntário e abre no Mixer", async () => {
     escolherPerfil(adicionarPerfil("Maria", "basico", "1234"));
     modoDireto.value = true;
     demoDireto.value = true;
@@ -28,7 +28,7 @@ describe("sessão do app direto com perfil", () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(usuario.value?.nome).toBe("Maria");
     expect(usuario.value?.papel).toBe("basico");
-    expect(telaAtual.value).toBe("simples");
+    expect(telaAtual.value).toBe("mixer");
   });
 
   it("demonstração como administrador: abre na tela inicial dele", async () => {
