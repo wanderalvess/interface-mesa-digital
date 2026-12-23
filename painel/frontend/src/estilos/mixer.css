@@ -265,3 +265,7 @@
 .gerador-destinos legend { padding: 0 0.25rem; font-size: 0.85rem; color: var(--texto-secundario); }
 .gerador-destino { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px; }
 .gerador-acoes { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+
+/* Faixa de DCA na grade de 24 canais: ON/OFF e S dividem a mesma largura do M e S; "OFF" só cabe com letra menor e um pouco mais de espaço */
+.tela-mixer .faixas-todas .faixa .faixa-botoes .botao-ms.botao-dca { font-size: 0.75rem; padding-inline: 0; }
+.tela-mixer .faixas-todas .faixa[class*="faixa-dca-"] .faixa-botoes { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }

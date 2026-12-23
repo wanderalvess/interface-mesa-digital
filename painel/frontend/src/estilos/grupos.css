@@ -27,3 +27,6 @@
   .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem; }
   .grupos-fixo .canal-grupo { min-height: 34px; font-size: 0.75rem; padding: 0; }
 }
+
+/* solo aceso é âmbar em todas as telas (o verde é do ON) */
+.faixa-grupo-acoes .botao-solo-dca[aria-pressed="true"] { background: var(--cor-aviso); border-color: transparent; color: var(--on-aviso); }

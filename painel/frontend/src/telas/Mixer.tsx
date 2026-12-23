@@ -9,6 +9,7 @@ import { useRolagemHorizontal } from "../componentes/useRolagemHorizontal";
 import { signal } from "@preact/signals";
 import { Botao } from "../componentes/Botao";
 import { MarcaDoCanal, estiloDaCor } from "../componentes/MarcaDoCanal";
+import { BotaoSoloDca } from "../componentes/BotaoSoloDca";
 import { BotaoLimparSolo, BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
@@ -201,6 +202,7 @@ function FaixaDca({ k, noGrid = false }: { k: number; noGrid?: boolean }) {
         <button type="button" class="botao-ms botao-dca" aria-pressed={liga === 1} aria-label={`Ligar ou desligar o DCA ${k}`} disabled={travado || liga === undefined} onClick={() => definir(idDca(k, "liga"), liga === 1 ? 0 : 1)}>
           {liga === 1 ? "ON" : "OFF"}
         </button>
+        <BotaoSoloDca k={k} pequeno />
       </div>
     </div>
   );
