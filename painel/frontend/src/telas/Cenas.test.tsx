@@ -66,6 +66,14 @@ describe("Cenas: o que cada perfil vê", () => {
     montar();
     expect(screen.getByText("Em uso")).toBeTruthy();
   });
+
+  it("a cena em uso pode ser carregada de novo, avisando que desfaz as mudanças", async () => {
+    simularRest(rotas());
+    logarComo("operador");
+    montar();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Carregar de novo" }));
+    expect(screen.getByRole("dialog").textContent).toMatch(/desde que a cena foi salva será desfeito/);
+  });
 });
 
 describe("Cenas: carregar", () => {
@@ -99,6 +107,7 @@ describe("Cenas: carregar", () => {
     await u.click(within(dialogo).getByRole("button", { name: "Carregar cena" }));
     await waitFor(() => expect(chamadas.find((c) => c.metodo === "POST")?.corpo).toEqual({ confirmar_48v: false }));
     await waitFor(() => expect(cenaAtiva.value).toBe("Ensaio"));
+    await waitFor(() => expect(avisos.value.map((a) => a.texto)).toEqual(['Cena "Ensaio" carregada.'])); // o "Carregando…" sai no fim
   });
 
   it("cena que liga o 48 V só carrega depois de marcar que são condensador", async () => {

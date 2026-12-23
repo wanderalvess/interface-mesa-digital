@@ -131,10 +131,12 @@ a { color: var(--cor-destaque-fg); }
 .selo-erro { color: var(--cor-perigo-suave); }
 
 /* ---------- avisos (toasts) ---------- */
+/* No topo, e o toque passa por ele: embaixo cobria o menu do celular e os botões Tirar e Repor dos retornos. */
 .avisos {
   position: fixed;
-  right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  right: var(--esp-2);
+  top: calc(var(--esp-2) + env(safe-area-inset-top, 0px));
+  pointer-events: none;
   z-index: 100;
   display: grid;
   gap: 0.5rem;
@@ -155,7 +157,7 @@ a { color: var(--cor-destaque-fg); }
 .aviso-sucesso { border-left-color: var(--cor-nivel); }
 .aviso-aviso { border-left-color: var(--cor-aviso); }
 .aviso-erro { border-left-color: var(--cor-perigo); }
-.aviso-fechar { border: 0; background: transparent; color: var(--texto-secundario); cursor: pointer; display: grid; }
+.aviso-fechar { pointer-events: auto; border: 0; background: transparent; color: var(--texto-secundario); cursor: pointer; display: grid; }
 
 /* ---------- modal ---------- */
 .modal-fundo {

@@ -10,9 +10,10 @@ vi.mock("./controlador", () => ({
 
 import { ID_MASTER, idCanal, idEnvioAux, idMuteGroup } from "../dominio/ids";
 import { ErroApi } from "../api/rest";
-import { CHAVE_CENAS, cenasLocal, metaDaCena, planejarCena } from "./cenasLocal";
+import { CHAVE_CENAS, cenasLocal, esquecerCenaDaDemo, metaDaCena, planejarCena } from "./cenasLocal";
 import { reiniciarComandos } from "./comandos";
 import { macrosLocal, passoValido } from "./macrosLocal";
+import { demoDireto } from "./modoDireto";
 import { cenaAtiva, cenas, estadoLido, lerValor, valorDe } from "./mesa";
 import { usuario } from "./sessao";
 
@@ -29,6 +30,8 @@ function mesa(valores: Record<number, number>): void {
 
 beforeEach(() => {
   localStorage.clear();
+  demoDireto.value = false;
+  esquecerCenaDaDemo();
   conexao.aberta = true;
   enviarFalso.mockClear();
   reiniciarComandos();
@@ -53,6 +56,19 @@ describe("cenas no app direto", () => {
     expect(guardada.valores[String(F(1))]).toBe(900);
     expect(guardada.valores[String(V48(1))]).toBeUndefined();
     expect(guardada.meta).toContain("2 canais abertos"); // 1 e 3 (o 2 está mutado)
+  });
+
+  it("a cena em uso na demonstração não vale para a mesa real, e a origem fica escrita", async () => {
+    await cenasLocal.salvarCena("Culto");
+    demoDireto.value = true;
+    expect((await cenasLocal.cenas()).cena_ativa).toBe("");
+    await cenasLocal.salvarCena("Ensaio em casa");
+    expect((await cenasLocal.cenas()).cena_ativa).toBe("Ensaio em casa");
+    expect(cenasLocal.tudo().map((c) => c.meta.includes("feita na demonstração"))).toEqual([false, true]);
+    esquecerCenaDaDemo(); // entrar de novo na demonstração recomeça do zero
+    expect((await cenasLocal.cenas()).cena_ativa).toBe("");
+    demoDireto.value = false;
+    expect((await cenasLocal.cenas()).cena_ativa).toBe("Culto");
   });
 
   it("não salva nem carrega sem a mesa lida ou conectada", async () => {

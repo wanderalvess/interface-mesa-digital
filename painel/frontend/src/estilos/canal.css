@@ -41,7 +41,7 @@
 .canal-volume .medidor-trilha { height: 100%; }
 .canal-secoes { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; }
 .canal-secoes > .abas { flex: none; }
-.canal-secao-conteudo { flex: 1; min-height: 0; overflow: auto; }
+.canal-secao-conteudo { position: relative; flex: 1; min-height: 0; overflow: auto; }
 .canal-secao { display: none; gap: 0.75rem; align-content: start; }
 .canal-secao.ativa { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
 .secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap: 1.5rem; }

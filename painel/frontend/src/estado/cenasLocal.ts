@@ -10,7 +10,7 @@ import type { Cena, RespostaCenas } from "../api/tipos";
 import { definir } from "./comandos";
 import { conexaoAberta } from "./controlador";
 import { idRepoe } from "./instantaneos";
-import { modoDireto } from "./modoDireto";
+import { demoDireto, modoDireto } from "./modoDireto";
 import { cenaAtiva, cenas, estadoLido, nomes, valoresLidos } from "./mesa";
 
 export const CHAVE_CENAS = "cenas_app";
@@ -71,7 +71,14 @@ function gravar(lista: CenaGuardada[]): void {
   }
 }
 
+/** Na demonstração, a cena em uso vale só até sair dela: a mesa simulada recomeça do zero e a marca não pode valer para a mesa real. */
+let ativaNaDemo = "";
+export function esquecerCenaDaDemo(): void {
+  ativaNaDemo = "";
+}
+
 function lerAtiva(): string {
+  if (demoDireto.peek()) return ativaNaDemo;
   try {
     return localStorage.getItem(CHAVE_CENA_ATIVA) ?? "";
   } catch {
@@ -79,6 +86,10 @@ function lerAtiva(): string {
   }
 }
 function gravarAtiva(nome: string): void {
+  if (demoDireto.peek()) {
+    ativaNaDemo = nome;
+    return;
+  }
   try {
     if (nome) localStorage.setItem(CHAVE_CENA_ATIVA, nome);
     else localStorage.removeItem(CHAVE_CENA_ATIVA);
@@ -115,6 +126,9 @@ export function metaDaCena(valores: Record<string, number>, quando: Date): strin
   const hora = `${quando.getHours()}h${String(quando.getMinutes()).padStart(2, "0")}`;
   return `Salva ${dia}, ${hora} · ${abertos} ${abertos === 1 ? "canal aberto" : "canais abertos"}`;
 }
+
+/** A lista de cenas é a mesma na demonstração e na mesa real (dá para preparar em casa), então a origem fica escrita na cena. */
+const comOrigem = (meta: string): string => (demoDireto.peek() ? `${meta} · feita na demonstração` : meta);
 
 /** Atualiza a lista e a cena em uso que as telas mostram. */
 function publicar(): RespostaCenas {
@@ -193,7 +207,7 @@ export const cenasLocal = {
       nome: antiga?.nome ?? limpo,
       criado_em: antiga?.criado_em || agora.toISOString(),
       atualizado_em: agora.toISOString(),
-      meta: metaDaCena(valores, agora),
+      meta: comOrigem(metaDaCena(valores, agora)),
       valores,
       nomes_canais: Object.fromEntries(Object.entries(nomes.peek()).filter(([k]) => /^\d{1,2}$/.test(k))),
     };
@@ -277,7 +291,7 @@ export const cenasLocal = {
     if (antiga && !arq.substituir) throw new ErroApi(409, `Já existe uma cena chamada '${nome}'.`);
     if (!antiga && lista.length >= MAX_CENAS) throw new ErroApi(400, `Limite de ${MAX_CENAS} cenas. Exclua alguma antes.`);
     const agora = new Date();
-    const cena: CenaGuardada = { nome, criado_em: antiga?.criado_em || agora.toISOString(), atualizado_em: agora.toISOString(), meta: metaDaCena(valores, agora).replace("Salva", arq.doAssistente ? "Criada" : "Importada"), valores, nomes_canais: arq.nomes_canais ?? {} };
+    const cena: CenaGuardada = { nome, criado_em: antiga?.criado_em || agora.toISOString(), atualizado_em: agora.toISOString(), meta: comOrigem(metaDaCena(valores, agora).replace("Salva", arq.doAssistente ? "Criada" : "Importada")), valores, nomes_canais: arq.nomes_canais ?? {} };
     gravar(antiga ? lista.map((c) => (c === antiga ? cena : c)) : [...lista, cena]);
     publicar();
     return { nome, ajustes: Object.keys(valores).length, descartados };

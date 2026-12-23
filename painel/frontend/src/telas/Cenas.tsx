@@ -10,7 +10,7 @@ import { entregarArquivo } from "../componentes/entregarArquivo";
 import { mensagemDe } from "../componentes/useCarga";
 import { canais48vDoErro, cenaDeArquivo, motivoMesaNaoPronta, nomeDoArquivoDeCena, podeCarregarCena, podeSalvarCena, textoAviso48v } from "../dominio/cenas";
 import { abrirAssistente, assistenteAberto, respostas } from "../estado/assistenteCena";
-import { mostrarAviso } from "../estado/avisos";
+import { fecharAviso, mostrarAviso } from "../estado/avisos";
 import { fonteCenas } from "../estado/cenasLocal";
 import { modoDireto } from "../estado/modoDireto";
 import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
@@ -52,7 +52,7 @@ function NomeDaCena({ titulo, rotuloBotao, inicial, aoFechar, aoConfirmar }: { t
         {titulo === "Salvar nova cena" && (
           <p class="suave">
             {modoDireto.value
-              ? "Guarda os ajustes atuais que o app lê da mesa (faders, mutes, pan, ganho, EQ, envios e outros). Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora. O 48 V não entra: ele fica como estiver."
+              ? "Guarda os ajustes atuais que o app lê da mesa (faders, mutes, pan, ganho, EQ, envios e outros). Carregar leva alguns segundos, e os faders sobem aos poucos. O 48 V não entra: ele fica como estiver."
               : "Guarda os ajustes atuais que o painel lê da mesa (faders, mutes, pan, ganho, 48 V, EQ, envios e outros). Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V muda pela sequência segura."}
           </p>
         )}
@@ -168,6 +168,7 @@ export function Cenas() {
 
   const executarCarregar = async (nome: string, confirmar48v: boolean) => {
     setDialogo(null);
+    const andamento = mostrarAviso(`Carregando a cena "${nome}"… Espere terminar antes de mexer.`, "info", 0);
     try {
       const r = await fonteCenas().carregarCena(nome, confirmar48v);
       cenaAtiva.value = nome;
@@ -177,6 +178,8 @@ export function Cenas() {
       const canais = e instanceof ErroApi ? canais48vDoErro(e.status, e.corpo) : null;
       if (canais) setDialogo({ tipo: "48v", cena: nome, canais });
       else mostrarAviso(mensagemDe(e, "Erro ao carregar cena."), "erro");
+    } finally {
+      fecharAviso(andamento);
     }
   };
 
@@ -231,7 +234,7 @@ export function Cenas() {
         <h1 id="titulo-cenas">Cenas</h1>
         <p class="suave">
           {modoDireto.value
-            ? "Uma cena guarda o que o app lê da mesa e fica neste aparelho. Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora. A cena não mexe no 48 V, no Hi-Z nem no roteamento: esses ficam como estiverem."
+            ? "Uma cena guarda o que o app lê da mesa e fica neste aparelho. Carregar leva alguns segundos: primeiro mudam os mutes e os ajustes, depois os faders sobem aos poucos. A cena não mexe no 48 V, no Hi-Z nem no roteamento: esses ficam como estiverem."
             : "Uma cena guarda tudo o que o painel lê da mesa. Ao carregar, os faders sobem em cerca de 3 s e o resto muda na hora; o 48 V passa pela sequência segura. Se a cena liga o 48 V, o painel pergunta antes se são microfones condensador."}
         </p>
       </header>
@@ -250,9 +253,9 @@ export function Cenas() {
               </div>
               {emUso && <span class="etiqueta etiqueta-ativa">Em uso</span>}
               <div class="cena-acoes">
-                {!emUso && carregar && (
-                  <Botao variante="primario" onClick={() => pedirCarregar(c.nome)}>
-                    Carregar
+                {carregar && (
+                  <Botao variante={emUso ? undefined : "primario"} onClick={() => pedirCarregar(c.nome)}>
+                    {emUso ? "Carregar de novo" : "Carregar"}
                   </Botao>
                 )}
                 {emUso && salvar && (
@@ -319,7 +322,8 @@ export function Cenas() {
             </>
           }
         >
-          <p>Os faders sobem em cerca de 3 s e o resto muda na hora. Confira se o palco está pronto.</p>
+          {dialogo.cena === ativa && <p>O que mudou desde que a cena foi salva será desfeito.</p>}
+          <p>{modoDireto.value ? "Leva alguns segundos: primeiro mudam os mutes e os ajustes, depois os faders sobem aos poucos." : "Os faders sobem em cerca de 3 s e o resto muda na hora."} Confira se o palco está pronto.</p>
           {protegidos.length > 0 && (
             <p>
               <strong>{protegidos.length === 1 ? "1 canal protegido fica" : `${protegidos.length} canais protegidos ficam`} como {protegidos.length === 1 ? "está" : "estão"}:</strong> {protegidos.join(", ")}.

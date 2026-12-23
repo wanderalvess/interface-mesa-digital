@@ -74,7 +74,8 @@
 }
 /* ---------- mixer sem rolagem: tela de altura fixa (a página não rola, os faders esticam) ---------- */
 .app-fixo { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
-.app-fixo > .conteudo { flex: 1; min-height: 0; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; overflow: auto; }
+/* relative: sem ele, um texto só para leitor de tela escapa da rolagem e a página toda passa a rolar */
+.app-fixo > .conteudo { position: relative; flex: 1; min-height: 0; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; overflow: auto; }
 .tela-mixer, .tela-fixa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; max-width: none; margin: 0; }
 .tela-mixer > .mixer-topo { flex: none; flex-wrap: nowrap; }
 .barra-fixa { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

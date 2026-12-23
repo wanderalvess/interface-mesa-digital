@@ -9,6 +9,7 @@ import { procurarMesa } from "../mesaDireta/procurar";
 import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal, tentativaWs } from "../estado/controlador";
+import { esquecerCenaDaDemo } from "../estado/cenasLocal";
 import { demoDireto, desativarModoDireto, ipDireto, ipValido, SO_DIRETO, ativarModoDireto } from "../estado/modoDireto";
 
 const texto = signal(ipDireto.peek());
@@ -40,6 +41,7 @@ function conectar(e: Event): void {
 /** Abre o app com uma mesa simulada: dá para ver todas as telas sem a mesa e sem derrubar o painel do PC. */
 function verDemonstracao(): void {
   comPerfil(() => {
+    esquecerCenaDaDemo();
     demoDireto.value = true;
     ativarModoDireto(texto.value && ipValido(texto.value) ? texto.value : ipDireto.value);
     iniciarSessao(true);

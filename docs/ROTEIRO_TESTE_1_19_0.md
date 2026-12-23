@@ -35,6 +35,8 @@ Tudo abaixo foi testado só na demonstração e no simulador. Fazer com as caixa
 ## 5. Assistente de cena
 - [ ] Salvar uma cena do estado atual, para poder voltar.
 - [ ] Carregar a cena montada: todos os canais ficam mudos. Os mudos entram um por um, não de uma vez.
+- [ ] Medir quanto a cena leva para carregar (10 segundos na demonstração) e se o aviso fica até o fim.
+- [ ] Mudar um fader e tocar em "Carregar de novo": volta ao que estava salvo.
 - [ ] Canal mudo também cala o envio em PRE para o AUX?
 - [ ] DCA e grupos de mute com os canais certos, inclusive do 17 ao 24.
 - [ ] Com um canal protegido e com um par de AUX em estéreo.
