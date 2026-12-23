@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { IconeFechar } from "./Icones";
+import { useCamada } from "./useCamada";
 
 interface Props {
   aberto: boolean;
@@ -21,6 +22,7 @@ const FOCAVEIS = 'button:not([disabled]), [href], input:not([disabled]), select:
 
 export function Modal({ aberto, titulo, aoFechar, children, acoes, fecharAoClicarFora = true, larga = false, cheia = false }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
+  const noTopo = useCamada(aberto, aoFechar);
 
   useEffect(() => {
     if (!aberto) return;
@@ -30,6 +32,7 @@ export function Modal({ aberto, titulo, aoFechar, children, acoes, fecharAoClica
     (caixa.current?.querySelector<HTMLElement>("input, select, textarea") ?? focaveis()[0])?.focus();
 
     const aoTeclar = (e: KeyboardEvent) => {
+      if (!noTopo()) return; // há outra janela por cima (ex.: uma confirmação): só ela responde
       if (e.key === "Escape") {
         e.stopPropagation();
         aoFechar();

@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { PRINCIPAIS_DO_INICIO } from "../dominio/inicio";
 import type { Tela } from "../dominio/permissoes";
 import { irPara, telaAtual, telasVisiveis } from "../estado/roteador";
+import { useCamada } from "./useCamada";
 import { IconeFone, IconeMais, IconeMixer, IconeRetornos, IconeVolume } from "./Icones";
 
 const ICONES: Record<string, () => JSX.Element> = {
@@ -21,6 +22,7 @@ const CURTOS: Partial<Record<Tela, string>> = { simples: "Volume", config: "Conf
  */
 export function BarraInferior({ extras }: { extras?: ComponentChildren } = {}) {
   const [mais, setMais] = useState(false);
+  useCamada(mais, () => setMais(false));
   const visiveis = telasVisiveis.value;
   const fixas = PRINCIPAIS_DO_INICIO.map((id) => visiveis.find((t) => t.id === id)).filter((t) => t !== undefined);
   const resto = visiveis.filter((t) => !fixas.some((f) => f.id === t.id));

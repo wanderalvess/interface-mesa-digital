@@ -46,6 +46,7 @@ from painel.servidor.protocolo import (
     ID_MASTER_EQ_L_DELAY,
     ID_MASTER_EQ_L_HP,
     ID_MASTER_EQ_L_LP,
+    ID_LINK_MAIN,
     ID_MEDIDOR_DIGI,
     IDS_EQ_CANAL_FREQ,
     IDS_EQ_MAIN_L_GRAVAVEIS,
@@ -195,6 +196,10 @@ def motivo_modelo_desconhecido(modelo: Optional[str]) -> Optional[str]:
     return (f"A mesa respondeu como {modelo}, e este painel só conhece a AXIOS 24S. Por segurança ele só mostra: "
             "escrever com os números de outro modelo poderia mexer no ajuste errado. Confirme com o suporte e, se tiver certeza, "
             "o administrador pode liberar.")
+
+
+# LINK L&R do Master dentro da máscara ID_LINK_MAIN.
+BIT_LINK_MAIN = 16
 
 
 class ClienteMesa:
@@ -1084,7 +1089,7 @@ class ClienteMesa:
         """Define o valor de um parâmetro respeitando segurança e limite de taxa.
 
         Garante máx. ~20 msgs/s por ID, agrupando valores intermediários rápidos.
-        Se espelhar=True e o parâmetro for do EQ Master L/R, escreve em ambos os lados.
+        Se espelhar=True, o parâmetro for do EQ Master L/R e o LINK L&R da mesa estiver ligado, escreve em ambos os lados.
         pre: se fornecido (0 ou 1), define explicitamente o bit 15 (PRE/POS) de um envio.
         """
         # Frequência do EQ: o bit 15 faz parte do valor (abaixo de 100 Hz = bit 15 + décimos de Hz), então vai como veio.
@@ -1116,8 +1121,8 @@ class ClienteMesa:
         if not self.conectado and not self.permitir_estado_local:
             raise MesaDesconectadaError("A mesa está desconectada: o comando não foi enviado.")
 
-        # Espelhamento obrigatório de EQ MAIN L e MAIN R
-        if espelhar:
+        # Com o LINK L&R ligado na mesa, o EQ dos dois lados anda junto. Desligado, vale só o lado pedido.
+        if espelhar and self._link_main_ligado():
             if pid in IDS_EQ_MAIN_L_GRAVAVEIS:
                 await self.definir(pid + OFFSET_MASTER_R, valor, espelhar=False)
             elif pid in IDS_EQ_MAIN_R_GRAVAVEIS:
@@ -1322,11 +1327,20 @@ class ClienteMesa:
 
         self._log(f"Sequência 48V concluída para Canal {canal}.")
 
-    async def zerar_ganhos_eq_master(self) -> None:
-        """Restaura o ganho das 7 bandas do EQ Master para 500 (0.0 dB) nos canais L e R."""
+    def _link_main_ligado(self) -> bool:
+        """LINK L&R do Master ligado na mesa (bit 4 da máscara; os bits 0 a 3 são os pares de AUX)."""
+        return bool((self.estado.get(ID_LINK_MAIN) or 0) & BIT_LINK_MAIN)
+
+    async def zerar_ganhos_eq_master(self, lado: str = "lr") -> None:
+        """Restaura o ganho das 7 bandas do EQ Master para 500 (0.0 dB): lado "l", "r" ou "lr" (os dois)."""
+        if lado not in ("lr", "l", "r"):
+            raise ValueError(f"Lado {lado!r} inválido (use l, r ou lr).")
         for b in range(1, NUM_BANDAS_EQ_MASTER + 1):
             id_l = BASE_MASTER_EQ_L_BANDA + 4 * (b - 1) + 2
-            await self.definir(id_l, EQ_GANHO_ZERO)
+            if "l" in lado:
+                await self.definir(id_l, EQ_GANHO_ZERO)
+            if "r" in lado:
+                await self.definir(id_l + OFFSET_MASTER_R, EQ_GANHO_ZERO)
 
     # -----------------------------------------------------------------------
     # Consultas de Estado

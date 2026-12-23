@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { TEMAS, aplicarTema, previaTema, tema } from "../estado/tema";
+import { useCamada } from "./useCamada";
 
 function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
   return <span class="tema-amostra" style={{ "--amostra-fundo": fundo, "--amostra-destaque": destaque }} aria-hidden="true" />;
@@ -8,6 +9,7 @@ function Amostra({ fundo, destaque }: { fundo: string; destaque: string }) {
 /** Escolha do tema visual: botão com a cor atual que abre um menu de amostras. Vale para o aparelho todo e fica salvo nele. */
 export function SeletorTema({ class: classe }: { class?: string }) {
   const [aberto, setAberto] = useState(false);
+  useCamada(aberto, () => setAberto(false));
   const raiz = useRef<HTMLSpanElement>(null);
   const atual = TEMAS.find((t) => t.id === tema.value) ?? TEMAS[0];
 

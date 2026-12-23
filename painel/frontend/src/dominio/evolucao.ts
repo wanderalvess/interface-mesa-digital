@@ -39,6 +39,17 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.20.0",
+    data: "2026-12-23",
+    titulo: "Correções da revisão no celular",
+    itens: [
+      { estado: "disponivel", texto: "O Voltar do Android não fecha mais o app: fecha a janela, volta de tela e só sai no segundo toque." },
+      { estado: "conferir", texto: "EQ da saída: escolhendo só o L ou só o R, o outro lado não muda. Falta conferir na mesa real." },
+      { estado: "disponivel", texto: "Limpar o registro e remover um perfil perguntam antes, e o Desfazer do preset não some ao trocar de canal." },
+      { estado: "disponivel", texto: "Os nomes dos canais aparecem na tela Grupos." },
+    ],
+  },
+  {
     versao: "1.19.2",
     data: "2026-12-23",
     titulo: "Busca de presets corrigida",

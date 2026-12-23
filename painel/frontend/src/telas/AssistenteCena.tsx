@@ -5,6 +5,7 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { confirmar } from "../componentes/Confirmacao";
 import { IconeInstrumento } from "../componentes/IconeInstrumento";
 import { mensagemDe } from "../componentes/useCarga";
+import { useCamada } from "../componentes/useCamada";
 import {
   ITENS,
   MODELOS,
@@ -322,6 +323,9 @@ export function AssistenteCena({ protegidos, aoSalvar }: { protegidos: number[];
     guardarRespostas({ ...r, passo: p });
     document.getElementById("titulo-assistente")?.scrollIntoView?.({ block: "end" });
   };
+
+  // Voltar do Android: um passo para trás e, no primeiro, fecha (as respostas ficam guardadas)
+  useCamada(true, () => (passo > 0 ? irAoPasso(passo - 1) : (assistenteAberto.value = false)));
 
   const recomecar = async () => {
     const ok = await confirmar({ titulo: "Começar de novo?", texto: "As respostas do assistente são apagadas. A mesa e as cenas guardadas não mudam.", confirmar: "Começar de novo", perigo: true });

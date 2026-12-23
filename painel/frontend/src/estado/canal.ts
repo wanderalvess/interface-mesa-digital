@@ -1,4 +1,5 @@
 import { signal } from "@preact/signals";
+import type { AjustesCanal } from "../api/tipos";
 import type { Escrita } from "../dominio/ajustesCanal";
 import type { CampoCopiar } from "../dominio/mixer";
 
@@ -48,6 +49,22 @@ export const ajustesCopiados = signal<AjustesCopiados | null>(null);
  */
 export const neutrosParaDesfazer = signal<Readonly<Record<string, Escrita[]>>>({});
 
+/**
+ * O que cada canal tinha antes do último preset aplicado, para o Desfazer continuar lá ao trocar de canal ou de tela.
+ * `anterior` nulo: não deu para guardar (o canal ainda não tinha sido lido). Some ao sair da sessão, como o neutro.
+ */
+export interface DesfazerPreset {
+  nome: string;
+  anterior: AjustesCanal | null;
+}
+export const presetsParaDesfazer = signal<Readonly<Record<number, DesfazerPreset>>>({});
+
+export function guardarDesfazerPreset(canal: number, d: DesfazerPreset | null): void {
+  const resto = { ...presetsParaDesfazer.value };
+  delete resto[canal];
+  presetsParaDesfazer.value = d ? { ...resto, [canal]: d } : resto;
+}
+
 /** Depois de "Silenciar tudo" o botão "Desmutar tudo" aparece ao lado. */
 export const silenciouTudo = signal(false);
 
@@ -55,6 +72,7 @@ export function reiniciarCanal(): void {
   canalSelecionado.value = 1;
   ajustesCopiados.value = null;
   neutrosParaDesfazer.value = {};
+  presetsParaDesfazer.value = {};
   silenciouTudo.value = false;
   secaoCanal.value = "resumo";
 }

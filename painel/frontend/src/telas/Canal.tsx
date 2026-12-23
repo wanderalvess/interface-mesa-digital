@@ -193,17 +193,17 @@ function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
       {pode.ajustes && (
         <div class="linha-passos">
           <span>Atraso</span>
-          <Botao aria-label="Diminuir 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-10)}>
+          <Botao aria-label="Diminuir 1 ms" disabled={!lido || atraso === undefined || atraso <= 0} onClick={() => passoAtraso(-10)}>
             −1
           </Botao>
-          <Botao aria-label="Diminuir 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-1)}>
+          <Botao aria-label="Diminuir 0,1 ms" disabled={!lido || atraso === undefined || atraso <= 0} onClick={() => passoAtraso(-1)}>
             −0,1
           </Botao>
           <output class="ajuste-valor">{atraso === undefined ? "—" : atrasoParaMsTexto(atraso)}</output>
-          <Botao aria-label="Aumentar 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(1)}>
+          <Botao aria-label="Aumentar 0,1 ms" disabled={!lido || atraso === undefined || atraso >= ATRASO_CANAL_MAX} onClick={() => passoAtraso(1)}>
             +0,1
           </Botao>
-          <Botao aria-label="Aumentar 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(10)}>
+          <Botao aria-label="Aumentar 1 ms" disabled={!lido || atraso === undefined || atraso >= ATRASO_CANAL_MAX} onClick={() => passoAtraso(10)}>
             +1
           </Botao>
         </div>
@@ -407,7 +407,7 @@ function Envios({ c, pode }: { c: number; pode: PodeNoCanal }) {
       {linhas.map((l) => (
         <div key={l.nome} class="linha-fader">
           <span>{l.nome}</span>
-          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
+          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} escala={1300} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
           <BotaoPrePos id={l.id} desabilitado={!lido} />
         </div>
       ))}

@@ -780,7 +780,7 @@ export interface paths {
         put?: never;
         /**
          * Zerar Ganhos Eq Master Api
-         * @description Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500).
+         * @description Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500), nos dois lados ou só em um.
          */
         post: operations["zerar_ganhos_eq_master_api_api_eq_master_zerar_ganhos_post"];
         delete?: never;
@@ -1606,7 +1606,7 @@ export interface paths {
         put?: never;
         /**
          * Redefinir Senha Api
-         * @description Redefine a senha e/ou o PIN de um usuário.
+         * @description Redefine a senha e/ou o PIN de um usuário. As outras sessões abertas dele são encerradas.
          */
         post: operations["redefinir_senha_api_api_usuarios__usuario_id__redefinir_senha_post"];
         delete?: never;
@@ -3290,7 +3290,9 @@ export interface operations {
     };
     zerar_ganhos_eq_master_api_api_eq_master_zerar_ganhos_post: {
         parameters: {
-            query?: never;
+            query?: {
+                lado?: "lr" | "l" | "r";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3304,6 +3306,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

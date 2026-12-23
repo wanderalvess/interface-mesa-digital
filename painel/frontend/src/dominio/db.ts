@@ -86,9 +86,8 @@ export function dbParaCompThreshold(db: unknown, limiteDb = 60): number {
 
 export function compRatioParaTexto(valor: number): string {
   if (valor >= 4000) return "∞"; // firmware 1.0.3: 4000 = Infinity (1.0.2: 6000)
-  const n = valor / 100;
-  if (Number.isInteger(n)) return `1 : ${n}`;
-  return `1 : ${n.toFixed(2).replace(/\.?0+$/, "")}`;
+  // "2,5:1", como nos presets: 2,5 dB acima do limiar viram 1 dB
+  return `${String(Number((valor / 100).toFixed(2))).replace(".", ",")}:1`;
 }
 
 export function gateThresholdParaDb(valor: unknown): number {

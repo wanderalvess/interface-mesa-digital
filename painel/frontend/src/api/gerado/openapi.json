@@ -2546,8 +2546,25 @@
     },
     "/api/eq/master/zerar-ganhos": {
       "post": {
-        "description": "Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500).",
+        "description": "Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500), nos dois lados ou só em um.",
         "operationId": "zerar_ganhos_eq_master_api_api_eq_master_zerar_ganhos_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lado",
+            "required": false,
+            "schema": {
+              "default": "lr",
+              "enum": [
+                "lr",
+                "l",
+                "r"
+              ],
+              "title": "Lado",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2556,6 +2573,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Zerar Ganhos Eq Master Api"

@@ -4,6 +4,7 @@ import { Botao } from "./componentes/Botao";
 import { ConfirmacaoRaiz } from "./componentes/Confirmacao";
 import { BarraInferior } from "./componentes/BarraInferior";
 import { BotaoTelaCheia } from "./componentes/BotaoTelaCheia";
+import { ChipPad } from "./componentes/ChipPad";
 import { ChipPedidos } from "./componentes/ChipPedidos";
 import { ChipSeguindo } from "./componentes/ChipSeguindo";
 import { FaixaModoSeguro } from "./componentes/FaixaModoSeguro";
@@ -32,6 +33,7 @@ import {
   telasVisiveis,
   TELAS_MENU,
 } from "./estado/roteador";
+import { ligarVoltar } from "./estado/voltar";
 import { ligarTelaBaixa, ligarTelaCheia, telaBaixa, telaCheia } from "./estado/telaCheia";
 import {
   nomeDaPrevia,
@@ -104,11 +106,13 @@ export function App() {
         });
     }
     const desligarHash = ligarHash();
+    const desligarVoltar = ligarVoltar();
     const desligarCheia = ligarTelaCheia();
     const desligarBaixa = ligarTelaBaixa();
     const desligarAtalhos = ligarAtalhos();
     return () => {
       desligarHash();
+      desligarVoltar();
       desligarCheia();
       desligarBaixa();
       desligarAtalhos();
@@ -201,6 +205,7 @@ export function App() {
           <SeloConexao />
           <SomDemo />
           <ChipSeguindo />
+          <ChipPad />
           <ChipPedidos />
           {!modoDireto.value && (
             <button
@@ -247,6 +252,7 @@ export function App() {
             <SeloConexao />
             <SomDemo />
             <ChipSeguindo />
+          <ChipPad />
           <ChipPedidos />
             <span class="etiqueta">Cena: {cenaAtiva.value || "nenhuma"}</span>
             {!telaBaixa.value && <BotaoTelaCheia comTexto={false} />}

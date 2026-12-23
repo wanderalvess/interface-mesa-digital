@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const enviarFalso = vi.hoisted(() => vi.fn<(mensagem: unknown) => boolean>(() => true));
 vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarFalso(mensagem), conexaoAberta: () => true, AVISO_SEM_CONEXAO: "sem conexão",
   // com o servidor do PC (o caso deste teste) o controlador repassa para a rota REST
-  zerarEqMaster: async () => { await (await import("../api/rest")).api.zerarEqMaster(); },
+  zerarEqMaster: async (lado?: "lr" | "l" | "r") => { await (await import("../api/rest")).api.zerarEqMaster(lado); },
 }));
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
-import { IDS_GEQ_MASTER_ON, idCanal, idEqCanal, idEqMaster, idEqMasterBanda, idGeqMaster } from "../dominio/ids";
+import { IDS_GEQ_MASTER_ON, ID_LINK_MAIN, idCanal, idEqCanal, idEqMaster, idEqMasterBanda, idGeqMaster } from "../dominio/ids";
 import { reiniciarCanal } from "../estado/canal";
 import { valorDe } from "../estado/mesa";
 import { json, limparEstado, logarComo, mesaLida, simularRest } from "../testes/util";
@@ -72,8 +72,8 @@ describe("EQ da saída", () => {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Banda 1" }));
     expect(screen.getAllByText("63 Hz").length).toBeGreaterThan(0);
     expect(screen.queryByText("630 Hz")).toBeNull();
-    expect(screen.getAllByText(/Corta-graves: desligado/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Corta-agudos: desligado/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/Corta-graves: desligado/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/Corta-agudos: desligado/).length).toBeGreaterThan(0);
     await userEvent.setup().click(screen.getByRole("tab", { name: "Banda 3" })); // a banda ativa é um sinal do módulo: volta ao padrão
   });
 
@@ -130,6 +130,31 @@ describe("EQ da saída", () => {
     expect(chamadas).toHaveLength(0);
     await u.click(within(d).getByRole("button", { name: "Zerar ganhos" }));
     await waitFor(() => expect(chamadas.map((c) => c.url)).toEqual(["/api/eq/master/zerar-ganhos"]));
+  });
+
+  it("zerar com só o R escolhido pergunta e zera só o R", async () => {
+    const chamadas = simularRest({ "POST /api/eq/master/zerar-ganhos": () => json({ sucesso: true }), "POST /api/eq/master/zerar-ganhos?lado=r": () => json({ sucesso: true }) });
+    comConfirmacao(<EqSaida />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "R" }));
+    await u.click(screen.getByRole("button", { name: "Zerar ganhos" }));
+    const d = await screen.findByRole("dialog", { name: "Zerar ganhos do EQ?" });
+    expect(d.textContent).toContain("saída principal (R)");
+    await u.click(within(d).getByRole("button", { name: "Zerar ganhos" }));
+    await waitFor(() => expect(chamadas.map((c) => c.url)).toEqual(["/api/eq/master/zerar-ganhos?lado=r"]));
+    await u.click(screen.getByRole("button", { name: "L + R" }));
+  });
+
+  it("com o LINK L&R ligado na mesa, a tela diz que o ganho vale para os dois lados e grava nos dois", async () => {
+    valorDe(ID_LINK_MAIN).value = 16;
+    comConfirmacao(<EqSaida />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "R" }));
+    fireEvent.input(screen.getByLabelText(/Ganho da banda \(L e R\)/), { target: { value: "545" } });
+    for (const l of ["l", "r"] as const) await waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqMasterBanda(l, "ganho", 3), valor: 545 }));
+    expect(screen.getByText(/LINK L&R está ligado na mesa/)).toBeTruthy();
+    valorDe(ID_LINK_MAIN).value = 0;
+    await u.click(screen.getByRole("button", { name: "L + R" }));
   });
 
   it("GEQ: 15 bandas que escrevem L e R; liga/desliga os dois lados", async () => {

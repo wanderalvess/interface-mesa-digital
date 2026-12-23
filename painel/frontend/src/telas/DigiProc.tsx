@@ -29,17 +29,17 @@ function Entrada({ lido }: { lido: boolean }) {
       <Ajuste id={idDigiProc("pan")} rotulo="Panorâmico (pan)" min={0} max={200} texto={panTexto} desabilitado={!lido} />
       <div class="linha-passos">
         <span>Atraso</span>
-        <Botao aria-label="Diminuir 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-10)}>
+        <Botao aria-label="Diminuir 1 ms" disabled={!lido || atraso === undefined || atraso <= 0} onClick={() => passoAtraso(-10)}>
           −1
         </Botao>
-        <Botao aria-label="Diminuir 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(-1)}>
+        <Botao aria-label="Diminuir 0,1 ms" disabled={!lido || atraso === undefined || atraso <= 0} onClick={() => passoAtraso(-1)}>
           −0,1
         </Botao>
         <output class="ajuste-valor">{atraso === undefined ? "—" : atrasoParaMsTexto(atraso)}</output>
-        <Botao aria-label="Aumentar 0,1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(1)}>
+        <Botao aria-label="Aumentar 0,1 ms" disabled={!lido || atraso === undefined || atraso >= ATRASO_CANAL_MAX} onClick={() => passoAtraso(1)}>
           +0,1
         </Botao>
-        <Botao aria-label="Aumentar 1 ms" disabled={!lido || atraso === undefined} onClick={() => passoAtraso(10)}>
+        <Botao aria-label="Aumentar 1 ms" disabled={!lido || atraso === undefined || atraso >= ATRASO_CANAL_MAX} onClick={() => passoAtraso(10)}>
           +1
         </Botao>
       </div>

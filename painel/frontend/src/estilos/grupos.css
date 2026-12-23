@@ -30,3 +30,7 @@
 
 /* solo aceso é âmbar em todas as telas (o verde é do ON) */
 .faixa-grupo-acoes .botao-solo-dca[aria-pressed="true"] { background: var(--cor-aviso); border-color: transparent; color: var(--on-aviso); }
+
+/* nome que a pessoa deu ao canal, embaixo do número */
+.canal-grupo { min-width: 0; padding: 0.15rem 0.3rem; }
+.canal-grupo-nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; font-weight: 500; opacity: 0.85; }

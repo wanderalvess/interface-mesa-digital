@@ -1,10 +1,12 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adicionarPerfil, perfilAtivo, perfis, reiniciarPerfis } from "../mesaDireta/perfis";
 import { podeAbrir } from "../estado/roteador";
 import { modoDireto } from "../estado/modoDireto";
 import { logarComo } from "../testes/util";
+import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
+import { registrar, registros } from "../mesaDireta/auditoria";
 import { Configuracoes } from "./Configuracoes";
 import { EscolherPerfil, reiniciarEscolhaDePerfil } from "./EscolherPerfil";
 
@@ -72,9 +74,9 @@ describe("Configurações", () => {
     expect(podeAbrir("config")).toBe(false); // fora do app direto não existe
   });
 
-  it("cria perfil, define e tira PIN, remove", async () => {
+  it("cria perfil, define e tira PIN, remove só depois de confirmar", async () => {
     const u = userEvent.setup();
-    render(<Configuracoes />);
+    render(<><Configuracoes /><ConfirmacaoRaiz /></>);
     await u.click(screen.getByRole("tab", { name: "Acesso" }));
     await u.type(screen.getByLabelText("Nome"), "Carlos");
     await u.selectOptions(screen.getByLabelText("Tipo"), "leitura");
@@ -90,7 +92,25 @@ describe("Configurações", () => {
     expect(perfis.value.find((p) => p.nome === "Carlos")!.pin).toBeUndefined();
 
     await u.click(screen.getByRole("button", { name: "Remover Carlos" }));
-    expect(perfis.value.map((p) => p.nome)).not.toContain("Carlos");
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+    expect(perfis.value.map((p) => p.nome)).toContain("Carlos");
+    await u.click(screen.getByRole("button", { name: "Remover Carlos" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remover perfil" }));
+    await waitFor(() => expect(perfis.value.map((p) => p.nome)).not.toContain("Carlos"));
+  });
+
+  it("limpar o registro pergunta antes: cancelar mantém, confirmar apaga", async () => {
+    registros.value = [];
+    registrar("CH 1 silenciado", "Operador");
+    const u = userEvent.setup();
+    render(<><Configuracoes /><ConfirmacaoRaiz /></>);
+    await u.click(screen.getByRole("tab", { name: "Registro" }));
+    await u.click(screen.getByRole("button", { name: "Limpar registro" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+    expect(registros.value).toHaveLength(1);
+    await u.click(screen.getByRole("button", { name: "Limpar registro" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Limpar registro" }));
+    await waitFor(() => expect(registros.value).toHaveLength(0));
   });
 
   it("o botão de criar só habilita com nome e PIN válido", async () => {

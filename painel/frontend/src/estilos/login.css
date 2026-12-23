@@ -298,3 +298,6 @@
   .login .campo-caixa { min-height: 44px; }
 }
 @media (prefers-reduced-transparency: reduce) { .login .login-caixa { backdrop-filter: none; background: var(--bg-card); } }
+
+/* a lista de opções nunca alarga a tela */
+.login-campos { grid-template-columns: minmax(0, 1fr); }

@@ -35,6 +35,20 @@ O que foi corrigido está no CHANGELOG da 1.19.1 e nos testes `painel/testes/tes
 - [ ] **S7. O token da sessão vai no endereço do WebSocket** (`/ws?token=`). Não aparece em log (o log de acessos está desligado), mas o certo é mandar na primeira mensagem ou usar só o cookie. Mexe no front.
 - [ ] **S8. O front guarda o token no `localStorage`** quando a pessoa marca "Manter conectado" (30 dias). Com a política de conteúdo nova um script de fora não roda no painel, mas o cookie HttpOnly sozinho seria mais seguro. Mexe no front.
 
+**Revisão botão a botão no tamanho do celular (2026-12-23, 1.19.2, demonstração)**
+
+Mixer, Canal, EQ do canal, Retornos, DIGI e FX, EQ Saída, Grupos e Pads no aparelho; Cenas, Mídia, Medição, Configurações, Ajuda e Início num Chrome de 406 × 865.
+
+- [x] **R1. Voltar do Android fecha o app** em qualquer tela, mesmo com janela aberta (visto no aparelho; não há tratamento no código). Certo: fechar a janela, depois voltar de tela, e só sair na tela inicial.
+- [x] **R2. EQ Saída, "Zerar ganhos" com só L ou só R escolhido zera os dois lados** (`zerarEqMaster`). Certo: só o lado escolhido.
+- [x] **R3. Configurações > Acesso vaza para o lado** (544 de largura em 406), por causa da lista "Tipo" do novo perfil.
+- [x] **R4. "Limpar registro" apaga tudo sem perguntar.**
+- [x] **R5. O Desfazer do preset some ao trocar de canal** e não volta ao retornar.
+- [x] **R6. Grupos mostra só "CH 5"**: o nome do canal está só no `title`, que não existe no toque.
+- [x] **R7. Textos errados:** DIGI e FX diz que o painel não controla o TAP TEMPO (controla); Configurações > Mesa diz que a mesa só aceita um controle por vez (no firmware 1.0.3 dois funcionaram).
+- [x] **R8. Menores:** botões de diminuir o atraso acesos em zero; envio com o mesmo dB em posições diferentes entre Retornos e Canal/DIGI; "Corta-graves: desligado" repetido; razão do compressor escrita "1 : 28.3" numa tela e "2,5:1" em outra; caixas de marcar de 13 a 16 px; o pad continua tocando sem aviso nas outras telas.
+- [ ] **R9. Conferir na mesa real o EQ da saída com um lado só** (1.20.0): com o LINK L&R desligado, mudar um ganho só no R e ver no app original que o L não mudou; com o LINK ligado, os dois mudam. Corrigido e testado só no simulador.
+
 ### Andamento da lista
 - **L1 feito (2026-12-21):** Coaxial conferida a 760×343 (medidores CH 23/24 e Som da mídia cabem sem rolar). Não vi a Mídia em 844×390.
 - **L2 feito:** EQ Saída (as quatro abas), Medição, Configurações e Ajuda a 760×343: sem rolagem lateral e sem texto cortado nas telas; o rótulo "Configurações" do botão Mais era cortado e virou "Config."; a Medição do app mostrava "2. Espectro" sem o "1." e foi corrigida. Sistema não abre na demonstração (só o administrador do PC) e a tela de PIN não foi revisada.

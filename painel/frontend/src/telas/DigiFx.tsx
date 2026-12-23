@@ -113,6 +113,7 @@ function FaixaRetorno({
                   tambem={e.tambem}
                   rotulo={e.rotulo}
                   max={1200}
+                  escala={1300}
                   mascaraPre
                   texto={envioParaDbTexto}
                   desabilitado={!lido}
@@ -152,7 +153,7 @@ export function DigiFx() {
             <strong>Efeito no retorno do músico:</strong> os números 1 a 8 da faixa são o quanto do efeito vai para cada AUX.
           </li>
           <li>
-            O <strong>tipo</strong> do efeito (sala, plate, eco…) e o TAP TEMPO ainda são escolhidos na própria mesa; o painel não os controla.
+            <strong>Ajustar o efeito:</strong> toque em <strong>Efeito e EQ</strong> para mudar a duração, o tempo do eco e o TAP TEMPO. Só o tipo do efeito (sala, plate, eco…) é escolhido na própria mesa.
           </li>
         </ol>
       </details>

@@ -82,9 +82,9 @@ describe("compressor", () => {
     expect(dbParaCompThreshold(-999)).toBe(0x8000 | 600);
   });
   it("razão", () => {
-    expect(compRatioParaTexto(400)).toBe("1 : 4");
-    expect(compRatioParaTexto(150)).toBe("1 : 1.5");
-    expect(compRatioParaTexto(3100)).toBe("1 : 31");
+    expect(compRatioParaTexto(400)).toBe("4:1");
+    expect(compRatioParaTexto(150)).toBe("1,5:1");
+    expect(compRatioParaTexto(3100)).toBe("31:1");
     expect(compRatioParaTexto(6000)).toBe("∞");
   });
 });

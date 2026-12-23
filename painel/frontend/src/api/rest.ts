@@ -153,7 +153,7 @@ export const api = {
   // Mixer, canal e EQ
   canal48v: (canal: number, ligar: boolean, confirmacao: boolean) =>
     chamar<{ sucesso: boolean }>("POST", "/api/canal/48v", { canal, ligar, confirmacao }),
-  zerarEqMaster: () => chamar<{ sucesso: boolean }>("POST", "/api/eq/master/zerar-ganhos"),
+  zerarEqMaster: (lado: "lr" | "l" | "r" = "lr") => chamar<{ sucesso: boolean }>("POST", `/api/eq/master/zerar-ganhos${lado === "lr" ? "" : `?lado=${lado}`}`),
   zerarEqCanal: (canal: number) => chamar<{ sucesso: boolean }>("POST", `/api/canal/${canal}/eq/zerar-ganhos`),
 
   // Monitor pessoal (músico pede acesso; operador aprova)

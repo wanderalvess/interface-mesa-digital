@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 1.20.0 - 2026-12-23
+
+- fix(app): o botão (ou gesto) Voltar do Android fecha a janela aberta, volta para a tela anterior e, na tela inicial, só sai no segundo toque. Antes fechava o app em qualquer tela.
+- fix(eq-saida): com só o L ou só o R escolhido, os ganhos, o liga/desliga e o "Zerar ganhos" valem só para esse lado. Antes o outro lado era mudado junto, no app e no painel do PC. Com o LINK L&R ligado na mesa, os dois continuam andando juntos, e a tela avisa.
+- fix(cenas): carregar uma cena com o EQ da saída diferente no L e no R devolve cada lado ao seu valor.
+- fix(config): a tela Configurações > Acesso cabe no celular.
+- fix(config): "Limpar registro" e "Remover perfil" perguntam antes.
+- fix(canal): o Desfazer do preset continua lá ao trocar de canal ou de tela, até sair.
+- change(grupos): o nome do canal aparece embaixo do número.
+- change(app): aviso "Pad tocando" nas outras telas, com um toque para parar.
+- change(telas): botões de atraso apagam no limite; envios com o 0 dB na mesma posição em todas as telas; razão do compressor sempre como "2,5:1"; caixas de marcar maiores; textos corrigidos sobre TAP TEMPO e uso de vários aparelhos.
+
 ## 1.19.2 - 2026-12-23
 
 - fix(canal): na aba Presets, buscar deixava a lista em branco com o texto do preset anterior, e o Aplicar usava esse anterior. Agora a lista, o texto e o Aplicar são sempre do mesmo preset.

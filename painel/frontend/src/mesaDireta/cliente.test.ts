@@ -402,10 +402,11 @@ describe("rampa do fader e EQ da saída", () => {
     c.parar();
   });
 
-  it("ganho de banda do EQ da saída vai para L e R juntos", () => {
+  it("ganho de banda do EQ da saída vai para L e R juntos com o LINK L&R ligado na mesa", () => {
     const { c } = criar();
     c.iniciar();
     ultimo().abrir();
+    ultimo().receber(quadro(TIPO_MUDANCA, [[0x0bf0, 16]]));
     c.definir(ids.eq_master.l.ganho[2]!, 560);
     const w = escritas(ultimo());
     expect(w).toContainEqual([ids.eq_master.l.ganho[2]!, 560]);
@@ -466,6 +467,18 @@ describe("DCA, grupos de mute e EQ do canal", () => {
     expect(w).toContainEqual([dca.mask_alta[2]!, 0]);
     expect(() => c.limparGrupo("mute", 9)).toThrow();
     expect(() => c.alternarCanalGrupo("dca", 1, 25)).toThrow();
+    c.parar();
+  });
+
+  it("EQ da saída com o LINK desligado: só o lado pedido recebe, e zerar respeita o lado", () => {
+    const { c } = criar();
+    c.iniciar();
+    ultimo().abrir();
+    const { l, r } = ids.eq_master;
+    c.definir(l.ganho[0]!, 530);
+    expect(escritas(ultimo())).toEqual([[l.ganho[0]!, 530]]);
+    c.zerarGanhosEqMaster("r");
+    expect(escritas(ultimo()).slice(1)).toEqual(r.ganho.map((id) => [id, 500]));
     c.parar();
   });
 

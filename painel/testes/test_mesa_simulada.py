@@ -416,8 +416,10 @@ async def test_desconectado_recusa_comando_e_nao_finge_estado():
 
 
 @pytest.mark.asyncio
-async def test_espelhamento_eq_master_l_e_r():
-    """Garante que escrita em MAIN L EQ mirror para MAIN R (e vice-versa), e zerar ganhos zera os dois."""
+async def test_eq_master_copia_o_lado_so_com_link_ligado():
+    """Com o LINK L&R da mesa ligado, o EQ do L vai também para o R; desligado, vale só o lado pedido. Zerar aceita o lado."""
+    from painel.servidor.protocolo import ID_LINK_MAIN
+
     porta = obter_porta_teste()
     id_bypass_l = obter_id("master", "eq_bypass_l")
     id_bypass_r = obter_id("master", "eq_bypass_r")
@@ -434,7 +436,24 @@ async def test_espelhamento_eq_master_l_e_r():
                 await asyncio.sleep(0.05)
             assert cliente.conectado is True
 
-            # Escreve bypass no canal L -> reflete no canal R
+            # LINK desligado: cada lado é um
+            cliente.estado[ID_LINK_MAIN] = 0
+            await cliente.definir(id_ganho_3_l, 530)
+            await cliente.definir(id_ganho_3_r, 540)
+            await asyncio.sleep(0.15)
+            assert (sim.estado[id_ganho_3_l], sim.estado[id_ganho_3_r]) == (530, 540)
+            await cliente.zerar_ganhos_eq_master("r")
+            await asyncio.sleep(0.15)
+            assert (sim.estado[id_ganho_3_l], sim.estado[id_ganho_3_r]) == (530, 500)
+            with pytest.raises(ValueError):
+                await cliente.zerar_ganhos_eq_master("x")
+
+            # Link só dos AUX (bits 0 a 3) não conta
+            cliente.estado[ID_LINK_MAIN] = 0x0F
+            assert cliente._link_main_ligado() is False
+
+            # LINK ligado: escreve bypass no canal L -> reflete no canal R
+            cliente.estado[ID_LINK_MAIN] = 16
             await cliente.definir(id_bypass_l, 1)
             await asyncio.sleep(0.1)
             assert sim.estado[id_bypass_l] == 1

@@ -5,6 +5,7 @@
 import type { FamiliaFirmware } from "../api/tipos";
 import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
 import ids from "../api/gerado/ids-protocolo.json";
+import { ID_LINK_MAIN } from "../dominio/ids";
 import { CODIGO_MOTOR_AUSENTE, CODIGO_SEM_CONFIRMACAO } from "./motorDuonn";
 import { criarSocketPadrao } from "./socketPadrao";
 import {
@@ -32,6 +33,8 @@ export const PORTA_MESA = 8088;
 export const MUTE_MUTADO = 0; // na mesa real: 0 = mutado, 1 = aberto
 export const MUTE_ABERTO = 1;
 const OFFSET_MASTER_R = 0x6d;
+/** LINK L&R do Master dentro da máscara ID_LINK_MAIN (os bits 0 a 3 são os pares de AUX). */
+const BIT_LINK_MAIN = 16;
 const EQ_GANHO_ZERO = 500;
 const LIMIAR_RAMPA_FADER = 325; // 25% de 1300
 
@@ -241,7 +244,8 @@ export class ClienteMesaDireta {
     validarParametro(id, ehEnvio ? v & 0x7fff : v);
     this.checarEscrita();
 
-    if (espelhar) {
+    // Com o LINK L&R ligado na mesa, o EQ dos dois lados anda junto. Desligado, vale só o lado pedido.
+    if (espelhar && ((this.estado.get(ID_LINK_MAIN) ?? 0) & BIT_LINK_MAIN) !== 0) {
       if (ESPELHADOS_L.has(id)) this.definir(id + OFFSET_MASTER_R, valor, false);
       else if (ESPELHADOS_R.has(id)) this.definir(id - OFFSET_MASTER_R, valor, false);
     }
@@ -339,9 +343,10 @@ export class ClienteMesaDireta {
     }
   }
 
-  /** Zera o ganho das 7 bandas do EQ da saída (L e R juntos). */
-  zerarGanhosEqMaster(): void {
-    for (const id of eqL.ganho) this.definir(id, EQ_GANHO_ZERO);
+  /** Zera o ganho das 7 bandas do EQ da saída: os dois lados ou só um. */
+  zerarGanhosEqMaster(lado: "lr" | "l" | "r" = "lr"): void {
+    if (lado !== "r") for (const id of eqL.ganho) this.definir(id, EQ_GANHO_ZERO);
+    if (lado !== "l") for (const id of eqR.ganho) this.definir(id, EQ_GANHO_ZERO);
   }
 
   /** Zera o ganho das 5 bandas do EQ de um canal (0 dB). */

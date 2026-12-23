@@ -25,7 +25,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Literal, Optional, Set
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -1885,8 +1885,8 @@ async def obter_eq_master_api(_token: str = Depends(exigir_autenticacao)):
 
 
 @app.post("/api/eq/master/zerar-ganhos")
-async def zerar_ganhos_eq_master_api(_token: str = Depends(exigir_autenticacao)):
-    """Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500)."""
+async def zerar_ganhos_eq_master_api(lado: Literal["lr", "l", "r"] = "lr", _token: str = Depends(exigir_autenticacao)):
+    """Restaura o ganho das 7 bandas do Equalizador Master para 0.0 dB (500), nos dois lados ou só em um."""
     if not (gerenciador_auth.verificar_permissao(_token, "equalizador") and gerenciador_auth.verificar_permissao(_token, "master")):
         raise _negar_sem_permissao()
     if mesa_cliente is None:
@@ -1895,7 +1895,7 @@ async def zerar_ganhos_eq_master_api(_token: str = Depends(exigir_autenticacao))
         raise HTTPException(status_code=503, detail="A mesa está desconectada.")
 
     try:
-        await mesa_cliente.zerar_ganhos_eq_master()
+        await mesa_cliente.zerar_ganhos_eq_master(lado)
     except MesaDesconectadaError as e:
         raise HTTPException(status_code=503, detail=str(e))
 

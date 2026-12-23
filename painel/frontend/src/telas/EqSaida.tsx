@@ -13,10 +13,11 @@ import { mensagemDe } from "../componentes/useCarga";
 import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import { hpHz, hpLigado, lpHz, lpLigado } from "../dominio/filtros";
 import { EQ_GANHO_ZERO, FREQ_PADRAO_MASTER, dbParaGanho, ganhoParaDb, hzDaMesa, hzTexto, type BandaEq } from "../dominio/eq";
-import { IDS_GEQ_MASTER_ON, idEqMaster, idEqMasterBanda, idGeqMaster, idsCompSaida } from "../dominio/ids";
+import { IDS_GEQ_MASTER_ON, ID_LINK_MAIN, idEqMaster, idEqMasterBanda, idGeqMaster, idsCompSaida } from "../dominio/ids";
 import { textoGanhoComp, textoLigado, textoMs, textoRatio, textoThreshold } from "../dominio/retornos";
 import { api } from "../api/rest";
 import { zerarEqMaster } from "../estado/controlador";
+import { BIT_LINK_MAIN } from "../estado/linkMaster";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
@@ -98,6 +99,11 @@ const lado = signal<Lado>("lr");
 const ladoLeitura = (): "l" | "r" => (lado.value === "r" ? "r" : "l");
 const ladosEscrita = (): Array<"l" | "r"> => (lado.value === "lr" ? ["l", "r"] : [lado.value]);
 const textoLado = () => (lado.value === "lr" ? "L e R" : lado.value.toUpperCase());
+/** Com o LINK L&R ligado na mesa, ganhos e liga/desliga do EQ valem para os dois lados, seja qual for o escolhido. */
+const linkNaMesa = () => ((valorDe(ID_LINK_MAIN).value ?? 0) & BIT_LINK_MAIN) !== 0;
+const ladoDoEq = (): Lado => (linkNaMesa() ? "lr" : lado.value);
+const ladosDoEq = (): Array<"l" | "r"> => (linkNaMesa() ? ["l", "r"] : ladosEscrita());
+const textoLadoDoEq = () => (ladoDoEq() === "lr" ? "L e R" : textoLado());
 
 function bandasMaster(): BandaEq[] {
   return BANDAS.map((b) => {
@@ -178,21 +184,23 @@ export function EqSaida() {
 
   const alternarBypass = () => {
     const novo = eqAtivo ? 0 : 1;
-    for (const l of ladosEscrita()) definir(idEqMaster(l, "bypass"), novo);
-    mostrarAviso(`EQ da saída: ${novo === 1 ? "ativo" : "desligado (bypass)"}`, "sucesso", 2000);
+    for (const l of ladosDoEq()) definir(idEqMaster(l, "bypass"), novo);
+    mostrarAviso(`EQ da saída (${textoLadoDoEq()}): ${novo === 1 ? "ativo" : "desligado (bypass)"}`, "sucesso", 2000);
   };
 
   const zerar = async () => {
+    const alvo = ladoDoEq(); // o lado de quando a pessoa tocou, e não o de quando confirmou
+    const nomeAlvo = textoLadoDoEq();
     const ok = await confirmar({
       titulo: "Zerar ganhos do EQ?",
-      texto: "Os ganhos das 7 bandas do EQ da saída principal (L e R) voltam para 0,0 dB. O som da igreja muda na hora. Abaixe o volume antes de continuar.",
+      texto: `Os ganhos das 7 bandas do EQ da saída principal (${nomeAlvo}) voltam para 0,0 dB. O som da igreja muda na hora. Abaixe o volume antes de continuar.`,
       confirmar: "Zerar ganhos",
       perigo: true,
     });
     if (!ok) return;
     try {
-      await zerarEqMaster();
-      mostrarAviso("Ganhos do EQ da saída zerados (0,0 dB).", "sucesso");
+      await zerarEqMaster(alvo);
+      mostrarAviso(`Ganhos do EQ da saída (${nomeAlvo}) zerados (0,0 dB).`, "sucesso");
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível zerar os ganhos."), "erro");
     }
@@ -254,7 +262,7 @@ export function EqSaida() {
                   ? undefined
                   : (banda, _hz, db) => {
                       const v = dbParaGanho(db);
-                      for (const l of ladosEscrita()) definir(idEqMasterBanda(l, "ganho", banda), v);
+                      for (const l of ladosDoEq()) definir(idEqMasterBanda(l, "ganho", banda), v);
                     }
               }
               rotulo="Curva do EQ da saída"
@@ -281,8 +289,9 @@ export function EqSaida() {
                     <dd>{eqQParaTexto(qAtiva)}</dd>
                   </div>
                 </dl>
-                <Ajuste key={`${lado.value}${b}`} id={idEqMasterBanda(ladosEscrita()[0]!, "ganho", b)} tambem={ladosEscrita().slice(1).map((l) => idEqMasterBanda(l, "ganho", b))} rotulo={`Ganho da banda (${textoLado()})`} min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
+                <Ajuste key={`${lado.value}${b}`} id={idEqMasterBanda(ladosDoEq()[0]!, "ganho", b)} tambem={ladosDoEq().slice(1).map((l) => idEqMasterBanda(l, "ganho", b))} rotulo={`Ganho da banda (${textoLadoDoEq()})`} min={380} max={620} texto={(v) => eqGanhoParaDbTexto(v)} desabilitado={travado} />
                 <p class="suave">Frequência e largura são ajustadas na própria mesa.</p>
+                {linkNaMesa() && lado.value !== "lr" && <p class="suave">O LINK L&R está ligado na mesa: os ganhos valem para os dois lados.</p>}
               </section>
             )}
           </div>
@@ -307,7 +316,7 @@ export function EqSaida() {
             </header>
             <div class="linha-passos" role="group" aria-label="Atraso da saída">
               {([[-10, "−1 ms", "Diminuir 1 ms"], [-1, "−0,1", "Diminuir 0,1 ms"], [1, "+0,1", "Aumentar 0,1 ms"], [10, "+1 ms", "Aumentar 1 ms"]] as const).map(([d, txt, rot]) => (
-                <Botao key={rot} aria-label={rot} disabled={travado || atraso === undefined} onClick={() => passoAtraso(d)}>
+                <Botao key={rot} aria-label={rot} disabled={travado || atraso === undefined || (d < 0 ? atraso <= 0 : atraso >= ATRASO_CANAL_MAX)} onClick={() => passoAtraso(d)}>
                   {txt}
                 </Botao>
               ))}

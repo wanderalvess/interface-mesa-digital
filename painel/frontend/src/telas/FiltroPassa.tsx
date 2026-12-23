@@ -42,15 +42,16 @@ export function FiltroPassa({ id, hp, travado, idModo }: { id: number; hp: boole
   return (
     <>
       <header class="cartao-cabecalho">
-        <h4>{nome}: {textoFiltro(v, hp)}</h4>
+        <h4>{nome}{ligado && `: ${textoFiltro(v, hp)}`}</h4>
         <button
           type="button"
           class="botao botao-alternar"
           aria-pressed={ligado}
           disabled={travado || v === undefined}
+          aria-label={v === undefined ? `${nome}: —` : ligado ? `${nome}: ligado` : `${nome}: desligado`}
           onClick={() => definir(id, ligado ? (hp ? HP_DESLIGADO : LP_DESLIGADO) : valorLigado())}
         >
-          {v === undefined ? `${nome}: —` : ligado ? `${nome}: ligado` : `${nome}: desligado`}
+          {v === undefined ? "—" : ligado ? "Ligado" : "Desligado"}
         </button>
       </header>
       <Ajuste

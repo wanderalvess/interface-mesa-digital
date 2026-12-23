@@ -73,8 +73,11 @@ a { color: var(--cor-destaque-fg); }
 .botao:disabled, .botao-primario:disabled, .botao-perigo:disabled { background: var(--desab-bg); border-color: var(--borda-suave); color: var(--desab-texto); cursor: not-allowed; filter: none; }
 .botao-ocupado { opacity: 0.7; cursor: progress; }
 
+/* caixa de marcar: a de fábrica tem 13 px, pequena demais para o dedo (o texto ao lado também marca) */
+input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--cor-destaque); }
+
 /* ---------- campo de texto ---------- */
-.campo { display: grid; gap: 0.35rem; }
+.campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
 .campo-rotulo { font-size: 0.85rem; color: var(--texto-suave); }
 .campo-caixa {
   display: flex;
@@ -306,6 +309,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: pulsa 1.6s ease-in-out infinite; }
 @keyframes pulsa { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: none; } }
+.chip-pad { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0 0.7rem; border: 1px solid var(--cor-nivel-borda); border-radius: 999px; background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); font: inherit; font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .chip-pedidos { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; padding: 0 0.7rem 0 0.35rem; border: 1px solid var(--cor-aviso-borda); border-radius: 999px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .chip-numero { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 0.3rem; border-radius: 999px; background: var(--cor-aviso); color: var(--on-aviso); font-weight: 700; }
 @media (max-width: 899px) { .chip-texto { display: none; } .chip-pedidos { padding-right: 0.35rem; } }

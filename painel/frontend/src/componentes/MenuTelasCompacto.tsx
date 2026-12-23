@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { irPara, telaAtual, telasVisiveis } from "../estado/roteador";
+import { useCamada } from "./useCamada";
 
 /**
  * Menu de telas para o celular na tela cheia: um botão com o nome da tela atual que abre a lista de todas as telas,
@@ -8,6 +9,7 @@ import { irPara, telaAtual, telasVisiveis } from "../estado/roteador";
  */
 export function MenuTelasCompacto({ extras }: { extras?: ComponentChildren } = {}) {
   const [aberto, setAberto] = useState(false);
+  useCamada(aberto, () => setAberto(false));
   const raiz = useRef<HTMLDivElement>(null);
   const atual = telasVisiveis.value.find((t) => t.id === telaAtual.value);
 

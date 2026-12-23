@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AjustesCanal, Preset } from "../api/tipos";
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { avisos } from "../estado/avisos";
+import { presetsParaDesfazer } from "../estado/canal";
 import { estadoLido } from "../estado/mesa";
 import { PresetsCanal } from "./PresetsCanal";
 
@@ -64,6 +65,7 @@ const montar = () =>
 beforeEach(() => {
   estadoLido.value = true;
   avisos.value = [];
+  presetsParaDesfazer.value = {};
 });
 afterEach(() => {
   cleanup();
@@ -97,6 +99,24 @@ describe("PresetsCanal", () => {
     await waitFor(() => expect(chamadas.filter((c) => c.metodo === "POST")).toHaveLength(2));
     expect(chamadas.filter((c) => c.metodo === "POST")[1]?.corpo).toEqual({ ajustes: BUMBO.ajustes });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull());
+  });
+
+  it("o Desfazer continua lá ao sair e voltar para o canal, e não aparece em outro canal", async () => {
+    const chamadas = simular({ anterior: BUMBO.ajustes });
+    const u = userEvent.setup();
+    const { unmount } = montar();
+    await u.click(await screen.findByRole("button", { name: "Aplicar no CH 3" }));
+    await u.click(screen.getByRole("button", { name: "Aplicar" }));
+    await screen.findByRole("button", { name: "Desfazer" });
+    unmount();
+    const outro = render(<PresetsCanal c={4} />);
+    await screen.findByRole("button", { name: "Aplicar no CH 4" });
+    expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
+    outro.unmount();
+    montar();
+    await u.click(await screen.findByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(chamadas.filter((c) => c.metodo === "POST")).toHaveLength(2));
+    expect(chamadas.filter((c) => c.metodo === "POST")[1]?.corpo).toEqual({ ajustes: BUMBO.ajustes });
   });
 
   it("aplicar só o EQ mantém gate e compressor como o canal está agora", async () => {

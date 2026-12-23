@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -45,7 +47,23 @@ public class MainActivity extends BridgeActivity {
             ponteSocket = new PonteSocket(getBridge().getWebView());
             getBridge().getWebView().addJavascriptInterface(ponteSocket, "AndroidMesaSocket");
             getBridge().getWebView().addJavascriptInterface(new PonteAtualizacao(this, getBridge().getWebView()), "AndroidAtualizacao");
+            tratarVoltar(getBridge().getWebView());
         }
+    }
+
+    /**
+     * Voltar (botão ou gesto): quem decide é o front (fecha a janela, volta de tela ou avisa). Sem isto o Android fechava o
+     * app em qualquer tela. Quando o front diz que pode sair, o app vai para trás dos outros, como no botão Início.
+     */
+    private void tratarVoltar(WebView web) {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                web.evaluateJavascript("!!(window.__voltarDoApp && window.__voltarDoApp())", tratado -> {
+                    if (!"true".equals(tratado)) moveTaskToBack(true);
+                });
+            }
+        });
     }
 
     /** O front chama isto ao trocar de tema: pinta o fundo atrás das barras e escolhe ícones claros ou escuros. */

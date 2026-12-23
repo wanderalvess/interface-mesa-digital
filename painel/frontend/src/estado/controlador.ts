@@ -7,7 +7,7 @@ import { estadoDeConexao } from "../dominio/conexao";
 import { TransporteDireto } from "../mesaDireta/transporte";
 import { mostrarAviso } from "./avisos";
 import { somDemoTocando } from "./demoSom";
-import { neutrosParaDesfazer } from "./canal";
+import { neutrosParaDesfazer, presetsParaDesfazer } from "./canal";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
@@ -106,6 +106,7 @@ export function encerrarSessaoLocal(): void {
   limparSessao();
   resetarMesa();
   neutrosParaDesfazer.value = {};
+  presetsParaDesfazer.value = {};
   reiniciarMidia();
   zerarMedidores();
 }
@@ -203,10 +204,10 @@ export async function canal48v(canal: number, ligar: boolean, confirmacao: boole
 }
 
 /** Zera os ganhos do EQ da saída: no servidor do PC ou, no modo direto, direto na mesa. */
-export async function zerarEqMaster(): Promise<void> {
-  if (cliente instanceof TransporteDireto) return cliente.mesa.zerarGanhosEqMaster();
+export async function zerarEqMaster(lado: "lr" | "l" | "r" = "lr"): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.mesa.zerarGanhosEqMaster(lado);
   if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
-  await api.zerarEqMaster();
+  await api.zerarEqMaster(lado);
 }
 
 /** Renomeia um retorno: no servidor do PC ou, no modo direto, neste aparelho. */

@@ -58,6 +58,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
         {Array.from({ length: CANAIS }, (_, i) => i + 1).map((c) => (
           <button key={c} type="button" class="canal-grupo" aria-pressed={marcados.includes(c)} disabled={!lido} title={nomeDoCanal(c)} onClick={() => alternar(c)}>
             CH {c}
+            {nomeDoCanal(c) !== `CH ${c}` && <span class="canal-grupo-nome">{nomeDoCanal(c)}</span>}
           </button>
         ))}
       </div>

@@ -95,6 +95,11 @@ function Mesa() {
   );
 }
 
+async function removerComPergunta(id: string, nome: string): Promise<void> {
+  const ok = await confirmar({ titulo: `Remover o perfil "${nome}"?`, texto: "Ele some deste aparelho, com o PIN dele. A mesa não muda.", confirmar: "Remover perfil", perigo: true });
+  if (ok) tentar(() => removerPerfil(id), "Perfil removido.");
+}
+
 function Perfis() {
   const lista = perfis.value;
   const ativo = perfilAtivo.value;
@@ -146,7 +151,7 @@ function Perfis() {
                     Tirar PIN
                   </Botao>
                 )}
-                <Botao variante="perigo" aria-label={`Remover ${p.nome}`} disabled={p.papel === "admin" && lista.filter((x) => x.papel === "admin").length === 1} onClick={() => tentar(() => removerPerfil(p.id), "Perfil removido.")}>
+                <Botao variante="perigo" aria-label={`Remover ${p.nome}`} disabled={p.papel === "admin" && lista.filter((x) => x.papel === "admin").length === 1} onClick={() => void removerComPergunta(p.id, p.nome)}>
                   Remover
                 </Botao>
               </span>
@@ -174,12 +179,13 @@ function Perfis() {
           <select class="campo-entrada" value={novoPapel.value} onChange={(e) => (novoPapel.value = (e.target as HTMLSelectElement).value as PapelLocal)}>
             {PAPEIS_LOCAIS.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.rotulo} ({p.detalhe})
+                {p.rotulo}
               </option>
             ))}
           </select>
           </span>
         </label>
+        <p class="suave">{PAPEIS_LOCAIS.find((p) => p.id === novoPapel.value)?.detalhe}</p>
         <CampoTexto
           rotulo="PIN (opcional, 4 a 8 números)"
           type="password"
@@ -216,6 +222,16 @@ function Sessao() {
   );
 }
 
+async function limparComPergunta(quantos: number): Promise<void> {
+  const ok = await confirmar({
+    titulo: "Limpar o registro de alterações?",
+    texto: `${quantos === 1 ? "O registro" : `Os ${quantos} registros`} deste aparelho some${quantos === 1 ? "" : "m"} e não dá para desfazer. Se quiser guardar, exporte antes. A mesa não muda.`,
+    confirmar: "Limpar registro",
+    perigo: true,
+  });
+  if (ok) limparRegistros();
+}
+
 function RegistroDeAlteracoes() {
   const todos = registros.value;
   return (
@@ -228,7 +244,7 @@ function RegistroDeAlteracoes() {
       <ListaAlteracoes
         registros={[...todos].reverse()}
         acoes={
-          <Botao variante="perigo" disabled={todos.length === 0} onClick={limparRegistros}>
+          <Botao variante="perigo" disabled={todos.length === 0} onClick={() => void limparComPergunta(todos.length)}>
             Limpar registro
           </Botao>
         }
@@ -273,12 +289,12 @@ function OutrosAparelhos() {
   return (
     <section class="cartao" aria-labelledby="titulo-outros">
       <h2 id="titulo-outros">Outros aparelhos</h2>
-      <p class="suave">A mesa só aceita um controle por vez. Há dois jeitos de usar mais de um aparelho:</p>
-      <h3>Um de cada vez, direto na mesa</h3>
+      <p class="suave">Quantos aparelhos a mesa aceita juntos depende da versão dela. Na 1.0.3, dois já funcionaram ao mesmo tempo nos nossos testes; nas anteriores, quem entra tira o outro. Há dois jeitos de usar mais de um aparelho:</p>
+      <h3>Direto na mesa, pelo app</h3>
       <ol class="passos-reconectar">
         <li>Instale o app Mesa Digital no outro celular ou tablet e ligue-o na mesma rede da mesa (Wi-Fi ou cabo).</li>
         <li>Na primeira tela do app, digite o endereço da mesa ({ipDireto.value}) e toque em Conectar.</li>
-        <li>Ao conectar, o aparelho que estava controlando perde o controle. Antes de passar o controle, toque em Sair no que estava usando.</li>
+        <li>Se um dos aparelhos cair quando o outro conectar, use um de cada vez: toque em Sair no que estava usando antes de conectar o outro.</li>
       </ol>
       <h3>Vários ao mesmo tempo, pelo computador</h3>
       <ol class="passos-reconectar">
@@ -286,7 +302,7 @@ function OutrosAparelhos() {
         <li>Nos celulares e tablets, abra o navegador e digite o endereço que o programa mostra na tela Sistema, em “Como conectar” (algo como http://192.168.1.50:8000).</li>
         <li>Cada pessoa entra com o seu usuário e vê só o que o perfil dela permite.</li>
       </ol>
-      <p class="suave">Os dois jeitos não funcionam juntos: com o app direto conectado, o computador perde a conexão com a mesa, e vice-versa.</p>
+      <p class="suave">Misturar os dois jeitos também depende da versão da mesa: nas anteriores à 1.0.3, com o app direto conectado o computador perde a conexão, e vice-versa.</p>
     </section>
   );
 }

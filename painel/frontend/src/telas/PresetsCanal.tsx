@@ -1,7 +1,7 @@
 import { entregarArquivo } from "../componentes/entregarArquivo";
 import { useRef, useState } from "preact/hooks";
 import { api } from "../api/rest";
-import type { AjustesCanal, Preset } from "../api/tipos";
+import type { Preset } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { confirmar } from "../componentes/Confirmacao";
@@ -9,6 +9,7 @@ import { Modal } from "../componentes/Modal";
 import { mensagemDe, useCarga } from "../componentes/useCarga";
 import { agruparPorCategoria, combinaComBusca, lerArquivo, mesclarAjustes, nomeDoArquivo, paraArquivo, PARTES_DO_PRESET, resumoPreset, type ParteDoPreset } from "../dominio/presets";
 import { mostrarAviso } from "../estado/avisos";
+import { guardarDesfazerPreset, presetsParaDesfazer } from "../estado/canal";
 import { estadoLido } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { presetsLocal } from "../estado/presetsLocal";
@@ -16,10 +17,6 @@ import { presetsLocal } from "../estado/presetsLocal";
 /** No app direto não há servidor do PC: os presets vêm do código e os do usuário ficam neste aparelho. */
 const fonte = () => (modoDireto.peek() ? presetsLocal : api);
 
-interface Desfazer {
-  nome: string;
-  anterior: AjustesCanal | null;
-}
 
 function baixar(nome: string, conteudo: string): void {
   void entregarArquivo(nome, conteudo);
@@ -79,7 +76,7 @@ export function PresetsCanal({ c }: { c: number }) {
   const carga = useCarga(() => fonte().presets());
   const [escolhido, setEscolhido] = useState("fabrica-voz-masculina");
   const [aplicando, setAplicando] = useState(false);
-  const [desfazer, setDesfazer] = useState<Desfazer | null>(null);
+  const desfazer = presetsParaDesfazer.value[c] ?? null;
   const [salvando, setSalvando] = useState(false);
   const [busca, setBusca] = useState("");
   const [parte, setParte] = useState<ParteDoPreset>("tudo");
@@ -113,7 +110,7 @@ export function PresetsCanal({ c }: { c: number }) {
       // aplicar só uma parte: o resto fica como o canal está agora
       const ajustes = parte === "tudo" ? alvo.ajustes : mesclarAjustes((await fonte().ajustesDoCanal(c)).ajustes, alvo.ajustes, parte);
       const r = await fonte().aplicarAjustes(c, ajustes);
-      setDesfazer({ nome: alvo.nome, anterior: r.anterior });
+      guardarDesfazerPreset(c, { nome: alvo.nome, anterior: r.anterior });
       mostrarAviso(`Preset "${alvo.nome}" aplicado no CH ${c}.`, "sucesso");
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível aplicar o preset."), "erro", 6000);
@@ -128,7 +125,7 @@ export function PresetsCanal({ c }: { c: number }) {
     try {
       await fonte().aplicarAjustes(c, desfazer.anterior);
       mostrarAviso(`CH ${c} voltou ao que era antes de "${desfazer.nome}".`, "sucesso");
-      setDesfazer(null);
+      guardarDesfazerPreset(c, null);
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível desfazer."), "erro", 6000);
     } finally {
