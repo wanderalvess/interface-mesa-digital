@@ -19,3 +19,34 @@
 .tela-medicao > .cartao { width: 100%; }
 .tela-medicao .grafico { width: 100%; height: auto; aspect-ratio: 800 / 220; }
 .tela-medicao .cartao-cabecalho { align-items: center; }
+
+/* ---------- corte contra microfonia ---------- */
+.corte-chamada, .corte-conflito .linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+.corte-conflito .linha { justify-content: flex-start; margin-top: 0.5rem; }
+.tela-medicao .faixa-desfazer .botao, .tela-medicao .corte-conflito .botao, .tela-medicao .corte-chamada .botao { min-height: var(--altura-min-toque); }
+.tela-medicao .faixa-desfazer > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.corte-janela, .corte-previa { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); }
+.corte-janela h3, .corte-janela p { margin: 0; }
+.corte-janela h3 { font-size: 0.95rem; }
+.corte-destinos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.corte-destinos .aba { min-height: var(--altura-min-toque); min-width: 0; padding: 0.25rem 0.4rem; white-space: normal; overflow-wrap: anywhere; font-size: 0.88rem; }
+.corte-desligado { display: grid; gap: 0.4rem; }
+.corte-desligado .capacidade { min-height: var(--altura-min-toque); }
+.corte-lado { display: grid; gap: 0.4rem; min-width: 0; }
+.corte-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.corte-lista li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; font-variant-numeric: tabular-nums; }
+.corte-lista li > b { min-width: 4.5rem; }
+.corte-curva { display: block; width: 100%; height: 150px; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
+.corte-curva text { fill: var(--texto-secundario); font-size: 11px; }
+.corte-grade { stroke: var(--borda-suave); }
+.corte-zero { stroke: var(--borda-controle); }
+.corte-antes, .corte-depois { fill: none; stroke-width: 2; }
+.corte-antes { stroke: var(--texto-secundario); stroke-dasharray: 5 4; }
+.corte-depois { stroke: var(--cor-eq-curva); }
+.corte-ponto { fill: var(--cor-aviso); stroke: var(--bg-principal); stroke-width: 1.5; }
+@media (min-width: 600px) { .corte-destinos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .corte-destinos { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .corte-destinos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .corte-curva { height: 120px; }
+}
