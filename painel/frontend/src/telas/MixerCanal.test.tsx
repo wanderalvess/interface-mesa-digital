@@ -340,15 +340,25 @@ describe("Canal: o que cada perfil vê", () => {
     expect(canalSelecionado.value).toBe(7);
   });
 
-  it("seções em abas ao lado da faixa fixa: o operador vê Entrada, EQ, Dinâmica, Envios e Grupos; troca sem sair da tela", async () => {
+  it("seções em abas ao lado da faixa fixa: o operador vê Entrada, EQ, Dinâmica, Presets, Envios e Grupos; troca sem sair da tela", async () => {
     logarComo("operador");
     montar("canal");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Resumo", "Entrada", "EQ", "Dinâmica", "Envios", "Grupos e cópia"]));
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Resumo", "Entrada", "EQ", "Dinâmica", "Presets", "Envios", "Grupos e cópia"]));
     expect(screen.getByRole("tab", { name: "Resumo" }).getAttribute("aria-selected")).toBe("true");
     await userEvent.click(screen.getByRole("tab", { name: "EQ" }));
     expect(secaoCanal.value).toBe("eq");
     expect(screen.getAllByLabelText("Curva do EQ do canal 1").length).toBeGreaterThan(0);
     expect(screen.getByRole("tab", { name: "EQ" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("presets ficam na aba própria, fora da Dinâmica", async () => {
+    logarComo("operador");
+    const { container } = montar("canal");
+    await userEvent.click(screen.getByRole("tab", { name: "Presets" }));
+    expect(secaoCanal.value).toBe("presets");
+    expect(container.querySelector(".secao-presets")!.classList.contains("ativa")).toBe(true);
+    expect(container.querySelector(".secao-presets")!.textContent).toContain("Aplicar um preset");
+    expect(container.querySelector(".secao-dinamica")!.textContent).not.toMatch(/preset/i);
   });
 
   it("resumo do canal: prévia de gate, atraso, EQ e compressor, e cada bloco abre o editor", async () => {
@@ -390,7 +400,7 @@ describe("Canal: o que cada perfil vê", () => {
     logarComo("basico");
     montar("canal");
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Resumo", "EQ", "Dinâmica"]));
-    for (const nome of ["Entrada", "Envios", "Grupos e cópia"]) expect(screen.queryByRole("tab", { name: nome })).toBeNull();
+    for (const nome of ["Entrada", "Presets", "Envios", "Grupos e cópia"]) expect(screen.queryByRole("tab", { name: nome })).toBeNull();
     expect(screen.getByLabelText("Volume do canal 1")).toBeTruthy();
   });
 

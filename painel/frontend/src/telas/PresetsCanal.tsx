@@ -74,7 +74,7 @@ function SalvarComoPreset({ c, aoFechar, aoSalvar }: { c: number; aoFechar: () =
   );
 }
 
-/** Cartão de presets da tela do canal. Só aparece para quem pode mexer em EQ e dinâmica do canal. */
+/** Aba Presets da tela do canal: escolher e aplicar, salvar e importar. Só aparece para quem pode mexer em EQ e dinâmica do canal. */
 export function PresetsCanal({ c }: { c: number }) {
   const carga = useCarga(() => fonte().presets());
   const [escolhido, setEscolhido] = useState("fabrica-voz-masculina");
@@ -159,115 +159,128 @@ export function PresetsCanal({ c }: { c: number }) {
   };
 
   return (
-    <section class="cartao" aria-labelledby={`titulo-presets-${c}`}>
-      <header class="cartao-cabecalho">
-        <h2 id={`titulo-presets-${c}`}>Presets</h2>
-      </header>
-      <p class="suave">Pontos de partida para EQ, gate e compressor. Ajuste ouvindo depois. Não mexem no volume, no ganho nem no 48 V.</p>
+    <>
+      <section class="cartao" aria-labelledby={`titulo-presets-${c}`}>
+        <header class="cartao-cabecalho">
+          <h2 id={`titulo-presets-${c}`}>Aplicar um preset</h2>
+        </header>
+        <p class="suave">Pontos de partida para EQ, gate e compressor. Ajuste ouvindo depois. Não mexem no volume, no ganho nem no 48 V.</p>
 
-      {carga.erro && <p role="alert">{carga.erro}</p>}
-      {carga.carregando && !carga.dados && <p class="suave">Carregando presets…</p>}
+        {carga.erro && <p role="alert">{carga.erro}</p>}
+        {carga.carregando && !carga.dados && <p class="suave">Carregando presets…</p>}
 
-      {preset && (
-        <>
-          <CampoTexto rotulo="Buscar preset" value={busca} placeholder="nome, instrumento ou categoria" onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
-          {busca && todos.length === 0 && <p class="suave">Nenhum preset com “{busca}”.</p>}
-          <label class="campo-rotulo" for={`preset-${c}`}>
-            Escolher preset
-          </label>
-          <select id={`preset-${c}`} class="seletor" value={preset.id} onChange={(e) => setEscolhido((e.target as HTMLSelectElement).value)}>
-            {agruparPorCategoria(fabrica).map(([cat, lista]) => (
-              <optgroup key={cat} label={cat}>
-                {lista.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-            {meus.length > 0 && (
-              <optgroup label="Meus presets">
-                {meus.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome} ({p.categoria})
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-          {preset.descricao && <p class="suave">{preset.descricao}</p>}
-          <ul class="presets-resumo">
-            {resumoPreset(preset.ajustes).map((linha) => (
-              <li key={linha}>{linha}</li>
-            ))}
-          </ul>
-          <div class="abas abas-segmento preset-partes" role="group" aria-label="O que aplicar do preset">
-            {PARTES_DO_PRESET.map((o) => (
-              <button key={o.id} type="button" class="aba" aria-pressed={parte === o.id} onClick={() => setParte(o.id)}>
-                {o.rotulo}
-              </button>
-            ))}
-          </div>
-          <div class="linha">
-            <Botao variante="primario" ocupado={aplicando} disabled={!lido} onClick={() => void aplicar(preset)}>
-              Aplicar no CH {c}
-            </Botao>
-            {!preset.fabrica && (
+        {preset && (
+          <>
+            <div class="preset-escolha">
+              <CampoTexto rotulo="Buscar preset" value={busca} placeholder="nome, instrumento ou categoria" onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
+              <div class="campo">
+                <label class="campo-rotulo" for={`preset-${c}`}>
+                  Escolher preset
+                </label>
+                <select id={`preset-${c}`} class="seletor" value={preset.id} onChange={(e) => setEscolhido((e.target as HTMLSelectElement).value)}>
+                  {agruparPorCategoria(fabrica).map(([cat, lista]) => (
+                    <optgroup key={cat} label={cat}>
+                      {lista.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nome}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                  {meus.length > 0 && (
+                    <optgroup label="Meus presets">
+                      {meus.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nome} ({p.categoria})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            </div>
+            {busca && todos.length === 0 && <p class="suave">Nenhum preset com “{busca}”.</p>}
+            {preset.descricao && <p class="suave">{preset.descricao}</p>}
+            <ul class="presets-resumo">
+              {resumoPreset(preset.ajustes).map((linha) => (
+                <li key={linha}>{linha}</li>
+              ))}
+            </ul>
+            <div class="abas abas-segmento preset-partes" role="group" aria-label="O que aplicar do preset">
+              {PARTES_DO_PRESET.map((o) => (
+                <button key={o.id} type="button" class="aba" aria-pressed={parte === o.id} onClick={() => setParte(o.id)}>
+                  {o.rotulo}
+                </button>
+              ))}
+            </div>
+            <div class="linha">
+              <Botao variante="primario" ocupado={aplicando} disabled={!lido} onClick={() => void aplicar(preset)}>
+                Aplicar no CH {c}
+              </Botao>
+              {!preset.fabrica && (
+                <>
+                  <Botao onClick={() => baixar(nomeDoArquivo(preset), paraArquivo(preset))}>Exportar</Botao>
+                  <Botao variante="perigo" onClick={() => void excluir(preset)}>
+                    Excluir
+                  </Botao>
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        {desfazer && (
+          <div class="faixa-desfazer" role="status">
+            {desfazer.anterior ? (
               <>
-                <Botao onClick={() => baixar(nomeDoArquivo(preset), paraArquivo(preset))}>Exportar</Botao>
-                <Botao variante="perigo" onClick={() => void excluir(preset)}>
-                  Excluir
+                <span>
+                  "{desfazer.nome}" aplicado no CH {c}.
+                </span>
+                <Botao ocupado={aplicando} onClick={() => void voltar()}>
+                  Desfazer
                 </Botao>
               </>
+            ) : (
+              <span>"{desfazer.nome}" aplicado. Não dá para desfazer: o painel ainda não tinha lido o EQ e a dinâmica deste canal.</span>
             )}
           </div>
-        </>
-      )}
+        )}
 
-      {desfazer && (
-        <div class="faixa-desfazer" role="status">
-          {desfazer.anterior ? (
-            <>
-              <span>
-                "{desfazer.nome}" aplicado no CH {c}.
-              </span>
-              <Botao ocupado={aplicando} onClick={() => void voltar()}>
-                Desfazer
-              </Botao>
-            </>
-          ) : (
-            <span>"{desfazer.nome}" aplicado. Não dá para desfazer: o painel ainda não tinha lido o EQ e a dinâmica deste canal.</span>
-          )}
+      </section>
+
+      <section class="cartao" aria-labelledby={`titulo-salvar-preset-${c}`}>
+        <header class="cartao-cabecalho">
+          <h2 id={`titulo-salvar-preset-${c}`}>Salvar e importar</h2>
+        </header>
+        <p class="suave">Gostou do som deste canal? Salve o EQ, o gate e o compressor dele para usar em outro canal. Os seus aparecem no fim da lista, em “Meus presets”.</p>
+        <div class="linha">
+          <Botao disabled={!lido} onClick={() => setSalvando(true)}>
+            Salvar o CH {c} como preset
+          </Botao>
+          <Botao onClick={() => arquivo.current?.click()}>Importar arquivo</Botao>
+          <input
+            ref={arquivo}
+            type="file"
+            accept=".json,application/json"
+            class="so-leitor"
+            tabIndex={-1}
+            aria-label="Arquivo de preset para importar"
+            onChange={(e) => void importar((e.target as HTMLInputElement).files?.[0])}
+          />
         </div>
-      )}
 
-      <div class="linha">
-        <Botao disabled={!lido} onClick={() => setSalvando(true)}>
-          Salvar o CH {c} como preset
-        </Botao>
-        <Botao onClick={() => arquivo.current?.click()}>Importar arquivo</Botao>
-        <input
-          ref={arquivo}
-          type="file"
-          accept=".json,application/json"
-          class="so-leitor"
-          tabIndex={-1}
-          aria-label="Arquivo de preset para importar"
-          onChange={(e) => void importar((e.target as HTMLInputElement).files?.[0])}
-        />
-      </div>
-
-      {salvando && (
-        <SalvarComoPreset
-          c={c}
-          aoFechar={() => setSalvando(false)}
-          aoSalvar={(p) => {
-            setSalvando(false);
-            setEscolhido(p.id);
-            carga.recarregar();
-          }}
-        />
-      )}
-    </section>
+        {salvando && (
+          <SalvarComoPreset
+            c={c}
+            aoFechar={() => setSalvando(false)}
+            aoSalvar={(p) => {
+              setSalvando(false);
+              setEscolhido(p.id);
+              carga.recarregar();
+            }}
+          />
+        )}
+      </section>
+    </>
   );
 }

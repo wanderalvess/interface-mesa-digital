@@ -8,8 +8,8 @@ export const canalSelecionado = signal(1);
 /** Retorno (AUX) escolhido na tela Retornos; o mixer abre o retorno certo ao tocar no nome dele. */
 export const auxSelecionado = signal(1);
 
-/** Seção aberta na tela do canal (Entrada, EQ, Dinâmica, Envios ou Grupos). Fica guardada ao trocar de canal. */
-export type SecaoCanal = "resumo" | "entrada" | "eq" | "dinamica" | "envios" | "grupos";
+/** Seção aberta na tela do canal (Resumo, Entrada, EQ, Dinâmica, Presets, Envios ou Grupos). Fica guardada ao trocar de canal. */
+export type SecaoCanal = "resumo" | "entrada" | "eq" | "dinamica" | "presets" | "envios" | "grupos";
 export const secaoCanal = signal<SecaoCanal>("resumo");
 
 /** Visão do mixer: "detalhada" (como a mesa: 8 canais com ganho, 48 V, pan e todos os envios) ou "geral" (24 canais só com fader, M e S). */

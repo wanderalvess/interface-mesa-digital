@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## 1.19.1 - 2026-12-23
+
+- change(canal): os presets saem da aba Dinâmica e ganham uma aba própria, "Presets", com um cartão para escolher e aplicar e outro para salvar e importar. A Dinâmica fica só com o gate e o compressor.
+
+Revisão de segurança do painel (o programa do computador). Testado com os testes automáticos; não muda nada na conversa com a mesa.
+
+- fix(seguranca): pelo WebSocket, qualquer pessoa logada (até um músico convidado) conseguia ligar a demonstração, o que tirava o painel da mesa de verdade. Agora só o administrador.
+- fix(seguranca): o PIN fixo das primeiras versões está no histórico público do repositório. Ele não entra mais por outro aparelho da rede (só no próprio computador, para poder trocar) e não pode mais ser escolhido. Dois scripts de captura que o traziam escrito passam a ler a variável de ambiente `PAINEL_PIN`. **Se o seu PIN ainda é esse, troque em Sistema > Usuários.**
+- fix(seguranca): PINs deixam de ficar em texto no `usuarios.json` e no `config.json`: fica só o resumo (PBKDF2). Os arquivos antigos são convertidos sozinhos ao abrir o programa. Senhas passam a 600 mil voltas (as antigas são regravadas no próximo login). Voltar para uma versão anterior depois disso exige redefinir os PINs (as senhas continuam valendo).
+- fix(seguranca): trocar o PIN do administrador não cancelava o PIN antigo (uma cópia ficava no `config.json` e continuava entrando).
+- fix(seguranca): acertar um PIN zerava a contagem de erros, então quem tinha um PIN válido podia tentar adivinhar o do administrador sem parar. Agora os erros só saem da conta com o tempo (5 em 15 minutos bloqueiam), o bloqueio cresce a cada repetição (1 min, 5 min, 15 min, 1 h) e muitos erros vindos de vários aparelhos travam a entrada pela rede por 5 minutos (o computador do painel continua entrando). Cada tentativa errada aparece no Registro de alterações com o IP do aparelho.
+- fix(seguranca): trocar a senha ou o PIN de um usuário, desativá-lo ou excluí-lo encerra na hora as sessões abertas dele (antes continuavam valendo por até 30 dias). Mudança de perfil ou de permissões passa a valer na sessão aberta.
+- fix(seguranca): a documentação automática da API (`/docs`, `/redoc`, `/openapi.json`) ficava aberta para qualquer aparelho da rede, sem login. Foi desligada.
+- fix(seguranca): o painel só atende quando é aberto por IP, por `localhost` ou por um nome de rede local, e recusa pedidos que mudam alguma coisa vindos de outra página. Fecha o caminho de um site da internet comandar o painel pelo navegador de alguém da rede (importante com a entrada sem PIN ligada). Para usar um domínio próprio, liste em `servidor_web.hosts_permitidos` no `config.json`.
+- fix(seguranca): limite de tamanho para tudo que chega (1 MB por pedido, 20 MB no backup, 64 kB por mensagem do WebSocket, tamanho máximo em nomes, PIN e senha) e limite de mensagens por segundo por conexão.
+- fix(seguranca): cabeçalhos de segurança em toda resposta (o painel não pode ser embutido em outra página, scripts só do próprio painel, respostas da API fora do cache).
+- fix(seguranca): mensagens de erro não mostram mais o texto interno do erro; o detalhe fica só no log do computador do painel.
+- fix(seguranca): permissões individuais de usuário são conferidas (um "admin" escondido nas permissões de outro perfil não vale); PIN precisa ter 4 a 6 números, não pode ser sequência nem repetido, e dois usuários não podem ter o mesmo; senha nova tem no mínimo 8 caracteres.
+- fix(cenas): nome de cena com nome reservado do Windows (CON, NUL…), caracteres de controle ou tamanho exagerado não vira mais nome de arquivo.
+- fix(testes): os testes automáticos gravavam no `painel/usuarios.json` e no `painel/cenas_protegidas.json` de verdade. Agora usam arquivos temporários.
+
 ## 1.19.0 - 2026-12-22
 
 Testado na demonstração e no simulador; falta o teste na mesa real (`docs/ROTEIRO_TESTE_1_19_0.md`).

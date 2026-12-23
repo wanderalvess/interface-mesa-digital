@@ -499,8 +499,8 @@ function colar(c: number, pode: PodeNoCanal): void {
   mostrarAviso(n ? `Ajustes do CH ${a.de} colados no CH ${c}.` : "Seu perfil não pode colar estes ajustes.", n ? "sucesso" : "aviso", 2500);
 }
 
-type Secao = "resumo" | "entrada" | "eq" | "dinamica" | "envios" | "grupos";
-const ROTULO_SECAO: Record<Secao, string> = { resumo: "Resumo", entrada: "Entrada", eq: "EQ", dinamica: "Dinâmica", envios: "Envios", grupos: "Grupos e cópia" };
+type Secao = "resumo" | "entrada" | "eq" | "dinamica" | "presets" | "envios" | "grupos";
+const ROTULO_SECAO: Record<Secao, string> = { resumo: "Resumo", entrada: "Entrada", eq: "EQ", dinamica: "Dinâmica", presets: "Presets", envios: "Envios", grupos: "Grupos e cópia" };
 
 export function Canal() {
   const perms = permissoes.value;
@@ -521,6 +521,9 @@ export function Canal() {
   if (pode.preamp || pode.ajustes) disponiveis.push("entrada");
   if (pode.verEq) disponiveis.push("eq");
   if (pode.verDinamica) disponiveis.push("dinamica");
+  // O preset troca EQ, gate e compressor juntos: só aparece para quem pode mexer nos três.
+  const temPresets = pode.eq && pode.dinamica;
+  if (temPresets) disponiveis.push("presets");
   if (temEnvios) disponiveis.push("envios");
   const podeCopiar = pode.preamp || pode.ajustes || pode.eq || pode.dinamica;
   // Aba vazia não aparece (o voluntário não tem grupos nem cópia).
@@ -600,8 +603,9 @@ export function Canal() {
 
             <div class={secao("dinamica")}>
               {pode.verDinamica && <Dinamica c={c} aberta={ativa === "dinamica"} pode={pode.dinamica} />}
-              {pode.eq && pode.dinamica && <PresetsCanal key={c} c={c} />}
             </div>
+
+            <div class={secao("presets")}>{temPresets && <PresetsCanal key={c} c={c} />}</div>
 
             <div class={secao("envios")}>
               <Envios c={c} pode={pode} />

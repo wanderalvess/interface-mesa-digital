@@ -52,7 +52,8 @@
   .canal-fixo > .canal-volume { grid-template-columns: 1fr auto; grid-template-rows: none; }
   .canal-secao.ativa { grid-template-columns: minmax(0, 1fr); }
 }
-.secao-dinamica.ativa { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.secao-dinamica.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.secao-presets.ativa { align-items: start; }
 @media (max-width: 1199px) { .secao-dinamica.ativa { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
 
 /* correções de altura: a linha da grade do canal não pode crescer com o conteúdo; a Medição rola só dentro da área */
@@ -114,6 +115,10 @@
 .linha-campo .abas-segmento { flex: 1 1 14rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 100%; }
 .linha-campo .abas-segmento .aba { white-space: normal; line-height: 1.15; padding-inline: var(--esp-2); }
 
+/* presets: busca e lista lado a lado quando cabem, para o botão Aplicar aparecer sem rolar no tablet */
+.preset-escolha { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--esp-2) var(--esp-3); align-items: start; }
+.preset-escolha .campo { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.preset-escolha .campo-entrada { min-width: 0; }
 /* presets: "Só gate e compressor" não cabia na coluna; as opções quebram para a linha de baixo */
 .abas.abas-segmento.preset-partes { display: flex; flex-wrap: wrap; justify-self: stretch; }
 .preset-partes .aba { flex: 1 1 auto; }
@@ -134,3 +139,7 @@
 .reducao-linha > .botao { flex: none; min-width: 6rem; }
 .reducao-trilha { height: 8px; border-radius: var(--raio-pill); background: var(--trilha-fader); overflow: hidden; }
 .reducao-trilha > span { display: block; height: 100%; background: var(--cor-eq-curva); transform-origin: left; }
+
+/* Celular: com a aba Presets são sete; abas um pouco mais justas para não ocupar mais uma linha */
+@media (max-width: 599px) { .canal-secoes > .abas .aba { padding-inline: 0.7rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .canal-secoes > .abas { gap: 0.2rem; } .canal-secoes > .abas .aba { padding-inline: 0.4rem; } }

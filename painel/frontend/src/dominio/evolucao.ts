@@ -39,6 +39,12 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.19.1",
+    data: "2026-12-23",
+    titulo: "Presets em aba própria",
+    itens: [{ estado: "disponivel", texto: "Na tela do canal, os presets saem da Dinâmica e ganham a aba Presets." }],
+  },
+  {
     versao: "1.19.0",
     data: "2026-12-22",
     titulo: "Assistente de cena e mais controle no palco",
