@@ -40,7 +40,7 @@ describe("Grupos: o que cada perfil vê", () => {
     logarComo("basico", { mute_groups: true });
     montar();
     expect(screen.queryByRole("tab", { name: /Grupos de volume/ })).toBeNull();
-    expect(screen.getByText("Grupo de mute 1", { selector: "h2" })).toBeTruthy();
+    expect(screen.getByText("Mute 1", { selector: "h2" })).toBeTruthy();
     expect(screen.queryByLabelText(/Volume do DCA/)).toBeNull();
   });
 

@@ -19,6 +19,8 @@
 .ajuste-valor { font-family: var(--fonte-mono); }
 .linha-passos { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .linha-passos .botao { min-width: 48px; padding: 0 0.5rem; }
+/* celular em pé: o rótulo vai para a linha de cima, senão o "+1" caía sozinho na linha de baixo */
+@media (max-width: 599px) { .linha-passos > span:first-child { flex-basis: 100%; } }
 
 /* visão Strip do canal: volume e entrada | EQ (curva grande) | dinâmica | envios, tudo à vista em tela larga */
 @media (min-width: 1300px) {
@@ -42,7 +44,7 @@
 .canal-secao-conteudo { flex: 1; min-height: 0; overflow: auto; }
 .canal-secao { display: none; gap: 0.75rem; align-content: start; }
 .canal-secao.ativa { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
-.secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 1.5rem; }
+.secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap: 1.5rem; }
 .secao-envios .cartao > h2 { grid-column: 1 / -1; }
 .secao-eq.ativa { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 899px) {
@@ -80,7 +82,8 @@
 }
 
 /* Resumo do canal: prévia ao vivo de gate, atraso, EQ e compressor; cada bloco abre o editor */
-.secao-resumo.ativa { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
+.canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+@media (min-width: 1100px) { .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .cartao-resumo { display: grid; gap: var(--esp-2); }
 .resumo-abrir { background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: var(--altura-min-toque); }
 .resumo-abrir svg { width: 100%; max-height: 180px; }
@@ -105,7 +108,12 @@
 }
 
 /* Linha rótulo + controle da aba Dinâmica (sidechain e detector do firmware 1.0.3) */
-.linha-campo { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); align-items: center; gap: var(--esp-3); }
-.linha-campo .seletor { width: 100%; min-height: var(--altura-min-toque); }
-.linha-campo .abas-segmento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.linha-campo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); }
+.linha-campo > :first-child { flex: 0 0 auto; min-width: 6.5rem; }
+.linha-campo .seletor { flex: 1 1 9rem; min-width: 0; min-height: var(--altura-min-toque); }
+.linha-campo .abas-segmento { flex: 1 1 14rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 100%; }
 .linha-campo .abas-segmento .aba { white-space: normal; line-height: 1.15; padding-inline: var(--esp-2); }
+
+/* presets: "Só gate e compressor" não cabia na coluna; as opções quebram para a linha de baixo */
+.abas.abas-segmento.preset-partes { display: flex; flex-wrap: wrap; justify-self: stretch; }
+.preset-partes .aba { flex: 1 1 auto; }

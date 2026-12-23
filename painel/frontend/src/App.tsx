@@ -49,6 +49,7 @@ import { TelaAtual } from "./telas/registro";
 
 /** Telas que não aparecem no menu mas têm título próprio no topo. */
 const ROTULO_DE_TELA_FORA_DO_MENU: Record<string, string> = {
+  canal: "Canal",
   eq_canal: "EQ do canal",
   simples: "Mixer simples",
   config: "Configurações",

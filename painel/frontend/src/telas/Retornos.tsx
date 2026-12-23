@@ -344,7 +344,7 @@ export function Retornos() {
               </button>
             )}
             {pode && <Botao onClick={() => setAjustes(true)}>Compressor e saída</Botao>}
-            {admin.value && <Botao onClick={() => setRenomeando(true)}>Renomear AUX {k}</Botao>}
+            {admin.value && <Botao aria-label={`Renomear AUX ${k}`} onClick={() => setRenomeando(true)}>Renomear</Botao>}
           </div>
         </aside>
 

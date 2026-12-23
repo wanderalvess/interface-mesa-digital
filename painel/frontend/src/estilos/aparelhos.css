@@ -307,7 +307,7 @@
 .mixer-linha-abas > .abas-segmento { flex: none; margin-left: auto; }
 
 /* Detalhada e Geral lado a lado (PC e tablet deitado): o valor de dB começa dentro da faixa e não vaza para a esquerda */
-.tela-mixer .faixa-det .fader-vertical .fader-valor { width: auto; min-width: 100%; justify-content: flex-start; padding-left: 0.1rem; }
+.tela-mixer .faixa-det .fader-vertical .fader-valor { width: auto; min-width: 100%; justify-content: flex-start; align-self: flex-start; justify-self: start; padding-inline: 0.1rem; margin-left: -0.3rem; }
 
 /* Master ao lado: coluna mais larga para caber "−35,0 dB" em cada lado (L e R) sem invadir o vizinho */
 @media (min-width: 900px) {

@@ -102,7 +102,7 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
           <g key={f}>
             <line x1={x} x2={x} y1={TOPO} y2={base} class="eq-grade" />
             <text x={f === 20 ? x + 3 : f === 20000 ? x - 3 : x} y={altura - 7} text-anchor={ponta} class="eq-rotulo">
-              {rotuloFreq(f)}
+              {f === 10000 && largura < 340 ? "" : rotuloFreq(f)}
             </text>
           </g>
         );

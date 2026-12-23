@@ -376,3 +376,11 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 @supports (-webkit-touch-callout: none) {
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: max(16px, 1em); }
 }
+
+/* 14 telas no menu do topo: abaixo de 1400 px o respiro menor evita cortar a última ("Ajuda" sumia no tablet). */
+@media (max-width: 1399px) {
+  .menu { padding-inline: 0.5rem; gap: 0.1rem; }
+  .menu .menu-item { padding-inline: 0.6rem; font-size: 0.92rem; }
+}
+/* parte do rótulo que só aparece quando há largura */
+@media (max-width: 599px) { .so-largo { display: none; } }

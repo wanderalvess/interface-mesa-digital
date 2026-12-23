@@ -174,7 +174,7 @@ button.selo-botao { border-color: currentColor; }
 .abas-segmento { justify-self: start; max-width: 100%; }
 .config-abas.abas-segmento { justify-self: stretch; }
 /* Envios do canal: o nome do envio cabe numa linha ("MAIN R" quebrava em duas). */
-.linha-fader { grid-template-columns: minmax(4.25rem, max-content) minmax(0, 1fr); }
+.linha-fader { grid-template-columns: minmax(4.25rem, max-content) minmax(0, 1fr) auto; }
 .linha-fader > :first-child { white-space: nowrap; }
 
 /* campo de arquivo escondido: o botão ao lado abre o seletor */

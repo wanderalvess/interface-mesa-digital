@@ -21,6 +21,7 @@ Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1
 - [ ] **L9. Dados que a Mídia nova não mostra** (lista de músicas, nome da faixa, tempo e barra de progresso): mapear com o app original tocando.
 - [ ] **L10. Push e release da 1.18.3** (commit `04932f2` está só local).
 - [ ] **L11. Auto-atualização do app:** nunca testada de ponta a ponta (precisa de internet e de uma versão nova no GitHub).
+- [ ] **L13. Novidades do AX Control a avaliar:** lista com ordem sugerida em [MELHORIAS_AX_CONTROL.md](MELHORIAS_AX_CONTROL.md).
 - [ ] **L12. GEQ novo e retornos do firmware 1.0.3** com a mesa real; medidores de Master e FX.
 
 ### Andamento da lista

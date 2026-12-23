@@ -22,10 +22,19 @@ export function SomDemo() {
         type="button"
         class={`botao botao-fantasma som-demo-botao${tocando ? " som-demo-ligado" : ""}`}
         aria-pressed={tocando}
+        aria-label={tocando ? "Parar som" : "Tocar música"}
         title="A música é de treino e só toca neste aparelho. A mesa não recebe nada."
         onClick={alternar}
       >
-        {tocando ? "Parar som" : "Tocar música"}
+        {tocando ? (
+          <>
+            Parar<span class="so-largo"> som</span>
+          </>
+        ) : (
+          <>
+            <span class="so-largo">Tocar </span>música
+          </>
+        )}
       </button>
       <input
         type="range"

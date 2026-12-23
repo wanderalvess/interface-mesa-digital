@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.18.7",
+    data: "2026-12-22",
+    titulo: "Espaços e quebras revisados",
+    itens: [
+      { estado: "disponivel", texto: "Menu do topo, Resumo do canal, Detector, envios, grupos de mute, Retornos e janela do DIGI arrumados no tablet e no celular." },
+      { estado: "disponivel", texto: "No celular deitado o botão Silenciar tudo do mixer aparece inteiro." },
+    ],
+  },
+  {
     versao: "1.18.6",
     data: "2026-12-21",
     titulo: "GEQ do canal como equalizador gráfico",

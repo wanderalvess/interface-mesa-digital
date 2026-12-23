@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.18.7 - 2026-12-22
+
+- fix(layout): revisão de espaços e quebras em todas as telas, no tablet e no celular em pé e deitado. O menu do topo cabe inteiro no tablet (cortava "Ajuda"); o Resumo do canal deixa de ter um buraco no meio (2 ou 4 colunas); os botões do Detector não se sobrepõem mais; o POST/PRE dos envios fica na mesma linha do volume; no celular deitado o "Silenciar tudo" do mixer não é mais cortado; os grupos de mute passam a se chamar "Mute 1" a "Mute 4" no cartão; "Renomear" nos Retornos cabe numa linha; na janela do DIGI a aba EQ e o botão "+1" não caem sozinhos na linha de baixo; "10k" e "20k" não se sobrepõem na miniatura do EQ; no celular o botão de música da demonstração não é mais cortado e a tela do canal tem o título "Canal".
+- fix(demo): na demonstração, o EQ paramétrico dos AUX começa em 0 dB e os efeitos FX1/FX2 mostram nome e valores (antes "tipo 0" e −12 dB).
+
 ## 1.18.6 - 2026-12-21
 
 - fix(geq): o GEQ do canal (insert de 15 bandas) deixou de ser uma pilha de 15 sliders horizontais e passou a usar o mesmo equalizador gráfico em pé do EQ da saída e dos AUX: faders verticais lado a lado com escala em dB, arrastar do ponto onde o dedo está, toque duplo volta a 0 dB, setas e Page Up/Down no teclado. A escrita na mesa é a mesma (dois ganhos por ID, a banda vizinha é preservada). O equalizador em pé passa a aparecer a partir de colunas de 38 px (antes 46), então cabe no celular deitado.

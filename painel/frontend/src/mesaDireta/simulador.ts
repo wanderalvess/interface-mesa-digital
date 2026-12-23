@@ -41,6 +41,14 @@ export function estadoInicialSimulado(): Map<number, number> {
     else if (t.startsWith("eq_ganho_") || t.startsWith("peq_ganho_") || t === "geq_ganho") v = 500;
     else if (t.startsWith("peq_freq_")) v = FREQ_EQ_MASTER[Number(t.split("_")[2])] ?? 1000;
     else if (t.startsWith("peq_q_")) v = 100;
+    // efeitos: FX1 em REVERB HALL e FX2 em DELAY 1, com o EQ do retorno plano (sem isso a janela mostrava "tipo 0" e −12 dB)
+    else if (t === "fx_tipo") v = id < 2944 ? 1 : 24;
+    else if (t === "fx_p1") v = id < 2944 ? 10 : 60;
+    else if (t === "fx_p2") v = id < 2944 ? 20 : 30;
+    else if (t === "peqfx_bypass") v = 1;
+    else if (t.startsWith("peqfx_freq_")) v = [100, 500, 2000, 8000][Number(t.split("_")[2]) - 1] ?? 1000;
+    else if (t.startsWith("peqfx_ganho_")) v = 500;
+    else if (t.startsWith("peqfx_q_")) v = 100;
     else if (t.startsWith("eq_freq_")) v = (info.freqEqCanal ? FREQ_EQ_CANAL : FREQ_EQ_MASTER)[Number(t.split("_")[2])] ?? 1000;
     else if (t.startsWith("eq_q_")) v = 100;
     else if (t === "hp_freq") v = 80;

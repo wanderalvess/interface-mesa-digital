@@ -143,7 +143,7 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
   return (
     <li class={`faixa faixa-grupo${editando ? " faixa-selecionada" : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
-        <h2 class="faixa-titulo">Grupo de mute {n}</h2>
+        <h2 class="faixa-titulo" aria-label={`Grupo de mute ${n}`}>Mute {n}</h2>
         <span class="faixa-num">{canais.length === 0 ? "nenhum canal" : `${canais.length} ${canais.length === 1 ? "canal" : "canais"}`}</span>
       </div>
       <p class="suave faixa-grupo-texto">Silencia juntos os canais do grupo.</p>
