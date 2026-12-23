@@ -20,7 +20,7 @@ function Carregando<T>({ carga, children }: { carga: { dados: T | null; erro: st
   return <>{children(carga.dados)}</>;
 }
 
-function Nada({ busca }: { busca: string }) {
+export function Nada({ busca }: { busca: string }) {
   return (
     <p class="suave" role="status">
       Nada encontrado para “{busca}”. Tente outra palavra, como microfonia, ganho ou Wi-Fi.

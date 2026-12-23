@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { SECOES_DA_AJUDA, secaoAjuda } from "../estado/ajuda";
+import { SecaoAtalhos } from "./ajuda/Atalhos";
 import { SecaoCelular, SecaoCulto, SecaoGlossario, SecaoGuia, SecaoMesa, SecaoProblemas, SecaoRede } from "./ajuda/Secoes";
 
 /** Ajuda: os guias e o glossário abrem aqui dentro do painel, no mesmo layout da tela Sistema (assuntos ao lado, texto embaixo). */
@@ -42,6 +43,7 @@ export function Ajuda() {
             {atual.id === "guia" && <SecaoGuia busca={busca} />}
             {atual.id === "mesa" && <SecaoMesa busca={busca} />}
             {atual.id === "celular" && <SecaoCelular busca={busca} />}
+            {atual.id === "atalhos" && <SecaoAtalhos busca={busca} />}
             {atual.id === "glossario" && <SecaoGlossario busca={busca} />}
           </div>
         </div>

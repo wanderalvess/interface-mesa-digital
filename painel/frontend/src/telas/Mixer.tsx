@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { canaisDaVisao } from "../dominio/visoes";
 import { podeCriarVisao, visoes } from "../estado/visoes";
 import { EditorDeVisao } from "./EditorDeVisao";
@@ -21,6 +21,7 @@ import { faderParaDbTexto } from "../dominio/db";
 import { ID_MASTER, idAux, idCanal, idDca, idDigiFader, idDigiMute } from "../dominio/ids";
 import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, panTexto, podeAbrirCanal, podeNoCanalTela, rotuloBanco, tamanhoBanco } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
+import { registrarMixer } from "../estado/atalhos";
 import { auxSelecionado, canalSelecionado, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
@@ -264,6 +265,30 @@ export function Mixer() {
   const emMaster = atual === "master" && verMaster;
   const todos = todosLargos && !emAux && !emDigi && !emMaster && !visaoSel;
   const mostrados = visaoSel ? canaisDaVisao(visaoSel, visiveis) : todos ? visiveis : atual === "dca" || atual === "aux" || atual === "digi" || atual === "master" ? [] : (bancos[Number(atual.slice(1))] ?? []);
+
+  // Atalhos de teclado: diz o que está à vista e como trocar de banco, na ordem das abas. (Na grade de 24 os DCA já estão na tela.)
+  useLayoutEffect(() => {
+    const bancoDe = (c: number) => (todosLargos ? 0 : bancos.findIndex((l) => l.includes(c)));
+    const abas = [
+      ...(todosLargos ? ["b0"] : bancos.map((_, i) => `b${i}`)),
+      ...visoes.value.map((v) => `v:${v.id}`),
+      ...(auxs.length > 0 ? ["aux"] : []),
+      ...(verMaster ? ["master"] : []),
+      ...(podeMaster ? ["digi"] : []),
+      ...(podeMaster && !todosLargos ? ["dca"] : []),
+    ];
+    return registrarMixer({
+      lista: visaoSel ? mostrados : visiveis,
+      naTela: mostrados,
+      mostrar: (c) => {
+        if (!mostrados.includes(c) && bancoDe(c) >= 0) banco.value = `b${bancoDe(c)}`;
+      },
+      trocarBanco: (passo) => {
+        const nova = abas[Math.max(0, abas.indexOf(atual)) + passo];
+        if (nova) banco.value = nova;
+      },
+    });
+  });
 
   const silenciar = async () => {
     const ok = await confirmar({

@@ -16,6 +16,7 @@ import { SeletorTema } from "./componentes/SeletorTema";
 import { useLargura } from "./componentes/useLargura";
 import { useRolagemHorizontal } from "./componentes/useRolagemHorizontal";
 import { mostrarAviso } from "./estado/avisos";
+import { ligarAtalhos } from "./estado/atalhos";
 import { iniciarProcuraAutomatica } from "./estado/conexaoMesa";
 import { conexao, iniciarSessao, sair } from "./estado/controlador";
 import { entrarSemPin } from "./estado/login";
@@ -105,10 +106,12 @@ export function App() {
     const desligarHash = ligarHash();
     const desligarCheia = ligarTelaCheia();
     const desligarBaixa = ligarTelaBaixa();
+    const desligarAtalhos = ligarAtalhos();
     return () => {
       desligarHash();
       desligarCheia();
       desligarBaixa();
+      desligarAtalhos();
     };
   }, []);
 
