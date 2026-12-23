@@ -1,9 +1,9 @@
 import { Botao } from "../../componentes/Botao";
 import { Modal } from "../../componentes/Modal";
 import { DENSIDADES, MODOS } from "../../dominio/interface";
-import { densidade, escolherDensidade, escolherModo, modoConsole } from "../../estado/interface";
+import { densidade, escolherDensidade, escolherModo, escolherTravarMutado, modoConsole, travarMutado } from "../../estado/interface";
 
-/** Como o painel aparece neste aparelho: modo do mixer e tamanho dos elementos. Fica salvo só aqui. */
+/** Como o painel aparece neste aparelho: modo do mixer, tamanho dos elementos e trava do volume do canal mutado. Fica salvo só aqui. */
 export function ModalInterface({ aoFechar }: { aoFechar: () => void }) {
   return (
     <Modal aberto titulo="Aparência do mixer" aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
@@ -28,6 +28,16 @@ export function ModalInterface({ aoFechar }: { aoFechar: () => void }) {
             </span>
           </label>
         ))}
+      </fieldset>
+      <fieldset class="copia-grupo">
+        <legend>Proteção</legend>
+        <label class="copia-opcao">
+          <input type="checkbox" checked={travarMutado.value} onChange={(e) => escolherTravarMutado((e.target as HTMLInputElement).checked)} />
+          <span>
+            <strong>Travar o volume do canal mutado</strong>{" "}
+            <span class="suave">O volume fica apagado e não mexe enquanto o canal estiver mutado. Abriu o canal, volta ao normal.</span>
+          </span>
+        </label>
       </fieldset>
       <p class="suave">A escolha vale só para este aparelho. Para manter a tela acesa, veja as opções do aparelho.</p>
     </Modal>

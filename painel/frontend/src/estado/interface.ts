@@ -3,6 +3,7 @@ import { normalizarDensidade, normalizarModo, type Densidade, type ModoConsole }
 
 const CHAVE_DENSIDADE = "interface_densidade";
 const CHAVE_MODO = "interface_modo";
+const CHAVE_TRAVA = "interface_travar_mutado";
 
 function ler(chave: string): string | null {
   try {
@@ -22,6 +23,8 @@ function guardar(chave: string, valor: string): void {
 
 export const densidade = signal<Densidade>(normalizarDensidade(ler(CHAVE_DENSIDADE)));
 export const modoConsole = signal<ModoConsole>(normalizarModo(ler(CHAVE_MODO)));
+/** Com o canal mutado, o volume dele não mexe neste aparelho. Desligado de fábrica. É só da tela: nada vai para a mesa. */
+export const travarMutado = signal<boolean>(ler(CHAVE_TRAVA) === "1");
 
 function pintar(): void {
   const raiz = document.documentElement;
@@ -39,6 +42,11 @@ export function escolherModo(m: ModoConsole): void {
   modoConsole.value = m;
   guardar(CHAVE_MODO, m);
   pintar();
+}
+
+export function escolherTravarMutado(ligado: boolean): void {
+  travarMutado.value = ligado;
+  guardar(CHAVE_TRAVA, ligado ? "1" : "0");
 }
 
 /** Chamar uma vez ao iniciar, para pintar a página com o que está salvo. */

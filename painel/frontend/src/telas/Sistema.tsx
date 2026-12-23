@@ -474,7 +474,7 @@ export function Sistema() {
               </div>
               <InstalarApp />
               <Item titulo="Seguir outro aparelho" sub="Acompanhar a tela de outro operador, só olhando" aoClicar={() => setAberto("seguir")} />
-              <Item titulo="Aparência do mixer" sub="Modo Normal, Analógico ou Palco e tamanho dos botões e das letras" aoClicar={() => setAberto("interface")} />
+              <Item titulo="Aparência do mixer" sub="Modo Normal, Analógico ou Palco, tamanho dos botões e trava do canal mutado" aoClicar={() => setAberto("interface")} />
               <Item
                 titulo="Encerrar sessão (sair)"
                 sub="Bloqueia o painel e volta para a tela de entrada"

@@ -1,6 +1,7 @@
 import { mostrarAviso } from "./avisos";
 import { espelhoDigi } from "../dominio/ids";
 import { AVISO_SEM_CONEXAO, conexaoAberta, enviar } from "./controlador";
+import { travarMutado } from "./interface";
 import { valorDe } from "./mesa";
 
 // Comandos de escrita na mesa. O valor novo já aparece na tela (o signal muda na hora) e
@@ -82,6 +83,13 @@ export function valorDeMute(mutado: boolean): number {
 
 export function estaMutado(valor: number | undefined): boolean | undefined {
   return valor === undefined ? undefined : valor === 0;
+}
+
+export const DICA_TRAVADO = "Canal mutado: abra o canal para mexer no volume.";
+
+/** O volume está travado porque o canal está mutado? Só com a opção ligada neste aparelho; mute ainda não lido não trava. */
+export function volumeTravado(idMute: number | undefined): boolean {
+  return travarMutado.value && idMute !== undefined && estaMutado(valorDe(idMute).value) === true;
 }
 
 /** Só para os testes: esquece as filas pendentes. */

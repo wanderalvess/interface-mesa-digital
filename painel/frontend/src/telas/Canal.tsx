@@ -502,7 +502,7 @@ export function Canal() {
       <div class="canal-fixo">
         <section class="cartao canal-volume" aria-label="Faixa do canal">
           <div class="faixa-fader">
-            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} />
+            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} idMute={idCanal(c, "mute")} />
             <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
           </div>
           <div class="linha">

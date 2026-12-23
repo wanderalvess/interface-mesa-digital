@@ -77,7 +77,7 @@ function FaixaCanal({ c }: { c: number }) {
         )}
       </button>
       <div class="faixa-fader">
-        <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
+        <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} idMute={idCanal(c, "mute")} />
         <Medidor fonte={String(c)} rotulo={`Nível do canal ${c}`} />
       </div>
       <div class="faixa-botoes">

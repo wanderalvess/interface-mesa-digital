@@ -3,7 +3,7 @@ import { idCanal } from "../dominio/ids";
 import { canaisVisiveis } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
 import { noPiso, noTeto, passoDeVolume } from "../dominio/simples";
-import { definir, valorDeMute } from "../estado/comandos";
+import { DICA_TRAVADO, definir, valorDeMute, volumeTravado } from "../estado/comandos";
 import { estadoLido, lerValor, nomeDoCanal, valorDe } from "../estado/mesa";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 
@@ -13,6 +13,7 @@ function Linha({ c }: { c: number }) {
   const vol = valorDe(idCanal(c, "fader")).value;
   const mute = valorDe(idCanal(c, "mute")).value;
   const mutado = mute === 0;
+  const volTravado = travado || volumeTravado(idCanal(c, "mute"));
   const nome = nomeDoCanal(c);
   const mudar = (d: 1 | -1) => {
     const atual = lerValor(idCanal(c, "fader")); // valor de agora, não o da última pintura (toques rápidos)
@@ -31,14 +32,14 @@ function Linha({ c }: { c: number }) {
       >
         {mutado ? "Mutado" : "Aberto"}
       </button>
-      <div class="simples-volume">
-        <button type="button" class="simples-passo" aria-label={`Abaixar volume de ${nome}`} disabled={travado || vol === undefined || noPiso(vol)} onClick={() => mudar(-1)}>
+      <div class="simples-volume" title={!travado && volTravado ? DICA_TRAVADO : undefined}>
+        <button type="button" class="simples-passo" aria-label={`Abaixar volume de ${nome}`} disabled={volTravado || vol === undefined || noPiso(vol)} onClick={() => mudar(-1)}>
           −
         </button>
         <output class="simples-db" aria-label={`Volume de ${nome}`}>
           {vol === undefined ? "—" : faderParaDbTexto(vol)}
         </output>
-        <button type="button" class="simples-passo" aria-label={`Aumentar volume de ${nome}`} disabled={travado || vol === undefined || noTeto(vol)} onClick={() => mudar(1)}>
+        <button type="button" class="simples-passo" aria-label={`Aumentar volume de ${nome}`} disabled={volTravado || vol === undefined || noTeto(vol)} onClick={() => mudar(1)}>
           +
         </button>
       </div>
