@@ -4,6 +4,7 @@ import { Ajuste, Interruptor } from "../componentes/Ajuste";
 import { BotaoPrePos } from "../componentes/BotaoPrePos";
 import { Botao } from "../componentes/Botao";
 import { CurvaCompressor } from "../componentes/CurvaCompressor";
+import type { ParteDinamica } from "../dominio/ajustesCanal";
 import { ratioDaMesa } from "../dominio/compressor";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { Fader } from "../componentes/Fader";
@@ -30,6 +31,7 @@ import { ajustesCopiados, canalSelecionado, secaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
 import { canal48v, enviar } from "../estado/controlador";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
+import { desfazerNeutro, podeDesfazerNeutro, situacaoDoNeutro, voltarAoNeutro } from "../estado/neutro";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { CurvaEqDoCanal } from "./EqCanal";
@@ -286,6 +288,39 @@ function DetectorCompressor({ c }: { c: number }) {
 }
 const BIT_RMS = 0x40;
 
+const TEXTO_NEUTRO: Record<ParteDinamica, { nome: string; oQueFaz: string }> = {
+  gate: { nome: "gate", oQueFaz: "Desliga o gate e põe o limiar em −80 dB. Os tempos e o sidechain ficam como estão." },
+  compressor: { nome: "compressor", oQueFaz: "Desliga o compressor e volta limiar, razão, tempos e ganho de saída ao padrão. O detector e o sidechain ficam como estão." },
+};
+
+/** "Voltar ao neutro" do gate ou do compressor, com um nível de desfazer. Não toca volume, ganho de entrada, 48 V nem sidechain. */
+function VoltarAoNeutro({ c, parte }: { c: number; parte: ParteDinamica }) {
+  const lido = estadoLido.value;
+  const situacao = situacaoDoNeutro(c, parte);
+  const { nome, oQueFaz } = TEXTO_NEUTRO[parte];
+  const desfaz = podeDesfazerNeutro(c, parte);
+  return (
+    <div class="neutro">
+      <div class="neutro-linha">
+        <Botao aria-label={`Voltar o ${nome} ao neutro`} disabled={!lido || situacao !== "ajustado"} onClick={() => voltarAoNeutro(c, parte)}>
+          Voltar ao neutro
+        </Botao>
+        {situacao !== "neutro" ? <p class="suave">{oQueFaz}</p> : !desfaz && <p class="suave">O {nome} já está no neutro.</p>}
+      </div>
+      {desfaz && (
+        <div class="faixa-desfazer" role="status">
+          <span>
+            O {nome} do CH {c} voltou ao neutro.
+          </span>
+          <Botao aria-label={`Desfazer: repor o ${nome} do CH ${c}`} disabled={!lido} onClick={() => desfazerNeutro(c, parte)}>
+            Desfazer
+          </Botao>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
   const lido = estadoLido.value;
   // Medir grava na mesa o canal selecionado: quem só olha (seguindo outro aparelho, mesa em modo só leitura) não mede.
@@ -314,6 +349,7 @@ function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
         <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={5} max={5000} texto={(v) => `${v} ms`} desabilitado={!lido} />
         <SeletorSidechain c={c} tipo="gate_sidechain" rotulo="Sidechain" />
         <p class="suave">Sidechain: o gate abre pelo som de outro canal (ex.: o gate da caixa abre com o bumbo).</p>
+        <VoltarAoNeutro c={c} parte="gate" />
       </section>
       <section class="cartao">
         <header class="cartao-cabecalho">
@@ -343,6 +379,7 @@ function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
         <Ajuste id={idCanal(c, "comp_ganho")} rotulo="Ganho de saída" min={1200} max={1400} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
         <DetectorCompressor c={c} />
         <SeletorSidechain c={c} tipo="comp_sidechain" rotulo="Sidechain" />
+        <VoltarAoNeutro c={c} parte="compressor" />
       </section>
     </>
   );

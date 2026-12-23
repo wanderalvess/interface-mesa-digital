@@ -27,6 +27,14 @@ const RELEASE_MAX = 20000;
 const GANHO_MIN = 1080;
 const GANHO_MAX = 1320;
 
+/** Tudo zerado: EQ reto, gate e compressor desligados e sem efeito. Igual a AJUSTES_NEUTROS de painel/servidor/presets.py (o teste confere). */
+export const AJUSTES_NEUTROS: AjustesCanal = {
+  eq: [100, 400, 1000, 3000, 10000].map((freq_hz) => ({ freq_hz, ganho_db: 0, q: 1 })),
+  gate: { ligado: false, threshold_db: -80 },
+  compressor: { ligado: false, threshold_db: 0, ratio: 1, ratio_infinito: false, attack_ms: 10, release_ms: 500, ganho_db: 0 },
+  corta_graves_sugerido_hz: null,
+};
+
 const limitar = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 const inteiro = (v: number): number => (Number.isFinite(v) ? Math.round(v) : 0);
 
@@ -56,15 +64,20 @@ export function paraEscritas(canal: number, a: AjustesCanal): Escrita[] {
 }
 
 /** IDs que um preset escreve neste canal. */
-export const idsDoCanal = (canal: number): number[] => {
-  const neutro: AjustesCanal = {
-    eq: Array.from({ length: NUM_BANDAS }, () => ({ freq_hz: 1000, ganho_db: 0, q: 1 })),
-    gate: { ligado: false, threshold_db: -80 },
-    compressor: { ligado: false, threshold_db: 0, ratio: 1, ratio_infinito: false, attack_ms: 10, release_ms: 500, ganho_db: 0 },
-    corta_graves_sugerido_hz: null,
-  };
-  return paraEscritas(canal, neutro).map((x) => x.id);
+export const idsDoCanal = (canal: number): number[] => paraEscritas(canal, AJUSTES_NEUTROS).map((x) => x.id);
+
+export type ParteDinamica = "gate" | "compressor";
+/** O que o "Voltar ao neutro" troca em cada parte, com o liga/desliga na frente. O resto (tempos do gate, detector, sidechain) fica como está. */
+const CAMPOS_NEUTROS: Record<ParteDinamica, readonly string[]> = {
+  gate: ["gate", "gate_threshold"],
+  compressor: ["compressor", "comp_threshold", "comp_ratio", "comp_attack", "comp_release", "comp_ganho"],
 };
+
+/** Escritas que põem só o gate, ou só o compressor, no neutro. A primeira desliga. */
+export function escritasNeutras(canal: number, parte: ParteDinamica): Escrita[] {
+  const todas = paraEscritas(canal, AJUSTES_NEUTROS);
+  return CAMPOS_NEUTROS[parte].map((campo) => todas.find((e) => e.id === idCanal(canal, campo))!);
+}
 
 /** Lê os ajustes atuais do canal a partir do que a mesa já informou. `null` se algum valor ainda não chegou. */
 export function deLeitura(canal: number, ler: (id: number) => number | undefined): AjustesCanal | null {

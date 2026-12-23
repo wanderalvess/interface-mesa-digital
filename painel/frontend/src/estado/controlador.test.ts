@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apagarToken, guardarToken } from "../api/token";
 import { avisos } from "./avisos";
+import { neutrosParaDesfazer } from "./canal";
 import { AVISO_SEM_CONEXAO, conexao, enviar, estadoWs, iniciarTempoReal, pararTempoReal, proximaTentativaEm, tentativaWs } from "./controlador";
 import { estadoLido, lerValor, mesaConectada, resetarMesa } from "./mesa";
 import { pedidosPendentes } from "./monitor";
@@ -102,8 +103,10 @@ describe("controlador", () => {
     usuario.value = { id: 1, nome: "Ana", papel: "operador", permissoes: {} };
     iniciarTempoReal();
     WsFalso.ultimo.abrir();
+    neutrosParaDesfazer.value = { "gate-3": [] };
     WsFalso.ultimo.cair(1008);
     expect(usuario.value).toBeNull();
+    expect(neutrosParaDesfazer.value).toEqual({}); // o desfazer de uma mesa não vale em outra
     expect(estadoWs.value).toBe("parado");
     expect(localStorage.getItem("axios24s_token")).toBeNull();
     expect(avisos.value[0]?.texto).toMatch(/Sessão expirada/);

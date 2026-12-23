@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fabrica from "../api/gerado/presets-fabrica.json";
 import type { AjustesCanal, Preset } from "../api/tipos";
-import { deLeitura, idsDoCanal, paraEscritas } from "./ajustesCanal";
+import { AJUSTES_NEUTROS, deLeitura, escritasNeutras, idsDoCanal, paraEscritas } from "./ajustesCanal";
 import { idCanal } from "./ids";
 
 const dados = fabrica as unknown as { presets: Preset[]; canal24: Record<string, Array<[number, number]>> };
@@ -14,6 +14,27 @@ describe("paraEscritas: mesmos números do servidor", () => {
   it("os 13 presets de fábrica (12 mais o Neutro) estão presentes", () => {
     expect(dados.presets).toHaveLength(13);
     expect(dados.presets[0]!.id).toBe("fabrica-neutro");
+  });
+});
+
+describe("neutro do gate e do compressor", () => {
+  it("são os mesmos valores do servidor (preset Neutro de fábrica)", () => {
+    expect(paraEscritas(24, AJUSTES_NEUTROS).map((e) => [e.id, e.valor])).toEqual(dados.canal24["fabrica-neutro"]);
+  });
+
+  it("cada parte só toca nela mesma, e desliga primeiro", () => {
+    expect(escritasNeutras(5, "gate")).toEqual([
+      { id: idCanal(5, "gate"), valor: 0 },
+      { id: idCanal(5, "gate_threshold"), valor: 80 },
+    ]);
+    expect(escritasNeutras(5, "compressor")).toEqual([
+      { id: idCanal(5, "compressor"), valor: 0 },
+      { id: idCanal(5, "comp_threshold"), valor: 0 },
+      { id: idCanal(5, "comp_ratio"), valor: 100 },
+      { id: idCanal(5, "comp_attack"), valor: 100 },
+      { id: idCanal(5, "comp_release"), valor: 5000 },
+      { id: idCanal(5, "comp_ganho"), valor: 1200 },
+    ]);
   });
 });
 

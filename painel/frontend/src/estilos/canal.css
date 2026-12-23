@@ -118,6 +118,12 @@
 .abas.abas-segmento.preset-partes { display: flex; flex-wrap: wrap; justify-self: stretch; }
 .preset-partes .aba { flex: 1 1 auto; }
 
+/* Voltar ao neutro: botão, o que ele faz e a faixa de desfazer */
+.neutro { display: grid; gap: var(--esp-2); }
+.neutro-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); }
+.neutro-linha > .botao { flex: none; }
+.neutro-linha > p { flex: 1 1 14rem; margin: 0; } /* sem espaço ao lado do botão, desce para baixo dele */
+
 /* Medidor de redução do gate e do compressor: rótulo, valor e barra; o botão ao lado liga e desliga a medição */
 .reducao { display: grid; gap: var(--esp-1); }
 .reducao-linha { display: flex; align-items: center; gap: var(--esp-3); }

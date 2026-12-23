@@ -7,6 +7,7 @@ import { estadoDeConexao } from "../dominio/conexao";
 import { TransporteDireto } from "../mesaDireta/transporte";
 import { mostrarAviso } from "./avisos";
 import { somDemoTocando } from "./demoSom";
+import { neutrosParaDesfazer } from "./canal";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
@@ -104,6 +105,7 @@ export function encerrarSessaoLocal(): void {
   pararTempoReal();
   limparSessao();
   resetarMesa();
+  neutrosParaDesfazer.value = {};
   reiniciarMidia();
   zerarMedidores();
 }
