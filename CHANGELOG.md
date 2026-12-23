@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.19.2 - 2026-12-23
+
+- fix(canal): na aba Presets, buscar deixava a lista em branco com o texto do preset anterior, e o Aplicar usava esse anterior. Agora a lista, o texto e o Aplicar são sempre do mesmo preset.
+- change(canal): o botão Aplicar e o Desfazer ficam acima do resumo do preset, para aparecerem sem rolar no tablet.
+
 ## 1.19.1 - 2026-12-23
 
 - change(canal): os presets saem da aba Dinâmica e ganham uma aba própria, "Presets", com um cartão para escolher e aplicar e outro para salvar e importar. A Dinâmica fica só com o gate e o compressor.

@@ -132,6 +132,25 @@ describe("PresetsCanal", () => {
     await u.clear(screen.getByLabelText("Buscar preset"));
     await u.type(screen.getByLabelText("Buscar preset"), "xyz");
     expect(screen.getByText(/Nenhum preset com/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Aplicar no CH 3" })).toBeNull();
+  });
+
+  it("buscar troca o preset escolhido junto com a lista: o texto e o Aplicar são do que aparece", async () => {
+    const chamadas = simular();
+    const u = userEvent.setup();
+    montar();
+    const lista = (await screen.findByLabelText("Escolher preset")) as HTMLSelectElement;
+    expect(screen.getByText("Clareza na voz.")).toBeTruthy();
+    await u.type(screen.getByLabelText("Buscar preset"), "bumbo");
+    expect(lista.value).toBe("fabrica-bumbo");
+    expect(screen.queryByText("Clareza na voz.")).toBeNull();
+    expect(screen.getByText(/Gate: corta o que ficar abaixo de/)).toBeTruthy();
+    await u.clear(screen.getByLabelText("Buscar preset"));
+    expect(lista.value).toBe("fabrica-bumbo");
+    await u.click(screen.getByRole("button", { name: "Aplicar no CH 3" }));
+    expect(screen.getByText('Aplicar "Bumbo" no CH 3?')).toBeTruthy();
+    await u.click(screen.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(chamadas.find((x) => x.metodo === "POST")?.corpo).toMatchObject({ ajustes: { gate: { ligado: true } } }));
   });
 
   it("cancelar a confirmação não aplica nada", async () => {

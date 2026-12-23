@@ -91,8 +91,14 @@ export function PresetsCanal({ c }: { c: number }) {
   const fabrica = fabricaTodos.filter((p) => combinaComBusca(p, busca));
   const meus = meusTodos.filter((p) => combinaComBusca(p, busca));
   const todos = [...fabrica, ...meus];
-  // o preset escolhido continua valendo mesmo se a busca o esconder da lista
-  const preset = [...fabricaTodos, ...meusTodos].find((p) => p.id === escolhido) ?? todos[0];
+  // Só vale o que está à vista na lista: com a busca, texto e Aplicar nunca ficam em um preset escondido.
+  const preset = todos.find((p) => p.id === escolhido) ?? todos[0];
+
+  const buscar = (texto: string) => {
+    setBusca(texto);
+    const achados = [...fabricaTodos, ...meusTodos].filter((p) => combinaComBusca(p, texto));
+    if (achados[0] && !achados.some((p) => p.id === escolhido)) setEscolhido(achados[0].id); // e continua nele ao limpar a busca
+  };
 
   const aplicar = async (alvo: Preset) => {
     const oque = parte === "eq" ? "o EQ" : parte === "dinamica" ? "o gate e o compressor" : "o EQ, o gate e o compressor";
@@ -149,6 +155,7 @@ export function PresetsCanal({ c }: { c: number }) {
       const novo = lerArquivo(await f.text());
       const r = await fonte().salvarPreset(novo);
       mostrarAviso(`Preset "${r.preset.nome}" importado.`, "sucesso");
+      setBusca("");
       setEscolhido(r.preset.id);
       carga.recarregar();
     } catch (e) {
@@ -164,20 +171,20 @@ export function PresetsCanal({ c }: { c: number }) {
         <header class="cartao-cabecalho">
           <h2 id={`titulo-presets-${c}`}>Aplicar um preset</h2>
         </header>
-        <p class="suave">Pontos de partida para EQ, gate e compressor. Ajuste ouvindo depois. Não mexem no volume, no ganho nem no 48 V.</p>
+        <p class="suave">O canal só muda ao tocar em Aplicar. Volume, ganho e 48 V ficam como estão.</p>
 
         {carga.erro && <p role="alert">{carga.erro}</p>}
         {carga.carregando && !carga.dados && <p class="suave">Carregando presets…</p>}
 
-        {preset && (
+        {carga.dados && (
           <>
             <div class="preset-escolha">
-              <CampoTexto rotulo="Buscar preset" value={busca} placeholder="nome, instrumento ou categoria" onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
+              <CampoTexto rotulo="Buscar preset" value={busca} placeholder="nome, instrumento ou categoria" onInput={(e) => buscar((e.target as HTMLInputElement).value)} />
               <div class="campo">
                 <label class="campo-rotulo" for={`preset-${c}`}>
                   Escolher preset
                 </label>
-                <select id={`preset-${c}`} class="seletor" value={preset.id} onChange={(e) => setEscolhido((e.target as HTMLSelectElement).value)}>
+                <select id={`preset-${c}`} class="seletor" value={preset?.id ?? ""} disabled={!preset} onChange={(e) => setEscolhido((e.target as HTMLSelectElement).value)}>
                   {agruparPorCategoria(fabrica).map(([cat, lista]) => (
                     <optgroup key={cat} label={cat}>
                       {lista.map((p) => (
@@ -199,13 +206,13 @@ export function PresetsCanal({ c }: { c: number }) {
                 </select>
               </div>
             </div>
-            {busca && todos.length === 0 && <p class="suave">Nenhum preset com “{busca}”.</p>}
+            {!preset && <p class="suave">{busca ? `Nenhum preset com “${busca}”.` : "Nenhum preset."}</p>}
+          </>
+        )}
+
+        {preset && (
+          <>
             {preset.descricao && <p class="suave">{preset.descricao}</p>}
-            <ul class="presets-resumo">
-              {resumoPreset(preset.ajustes).map((linha) => (
-                <li key={linha}>{linha}</li>
-              ))}
-            </ul>
             <div class="abas abas-segmento preset-partes" role="group" aria-label="O que aplicar do preset">
               {PARTES_DO_PRESET.map((o) => (
                 <button key={o.id} type="button" class="aba" aria-pressed={parte === o.id} onClick={() => setParte(o.id)}>
@@ -246,6 +253,13 @@ export function PresetsCanal({ c }: { c: number }) {
           </div>
         )}
 
+        {preset && (
+          <ul class="presets-resumo">
+            {resumoPreset(preset.ajustes).map((linha) => (
+              <li key={linha}>{linha}</li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section class="cartao" aria-labelledby={`titulo-salvar-preset-${c}`}>
@@ -275,6 +289,7 @@ export function PresetsCanal({ c }: { c: number }) {
             aoFechar={() => setSalvando(false)}
             aoSalvar={(p) => {
               setSalvando(false);
+              setBusca("");
               setEscolhido(p.id);
               carga.recarregar();
             }}
