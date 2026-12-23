@@ -105,3 +105,32 @@
 .botao-geq-aux .mini-geq { width: 100%; height: 22px; }
 /* Coluna do retorno é estreita: os nomes dos botões quebram em duas linhas em vez de serem cortados. */
 .faixa-aux-acoes .botao { white-space: normal; line-height: 1.2; text-align: center; }
+
+/* Tirar um canal só deste retorno e repor no mesmo nível. Não usa o vermelho do mute nem o azul do PRE:
+   fora do retorno, a faixa apaga e o botão fica claro, com o nível que volta. */
+.faixa-envio-botoes { display: grid; grid-template-columns: minmax(0, 4rem); justify-content: center; gap: 0.25rem; min-width: 0; }
+/* nas 25 faixas do tablet a coluna tem menos de 44 px: o botão usa a largura da faixa, sem passar por cima da vizinha */
+.faixa-envio .faixa-envio-botoes > button { width: 100%; min-width: 0; padding-inline: 0; font-size: 0.7rem; }
+.botao-tirar-envio { display: grid; align-content: center; justify-items: center; gap: 1px; min-height: 44px; padding-block: 0; border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); background: transparent; color: var(--texto-suave); font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.botao-tirar-envio small { font-family: var(--fonte-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: -0.03em; color: inherit; }
+.botao-tirar-envio:disabled { opacity: 0.45; cursor: not-allowed; }
+.botao-tirar-envio.botao-repor-envio { background: var(--texto-principal); border-color: var(--texto-principal); color: var(--bg-principal); }
+.faixa-envio:has(.botao-repor-envio) :is(.faixa-fader, .faixa-cabecalho, .balance) { opacity: 0.45; }
+/* Celular deitado: PRE/POST e Tirar lado a lado, numa faixa um pouco mais larga, para o fader não perder curso. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tela-retornos .faixa-envio { flex-basis: 5.8rem; min-width: 5.8rem; }
+  .tela-retornos .faixa-envio-botoes { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+  .faixa-envio .faixa-envio-botoes > button { min-height: 34px; }
+  /* Meu retorno: sem o piso de 360px e com o título mais justo, o fader inteiro e o botão Tirar cabem sem rolar a tela */
+  .meu-retorno .retornos-fixo { min-height: 215px; }
+  .barra-meu-retorno { flex-wrap: nowrap; gap: 0.5rem; }
+  .barra-meu-retorno .abas { flex: none; flex-wrap: nowrap; }
+  .barra-meu-retorno h1 { font-size: 1.1rem; line-height: 1.2; margin: 0; }
+  .barra-meu-retorno .suave { display: block; font-size: 0.75rem; line-height: 1.25; }
+  .meu-retorno .faixa-envio .faixa-cabecalho { min-height: 74px; }
+  /* fader geral ao lado dos botões, como nos Retornos */
+  .meu-retorno .faixa-aux { flex-basis: 170px; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 0.4rem; }
+  .meu-retorno .faixa-aux > .faixa-cabecalho { grid-column: 1 / -1; min-height: 0; padding: 0; }
+  .meu-retorno .faixa-aux > .faixa-aux-acoes { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .meu-retorno .faixa-envio .faixa-nome { max-height: 52px; }
+}
