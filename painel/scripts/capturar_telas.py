@@ -163,7 +163,7 @@ async def main():
             const resp = await fetch('/api/login', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ pin: '756041' })
+                body: JSON.stringify({ pin: __PIN__ })
             });
             if (resp.ok) {
                 const loginEl = document.getElementById('tela-login-pin');
@@ -174,6 +174,8 @@ async def main():
             return false;
         })()
         """
+        # O PIN nunca fica escrito no script (o repositório é público): vem da variável de ambiente PAINEL_PIN.
+        js_login = js_login.replace("__PIN__", json.dumps(os.environ.get("PAINEL_PIN", "")))
         login_res = await cdp.send_cmd(
             "Runtime.evaluate",
             {"expression": js_login, "awaitPromise": True, "returnByValue": True},

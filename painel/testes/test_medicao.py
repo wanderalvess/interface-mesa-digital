@@ -80,7 +80,7 @@ def test_rotas_exigem_login(admin):
 
 def test_so_administrador_mede(admin):
     c, h = admin
-    corpo = {"id": "vol", "nome": "vol", "papel": "voluntario", "senha": "senha-vol"}
+    corpo = {"id": "vol", "nome": "vol", "papel": "basico", "senha": "senha-vol"}  # "basico" é o perfil Voluntário
     assert c.post("/api/usuarios", json=corpo, headers=h).status_code == 200
     r = c.post("/api/login", json={"usuario": "vol", "senha": "senha-vol"})
     hv = {"Authorization": f"Bearer {r.json()['token']}"}

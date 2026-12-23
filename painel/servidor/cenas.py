@@ -46,9 +46,21 @@ ARQ_ESTADO_CENA_ATIVA = DIR_PAINEL / "cena_ativa.txt"
 ARQ_PROTECAO = DIR_PAINEL / "cenas_protegidas.json"
 
 
+MAX_NOME_CENA = 100
+# Nomes que o Windows trata como dispositivo (abrir "CON.json" abre o console, não um arquivo).
+_NOMES_RESERVADOS = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
 def sanitizar_nome_arquivo(nome: str) -> str:
-    """Gera um nome de arquivo seguro a partir do nome da cena."""
-    nome_limpo = re.sub(r'[\\/*?:"<>|]', "", nome).strip()
+    """Gera um nome de arquivo seguro a partir do nome da cena.
+
+    Tira separadores de pasta, caracteres de controle e o que o Windows não aceita, limita o tamanho
+    e não deixa o nome ser um nome de dispositivo do Windows.
+    """
+    nome_limpo = re.sub(r'[\\/*?:"<>|\x00-\x1f\x7f]', "", str(nome or ""))
+    nome_limpo = nome_limpo.strip()[:MAX_NOME_CENA].strip()
+    if nome_limpo.split(".", 1)[0].strip().upper() in _NOMES_RESERVADOS:
+        nome_limpo = f"Cena {nome_limpo}"
     return nome_limpo or "Cena Sem Nome"
 
 

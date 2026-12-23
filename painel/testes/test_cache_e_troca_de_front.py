@@ -37,10 +37,11 @@ class TestCache:
         assert r.status_code == 404
         assert r.headers["cache-control"] == CACHE_REVALIDAR
 
-    def test_api_nao_ganha_cabecalho(self, client):
+    def test_api_nunca_fica_guardada(self, client):
+        """As respostas da API não ganham a regra das páginas; saem com `no-store` (podem levar token e dados da sessão)."""
         r = client.get("/api/info")
         assert r.status_code == 200
-        assert "cache-control" not in r.headers
+        assert r.headers["cache-control"] == "no-store"
 
 
 class TestEnderecoPrincipal:

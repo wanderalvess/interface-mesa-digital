@@ -24,6 +24,17 @@ Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1
 - [ ] **L13. Testar a 1.19.0 na mesa:** [ROTEIRO_TESTE_1_19_0.md](ROTEIRO_TESTE_1_19_0.md). Origem das melhorias: [MELHORIAS_AX_CONTROL.md](MELHORIAS_AX_CONTROL.md).
 - [ ] **L12. GEQ novo e retornos do firmware 1.0.3** com a mesa real; medidores de Master e FX.
 
+**Segurança (revisão de 2026-12-23, versão 1.19.1)**
+O que foi corrigido está no CHANGELOG da 1.19.1 e nos testes `painel/testes/test_seguranca.py`. Ficou para depois:
+- [ ] **S1. Trocar o PIN do administrador** de toda instalação que ainda usa o PIN fixo das primeiras versões (o repositório é público e o PIN está no histórico). A partir da 1.19.1 ele só entra no próprio computador do painel. Só você faz: Sistema > Usuários.
+- [ ] **S2. Entrada sem PIN:** com ela ligada, qualquer aparelho que alcance o painel é administrador. Decidir se continua ligada na igreja (o Wi-Fi do painel tem senha?).
+- [ ] **S3. Apagar o `painel/ACESSO_INICIAL.txt`** das instalações antigas (guarda o PIN inicial em texto; o painel só o apaga no primeiro acesso das instalações novas).
+- [ ] **S4. Bibliotecas de desenvolvimento com falha conhecida** (`npm audit`): `painel/frontend` (8, todas de ferramentas de build; as que vão para o navegador estão limpas) e `painel/app-android` (6, do `tar` usado pela ferramenta do Capacitor). Rodar `npm audit fix` em cada pasta e refazer os testes do front e o APK.
+- [ ] **S5. `painel/requirements.txt` sem versões fixas** (`>=`): cada instalação ou release pega a versão mais nova do dia. Fixar as versões testadas e conferir com `pip-audit` a cada release.
+- [ ] **S6. O painel fala HTTP, sem criptografia:** quem estiver no mesmo Wi-Fi e souber capturar tráfego vê o PIN e o token da sessão. Já dá para ligar HTTPS com `servidor_web.ssl_keyfile` e `ssl_certfile` no `config.json`, mas o celular reclama de certificado feito em casa. Enquanto isso: Wi-Fi do painel com senha forte e separado do Wi-Fi de visitantes.
+- [ ] **S7. O token da sessão vai no endereço do WebSocket** (`/ws?token=`). Não aparece em log (o log de acessos está desligado), mas o certo é mandar na primeira mensagem ou usar só o cookie. Mexe no front.
+- [ ] **S8. O front guarda o token no `localStorage`** quando a pessoa marca "Manter conectado" (30 dias). Com a política de conteúdo nova um script de fora não roda no painel, mas o cookie HttpOnly sozinho seria mais seguro. Mexe no front.
+
 ### Andamento da lista
 - **L1 feito (2026-12-21):** Coaxial conferida a 760×343 (medidores CH 23/24 e Som da mídia cabem sem rolar). Não vi a Mídia em 844×390.
 - **L2 feito:** EQ Saída (as quatro abas), Medição, Configurações e Ajuda a 760×343: sem rolagem lateral e sem texto cortado nas telas; o rótulo "Configurações" do botão Mais era cortado e virou "Config."; a Medição do app mostrava "2. Espectro" sem o "1." e foi corrigida. Sistema não abre na demonstração (só o administrador do PC) e a tela de PIN não foi revisada.
@@ -80,7 +91,7 @@ Na ordem em que eu faria. Em todos: amplificadores desligados, nada ligado no ca
 | 4 | **Presets e monitor pessoal com a mesa de verdade**. Um preset escreve 23 valores de uma vez: teste primeiro no canal 24, e confira o Desfazer | ~15 min | cartão Presets na tela do canal; Retornos > Monitor pessoal |
 | 5 | **Medidores no celular**: o simulador manda nível zero, então ninguém viu as barras se mexendo | ~5 min | tela Mixer, com música no Bluetooth |
 | 6 | **Procurar a mesa na rede**: confirmar que a página dela responde na porta 80 com o título `AXIOS24S` | ~2 min | Sistema > Conectar à mesa > Procurar |
-| 7 | **Trocar o PIN** de qualquer instalação feita a partir de uma versão (zip) anterior a 2026-11-27: todas saíram com o **mesmo PIN fixo**, que entra como administrador | ~2 min | no `config.json` da pasta do programa, apague a linha `"pin"` e reinicie: o painel mostra um PIN novo na janela. Depois confira os usuários em Sistema |
+| 7 | **Trocar o PIN** de qualquer instalação feita a partir de uma versão (zip) anterior a 2026-11-27: todas saíram com o **mesmo PIN fixo**, que entra como administrador | ~2 min | a partir da 1.19.1 esse PIN não entra mais por outro aparelho da rede; entre no próprio computador do painel e troque o PIN em Sistema > Usuários (ou apague as linhas `"pin"` e `"pin_hash"` do `config.json` e reinicie: o painel mostra um PIN novo na janela) |
 | 8 | **Rede com dois roteadores** e teste de cobertura do Wi-Fi no fundo da igreja | ~30 min | `painel/web/ajuda/rede.html` |
 | 9 | **USB / placa de som da mesa** (driver Meibaisi/ASIO) para a medição da sala | ~15 min | `docs/BRIEFING_PROJETO_SOM_IGREJA.md` fase 0 |
 

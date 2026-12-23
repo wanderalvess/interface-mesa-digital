@@ -86,8 +86,9 @@ def rodar_servidor_uvicorn(host: str = "0.0.0.0", port: int = 8000) -> None:
             "host": host,
             "port": port,
             "log_level": "warning",
-            "access_log": False,
+            "access_log": False,  # o endereço do WebSocket leva o token da sessão: não vai para log nenhum
             "log_config": None,
+            "server_header": False,  # não anuncia qual programa de servidor está por trás do painel
         }
         if ssl_key and ssl_cert and Path(ssl_key).exists() and Path(ssl_cert).exists():
             kwargs["ssl_keyfile"] = str(Path(ssl_key).resolve())

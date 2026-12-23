@@ -78,7 +78,9 @@ Para iniciar o servidor web do painel (FastAPI + uvicorn):
 python -m uvicorn painel.servidor.api:app --host 0.0.0.0 --port 8000
 ```
 
-Na primeira execução o `config.json` é criado a partir de `config.exemplo.json` (pelo `INICIAR_PAINEL.bat`). Como o modelo **não tem PIN**, o servidor gera um PIN de 6 dígitos aleatório, grava no arquivo e imprime no terminal em destaque. **O PIN nunca vai para o git nem para o executável distribuído** (cada instalação tem o seu; o teste `test_config_seguro.py` garante). Para trocar o PIN: apague a linha `"pin"` do `config.json` e reinicie.
+Na primeira execução o `config.json` é criado a partir de `config.exemplo.json` (pelo `INICIAR_PAINEL.bat`). Como o modelo **não tem PIN**, o servidor gera um PIN de 6 dígitos aleatório, mostra no terminal em destaque (e no `ACESSO_INICIAL.txt`) e grava no arquivo **só o resumo dele** (`"pin_hash"`). **O PIN nunca vai para o git nem para o executável distribuído** (cada instalação tem o seu; o teste `test_config_seguro.py` garante). Para trocar o PIN: Sistema > Usuários. Se ninguém mais consegue entrar: apague a linha `"pin_hash"` (e a `"pin"`, se existir) do `config.json` e reinicie; o painel sorteia um PIN novo e mostra na janela.
+
+As proteções do servidor (limite de tentativas, sessões, endereço e origem dos pedidos, tamanho, cabeçalhos) estão em `servidor/auth.py` e `servidor/seguranca.py`, com os testes em `testes/test_seguranca.py`.
 
 Para desenvolver **sem tocar na mesa real**: `painel\.venv\Scripts\python.exe painel\scripts\servidor_de_teste.py` (painel e mesa simulada isolados na porta 8010, PIN 123456, tudo em pasta temporária). Com o servidor de teste no ar, `npm run dev:teste` (em `painel/frontend`) abre o front novo com recarga automática.
 

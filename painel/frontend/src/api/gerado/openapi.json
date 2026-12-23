@@ -244,6 +244,7 @@
           "nome": {
             "anyOf": [
               {
+                "maxLength": 60,
                 "type": "string"
               },
               {
@@ -255,6 +256,7 @@
           "papel": {
             "anyOf": [
               {
+                "maxLength": 20,
                 "type": "string"
               },
               {
@@ -267,6 +269,7 @@
             "anyOf": [
               {
                 "additionalProperties": true,
+                "maxProperties": 32,
                 "type": "object"
               },
               {
@@ -278,6 +281,7 @@
           "pin": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -289,6 +293,7 @@
           "senha": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -340,6 +345,7 @@
             "title": "Apenas Testar"
           },
           "ip": {
+            "maxLength": 64,
             "title": "Ip",
             "type": "string"
           },
@@ -365,6 +371,7 @@
       "ComandoConfiguracaoInicial": {
         "properties": {
           "pin": {
+            "maxLength": 16,
             "title": "Pin",
             "type": "string"
           }
@@ -390,14 +397,17 @@
             "title": "Ativo"
           },
           "id": {
+            "maxLength": 32,
             "title": "Id",
             "type": "string"
           },
           "nome": {
+            "maxLength": 60,
             "title": "Nome",
             "type": "string"
           },
           "papel": {
+            "maxLength": 20,
             "title": "Papel",
             "type": "string"
           },
@@ -405,6 +415,7 @@
             "anyOf": [
               {
                 "additionalProperties": true,
+                "maxProperties": 32,
                 "type": "object"
               },
               {
@@ -416,6 +427,7 @@
           "pin": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -427,6 +439,7 @@
           "senha": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -505,6 +518,7 @@
           "pin": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -516,6 +530,7 @@
           "senha": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -527,6 +542,7 @@
           "usuario": {
             "anyOf": [
               {
+                "maxLength": 64,
                 "type": "string"
               },
               {
@@ -630,6 +646,7 @@
           "nova_senha": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -641,6 +658,7 @@
           "novo_pin": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -660,6 +678,7 @@
             "type": "integer"
           },
           "nome": {
+            "maxLength": 200,
             "title": "Nome",
             "type": "string"
           }
@@ -678,6 +697,7 @@
             "type": "integer"
           },
           "nome": {
+            "maxLength": 200,
             "title": "Nome",
             "type": "string"
           }
@@ -692,6 +712,7 @@
       "ComandoRenomearCena": {
         "properties": {
           "novo_nome": {
+            "maxLength": 200,
             "title": "Novo Nome",
             "type": "string"
           }
@@ -705,6 +726,7 @@
       "ComandoSalvarCena": {
         "properties": {
           "nome": {
+            "maxLength": 200,
             "title": "Nome",
             "type": "string"
           }
@@ -3944,7 +3966,7 @@
     },
     "/api/usuarios/{usuario_id}/redefinir-senha": {
       "post": {
-        "description": "Redefine a senha e/ou o PIN de um usuário.",
+        "description": "Redefine a senha e/ou o PIN de um usuário. As outras sessões abertas dele são encerradas.",
         "operationId": "redefinir_senha_api_api_usuarios__usuario_id__redefinir_senha_post",
         "parameters": [
           {

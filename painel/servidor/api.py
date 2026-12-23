@@ -37,12 +37,14 @@ from painel.servidor.auth import (
     DURACAO_SESSAO_PADRAO,
     DURACAO_SESSAO_SEGUNDOS,
     PERMISSOES_PADRAO,
+    TAMANHO_MAX_SENHA,
     GerenciadorAutenticacao,
     obter_ip_cliente,
     obter_token_requisicao,
     obter_token_websocket,
 )
-from painel.servidor.cenas import Cena48vConfirmacaoError, GerenciadorCenas
+from painel.servidor.seguranca import MAX_CORPO_PADRAO, MAX_MENSAGEM_WS, LimitadorDeTaxa, MiddlewareSeguranca
+from painel.servidor.cenas import MAX_NOME_CENA, Cena48vConfirmacaoError, GerenciadorCenas
 from painel.servidor.mesa import MOTIVO_FIRMWARE_ANTIGO, CanalEmMedicaoError, ClienteMesa, MesaDesconectadaError
 from painel.servidor import descoberta
 from painel.servidor.monitor import ErroMonitor, GerenciadorMonitor
@@ -285,36 +287,37 @@ class GerenciadorWebSockets:
                 self.conexoes.discard(ws)
 
 
-# Modelos Pydantic para endpoints REST
+# Modelos Pydantic para endpoints REST. Todo texto que vem de fora tem tamanho máximo:
+# sem isso, uma "senha" de vários megabytes faria o painel gastar segundos de processador a cada tentativa.
 class ComandoLogin(BaseModel):
-    pin: Optional[str] = None
-    usuario: Optional[str] = None
-    senha: Optional[str] = None
+    pin: Optional[str] = Field(default=None, max_length=16)
+    usuario: Optional[str] = Field(default=None, max_length=64)
+    senha: Optional[str] = Field(default=None, max_length=TAMANHO_MAX_SENHA)
     lembrar: Optional[bool] = False
 
 
 class ComandoCriarUsuario(BaseModel):
-    id: str
-    nome: str
-    papel: str
-    senha: Optional[str] = None
-    pin: Optional[str] = None
-    permissoes: Optional[Dict[str, Any]] = None
+    id: str = Field(max_length=32)
+    nome: str = Field(max_length=60)
+    papel: str = Field(max_length=20)
+    senha: Optional[str] = Field(default=None, max_length=TAMANHO_MAX_SENHA)
+    pin: Optional[str] = Field(default=None, max_length=16)
+    permissoes: Optional[Dict[str, Any]] = Field(default=None, max_length=32)
     ativo: Optional[bool] = True
 
 
 class ComandoAtualizarUsuario(BaseModel):
-    nome: Optional[str] = None
-    papel: Optional[str] = None
-    senha: Optional[str] = None
-    pin: Optional[str] = None
-    permissoes: Optional[Dict[str, Any]] = None
+    nome: Optional[str] = Field(default=None, max_length=60)
+    papel: Optional[str] = Field(default=None, max_length=20)
+    senha: Optional[str] = Field(default=None, max_length=TAMANHO_MAX_SENHA)
+    pin: Optional[str] = Field(default=None, max_length=16)
+    permissoes: Optional[Dict[str, Any]] = Field(default=None, max_length=32)
     ativo: Optional[bool] = None
 
 
 class ComandoRedefinirSenha(BaseModel):
-    nova_senha: Optional[str] = None
-    novo_pin: Optional[str] = None
+    nova_senha: Optional[str] = Field(default=None, max_length=TAMANHO_MAX_SENHA)
+    novo_pin: Optional[str] = Field(default=None, max_length=16)
 
 
 class ComandoAutoStart(BaseModel):
@@ -328,12 +331,12 @@ class ComandoDefinir(BaseModel):
 
 class ComandoRenomearCanal(BaseModel):
     canal: int
-    nome: str
+    nome: str = Field(max_length=200)
 
 
 class ComandoRenomearAux(BaseModel):
     aux: int
-    nome: str
+    nome: str = Field(max_length=200)
 
 
 class Comando48V(BaseModel):
@@ -360,7 +363,7 @@ class ComandoAtivarMuteGroup(BaseModel):
 
 
 class ComandoSalvarCena(BaseModel):
-    nome: str
+    nome: str = Field(max_length=200)
 
 
 class ArquivoDeCena(BaseModel):
@@ -377,11 +380,11 @@ class ComandoCarregarCena(BaseModel):
 
 
 class ComandoRenomearCena(BaseModel):
-    novo_nome: str
+    novo_nome: str = Field(max_length=200)
 
 
 class ComandoConectarMesa(BaseModel):
-    ip: str
+    ip: str = Field(max_length=64)
     porta: Optional[int] = 8088
     apenas_testar: Optional[bool] = False
 
@@ -571,6 +574,17 @@ def _auditar(token: Optional[str], acao: str, chave: Optional[str] = None) -> No
 
 def _auditar_parametro(token: Optional[str], pid: int, valor: int) -> None:
     _auditar(token, auditoria_mod.descrever_parametro(pid, valor), f"p{pid}")
+
+
+def _auditar_tentativa(ip: str) -> None:
+    """PIN ou senha errados ficam no registro de alterações, com o IP do aparelho (o administrador vê quem está tentando).
+
+    Erros seguidos do mesmo aparelho viram uma linha só; o limite de tentativas já impede que isto encha o registro.
+    """
+    try:
+        gerenciador_auditoria.registrar(f"Aparelho {ip}", "Tentou entrar com PIN ou senha errados", "login-recusado")
+    except Exception as e:
+        logger.warning("Registro de alterações: %s", e)
 gerenciador_visual = visual_mod.GerenciadorVisual(DIR_PAINEL / "canais_visual.json")
 # Backup: lê os gerenciadores pelo nome na hora de usar (os testes trocam os arquivos por pastas temporárias).
 gerenciador_backup = backup_mod.GerenciadorBackup(
@@ -613,6 +627,26 @@ def _negar_sem_permissao() -> HTTPException:
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Seu perfil não tem permissão para esta ação.",
     )
+
+
+def _mensagem_segura(e: Exception, padrao: str) -> str:
+    """Texto de erro que pode ir para a tela: só o que o próprio painel escreve (mesa desconectada, valor fora
+    da faixa). Qualquer outro erro vira a mensagem padrão; o detalhe fica no log do computador do painel."""
+    if isinstance(e, (MesaDesconectadaError, CanalEmMedicaoError, ValueError)) and str(e):
+        return str(e)[:300]
+    return padrao
+
+
+def _erro_da_mesa(e: Exception, padrao: str) -> HTTPException:
+    """Resposta HTTP para um erro ao falar com a mesa, sem repassar detalhe interno."""
+    if isinstance(e, HTTPException):
+        return e
+    if isinstance(e, MesaDesconectadaError):
+        return HTTPException(status_code=503, detail=str(e))
+    if isinstance(e, ValueError):
+        return HTTPException(status_code=400, detail=_mensagem_segura(e, padrao))
+    logger.error("%s %s: %s", padrao, e.__class__.__name__, e)
+    return HTTPException(status_code=500, detail=padrao)
 
 
 def _exigir_dca(token: str) -> None:
@@ -659,6 +693,9 @@ def _ws_negado(token: str, tipo: Any, msg: dict) -> Optional[str]:
         return "Apenas administradores podem renomear canais."
     if tipo == "comando_media" and not pode(token, "master"):
         return "Você não tem permissão para controlar a mídia."
+    # Ligar a demonstração tira o painel da mesa de verdade: só o administrador (igual ao endpoint REST).
+    if tipo == "modo_demo" and not pode(token, "admin"):
+        return "Apenas administradores podem ligar ou desligar a demonstração."
     if tipo == "rta_mesa" and not (pode(token, "canal", canal) and pode(token, "equalizador", canal)):
         return "Você não tem permissão para ver o RTA deste canal."
     # Medir grava o canal selecionado na mesa: quem só vê o gate e o compressor não pode pedir.
@@ -839,9 +876,10 @@ async def lifespan(app: FastAPI):
     config = carregar_config()
     nomes_canais = carregar_nomes_canais()
 
-    # Garante inicialização do PIN
+    # Garante o PIN geral (só o resumo fica no config.json) e grava os PINs convertidos de texto para resumo
     gerenciador_auth.arq_config = ARQ_CONFIG
-    _ = gerenciador_auth.obter_pin()
+    gerenciador_auth.garantir_pin_global()
+    gerenciador_auth.gravar_migracao_pendente()
 
     mesa_cfg = config.get("mesa", {})
     ip = mesa_cfg.get("ip", "192.168.1.1")
@@ -952,11 +990,50 @@ app = FastAPI(
     title="Painel de Controle AXIOS 24S",
     description="Servidor de controle web para mesa Duonn AXIOS 24S",
     lifespan=lifespan,
+    # A documentação automática (/docs, /redoc, /openapi.json) mostrava a API inteira para qualquer aparelho
+    # da rede, sem login. O contrato para o front é gerado por scripts/gerar_para_front.py (app.openapi()).
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 # REVISÃO (Claude): SEM CORS. A interface é servida por este mesmo servidor (mesma origem),
 # então não é preciso liberar outros sites. A versão anterior liberava qualquer origem COM
 # cookies: uma página maliciosa aberta no celular do operador poderia mandar comandos à mesa.
+
+
+def _limite_do_corpo(caminho: str) -> int:
+    """Só o backup (.zip) pode passar de 1 MB."""
+    return backup_mod.MAX_ZIP_BYTES + 64 * 1024 if caminho.startswith("/api/backup/") else MAX_CORPO_PADRAO
+
+
+def _hosts_extras() -> list:
+    """Nomes de domínio aceitos além de IP, localhost e nomes de rede local (config: servidor_web.hosts_permitidos)."""
+    extras = carregar_config().get("servidor_web", {}).get("hosts_permitidos", [])
+    return [str(e) for e in extras] if isinstance(extras, list) else []
+
+
+# Confere endereço, origem e tamanho de todo pedido e põe os cabeçalhos de segurança em toda resposta.
+app.add_middleware(
+    MiddlewareSeguranca,
+    hosts_extras=_hosts_extras,
+    limite_do_corpo=_limite_do_corpo,
+    pagina_principal=DIR_WEB / "novo" / "index.html",
+)
+
+
+@app.exception_handler(Exception)
+async def erro_nao_previsto(request: Request, exc: Exception):
+    """Erro que nenhuma rota tratou: o detalhe vai só para o log do computador do painel, nunca para a tela
+    (mensagem de erro interna dá pista de arquivos, bibliotecas e caminhos a quem está procurando brecha)."""
+    logger.error("Erro não previsto em %s %s: %s: %s", request.method, request.url.path, exc.__class__.__name__, exc)
+    return JSONResponse(status_code=500, content={"detail": "Erro interno do painel. Tente de novo."})
+
+
+async def _fechar_sessoes_revogadas() -> None:
+    """Fecha na hora as conexões de quem teve a sessão encerrada (senha ou PIN trocado, usuário desativado ou excluído)."""
+    for token in gerenciador_auth.drenar_sessoes_revogadas():
+        await manager.fechar_sessao(token, "Seu acesso foi alterado. Entre de novo.")
 
 
 # ---------------------------------------------------------------------------
@@ -970,7 +1047,7 @@ def _requisicao_local(request: Request) -> bool:
 
 
 class ComandoConfiguracaoInicial(BaseModel):
-    pin: str
+    pin: str = Field(max_length=16)
 
 
 @app.get("/api/setup/status")
@@ -1000,22 +1077,30 @@ async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response
     ip = obter_ip_cliente(request)
     lembrar = bool(cmd.lembrar)
 
-    if cmd.usuario and (cmd.senha or cmd.pin):
-        senha_ou_pin = cmd.senha or cmd.pin or ""
-        token, usuario = gerenciador_auth.autenticar_credenciais(
-            cmd.usuario, senha_ou_pin, ip, lembrar=lembrar
-        )
-    elif cmd.pin:
-        token, usuario = gerenciador_auth.autenticar_pin(cmd.pin, ip, lembrar=lembrar)
-    elif gerenciador_auth.sem_pin_ativo():
-        token, usuario = gerenciador_auth.autenticar_sem_pin(lembrar=lembrar)
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Forneça um PIN numérico ou o par usuário e senha para login.",
-        )
+    # A conta do hash (PBKDF2) leva décimos de segundo: roda fora do laço principal para não
+    # engasgar os medidores e os faders de quem já está usando o painel.
+    try:
+        if cmd.usuario and (cmd.senha or cmd.pin):
+            senha_ou_pin = cmd.senha or cmd.pin or ""
+            token, usuario = await asyncio.to_thread(
+                gerenciador_auth.autenticar_credenciais, cmd.usuario, senha_ou_pin, ip, lembrar
+            )
+        elif cmd.pin:
+            token, usuario = await asyncio.to_thread(gerenciador_auth.autenticar_pin, cmd.pin, ip, lembrar)
+        elif gerenciador_auth.sem_pin_ativo():
+            token, usuario = gerenciador_auth.autenticar_sem_pin(lembrar=lembrar)
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Forneça um PIN numérico ou o par usuário e senha para login.",
+            )
+    except HTTPException as e:
+        if e.status_code == status.HTTP_401_UNAUTHORIZED:
+            _auditar_tentativa(ip)
+        raise
 
     _auditar(token, "Entrou no painel")
+    sessao = gerenciador_auth.obter_sessao(token)
     duracao = DURACAO_SESSAO_LEMBRADA if lembrar else DURACAO_SESSAO_PADRAO
     response.set_cookie(
         key="session_token",
@@ -1023,6 +1108,7 @@ async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response
         max_age=duracao,
         httponly=True,
         samesite="strict",
+        secure=request.url.scheme == "https",  # com certificado configurado, o cookie só viaja por HTTPS
         path="/",
     )
     return {
@@ -1032,7 +1118,8 @@ async def login_endpoint(cmd: ComandoLogin, request: Request, response: Response
             "id": usuario.get("id"),
             "nome": usuario.get("nome"),
             "papel": usuario.get("papel"),
-            "permissoes": usuario.get("permissoes"),
+            # As permissões que valem de verdade na sessão (perfil editado pelo administrador incluído).
+            "permissoes": sessao.permissoes if sessao else usuario.get("permissoes"),
         },
         "expira_em_segundos": duracao,
         "lembrado": lembrar,
@@ -1098,6 +1185,7 @@ async def ver_sem_pin(_token: str = Depends(exigir_admin)):
 async def mudar_sem_pin(cmd: ComandoSemPin, _token: str = Depends(exigir_admin)):
     """Só administrador: liga ou desliga a exigência de PIN para entrar no painel."""
     gerenciador_auth.definir_sem_pin(cmd.ativo)
+    _auditar(_token, "Entrada sem PIN LIGADA (qualquer aparelho da rede entra como administrador)" if cmd.ativo else "Entrada sem PIN desligada")
     return {"ativo": gerenciador_auth.sem_pin_ativo()}
 
 
@@ -1138,7 +1226,8 @@ async def listar_usuarios_api(_token: str = Depends(exigir_admin)):
 @app.post("/api/usuarios")
 async def criar_usuario_api(cmd: ComandoCriarUsuario, _token: str = Depends(exigir_admin)):
     """Cria um novo usuário com papel e permissões."""
-    novo = gerenciador_auth.criar_usuario(cmd.model_dump())
+    novo = await asyncio.to_thread(gerenciador_auth.criar_usuario, cmd.model_dump())
+    _auditar(_token, f'Usuário "{novo["id"]}" criado (perfil {novo["papel"]})')
     return {"sucesso": True, "usuario": novo}
 
 
@@ -1157,7 +1246,10 @@ async def atualizar_usuario_api(
 ):
     """Atualiza dados, papel ou permissões de um usuário."""
     dados = {k: v for k, v in cmd.model_dump().items() if v is not None}
-    atualizado = gerenciador_auth.atualizar_usuario(usuario_id, dados)
+    atualizado = await asyncio.to_thread(gerenciador_auth.atualizar_usuario, usuario_id, dados, _token)
+    await _fechar_sessoes_revogadas()
+    mudou = [rotulo for campo, rotulo in (("papel", "perfil"), ("permissoes", "permissões"), ("senha", "senha"), ("pin", "PIN"), ("ativo", "ativo"), ("nome", "nome")) if campo in dados]
+    _auditar(_token, f'Usuário "{usuario_id}" alterado ({", ".join(mudou) or "sem mudança"})')
     return {"sucesso": True, "usuario": atualizado}
 
 
@@ -1165,6 +1257,8 @@ async def atualizar_usuario_api(
 async def excluir_usuario_api(usuario_id: str, _token: str = Depends(exigir_admin)):
     """Exclui um usuário do sistema."""
     gerenciador_auth.excluir_usuario(usuario_id)
+    await _fechar_sessoes_revogadas()
+    _auditar(_token, f'Usuário "{usuario_id}" excluído')
     return {"sucesso": True, "mensagem": f"Usuário '{usuario_id}' excluído."}
 
 
@@ -1172,8 +1266,10 @@ async def excluir_usuario_api(usuario_id: str, _token: str = Depends(exigir_admi
 async def redefinir_senha_api(
     usuario_id: str, cmd: ComandoRedefinirSenha, _token: str = Depends(exigir_admin)
 ):
-    """Redefine a senha e/ou o PIN de um usuário."""
-    gerenciador_auth.redefinir_senha(usuario_id, cmd.nova_senha, cmd.novo_pin)
+    """Redefine a senha e/ou o PIN de um usuário. As outras sessões abertas dele são encerradas."""
+    await asyncio.to_thread(gerenciador_auth.redefinir_senha, usuario_id, cmd.nova_senha, cmd.novo_pin, _token)
+    await _fechar_sessoes_revogadas()
+    _auditar(_token, f'Senha ou PIN do usuário "{usuario_id}" redefinidos')
     return {"sucesso": True, "mensagem": "Credenciais atualizadas com sucesso."}
 
 
@@ -1909,7 +2005,7 @@ async def alternar_canal_dca_api(k: int, cmd: ComandoAlternarCanalGrupo, _token:
         pertence = await mesa_cliente.alternar_canal_dca(k, cmd.canal, cmd.incluir)
         return {"sucesso": True, "dca": k, "canal": cmd.canal, "pertence": pertence}
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise _erro_da_mesa(e, "Não foi possível alterar o DCA.")
 
 
 @app.post("/api/dca/{k}/limpar")
@@ -1970,7 +2066,7 @@ async def alternar_canal_mute_group_api(k: int, cmd: ComandoAlternarCanalGrupo, 
         pertence = await mesa_cliente.alternar_canal_mute_group(k, cmd.canal, cmd.incluir)
         return {"sucesso": True, "grupo": k, "canal": cmd.canal, "pertence": pertence}
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise _erro_da_mesa(e, "Não foi possível alterar o grupo de mute.")
 
 
 @app.post("/api/mute-group/{k}/limpar")
@@ -2110,7 +2206,7 @@ async def api_enviar_comando_media(req: ComandoMediaRequisicao, _token: str = De
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_da_mesa(e, "Não foi possível enviar o comando de mídia.")
 
 
 # ---------------------------------------------------------------------------
@@ -2312,7 +2408,7 @@ async def carregar_cena_endpoint(
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail=f"Cena '{nome}' não encontrada.")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao carregar cena: {e}")
+        raise _erro_da_mesa(e, "Não foi possível carregar a cena.")
 
     await _depois_de_carregar_cena(nome, res)
     _auditar(_token, f'Cena "{nome}" carregada')
@@ -2513,6 +2609,13 @@ async def liberar_modelo_da_mesa(_token: str = Depends(exigir_admin)):
 # "Parar" a medição também vale: só solta o que este aparelho já tinha pedido.
 TIPOS_DE_LEITURA = frozenset({"mixer_ativo", "escutar_medidores", "tela_ativa", "posicao", "espelhar", "rta_mesa_parar", "gr_mesa_parar"})
 
+# Limite de mensagens por conexão do WebSocket (a mesa já limita o que chega nela; isto protege o próprio painel).
+# Bem acima do uso real (dez dedos arrastando faders ficam longe disso): só segura quem está inundando o painel.
+WS_MENSAGENS_POR_SEGUNDO = 300.0
+WS_RAJADA = 1000.0
+WS_DESCARTES_ATE_FECHAR = 2000
+DURACAO_MAX_RAMPA_MS = 10_000
+
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
@@ -2566,12 +2669,33 @@ async def websocket_endpoint(websocket: WebSocket):
             "conexao_id": manager.info_conexoes.get(websocket, {}).get("id", ""),
         }, ensure_ascii=False))
 
+    # Um aparelho normal manda no máximo algumas dezenas de mensagens por segundo (arrastando um fader).
+    # Acima disso as mensagens são descartadas; insistindo, a conexão é fechada.
+    limite_ws = LimitadorDeTaxa(por_segundo=WS_MENSAGENS_POR_SEGUNDO, rajada=WS_RAJADA)
+    descartadas = 0
+
     try:
         while True:
             texto = await websocket.receive_text()
+            if len(texto) > MAX_MENSAGEM_WS:
+                await websocket.close(code=1009, reason="Mensagem grande demais")
+                raise WebSocketDisconnect(code=1009)
+            if not limite_ws.permitir():
+                descartadas += 1
+                if descartadas > WS_DESCARTES_ATE_FECHAR:
+                    logger.warning("Conexão de %s fechada: mensagens demais por segundo.", websocket.client.host if websocket.client else "?")
+                    await websocket.close(code=1008, reason="Mensagens demais")
+                    raise WebSocketDisconnect(code=1008)
+                continue
+            # Sessão que venceu ou foi encerrada (senha trocada, usuário desativado) não continua pelo WebSocket.
+            if not gerenciador_auth.validar_token(token):
+                await websocket.close(code=1008, reason="Sessão encerrada")
+                raise WebSocketDisconnect(code=1008)
             try:
                 msg = json.loads(texto)
             except Exception:
+                continue
+            if not isinstance(msg, dict):
                 continue
 
             tipo_msg = msg.get("tipo")
@@ -2691,6 +2815,11 @@ async def websocket_endpoint(websocket: WebSocket):
                             "mensagem": "Você não tem permissão para alterar este controle.",
                         }, ensure_ascii=False))
                         continue
+                    try:
+                        # A duração vem do aparelho: tem de ser número e não passa de 10 s (senão a conexão ficaria presa na rampa).
+                        duracao = max(0, min(DURACAO_MAX_RAMPA_MS, int(duracao)))
+                    except (TypeError, ValueError, OverflowError):
+                        duracao = 500
                     try:
                         validar_parametro(pid, valor)
                         valor = limitar_pelo_perfil(token, pid, valor)
@@ -2850,7 +2979,7 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # Ação: carregar cena via WebSocket (exige conectado E estado_lido)
             elif tipo_msg == "carregar_cena" and mesa_cliente is not None:
-                nome_cena = msg.get("nome")
+                nome_cena = str(msg.get("nome") or "").strip()[:MAX_NOME_CENA]
                 if not (mesa_cliente.conectado or mesa_cliente.permitir_estado_local):
                     await websocket.send_text(json.dumps({
                         "tipo": "erro",
@@ -2907,11 +3036,11 @@ async def websocket_endpoint(websocket: WebSocket):
                         }, ensure_ascii=False))
                     except Exception as e:
                         logger.error(f"Erro ao carregar cena via WS: {e}")
-                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": str(e)}, ensure_ascii=False))
+                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": _mensagem_segura(e, "Não foi possível carregar a cena.")}, ensure_ascii=False))
 
             # Ação: salvar cena via WebSocket (exige conectado E estado_lido)
             elif tipo_msg == "salvar_cena" and mesa_cliente is not None:
-                nome_cena = msg.get("nome")
+                nome_cena = str(msg.get("nome") or "").strip()[:MAX_NOME_CENA]
                 if not (mesa_cliente.conectado or mesa_cliente.permitir_estado_local):
                     await websocket.send_text(json.dumps({
                         "tipo": "erro",
@@ -2961,8 +3090,8 @@ async def websocket_endpoint(websocket: WebSocket):
                             "comando": str(cmd),
                         })
                     except Exception as e:
-                        logger.warning(f"Erro ao executar comando de mídia '{cmd}': {e}")
-                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": str(e)}, ensure_ascii=False))
+                        logger.warning(f"Erro ao executar comando de mídia: {e}")
+                        await websocket.send_text(json.dumps({"tipo": "erro", "mensagem": _mensagem_segura(e, "Não foi possível enviar o comando de mídia.")}, ensure_ascii=False))
 
     except WebSocketDisconnect:
         saiu = manager.info_conexoes.get(websocket, {}).get("id")
@@ -3010,7 +3139,9 @@ async def _medir_na_mesa(websocket: WebSocket, tipo: str, canal: int) -> None:
         ouvintes.discard(websocket)
         await responder({"tipo": tipo, "canal": None, **vazio, "ocupado": e.canal})
     except Exception as e:
-        await responder({"tipo": "erro", "mensagem": str(e)})
+        if not isinstance(e, (MesaDesconectadaError, ValueError)):
+            logger.error(f"Erro ao medir na mesa ({metodo}): {e}")
+        await responder({"tipo": "erro", "mensagem": _mensagem_segura(e, f"{nome} não respondeu. Tente de novo.")})
 
 
 async def _parar_medicoes_se_ninguem_ouve() -> None:

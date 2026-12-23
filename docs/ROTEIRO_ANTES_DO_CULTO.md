@@ -6,7 +6,7 @@ Anote "OK" ou o que aconteceu. Se algo estranho aparecer, **pare o painel** e us
 ## Antes de tudo (2 min)
 - [ ] Mesa ligada. Cabo de rede do PC na mesa (`192.168.1.1`).
 - [ ] **Feche o app original** (celular, navegador e programa do PC). A mesa não aguenta dois controles escrevendo juntos.
-- [ ] Duplo clique em `INICIAR_PAINEL.bat`. Anote o **PIN** que aparece (fica em `painel/config.json`; cada instalação tem o seu. Para trocar, apague a linha `"pin"` do arquivo e reinicie).
+- [ ] Duplo clique em `INICIAR_PAINEL.bat`. Anote o **PIN** que aparece (cada instalação tem o seu; o `painel/config.json` guarda só o resumo dele. Para trocar: Sistema > Usuários. Se ninguém consegue entrar, apague a linha `"pin_hash"` do arquivo e reinicie: o painel sorteia um PIN novo).
 - [ ] Abra `http://localhost:8000` no PC e entre com o PIN.
 
 ## 1. Conexão (1 min)

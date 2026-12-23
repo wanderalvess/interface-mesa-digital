@@ -43,6 +43,13 @@ def main() -> None:
     api_mod.ARQ_CANAIS = tmp / "canais.json"
     api_mod.gerenciador_auth.arq_config = cfg
     api_mod.gerenciador_auth.arq_usuarios = tmp / "usuarios.json"  # nada é gravado no arquivo real
+    # Começa só com o administrador de teste (PIN 123456), sem os usuários de verdade que foram lidos ao importar.
+    api_mod.gerenciador_auth.usuarios = {}
+    api_mod.gerenciador_auth.carregar_usuarios()
+    for u in api_mod.gerenciador_auth.usuarios.values():
+        u.pop("provisorio", None)
+    api_mod.gerenciador_monitor.arquivo = tmp / "monitor_sessoes.json"
+    api_mod.gerenciador_monitor.musicos.clear()
     cenas_mod.ARQ_ESTADO_CENA_ATIVA = tmp / "cena_ativa.txt"
     (tmp / "cenas").mkdir()
     api_mod.gerenciador_cenas.dir_cenas = tmp / "cenas"

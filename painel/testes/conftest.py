@@ -33,6 +33,17 @@ def isolar_painel(tmp_path, monkeypatch):
     monkeypatch.setattr(api_mod, "ARQ_CONFIG", cfg)
     monkeypatch.setattr(api_mod, "ARQ_CANAIS", tmp_path / "canais.json")
     monkeypatch.setattr(api_mod.gerenciador_auth, "arq_config", cfg)
+    # Usuários e perfis em arquivos temporários. Sem isto os testes liam e GRAVAVAM o painel/usuarios.json de
+    # verdade (foi assim que usuários de teste e um PIN de teste foram parar na instalação do desenvolvedor).
+    from painel.servidor import auth as auth_mod
+    monkeypatch.setattr(auth_mod, "ITERACOES_SENHA", 1000)  # hash rápido: os testes fazem centenas de logins
+    monkeypatch.setattr(auth_mod, "ITERACOES_PIN", 1000)
+    # Em subpasta própria: vários testes criam o seu "usuarios.json" direto no tmp_path e esperam que ele não exista.
+    (tmp_path / "_usuarios").mkdir()
+    monkeypatch.setattr(api_mod.gerenciador_auth, "arq_usuarios", tmp_path / "_usuarios" / "usuarios.json")
+    monkeypatch.setattr(api_mod.gerenciador_auth, "usuarios", {})
+    monkeypatch.setattr(api_mod.gerenciador_auth, "perfis_personalizados", {})
+    api_mod.gerenciador_auth.carregar_usuarios()  # cria o admin com o PIN do config acima (123456)
     api_mod.gerenciador_auth.limpar_tentativas()
     # Painel "recém-instalado" (CI, sem usuarios.json) nasce com admin provisório e bloqueia o login até definir o PIN.
     # Os testes comuns partem de um painel já configurado; o primeiro acesso tem seus próprios testes.

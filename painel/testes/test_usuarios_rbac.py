@@ -52,7 +52,7 @@ class TestUsuariosRBAC:
                 "nome": "Operador Culto",
                 "papel": "operador",
                 "senha": "senha123operador",
-                "pin": "1234",
+                "pin": "4821",
             }
             resp_cria = client.post("/api/usuarios", json=novo_op, headers=headers)
             assert resp_cria.status_code == 200
@@ -79,7 +79,7 @@ class TestUsuariosRBAC:
             # 4. Redefinir senha e PIN
             resp_reset = client.post(
                 "/api/usuarios/operador_culto/redefinir-senha",
-                json={"nova_senha": "novasenha999", "novo_pin": "5678"},
+                json={"nova_senha": "novasenha999", "novo_pin": "9035"},
                 headers=headers,
             )
             assert resp_reset.status_code == 200

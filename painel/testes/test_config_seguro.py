@@ -57,9 +57,12 @@ def test_primeiro_acesso_grava_pin_e_senha_num_arquivo_para_o_exe_sem_console(tm
     GerenciadorAutenticacao(arq_config=cfg)
 
     texto = (tmp_path / ARQUIVO_ACESSO_INICIAL).read_text(encoding="utf-8")
-    pin = json.loads(cfg.read_text(encoding="utf-8"))["pin"]
-    assert f"PIN de acesso (administrador): {pin}" in texto
+    pin = re.search(r"PIN de acesso \(administrador\): (\d{6})", texto).group(1)
     assert "Senha do usuário admin: " in texto
+    # O config.json guarda só o resumo do PIN, nunca o PIN em texto.
+    gravado = json.loads(cfg.read_text(encoding="utf-8"))
+    assert "pin" not in gravado and pin not in cfg.read_text(encoding="utf-8")
+    assert gravado["pin_hash"].startswith("pbkdf2$")
 
 
 def test_depois_do_primeiro_acesso_nao_cria_o_arquivo_de_novo(tmp_path):
