@@ -69,6 +69,10 @@ describe("cenas no app direto", () => {
     expect((await cenasLocal.cenas()).cena_ativa).toBe("");
     demoDireto.value = false;
     expect((await cenasLocal.cenas()).cena_ativa).toBe("Culto");
+    demoDireto.value = true;
+    await cenasLocal.excluirCena("Culto");
+    demoDireto.value = false;
+    expect((await cenasLocal.cenas()).cena_ativa).toBe(""); // excluída na demonstração: não fica marcada na mesa real
   });
 
   it("não salva nem carrega sem a mesa lida ou conectada", async () => {

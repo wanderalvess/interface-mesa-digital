@@ -132,8 +132,10 @@ const comOrigem = (meta: string): string => (demoDireto.peek() ? `${meta} · fei
 
 /** Atualiza a lista e a cena em uso que as telas mostram. */
 function publicar(): RespostaCenas {
-  const ativa = lerAtiva();
-  const lista = ler().map((c) => resumo(c, ativa));
+  const guardadas = ler();
+  const marcada = lerAtiva();
+  const ativa = guardadas.some((c) => c.nome === marcada) ? marcada : ""; // pode ter sido excluída ou renomeada na demonstração
+  const lista = guardadas.map((c) => resumo(c, ativa));
   cenas.value = lista;
   cenaAtiva.value = ativa;
   return { cena_ativa: ativa, cenas: lista };
