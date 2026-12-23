@@ -1,0 +1,56 @@
+/* Assistente de cena (telas/AssistenteCena.tsx). Só variáveis de tokens.css. */
+.tela-assistente { gap: var(--esp-3); }
+.tela-cabecalho.assistente-topo { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-1); }
+.assistente-topo h1 { flex: 1; min-width: 0; }
+.assistente-topo .botao { min-height: var(--altura-min-toque); }
+.assistente-passos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--esp-1); }
+.assistente-passos button { width: 100%; min-height: var(--altura-min-toque); padding: 0 0.2rem; border: 0; border-bottom: 3px solid var(--borda-suave); background: transparent; color: var(--texto-secundario); font: inherit; font-size: var(--txt-sm); cursor: pointer; }
+.assistente-passos button[aria-current="step"] { border-bottom-color: var(--cor-destaque); color: var(--texto-principal); font-weight: 700; }
+.assistente-passos button:disabled { cursor: not-allowed; opacity: 0.6; }
+.assistente-corpo h2, .assistente-corpo h3, .assistente-corpo p { margin: 0; }
+.assistente-corpo h2 { font-size: var(--txt-lg); }
+.assistente-corpo h3 { font-size: var(--txt-md); }
+.assistente-corpo ul { margin: 0; }
+
+.assistente-modelos { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.assistente-itens, .assistente-canais, .assistente-lista-canais { list-style: none; padding: 0; display: grid; }
+.assistente-itens { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 var(--esp-5); }
+.assistente-itens li { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: var(--esp-1) 0; border-bottom: 1px solid var(--borda-suave); }
+.assistente-item-nome { display: grid; min-width: 0; line-height: 1.25; }
+.assistente-contador { display: flex; align-items: center; flex: none; }
+.assistente-contador .botao { width: var(--altura-min-toque); min-height: var(--altura-min-toque); padding: 0; font-size: var(--txt-lg); }
+.assistente-contador output { min-width: 2.25rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.assistente-canais { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: var(--esp-2) var(--esp-5); }
+.assistente-canais li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 7rem auto; gap: var(--esp-2); align-items: center; }
+.assistente-canais .entrada-texto, .assistente-canais .seletor { width: 100%; }
+.assistente-canais .botao { min-height: var(--altura-min-toque); padding: 0 var(--esp-2); min-width: 6rem; white-space: nowrap; }
+/* âmbar, não verde: aqui é um lembrete, o 48 V não está ligado */
+.assistente-canais .botao[aria-pressed="true"] { background: var(--cor-aviso-bg); border-color: var(--cor-aviso-borda); color: var(--cor-aviso-texto); }
+
+.assistente-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--esp-2) var(--esp-5); }
+.assistente-campo { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: var(--esp-2); align-items: center; }
+.assistente-campo > span { display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.assistente-opcao { min-height: var(--altura-min-toque); padding-block: var(--esp-1); }
+
+.assistente-bloco { display: grid; gap: var(--esp-2); padding-top: var(--esp-3); border-top: 1px solid var(--borda-suave); }
+.assistente-bloco > ul:not(.assistente-lista-canais) { padding-left: 1.2rem; }
+.assistente-aviso { padding: var(--esp-3); border: 1px solid var(--cor-aviso-borda); border-radius: var(--raio-md); background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); }
+.assistente-lista-canais { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--esp-1) var(--esp-4); }
+
+.assistente-rodape { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--esp-2); padding: var(--esp-2) 0; background: var(--bg-principal); border-top: 1px solid var(--borda-suave); }
+.assistente-rodape .botao { min-height: var(--altura-min-toque); }
+.assistente-motivo { flex: 1 0 100%; margin: 0; color: var(--cor-aviso-texto); font-size: var(--txt-sm); }
+
+@media (max-width: 480px) {
+  .assistente-passos button { font-size: var(--txt-xs); }
+  .assistente-passos button span { display: block; }
+  .assistente-canais li { grid-template-columns: 22px minmax(0, 1fr) auto; padding-bottom: var(--esp-2); border-bottom: 1px solid var(--borda-suave); }
+  .assistente-canais li > .entrada-texto { grid-column: 2 / -1; }
+  .assistente-canais li > .seletor { grid-column: 2; }
+  .assistente-rodape .botao { flex: 1; }
+}
+/* celular em pé: a barra de telas fica embaixo e também é fixa; o rodapé para logo acima dela */
+@media not all and (orientation: landscape) and (max-height: 520px) {
+  .app-barra .assistente-rodape { bottom: calc(var(--altura-nav-rodape) + 1px + env(safe-area-inset-bottom)); }
+}

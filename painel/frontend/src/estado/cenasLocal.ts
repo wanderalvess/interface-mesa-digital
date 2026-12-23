@@ -261,7 +261,7 @@ export const cenasLocal = {
   },
 
   /** Guarda uma cena vinda de arquivo. Não mexe na mesa nem troca a cena em uso. */
-  async importarCena(arq: { nome: string; valores: Record<string, number>; nomes_canais: Record<string, string>; substituir: boolean }): Promise<{ nome: string; ajustes: number; descartados: number }> {
+  async importarCena(arq: { nome: string; valores: Record<string, number>; nomes_canais: Record<string, string>; substituir: boolean; doAssistente?: boolean }): Promise<{ nome: string; ajustes: number; descartados: number }> {
     const nome = arq.nome.trim().slice(0, 60);
     if (!nome) throw new ErroApi(400, "A cena do arquivo não tem nome.");
     const valores: Record<string, number> = {};
@@ -277,7 +277,7 @@ export const cenasLocal = {
     if (antiga && !arq.substituir) throw new ErroApi(409, `Já existe uma cena chamada '${nome}'.`);
     if (!antiga && lista.length >= MAX_CENAS) throw new ErroApi(400, `Limite de ${MAX_CENAS} cenas. Exclua alguma antes.`);
     const agora = new Date();
-    const cena: CenaGuardada = { nome, criado_em: antiga?.criado_em || agora.toISOString(), atualizado_em: agora.toISOString(), meta: metaDaCena(valores, agora).replace("Salva", "Importada"), valores, nomes_canais: arq.nomes_canais ?? {} };
+    const cena: CenaGuardada = { nome, criado_em: antiga?.criado_em || agora.toISOString(), atualizado_em: agora.toISOString(), meta: metaDaCena(valores, agora).replace("Salva", arq.doAssistente ? "Criada" : "Importada"), valores, nomes_canais: arq.nomes_canais ?? {} };
     gravar(antiga ? lista.map((c) => (c === antiga ? cena : c)) : [...lista, cena]);
     publicar();
     return { nome, ajustes: Object.keys(valores).length, descartados };
