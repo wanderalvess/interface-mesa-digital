@@ -17,7 +17,7 @@ export const GRUPOS: ReadonlyArray<GrupoDoBackup> = [
   { id: "presets", rotulo: "Presets de canal", descricao: "Os presets que você salvou (os de fábrica já vêm no app).", chaves: ["presets_meus"] },
   { id: "nomes", rotulo: "Nomes, cores e ícones", descricao: "Nomes dos canais e dos retornos, cor e ícone de cada canal.", chaves: ["nomes_mesa_direta", "visual_canais_app_direto"] },
   { id: "guardadas", rotulo: "Configurações guardadas da mesa", descricao: "As fotos completas da mesa (Configurações > Mesa).", chaves: ["instantaneos_meus"] },
-  { id: "aparencia", rotulo: "Visões do mixer e aparência", descricao: "Visões personalizadas, tema, modo do mixer e tamanho dos elementos.", chaves: ["mixer_visoes", "tema_painel", "interface_modo", "interface_densidade"] },
+  { id: "aparencia", rotulo: "Visões do mixer e aparência", descricao: "Visões personalizadas, tema, modo do mixer, tamanho dos elementos e trava do canal mutado.", chaves: ["mixer_visoes", "tema_painel", "interface_modo", "interface_densidade", "interface_travar_mutado"] },
 ];
 
 const TODAS = new Set(GRUPOS.flatMap((g) => g.chaves));

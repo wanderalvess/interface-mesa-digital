@@ -129,3 +129,10 @@
 .fone-fonte { display: grid; gap: var(--esp-1); justify-items: center; min-height: 52px; padding: var(--esp-1); }
 .fone-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
 .fone-fonte[aria-pressed="true"] .fone-rotulo { color: inherit; }
+
+/* Ajuda > Atalhos de teclado */
+.tecla { display: inline-grid; place-items: center; min-width: 1.9rem; padding: 0.15rem 0.45rem; border: 1px solid var(--borda-controle); border-bottom-width: 2px; border-radius: 6px; background: var(--bg-principal); color: var(--texto-principal); font: inherit; font-size: 0.85rem; font-weight: 700; }
+.atalhos-mute { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.atalhos-mute p { margin: 0; }
+.atalhos-mute .interruptor { position: relative; }
+.atalhos-mute .interruptor::after { content: ""; position: absolute; inset: -7px; } /* área de toque de 44 px */

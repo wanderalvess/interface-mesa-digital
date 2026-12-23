@@ -302,7 +302,7 @@ function AparenciaDoMixer() {
         <Botao onClick={() => setAberto("interface")}>Aparência do mixer</Botao>
         <Botao onClick={() => setAberto("catalogo")}>Catálogo visual</Botao>
       </div>
-      <p class="suave">Modo Normal, Analógico ou Palco e o tamanho dos botões e das letras. Fica salvo neste aparelho.</p>
+      <p class="suave">Modo Normal, Analógico ou Palco, tamanho dos botões e das letras e trava do volume do canal mutado. Fica salvo neste aparelho.</p>
       {aberto === "interface" && <ModalInterface aoFechar={() => setAberto(null)} />}
       {aberto === "catalogo" && <ModalCatalogo aoFechar={() => setAberto(null)} />}
     </section>

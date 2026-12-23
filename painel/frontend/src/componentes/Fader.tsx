@@ -1,6 +1,6 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { POSICAO_MAX, posicaoParaValor, valorParaPosicao } from "../dominio/fader";
-import { definir } from "../estado/comandos";
+import { DICA_TRAVADO, definir, volumeTravado } from "../estado/comandos";
 import { valorDe } from "../estado/mesa";
 
 interface Props {
@@ -19,6 +19,8 @@ interface Props {
   mascaraPre?: boolean;
   vertical?: boolean;
   desabilitado?: boolean;
+  /** ID do mute do canal: com "Travar o volume do canal mutado" ligado, o fader não mexe enquanto ele estiver mutado. */
+  idMute?: number;
   class?: string;
 }
 
@@ -26,7 +28,7 @@ interface Props {
 const MARCAS = [1200, 1100, 1000, 800];
 
 /** Fader (slider) ligado a um parâmetro da mesa. Redesenha só quando aquele parâmetro muda. */
-export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = false, vertical = false, desabilitado = false, class: classe }: Props) {
+export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = false, vertical = false, desabilitado = false, idMute, class: classe }: Props) {
   const bruto = valorDe(id).value;
   const [arrastando, setArrastando] = useState<number | null>(null);
   const emUso = useRef(false);
@@ -36,7 +38,16 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
   const esc = escala ?? max;
   const posicao = valorParaPosicao(Math.min(valor, max), esc);
 
+  const travado = volumeTravado(idMute);
+  // mutou no meio do arrasto: larga o fader e volta a mostrar o valor da mesa
+  useEffect(() => {
+    if (!travado) return;
+    emUso.current = false;
+    setArrastando(null);
+  }, [travado]);
+
   const aoMover = (e: Event) => {
+    if (travado) return;
     const v = Math.min(posicaoParaValor(Number((e.target as HTMLInputElement).value), esc), max);
     emUso.current = true;
     setArrastando(v);
@@ -49,7 +60,7 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
   };
 
   return (
-    <div class={`fader-bloco${vertical ? " fader-vertical" : ""} ${classe ?? ""}`}>
+    <div class={`fader-bloco${vertical ? " fader-vertical" : ""}${travado ? " fader-travado" : ""} ${classe ?? ""}`} title={travado ? DICA_TRAVADO : undefined}>
       <span class="fader-trilho">
         <input
           type="range"
@@ -58,9 +69,9 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
           max={POSICAO_MAX}
           step={5}
           value={posicao}
-          disabled={desabilitado || !lido}
+          disabled={desabilitado || !lido || travado}
           aria-label={rotulo}
-          aria-valuetext={lido ? texto(valor) : "sem leitura"}
+          aria-valuetext={!lido ? "sem leitura" : travado ? `${texto(valor)}, travado: canal mutado` : texto(valor)}
           onInput={aoMover}
           onChange={soltou}
           onPointerUp={soltou}

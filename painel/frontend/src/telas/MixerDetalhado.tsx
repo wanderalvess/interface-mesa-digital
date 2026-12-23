@@ -65,7 +65,7 @@ export function FaixaDetalhada({ c }: { c: number }) {
   return (
     <div class={`faixa-det${selecionado ? " faixa-selecionada" : ""}`}>
       <div class="det-fader">
-        <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado || !pode.volume} />
+        <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado || !pode.volume} idMute={idCanal(c, "mute")} />
         <Medidor fonte={String(c)} rotulo={`Nível do canal ${c}`} />
       </div>
 

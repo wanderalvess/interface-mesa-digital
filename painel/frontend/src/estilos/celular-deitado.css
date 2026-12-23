@@ -70,3 +70,15 @@
   .login-caixa > .nota-controle svg { display: none; }
   .login-caixa > .link { grid-column: 2; grid-row: 4; justify-self: center; min-height: 36px; }
 }
+
+/* Grupos no celular (em pé e deitado): ON e Solo do DCA lado a lado, embaixo do Editar. Três botões empilhados tiravam o curso do fader. */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 520px) {
+  .faixa-grupo-acoes.faixa-dca-acoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faixa-dca-acoes > :first-child { grid-column: 1 / -1; }
+  .faixa-grupo:has(.faixa-dca-acoes) .faixa-num { display: none; } /* a aba já diz "grupos de volume" e o texto encostava no dB */
+  .app .faixa-dca-acoes .botao { min-width: 0; padding-inline: 0; font-size: 0.8rem; }
+}
+/* Mixer "Todos" deitado: o curso acompanha a altura da faixa em vez de passar por cima do número do canal */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader-trilho { min-height: 0; }
+}

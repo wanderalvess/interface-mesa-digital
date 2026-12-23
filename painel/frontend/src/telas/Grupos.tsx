@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
+import { BotaoSoloDca } from "../componentes/BotaoSoloDca";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
 import { faderParaDbTexto } from "../dominio/db";
@@ -70,7 +71,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
 
 const GRUPOS = Array.from({ length: TOTAL_GRUPOS }, (_, i) => i + 1);
 
-/** Um DCA como faixa (padrão da mesa): nome, Editar (escolhe os canais dele), fader em pé e ON/OFF. */
+/** Um DCA como faixa (padrão da mesa): nome, Editar (escolhe os canais dele), fader em pé, ON/OFF e solo. */
 function FaixaGrupoDca({ n, editando, aoEditar }: { n: number; editando: boolean; aoEditar: () => void }) {
   const liga = valorDe(idDca(n, "liga")).value;
   const ligado = liga === undefined ? true : liga === 1; // sem leitura: considera ligado, como a mesa ao ligar
@@ -89,13 +90,14 @@ function FaixaGrupoDca({ n, editando, aoEditar }: { n: number; editando: boolean
       <div class="faixa-fader">
         <Fader id={idDca(n, "fader")} rotulo={`Volume do DCA ${n}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!lido} />
       </div>
-      <div class="faixa-grupo-acoes">
+      <div class="faixa-grupo-acoes faixa-dca-acoes">
         <button type="button" class="botao" aria-pressed={editando} aria-label={`Editar os canais do DCA ${n}`} onClick={aoEditar}>
           Editar
         </button>
         <button type="button" class="botao botao-alternar" aria-pressed={ligado} aria-label={`DCA ${n}: ${ligado ? "ligado" : "desligado"}`} disabled={!lido} onClick={alternarLiga}>
           {ligado ? "ON" : "OFF"}
         </button>
+        <BotaoSoloDca k={n} />
       </div>
     </li>
   );
