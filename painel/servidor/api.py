@@ -883,6 +883,8 @@ async def lifespan(app: FastAPI):
                 "tipo": "status_conexao",
                 "conectado": conectado,
                 "estado_lido": mesa_cliente.estado_lido() if mesa_cliente else False,
+                # Endereço em uso: sem ele, os outros aparelhos não sabem que o painel passou para outra mesa.
+                "ip_mesa": mesa_cliente.ip if mesa_cliente else None,
                 # Por que caiu, quando a mesa disse (ex.: outro aparelho no controle). None = sem motivo conhecido.
                 "motivo": None if conectado or not mesa_cliente else getattr(mesa_cliente, "motivo_desconexao", None),
                 # Firmware anterior ao 1.0.3 ou mesa de outro modelo: o painel só olha. None = pode escrever.

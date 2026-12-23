@@ -32,6 +32,11 @@ export function definir(id: number, valor: number): void {
   // DIGI: o app original grava L e R juntos; quem escreve o lado L leva o R junto.
   const par = espelhoDigi.get(id);
   if (par !== undefined) definir(par, valor);
+  enfileirar(id, valor);
+}
+
+/** Manda já, ou junta com o que está na fila deste parâmetro: sempre sai por último o valor mais novo. */
+function enfileirar(id: number, valor: number): void {
   let fila = filas.get(id);
   if (!fila) {
     fila = { ultimoEnvio: -Infinity };
@@ -55,6 +60,19 @@ export function definir(id: number, valor: number): void {
       if (v !== undefined) enviarAgora(id, v);
     }, Math.max(espera, 0));
   }
+}
+
+/**
+ * Escreve só o nível de um envio (0..1200). O PRE/POST (bit 15) fica como a mesa tem: quem fala com a mesa o preserva quando
+ * o comando não diz `pre`. Passa pela mesma fila do fader, para um movimento ainda na fila não sair depois deste valor.
+ */
+export function definirNivelEnvio(id: number, nivel: number): void {
+  if (!conexaoAberta()) {
+    mostrarAviso(AVISO_SEM_CONEXAO, "erro", 4000);
+    return;
+  }
+  valorDe(id).value = nivel | ((valorDe(id).peek() ?? 0) & 0x8000);
+  enfileirar(id, nivel);
 }
 
 /** Escreve vários parâmetros com o mesmo valor (ex.: DIGI L e R juntos, mute estéreo). */

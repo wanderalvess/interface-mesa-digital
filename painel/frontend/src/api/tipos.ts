@@ -193,6 +193,8 @@ export interface MsgStatusConexao {
   tipo: "status_conexao";
   conectado: boolean;
   estado_lido?: boolean;
+  /** Endereço da mesa em uso agora (muda para todos quando o administrador troca de mesa). */
+  ip_mesa?: string;
   /** Por que a mesa caiu, quando ela disse (ex.: outro aparelho no controle). */
   motivo?: string | null;
   /** Mesa de outro modelo: o painel só olha. null/ausente = pode escrever. */

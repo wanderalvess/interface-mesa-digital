@@ -7,6 +7,7 @@ import { CampoTexto } from "../componentes/CampoTexto";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
 import { BotaoPrePos } from "../componentes/BotaoPrePos";
+import { BotaoTirarEnvio } from "../componentes/BotaoTirarEnvio";
 import { ControleBalance } from "../componentes/ControleBalance";
 import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
@@ -258,6 +259,11 @@ export function Retornos() {
   const mascaraLink = valorDe(ID_LINK_MAIN).value;
   const par = parDoAux(k);
   const linkado = parLinkado(mascaraLink, par);
+  const subgrupo = eSubgrupo(valorDe(idAux(k, "modo_saida")).value);
+  // Tirar um canal do retorno vale para os dois lados do par: só para quem pode mexer nos dois.
+  const lados = [k, ...auxDaMudanca(k).filter((a) => a !== k)];
+  const podeTirar = pode && !somenteLeitura.value && lados.every((a) => liberados.includes(a));
+  const destino = linkado ? nomeDoPar(par) : nomeDoAux(k);
   const soloAuto = soloAutomatico.value;
   // Solo automático: o solo do retorno escolhido liga sozinho e, ao trocar de retorno ou sair da tela, desliga.
   useEffect(() => {
@@ -359,7 +365,10 @@ export function Retornos() {
               <div class="faixa-fader">
                 <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
-              <BotaoPrePos id={idEnvioAux(c, k)} desabilitado={!pode || !lido} />
+              <div class="faixa-envio-botoes">
+                <BotaoPrePos id={idEnvioAux(c, k)} desabilitado={!pode || !lido} />
+                <BotaoTirarEnvio ids={lados.map((a) => idEnvioAux(c, a))} fonte={nomeDoCanal(c)} destino={destino} subgrupo={subgrupo} desabilitado={!podeTirar || !lido} />
+              </div>
             </li>
           ))}
           {(admin.value || permissoes.value.master === true) && (
@@ -372,7 +381,10 @@ export function Retornos() {
               <div class="faixa-fader">
                 <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
-              <BotaoPrePos id={idDigiEnvioAux(0, k)} desabilitado={!pode || !lido} />
+              <div class="faixa-envio-botoes">
+                <BotaoPrePos id={idDigiEnvioAux(0, k)} desabilitado={!pode || !lido} />
+                <BotaoTirarEnvio ids={lados.flatMap((a) => [idDigiEnvioAux(0, a), idDigiEnvioAux(1, a)])} fonte="DIGI" destino={destino} subgrupo={subgrupo} desabilitado={!podeTirar || !lido} />
+              </div>
             </li>
           )}
         </ul>

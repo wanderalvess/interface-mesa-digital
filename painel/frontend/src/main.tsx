@@ -1,3 +1,4 @@
+import "./estado/envioFora"; // vigia os envios tirados dos retornos em qualquer tela
 import { restaurarTelaAcesa } from "./estado/telaAcesa";
 import { render } from "preact";
 import { App } from "./App";

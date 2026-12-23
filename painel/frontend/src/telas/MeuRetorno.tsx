@@ -5,11 +5,12 @@ import { useLargura } from "../componentes/useLargura";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { ID_LINK_MAIN, idAux, idBalancePar, idEnvioAux, idPanPar, parDoAux } from "../dominio/ids";
 import { BANCOS, auxPermitidos, canaisDoBanco, nomeDoPar, parLinkado, textoMuteAux, textoSolo, type Banco } from "../dominio/retornos";
+import { BotaoTirarEnvio } from "../componentes/BotaoTirarEnvio";
 import { ControleBalance } from "../componentes/ControleBalance";
 import { definirSoloAux } from "../estado/soloAutomatico";
 import { definir } from "../estado/comandos";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
-import { admin, permissoes } from "../estado/sessao";
+import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 
 const meuAux = signal(1);
 
@@ -29,6 +30,9 @@ export function MeuRetorno() {
   const soloLigado = solo !== undefined && (solo & 0x7fff) > 0;
   const par = parDoAux(k);
   const linkado = parLinkado(valorDe(ID_LINK_MAIN).value, par);
+  // Tirar um instrumento vale para os dois lados do par: só para quem pode mexer nos dois.
+  const lados = linkado ? [k, k % 2 === 1 ? k + 1 : k - 1] : [k];
+  const mexeNosLados = lados.every((a) => liberados.includes(a));
   const todos = largura >= 1151;
   const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco);
 
@@ -39,6 +43,7 @@ export function MeuRetorno() {
           <h1 id="titulo-meu-retorno">{linkado ? `${nomeDoPar(par)} ⇄` : `AUX ${k}`}</h1>
           <span class="suave">
             {linkado ? "Retorno estéreo: cada instrumento tem volume e lado (balance). " : ""}O que você ouve no seu retorno. O som da igreja não muda.
+            {pode && !mexeNosLados ? " Para tirar um instrumento dos dois lados, peça ao operador." : ""}
           </span>
         </div>
         {liberados.length > 1 && (
@@ -106,6 +111,11 @@ export function MeuRetorno() {
               <div class="faixa-fader">
                 <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
+              {mexeNosLados && (
+                <div class="faixa-envio-botoes">
+                  <BotaoTirarEnvio ids={lados.map((a) => idEnvioAux(c, a))} fonte={nomeDoCanal(c)} destino="seu retorno" desabilitado={!pode || !lido || somenteLeitura.value} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

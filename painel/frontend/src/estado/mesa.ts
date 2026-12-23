@@ -90,9 +90,12 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
       valorDe(msg.id).value = msg.valor;
       break;
     case "status_conexao":
-      definirStatus(msg.conectado, msg.estado_lido, msg.motivo);
-      motivoSoLeitura.value = msg.conectado ? (msg.so_leitura ?? null) : null;
-      firmwareMesa.value = msg.conectado ? (msg.firmware ?? null) : null;
+      batch(() => {
+        if (msg.ip_mesa) ipMesa.value = msg.ip_mesa; // o endereço pode ter sido trocado por outro aparelho
+        definirStatus(msg.conectado, msg.estado_lido, msg.motivo);
+        motivoSoLeitura.value = msg.conectado ? (msg.so_leitura ?? null) : null;
+        firmwareMesa.value = msg.conectado ? (msg.firmware ?? null) : null;
+      });
       break;
     case "estado_lido":
       estadoLido.value = Boolean(msg.estado_lido);
