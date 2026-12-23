@@ -10,7 +10,9 @@ export type DestinoResumo = "eq" | "dinamica" | "entrada";
 
 interface Props {
   c: number;
-  podeEq: boolean;
+  verEq: boolean;
+  verDinamica: boolean;
+  /** Sem isto o gate e o compressor aparecem só para ver. */
   podeDinamica: boolean;
   podeAjustes: boolean;
   abrir: (destino: DestinoResumo) => void;
@@ -37,7 +39,7 @@ function PreviaGate({ limiarDb, ligado }: { limiarDb: number; ligado: boolean })
 }
 
 /** Tudo do canal em uma olhada: cada bloco mostra uma prévia ao vivo e abre o editor com um toque. */
-export function ResumoCanal({ c, podeEq, podeDinamica, podeAjustes, abrir }: Props) {
+export function ResumoCanal({ c, verEq, verDinamica, podeDinamica, podeAjustes, abrir }: Props) {
   const lido = estadoLido.value;
   const gateLigado = Boolean(valorDe(idCanal(c, "gate")).value);
   const compLigado = Boolean(valorDe(idCanal(c, "compressor")).value);
@@ -45,11 +47,11 @@ export function ResumoCanal({ c, podeEq, podeDinamica, podeAjustes, abrir }: Pro
   const metros = atraso === undefined ? undefined : ((atraso / 10) * 0.343).toFixed(2).replace(".", ",");
   return (
     <>
-      {podeDinamica && (
+      {verDinamica && (
         <section class="cartao cartao-resumo" aria-label="Resumo do gate">
           <header class="cartao-cabecalho">
             <h2>Gate</h2>
-            <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={!lido} />
+            <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={!podeDinamica || !lido} />
           </header>
           <button type="button" class="resumo-abrir" onClick={() => abrir("dinamica")} aria-label="Abrir o gate e o compressor">
             <PreviaGate limiarDb={gateThresholdParaDb(valorDe(idCanal(c, "gate_threshold")).value ?? 0)} ligado={gateLigado} />
@@ -67,7 +69,7 @@ export function ResumoCanal({ c, podeEq, podeDinamica, podeAjustes, abrir }: Pro
           </button>
         </section>
       )}
-      {podeEq && (
+      {verEq && (
         <section class="cartao cartao-resumo" aria-label="Resumo do EQ">
           <header class="cartao-cabecalho">
             <h2>EQ</h2>
@@ -80,11 +82,11 @@ export function ResumoCanal({ c, podeEq, podeDinamica, podeAjustes, abrir }: Pro
           </button>
         </section>
       )}
-      {podeDinamica && (
+      {verDinamica && (
         <section class="cartao cartao-resumo" aria-label="Resumo do compressor">
           <header class="cartao-cabecalho">
             <h2>Compressor</h2>
-            <Interruptor ids={[idCanal(c, "compressor")]} rotulo="Ligar o compressor" desabilitado={!lido} />
+            <Interruptor ids={[idCanal(c, "compressor")]} rotulo="Ligar o compressor" desabilitado={!podeDinamica || !lido} />
           </header>
           <button type="button" class="resumo-abrir" onClick={() => abrir("dinamica")} aria-label="Abrir o compressor">
             <CurvaCompressor

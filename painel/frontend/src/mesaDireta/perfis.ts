@@ -11,7 +11,7 @@ export type PapelLocal = "admin" | "operador" | "basico" | "leitura";
 export const PAPEIS_LOCAIS: ReadonlyArray<{ id: PapelLocal; rotulo: string; detalhe: string }> = [
   { id: "admin", rotulo: "Administrador", detalhe: "Tudo, inclusive as Configurações" },
   { id: "operador", rotulo: "Operador", detalhe: "Mixer, EQ, grupos, cenas e mídia" },
-  { id: "basico", rotulo: "Voluntário", detalhe: "Só volume e mute dos canais" },
+  { id: "basico", rotulo: "Voluntário", detalhe: "Só volume e mute; vê o EQ, o gate e o compressor" },
   { id: "leitura", rotulo: "Só olhar", detalhe: "Vê o mixer, mas não muda nada" },
 ];
 

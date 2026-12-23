@@ -309,11 +309,12 @@ describe("Mixer: comandos", () => {
 });
 
 describe("Canal: o que cada perfil vê", () => {
-  it("voluntário: só volume, mute e solo (sem pan, atraso, ganho, 48 V, EQ, dinâmica, envios)", () => {
+  it("voluntário: mexe só em volume, mute e solo (sem pan, atraso, ganho, 48 V nem envios); EQ, gate e compressor só para ver", () => {
     logarComo("basico");
     montar("canal");
     expect(screen.getByLabelText("Volume do canal 1")).toBeTruthy();
-    for (const t of [/Panorâmico/, /Ganho de entrada/, /Atraso/, /48 V/, /Abrir EQ/, /Gate/, /Compressor/, /Envios/, /Renomear/]) expect(screen.queryByText(t)).toBeNull();
+    for (const t of [/Panorâmico/, /Ganho de entrada/, /Atraso/, /48 V/, /Envios/, /Renomear/, /Voltar ao neutro/, /Copiar/]) expect(screen.queryByText(t)).toBeNull();
+    expect(screen.getAllByText(/Só para ver/).length).toBeGreaterThan(0);
   });
 
   it("operador vê entrada, EQ, dinâmica e envios; renomear é só do administrador", () => {
@@ -385,12 +386,11 @@ describe("Canal: o que cada perfil vê", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idCanal(1, "comp_sidechain"), valor: 25 });
   });
 
-  it("voluntário não tem EQ, dinâmica nem envios: só a faixa do canal e a seção Grupos", () => {
+  it("voluntário vê as abas Resumo, EQ e Dinâmica, sem Entrada, Envios nem Grupos", () => {
     logarComo("basico");
     montar("canal");
-    expect(screen.queryByRole("tab", { name: "EQ" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Dinâmica" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Envios" })).toBeNull();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(expect.arrayContaining(["Resumo", "EQ", "Dinâmica"]));
+    for (const nome of ["Entrada", "Envios", "Grupos e cópia"]) expect(screen.queryByRole("tab", { name: nome })).toBeNull();
     expect(screen.getByLabelText("Volume do canal 1")).toBeTruthy();
   });
 

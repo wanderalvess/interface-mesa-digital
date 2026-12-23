@@ -11,6 +11,7 @@ import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
 import { MedidorReducao, usePedirReducao } from "../componentes/MedidorReducao";
 import { Modal } from "../componentes/Modal";
+import { SoVer } from "../componentes/SoVer";
 import { mensagemDe } from "../componentes/useCarga";
 import {
   ATRASO_CANAL_MAX,
@@ -244,14 +245,13 @@ function Entrada({ c, pode }: { c: number; pode: PodeNoCanal }) {
 }
 
 /** Sidechain (firmware 1.0.3): de qual canal o gate ou o compressor "escuta" para agir. 0 = o próprio canal, 1..24 = CH, 25 = DIGI. */
-function SeletorSidechain({ c, tipo, rotulo }: { c: number; tipo: "gate_sidechain" | "comp_sidechain"; rotulo: string }) {
-  const lido = estadoLido.value;
+function SeletorSidechain({ c, tipo, rotulo, travado }: { c: number; travado: boolean; tipo: "gate_sidechain" | "comp_sidechain"; rotulo: string }) {
   const id = idCanal(c, tipo);
   const v = valorDe(id).value;
   return (
     <label class="linha-campo">
       <span>{rotulo}</span>
-      <select class="seletor" value={v === undefined ? "" : String(v)} disabled={!lido || v === undefined} onChange={(e) => definir(id, Number((e.target as HTMLSelectElement).value))}>
+      <select class="seletor" value={v === undefined ? "" : String(v)} disabled={travado || v === undefined} onChange={(e) => definir(id, Number((e.target as HTMLSelectElement).value))}>
         {v === undefined && <option value="">—</option>}
         <option value="0">Próprio canal</option>
         {Array.from({ length: 24 }, (_, i) => i + 1).map((n) => (
@@ -266,8 +266,7 @@ function SeletorSidechain({ c, tipo, rotulo }: { c: number; tipo: "gate_sidechai
 }
 
 /** Detector do compressor (firmware 1.0.3): bit 6 da palavra, 0 = PEAK (rápido), 64 = RMS (suave). Os outros bits ficam como estão. */
-function DetectorCompressor({ c }: { c: number }) {
-  const lido = estadoLido.value;
+function DetectorCompressor({ c, travado }: { c: number; travado: boolean }) {
   const id = idCanal(c, "comp_detector");
   const v = valorDe(id).value;
   const rms = v !== undefined && (v & BIT_RMS) !== 0;
@@ -276,10 +275,10 @@ function DetectorCompressor({ c }: { c: number }) {
     <div class="linha-campo">
       <span id={`detector-${c}`}>Detector</span>
       <div class="abas abas-segmento" role="group" aria-labelledby={`detector-${c}`}>
-        <button type="button" class="aba" aria-pressed={v !== undefined && !rms} disabled={!lido || v === undefined} onClick={() => escolher(false)}>
+        <button type="button" class="aba" aria-pressed={v !== undefined && !rms} disabled={travado || v === undefined} onClick={() => escolher(false)}>
           PEAK · rápido
         </button>
-        <button type="button" class="aba" aria-pressed={rms} disabled={!lido || v === undefined} onClick={() => escolher(true)}>
+        <button type="button" class="aba" aria-pressed={rms} disabled={travado || v === undefined} onClick={() => escolher(true)}>
           RMS · suave
         </button>
       </div>
@@ -321,19 +320,20 @@ function VoltarAoNeutro({ c, parte }: { c: number; parte: ParteDinamica }) {
   );
 }
 
-function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
-  const lido = estadoLido.value;
+function Dinamica({ c, aberta, pode }: { c: number; aberta: boolean; pode: boolean }) {
+  const travado = !pode || !estadoLido.value;
   // Medir grava na mesa o canal selecionado: quem só olha (seguindo outro aparelho, mesa em modo só leitura) não mede.
-  const podeMedir = !somenteLeitura.value;
+  const podeMedir = pode && !somenteLeitura.value;
   usePedirReducao(c, aberta && podeMedir);
   return (
     <>
+      {!pode && <SoVer partes="o gate nem o compressor" />}
       <section class="cartao">
         <header class="cartao-cabecalho">
           <h2>Gate (porta de ruído)</h2>
-          <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={!lido} />
+          <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={travado} />
         </header>
-        <MedidorReducao canal={c} parte="gate" pode={podeMedir} />
+        {pode && <MedidorReducao canal={c} parte="gate" pode={podeMedir} />}
         <Ajuste
           id={idCanal(c, "gate_threshold")}
           rotulo="Limiar (threshold)"
@@ -342,19 +342,19 @@ function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
           daMesa={(v) => gateThresholdParaDb(v)}
           paraMesa={(db) => Math.round(-db)}
           texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
-          desabilitado={!lido}
+          desabilitado={travado}
         />
-        <Ajuste id={idCanal(c, "gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
-        <Ajuste id={idCanal(c, "gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={!lido} />
-        <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={5} max={5000} texto={(v) => `${v} ms`} desabilitado={!lido} />
-        <SeletorSidechain c={c} tipo="gate_sidechain" rotulo="Sidechain" />
+        <Ajuste id={idCanal(c, "gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={travado} />
+        <Ajuste id={idCanal(c, "gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={travado} />
+        <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={5} max={5000} texto={(v) => `${v} ms`} desabilitado={travado} />
+        <SeletorSidechain c={c} travado={travado} tipo="gate_sidechain" rotulo="Sidechain" />
         <p class="suave">Sidechain: o gate abre pelo som de outro canal (ex.: o gate da caixa abre com o bumbo).</p>
-        <VoltarAoNeutro c={c} parte="gate" />
+        {pode && <VoltarAoNeutro c={c} parte="gate" />}
       </section>
       <section class="cartao">
         <header class="cartao-cabecalho">
           <h2>Compressor</h2>
-          <Interruptor ids={[idCanal(c, "compressor")]} rotulo="Ligar o compressor" desabilitado={!lido} />
+          <Interruptor ids={[idCanal(c, "compressor")]} rotulo="Ligar o compressor" desabilitado={travado} />
         </header>
         <CurvaCompressor
           limiarDb={compThresholdParaDb(valorDe(idCanal(c, "comp_threshold")).value ?? 0)}
@@ -362,8 +362,8 @@ function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
           ganhoDb={compGanhoParaDb(valorDe(idCanal(c, "comp_ganho")).value)}
           ligado={Boolean(valorDe(idCanal(c, "compressor")).value)}
         />
-        <MedidorReducao canal={c} parte="comp" pode={podeMedir} />
-        <Ajuste id={idCanal(c, "comp_threshold")} rotulo="Limiar" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
+        {pode && <MedidorReducao canal={c} parte="comp" pode={podeMedir} />}
+        <Ajuste id={idCanal(c, "comp_threshold")} rotulo="Limiar" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={travado} />
         <Ajuste
           id={idCanal(c, "comp_ratio")}
           rotulo="Razão (ratio)"
@@ -372,14 +372,14 @@ function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
           daMesa={(v) => Math.min(v, 4000)}
           paraMesa={(p) => Math.round(p)}
           texto={compRatioParaTexto}
-          desabilitado={!lido}
+          desabilitado={travado}
         />
-        <Ajuste id={idCanal(c, "comp_attack")} rotulo="Ataque" min={1} max={10000} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={!lido} />
-        <Ajuste id={idCanal(c, "comp_release")} rotulo="Liberação" min={50} max={50000} step={50} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={!lido} />
-        <Ajuste id={idCanal(c, "comp_ganho")} rotulo="Ganho de saída" min={1200} max={1400} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={!lido} />
-        <DetectorCompressor c={c} />
-        <SeletorSidechain c={c} tipo="comp_sidechain" rotulo="Sidechain" />
-        <VoltarAoNeutro c={c} parte="compressor" />
+        <Ajuste id={idCanal(c, "comp_attack")} rotulo="Ataque" min={1} max={10000} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={travado} />
+        <Ajuste id={idCanal(c, "comp_release")} rotulo="Liberação" min={50} max={50000} step={50} texto={(v) => atrasoParaMsTextoLivre(v)} desabilitado={travado} />
+        <Ajuste id={idCanal(c, "comp_ganho")} rotulo="Ganho de saída" min={1200} max={1400} texto={(v) => sinal(compGanhoParaDb(v))} desabilitado={travado} />
+        <DetectorCompressor c={c} travado={travado} />
+        <SeletorSidechain c={c} travado={travado} tipo="comp_sidechain" rotulo="Sidechain" />
+        {pode && <VoltarAoNeutro c={c} parte="compressor" />}
       </section>
     </>
   );
@@ -517,12 +517,14 @@ export function Canal() {
   // Seções em abas ao lado da faixa fixa do canal (padrão do AX Control): cada perfil só vê as que pode usar.
   const temEnvios = pode.ajustes || Array.from({ length: 8 }, (_, i) => i + 1).some((k) => pode.aux(k));
   const disponiveis: Secao[] = [];
-  if (pode.eq || pode.dinamica || pode.ajustes) disponiveis.push("resumo");
+  if (pode.verEq || pode.verDinamica || pode.ajustes) disponiveis.push("resumo");
   if (pode.preamp || pode.ajustes) disponiveis.push("entrada");
-  if (pode.eq) disponiveis.push("eq");
-  if (pode.dinamica) disponiveis.push("dinamica");
+  if (pode.verEq) disponiveis.push("eq");
+  if (pode.verDinamica) disponiveis.push("dinamica");
   if (temEnvios) disponiveis.push("envios");
-  disponiveis.push("grupos");
+  const podeCopiar = pode.preamp || pode.ajustes || pode.eq || pode.dinamica;
+  // Aba vazia não aparece (o voluntário não tem grupos nem cópia).
+  if (pode.master || pode.muteGroups || podeCopiar || disponiveis.length === 0) disponiveis.push("grupos");
   const ativa: Secao = disponiveis.includes(secaoCanal.value) ? secaoCanal.value : (disponiveis[0] as Secao);
   const secao = (id: Secao) => `canal-secao secao-${id}${ativa === id ? " ativa" : ""}`;
 
@@ -570,7 +572,8 @@ export function Canal() {
           )}
           <div class="canal-secao-conteudo">
             <div class={secao("resumo")}>
-              <ResumoCanal c={c} podeEq={pode.eq} podeDinamica={pode.dinamica} podeAjustes={pode.ajustes} abrir={(d) => (secaoCanal.value = d)} />
+              {!(pode.eq && pode.dinamica) && <SoVer partes={pode.eq ? "o gate nem o compressor" : pode.dinamica ? "o EQ" : "o EQ, o gate nem o compressor"} />}
+              <ResumoCanal c={c} verEq={pode.verEq} verDinamica={pode.verDinamica} podeDinamica={pode.dinamica} podeAjustes={pode.ajustes} abrir={(d) => (secaoCanal.value = d)} />
             </div>
 
             <div class={secao("entrada")}>
@@ -578,7 +581,7 @@ export function Canal() {
             </div>
 
             <div class={secao("eq")}>
-              {pode.eq && (
+              {pode.verEq && (
                 <section class="cartao">
                   <header class="cartao-cabecalho">
                     <h2>Equalizador do canal</h2>
@@ -588,14 +591,15 @@ export function Canal() {
                       </Botao>
                     )}
                   </header>
+                  {!pode.eq && <SoVer partes="o EQ" />}
                   <CurvaEqDoCanal c={c} />
-                  <p class="suave">5 bandas e corta-graves. Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho.</p>
+                  <p class="suave">{pode.eq ? "5 bandas e corta-graves. Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho." : "5 bandas e corta-graves."}</p>
                 </section>
               )}
             </div>
 
             <div class={secao("dinamica")}>
-              {pode.dinamica && <Dinamica c={c} aberta={ativa === "dinamica"} />}
+              {pode.verDinamica && <Dinamica c={c} aberta={ativa === "dinamica"} pode={pode.dinamica} />}
               {pode.eq && pode.dinamica && <PresetsCanal key={c} c={c} />}
             </div>
 
@@ -605,7 +609,7 @@ export function Canal() {
 
             <div class={secao("grupos")}>
               <Grupos c={c} pode={pode} />
-              {(pode.preamp || pode.ajustes || pode.eq || pode.dinamica) && (
+              {podeCopiar && (
                 <section class="cartao">
                   <h2>Copiar ajustes</h2>
                   <p class="suave">Leva ganho, pan, fase, atraso, gate, compressor e EQ para outro canal. O 48 V não é copiado.</p>

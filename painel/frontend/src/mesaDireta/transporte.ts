@@ -10,6 +10,7 @@ import { comandoDeMidiaValido } from "./quadros";
 import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
 import { auditarMensagem } from "./auditoria";
 import { perfilAtivo, usuarioDoPerfil } from "./perfis";
+import { recusaDoPerfil } from "./permissoesComando";
 
 const BYTE_SEM_SINAL = 181;
 const BYTE_ZERO_DB = 252;
@@ -125,11 +126,20 @@ export class TransporteDireto {
   enviar(msg: MensagemCliente): boolean {
     const ok = this.enviarSemRegistro(msg);
     if (ok) auditarMensagem(msg, perfilAtivo.peek().nome, Boolean(this.op.demo));
-    return ok;
+    return ok !== false;
   }
 
-  private enviarSemRegistro(msg: MensagemCliente): boolean {
+  /** null = recusado pelo perfil (já avisado; não entra no registro de alterações). */
+  private enviarSemRegistro(msg: MensagemCliente): boolean | null {
     if (!this.cliente.conectado) return false;
+    const recusa = recusaDoPerfil(msg, usuarioDoPerfil(perfilAtivo.peek()));
+    if (recusa !== null) {
+      this.op.aoMensagem({ tipo: "erro_permissao", mensagem: recusa });
+      // A tela já mostrou o valor novo: volta para o que está na mesa.
+      const atual = msg.tipo === "definir" ? this.cliente.obter(msg.id) : undefined;
+      if (msg.tipo === "definir" && atual !== undefined) this.op.aoMensagem({ tipo: "mudanca", id: msg.id, valor: atual });
+      return null;
+    }
     try {
       switch (msg.tipo) {
         case "definir":

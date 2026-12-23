@@ -25,7 +25,7 @@ export const PAPEIS_ESCOLHA = ["admin", "operador", "basico", "musico", "leitura
 export const TEXTO_PERFIL: Record<string, [string, string]> = {
   admin: ["Administrador", "Tudo, inclusive usuários e perfis."],
   operador: ["Operador", "Culto inteiro: canais, retornos, EQ, cenas e grupos."],
-  basico: ["Voluntário", "Só sobe e desce o volume e muta os canais. Sem pan, atraso, envios, retornos, EQ, ganho, cenas nem configurações."],
+  basico: ["Voluntário", "Só sobe e desce o volume e muta os canais. Vê o EQ, o gate e o compressor, sem mexer. Sem pan, atraso, envios, retornos, ganho, cenas nem configurações."],
   musico: ["Músico", "Só o próprio retorno (AUX)."],
   leitura: ["Leitura", "Só olha, sem mexer."],
 };

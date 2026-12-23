@@ -118,6 +118,9 @@
 .abas.abas-segmento.preset-partes { display: flex; flex-wrap: wrap; justify-self: stretch; }
 .preset-partes .aba { flex: 1 1 auto; }
 
+/* Perfil que vê sem mexer (Voluntário no EQ, no gate e no compressor) */
+.so-ver { grid-column: 1 / -1; margin: 0; padding: var(--esp-2) var(--esp-3); background: var(--sup-controle); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
+
 /* Voltar ao neutro: botão, o que ele faz e a faixa de desfazer */
 .neutro { display: grid; gap: var(--esp-2); }
 .neutro-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); }

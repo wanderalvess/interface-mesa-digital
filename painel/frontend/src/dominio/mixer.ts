@@ -62,6 +62,9 @@ export interface PodeNoCanal {
   ajustes: boolean;
   eq: boolean;
   dinamica: boolean;
+  /** Ver o EQ, o gate e o compressor: todo canal liberado. Mexer continua sendo `eq` e `dinamica`. */
+  verEq: boolean;
+  verDinamica: boolean;
   master: boolean;
   muteGroups: boolean;
   aux: (k: number) => boolean;
@@ -77,6 +80,8 @@ export function podeNoCanalTela(perms: Permissoes, admin: boolean, c: number): P
     ajustes: canal && cap("ajustes_canal"),
     eq: canal && cap("equalizador"),
     dinamica: canal && cap("dinamica"),
+    verEq: canal,
+    verDinamica: canal,
     master: cap("master"),
     muteGroups: cap("mute_groups"),
     aux: (k) => admin || podeNoRetorno(perms, k),
