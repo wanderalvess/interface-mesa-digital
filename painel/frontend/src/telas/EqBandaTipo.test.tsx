@@ -67,6 +67,7 @@ describe("EQ do canal: tipo da banda (sino ou prateleira, firmware 1.0.3)", () =
     await u.click(screen.getByRole("button", { name: "Prateleira" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqCanal(1, "tipo", 5), valor: 5 });
     await u.click(screen.getByRole("button", { name: "Sino" }));
-    expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqCanal(1, "tipo", 5), valor: 7 });
+    // mudança seguida no mesmo ajuste sai no envio seguinte (um a cada 40 ms por parâmetro)
+    await vi.waitFor(() => expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idEqCanal(1, "tipo", 5), valor: 7 }));
   });
 });

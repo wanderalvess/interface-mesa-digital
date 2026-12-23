@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 1.19.0 - 2026-12-22
+
+Testado na demonstração e no simulador; falta o teste na mesa real (`docs/ROTEIRO_TESTE_1_19_0.md`).
+
+- feat(cenas): "Montar cena com ajuda". A pessoa diz o que vai ter no palco e recebe uma cena com canais, retornos, DCA e grupos de mute, com os 24 canais mudos. Não mexe em Master, 48 V, ganho nem roteamento, e a mesa só muda ao carregar.
+- feat(canal): medidor de redução do gate e do compressor (botão Medir) e "Voltar ao neutro" em cada um, com desfazer.
+- feat(canal): o voluntário vê EQ, gate e compressor sem mexer. No app, ajustes de canal fora do perfil passam a ser recusados antes de chegar à mesa.
+- feat(retornos): botão Tirar/Repor em Retornos e Meu retorno: tira um canal só daquele retorno e devolve no mesmo nível.
+- feat(medicao): corte sugerido contra microfonia no equalizador gráfico da saída ou de um AUX, com prévia, aplicar e desfazer.
+- feat(grupos): solo do DCA, em Grupos e no mixer.
+- feat(mixer): opção de travar o volume do canal mutado (desligada de fábrica).
+- feat(teclado): atalhos no computador, com a lista na Ajuda (tecla ?). O mute pela tecla M vem desligado.
+- fix(layout): nos Retornos do tablet, "CH 20" a "CH 24" não quebram mais em duas linhas.
+
 ## 1.18.7 - 2026-12-22
 
 - fix(layout): revisão de espaços e quebras em todas as telas, no tablet e no celular em pé e deitado. O menu do topo cabe inteiro no tablet (cortava "Ajuda"); o Resumo do canal deixa de ter um buraco no meio (2 ou 4 colunas); os botões do Detector não se sobrepõem mais; o POST/PRE dos envios fica na mesma linha do volume; no celular deitado o "Silenciar tudo" do mixer não é mais cortado; os grupos de mute passam a se chamar "Mute 1" a "Mute 4" no cartão; "Renomear" nos Retornos cabe numa linha; na janela do DIGI a aba EQ e o botão "+1" não caem sozinhos na linha de baixo; "10k" e "20k" não se sobrepõem na miniatura do EQ; no celular o botão de música da demonstração não é mais cortado e a tela do canal tem o título "Canal".

@@ -21,7 +21,7 @@ Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1
 - [ ] **L9. Dados que a Mídia nova não mostra** (lista de músicas, nome da faixa, tempo e barra de progresso): mapear com o app original tocando.
 - [ ] **L10. Push e release da 1.18.3** (commit `04932f2` está só local).
 - [ ] **L11. Auto-atualização do app:** nunca testada de ponta a ponta (precisa de internet e de uma versão nova no GitHub).
-- [ ] **L13. Novidades do AX Control a avaliar:** lista com ordem sugerida em [MELHORIAS_AX_CONTROL.md](MELHORIAS_AX_CONTROL.md).
+- [ ] **L13. Testar a 1.19.0 na mesa:** [ROTEIRO_TESTE_1_19_0.md](ROTEIRO_TESTE_1_19_0.md). Origem das melhorias: [MELHORIAS_AX_CONTROL.md](MELHORIAS_AX_CONTROL.md).
 - [ ] **L12. GEQ novo e retornos do firmware 1.0.3** com a mesa real; medidores de Master e FX.
 
 ### Andamento da lista
@@ -144,7 +144,7 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 - [x] **E3. Faixa do canal fixa na tela do canal.** Fader, ganho, pan e M/S ficam à esquerda enquanto o resto muda. Em celular vira barra compacta no topo.
 - [x] **E4. Visão "Strip" do canal numa tela só** (feita: alternância Padrão / Strip, 4 colunas a partir de 1300 px, com a curva do EQ arrastável; falta o mesmo no celular e o gate/filtros no estilo cartão único) (entrada, gate, filtro, EQ, compressor, saída), com alternância Padrão / Strip. Só em tela larga; no celular continua em seções.
 - [x] **E5. EQ do canal em tela cheia** (feita: a partir de 1000 px a curva fica à esquerda e a banda escolhida à direita; abas coloridas por banda. Não tem os botões de HPF/LPF nem bell/shelf, que são só leitura: F2 e F3)
-- [ ] **E6. Medidor de redução de ganho (GR) do compressor.** Não existe leitura de GR no protocolo mapeado, então virou a tarefa F10 (mapear na mesa). Nada a fazer no front antes disso.
+- [x] (feito na 1.19.0, falta comparar na mesa) **E6. Medidor de redução de ganho (GR) do compressor.** Não existe leitura de GR no protocolo mapeado, então virou a tarefa F10 (mapear na mesa). Nada a fazer no front antes disso.
 - [x] **E7. Menu de presets mais completo** (feita: busca por nome, categoria ou descrição sem acento; aplicar Tudo, só o EQ ou só gate e compressor, mantendo o resto do canal; salvar, importar, exportar e categorias por instrumento já existiam)
 - [x] **E8. Tela "Envios por AUX"** (já existia: a tela Retornos mostra um AUX com todos os canais, bancos 1–8, 9–16, 17–24 e Todos, em faders deitados ou em pé. Ficam F4 e F5 para PRE/POST e atraso)
 - [x] **E9. Nome do AUX editável** (feita: só o administrador, botão "Renomear AUX n" em Retornos; vale para todos os aparelhos e fica em canais.json como `aux1`…`aux8`; vazio volta ao padrão. É só do painel, a mesa não recebe o nome)
@@ -158,7 +158,7 @@ Referência de recursos, vista no modo Demonstração (mesa AX 24). Não copiar 
 - [~] **F6. Roteamento**: INPUT e OUTPUT já têm tela (Sistema > Mesa, só administrador, trava `SIM`, voltar ao padrão; **falta o teste guiado na mesa real**, ver `docs/ANALISE_UI_NOVA_2027.md`). Faltam USB In/Out e GEQ Insert. Plano original: abas USB In, USB Out, Analog In, Analog Out e GEQ Insert, com lista de destino por canal e "restaurar padrão". Trava `SIM` obrigatória (muda o caminho do sinal).
 - [ ] **F7. Cenas da própria mesa (12)**, ao lado das cenas do painel.
 - [ ] **F8. TAP TEMPO e efeitos (FX 1–2)**: tipo e parâmetros.
-- [ ] **F10. Leitura de redução de ganho (GR) do compressor** para o medidor em ponteiro (E6): achar na varredura o ID que muda com o sinal acima do threshold.
+- [x] (mapeado em 2026-12-19, `0x0034`) **F10. Leitura de redução de ganho (GR) do compressor** para o medidor em ponteiro (E6): achar na varredura o ID que muda com o sinal acima do threshold.
 - [ ] **F9. Grupos de 48 V (PHANTOM 1–4)**: só depois de entender o efeito, porque liga 48 V.
 
 **Decisões de produto (suas)**

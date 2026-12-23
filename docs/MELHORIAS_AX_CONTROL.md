@@ -13,29 +13,29 @@ Eles anunciam que estão prontos para o firmware 1.0.4. O nosso app reconhece "1
 
 | Novidade deles | No nosso app |
 |---|---|
-| Modo Voluntário com PIN | Perfis com PIN e a tela Volume e mute. Falta o voluntário ver EQ, gate e compressor sem mexer (X8) |
+| Modo Voluntário com PIN | Perfis com PIN e a tela Volume e mute. Desde a 1.19.0 ele vê EQ, gate e compressor sem mexer |
 | Gerente de Monitor | Perfil liberado para vários retornos, na tela Retornos |
 | Monitor Pessoal | Meu retorno, com pedido e aprovação |
 | Solo LAST ou MIX e limpar solo | Sistema, Fone e solo |
 | AUX estéreo com PAN por envio | Retornos e Meu retorno, com o par linkado |
-| RTA ao vivo | EQ do canal (falta nos equalizadores gráficos, X6) |
-| Aviso de microfonia | Medição: mostra a frequência, mas não aplica o corte (X6) |
+| RTA ao vivo | EQ do canal (falta nos equalizadores gráficos) |
+| Aviso de microfonia | Medição: mostra a frequência e, desde a 1.19.0, sugere e aplica o corte |
 | Presets com desfazer, copiar canal, visões | Canal e Mixer |
 | Demonstração com som | Música sintetizada; a deles usa gravação real |
 
 ## Dá para fazer sem mapear nada novo
 
-Ordem sugerida. Tudo ainda precisa de um teste na mesa antes do culto.
+Feito na 1.19.0 (2026-12-22), na demonstração e no simulador. Falta o teste na mesa: [ROTEIRO_TESTE_1_19_0.md](ROTEIRO_TESTE_1_19_0.md).
 
-- [ ] **X1. Assistente de cena.** Perguntar o que vai ter no palco e montar nomes, presets, retornos, DCA e grupos de mute, com tudo mudo. Mostrar o resumo antes de gravar. Nunca ligar 48 V: só avisar quais canais precisam. Tamanho: grande.
-- [ ] **X2. Medidor de redução de ganho do gate e do compressor.** Mapeado em 2026-12-19 (`0x0034`, ver `ANALISE_UI_NOVA_2027.md`), sem tela. Precisa gravar o canal selecionado (`0x003A`), como o RTA já faz. Tamanho: médio.
-- [ ] **X3. Voltar gate e compressor ao neutro**, com desfazer. Tamanho: pequeno.
-- [ ] **X4. Travar o fader do canal mutado**, opcional e desligado de fábrica. Tamanho: pequeno.
-- [ ] **X5. Mudo só do envio.** O app baixa o envio até o fim e guarda o nível para devolver. Não é um mute da mesa: outro aparelho vê só o envio no mínimo. Tamanho: médio.
-- [ ] **X6. Sugestão de cortes contra microfonia**, com prévia, aplicar e desfazer, no GEQ dos AUX e da saída. Tamanho: grande.
-- [ ] **X7. Atalhos de teclado no computador** (trocar de tela, de banco e mute). Tamanho: pequeno.
-- [ ] **X8. Voluntário vê EQ, gate e compressor sem mexer.** Tamanho: médio.
-- [ ] **X9. Solo do DCA** (solo em todos os canais do grupo). Tamanho: pequeno.
+- [x] **X1. Assistente de cena.** Perguntar o que vai ter no palco e montar nomes, presets, retornos, DCA e grupos de mute, com tudo mudo. Mostrar o resumo antes de gravar. Nunca ligar 48 V: só avisar quais canais precisam. Tamanho: grande.
+- [x] **X2. Medidor de redução de ganho do gate e do compressor.** Mapeado em 2026-12-19 (`0x0034`, ver `ANALISE_UI_NOVA_2027.md`), sem tela. Precisa gravar o canal selecionado (`0x003A`), como o RTA já faz. Tamanho: médio.
+- [x] **X3. Voltar gate e compressor ao neutro**, com desfazer. Tamanho: pequeno.
+- [x] **X4. Travar o fader do canal mutado**, opcional e desligado de fábrica. Tamanho: pequeno.
+- [x] **X5. Mudo só do envio.** O app baixa o envio até o fim e guarda o nível para devolver. Não é um mute da mesa: outro aparelho vê só o envio no mínimo. Tamanho: médio.
+- [x] **X6. Sugestão de cortes contra microfonia**, com prévia, aplicar e desfazer, no GEQ dos AUX e da saída. Tamanho: grande.
+- [x] **X7. Atalhos de teclado no computador** (trocar de tela, de banco e mute). Tamanho: pequeno.
+- [x] **X8. Voluntário vê EQ, gate e compressor sem mexer.** Tamanho: médio.
+- [x] **X9. Solo do DCA** (solo em todos os canais do grupo). Tamanho: pequeno.
 
 ## Precisa de teste na mesa antes
 

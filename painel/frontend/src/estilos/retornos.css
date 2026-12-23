@@ -134,3 +134,6 @@
   .meu-retorno .faixa-aux > .faixa-aux-acoes { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .meu-retorno .faixa-envio .faixa-nome { max-height: 52px; }
 }
+
+/* tablet: com os 24 canais lado a lado, "CH 20" quebrava em duas linhas */
+@media (min-width: 900px) and (max-width: 1399px) { .tela-retornos .faixa-envio .faixa-num { white-space: nowrap; font-size: 0.64rem; letter-spacing: -0.03em; } }

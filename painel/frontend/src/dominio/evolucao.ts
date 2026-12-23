@@ -39,6 +39,20 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.19.0",
+    data: "2026-12-22",
+    titulo: "Assistente de cena e mais controle no palco",
+    itens: [
+      { estado: "conferir", texto: "Montar cena com ajuda: diga o que vai ter no palco e receba uma cena pronta, com tudo mudo." },
+      { estado: "conferir", texto: "Medidor de quanto o gate e o compressor reduzem, e botão para voltar ao neutro com desfazer." },
+      { estado: "conferir", texto: "Tirar um canal só de um retorno e repor no mesmo nível." },
+      { estado: "conferir", texto: "Corte sugerido contra microfonia, com prévia e desfazer." },
+      { estado: "conferir", texto: "Solo do DCA." },
+      { estado: "disponivel", texto: "Voluntário vê EQ, gate e compressor sem mexer." },
+      { estado: "disponivel", texto: "Trava do volume do canal mutado e atalhos de teclado no computador." },
+    ],
+  },
+  {
     versao: "1.18.7",
     data: "2026-12-22",
     titulo: "Espaços e quebras revisados",
