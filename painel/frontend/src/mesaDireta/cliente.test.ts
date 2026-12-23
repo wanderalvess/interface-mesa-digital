@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ids from "../api/gerado/ids-protocolo.json";
-import { ClienteMesaDireta, FirmwareAntigoError, IDS_MEDIDORES, MOTIVO_MESA_OCUPADA, MesaDesconectadaError, motivoDoFechamento, type SocketMesa } from "./cliente";
-import { bandasRta, calcularCrc, decodificarQuadro, ID_CANAL_SELECIONADO, ID_RTA_LIGA, quadroRtaPedido, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, TIPO_RTA, todosOsIds } from "./quadros";
+import { CanalEmMedicaoError, ClienteMesaDireta, FirmwareAntigoError, IDS_MEDIDORES, MOTIVO_MESA_OCUPADA, MesaDesconectadaError, motivoDoFechamento, type SocketMesa } from "./cliente";
+import { bandasRta, calcularCrc, decodificarQuadro, ID_CANAL_SELECIONADO, ID_REDUCAO_GANHO, ID_RTA_LIGA, reducaoGanho, quadroRtaPedido, TIPO_CONSULTA, TIPO_ESCRITA, TIPO_MUDANCA, TIPO_RTA, todosOsIds } from "./quadros";
 
 class SocketFalso implements SocketMesa {
   binaryType = "blob";
@@ -563,6 +563,99 @@ describe("RTA da mesa (firmware 1.0.3)", () => {
   });
 });
 
+describe("medidor de redução (GR) e o canal selecionado dividido com o RTA", () => {
+  const selecoes = () => decodificados(ultimo()).filter((q) => q.tipo === TIPO_ESCRITA).flatMap((q) => q.pares).filter(([id]) => id === ID_CANAL_SELECIONADO).map(([, v]) => v);
+  const mesaDiz = (canal: number, gr?: number) =>
+    ultimo().receber(quadro(TIPO_CONSULTA, [...(gr === undefined ? [] : [[ID_REDUCAO_GANHO, gr] as [number, number]]), [ID_CANAL_SELECIONADO, canal]]));
+
+  function conectado() {
+    const lidos: Array<[number | null, number | null, number | null]> = [];
+    const { c } = criar({ aoGr: (canal, gate, comp) => lidos.push([canal, gate, comp]), taxaMaxPorSegundo: 1000 });
+    c.iniciar();
+    ultimo().abrir();
+    c.estado.set(ID_CANAL_SELECIONADO, 7);
+    return { c, lidos };
+  }
+
+  it("byte alto = gate, byte baixo = compressor", () => {
+    expect(reducaoGanho(0x5400)).toEqual({ gate: 84, comp: 0 });
+    expect(reducaoGanho(0x0014)).toEqual({ gate: 0, comp: 20 });
+  });
+
+  it("lê 0x0034 junto com 0x003A, só vale no canal pedido e devolve o canal de antes", async () => {
+    const { c, lidos } = conectado();
+    c.grPedir(3);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(decodificados(ultimo()).some((q) => q.tipo === TIPO_CONSULTA && q.ids.join() === [ID_REDUCAO_GANHO, ID_CANAL_SELECIONADO].join())).toBe(true);
+    mesaDiz(7, 0x0a0a); // a mesa ainda não trocou: seria a leitura do canal errado
+    expect(lidos).toEqual([]);
+    mesaDiz(3, 0x5406);
+    expect(lidos).toEqual([[3, 84, 6]]);
+    c.grParar();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(selecoes()).toEqual([3, 7]);
+    expect(lidos.at(-1)).toEqual([null, null, null]);
+    c.parar();
+  });
+
+  it("RTA e GR no mesmo canal: só o último devolve; em outro canal, recusa sem escrever", async () => {
+    const { c } = conectado();
+    c.rtaPedir(3);
+    c.grPedir(3);
+    mesaDiz(3);
+    expect(() => c.grPedir(5)).toThrow(CanalEmMedicaoError);
+    c.rtaParar();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(selecoes()).toEqual([3]);
+    c.grParar();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(selecoes()).toEqual([3, 7]);
+    c.parar();
+  });
+
+  it("trocar de canal antes da resposta da mesa ainda devolve o primeiro", async () => {
+    const { c } = conectado();
+    c.grPedir(3);
+    mesaDiz(3);
+    c.grParar();
+    c.grPedir(4);
+    mesaDiz(3); // resposta atrasada
+    mesaDiz(4);
+    c.grParar();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(selecoes().at(-1)).toBe(7);
+    c.parar();
+  });
+
+  it("outro aparelho trocou o canal: não mostra leitura, não briga e não restaura por cima", async () => {
+    const { c, lidos } = conectado();
+    c.grPedir(3);
+    mesaDiz(3, 0x0006);
+    mesaDiz(12, 0x0010);
+    expect(lidos).toEqual([[3, 0, 6]]);
+    expect(() => c.grPedir(3)).toThrow(CanalEmMedicaoError);
+    c.grParar();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(selecoes()).toEqual([3]);
+    c.parar();
+  });
+
+  it("sem renovar por 5 s para sozinho; se a conexão cai, para sem escrever", async () => {
+    const { c, lidos } = conectado();
+    c.grPedir(3);
+    await vi.advanceTimersByTimeAsync(5300);
+    expect(lidos.at(-1)).toEqual([null, null, null]);
+    expect(selecoes()).toEqual([3, 7]);
+    c.grPedir(3);
+    const s = ultimo();
+    s.cair();
+    const n = s.enviados.length;
+    await vi.advanceTimersByTimeAsync(300);
+    expect(s.enviados.length).toBe(n);
+    c.parar();
+  });
+});
+
 describe("firmware anterior ao 1.0.3", () => {
   it("o socket diz 'antigo': o cliente guarda e recusa toda escrita, mídia e RTA (nada sai para a mesa)", async () => {
     const { c } = criar();
@@ -574,6 +667,7 @@ describe("firmware anterior ao 1.0.3", () => {
     expect(() => c.silenciarTudo()).toThrow(FirmwareAntigoError);
     expect(() => c.enviarMidia("play_pause")).toThrow(FirmwareAntigoError);
     expect(() => c.rtaPedir(1)).toThrow(FirmwareAntigoError);
+    expect(() => c.grPedir(1)).toThrow(FirmwareAntigoError);
     await vi.advanceTimersByTimeAsync(1000);
     expect(decodificados(ultimo()).some((x) => x.tipo === TIPO_ESCRITA)).toBe(false);
     c.parar();

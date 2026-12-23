@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import functools
 import logging
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import websockets
 from websockets.exceptions import ConnectionClosed
@@ -27,6 +28,9 @@ from painel.servidor.protocolo import (
     BYTE_SEM_SINAL,
     ID_MEDIDOR_DIGI,
     IDS_MEDIDORES,
+    BYTE_ZERO_DB,
+    ID_CANAL_SELECIONADO,
+    ID_REDUCAO_GANHO,
     IDS_MEDIDORES_LEITURA,
     VALOR_MEDIDOR_SEM_SINAL,
     eh_id_medidor,
@@ -46,6 +50,17 @@ from painel.servidor.protocolo import (
 )
 
 logger = logging.getLogger("simulador_mesa")
+
+
+@functools.lru_cache(maxsize=None)
+def _ids_dinamica(canal: Union[int, str]) -> Dict[str, int]:
+    """Tipo -> ID do gate e do compressor de um canal (no DIGI, o lado L)."""
+    ids: Dict[str, int] = {}
+    for pid in obter_todos_ids():
+        info = obter_parametro(pid)
+        if info is not None and info.canal == canal and info.tipo.startswith(("gate", "comp")):
+            ids.setdefault(info.tipo, pid)
+    return ids
 
 
 class SimuladorMesa:
@@ -239,6 +254,41 @@ class SimuladorMesa:
         for pid in IDS_MEDIDORES_LEITURA:
             self.medidores[pid] = VALOR_MEDIDOR_SEM_SINAL
 
+    def _nivel_db(self, fonte: int) -> int:
+        """Nível do canal 1..24 (ou 25 = DIGI, lado L) em dB aproximado: byte do medidor - 252."""
+        if fonte == 25:
+            byte = self.medidores.get(ID_MEDIDOR_DIGI, VALOR_MEDIDOR_SEM_SINAL) & 0xFF
+        else:
+            par = self.medidores.get(id_medidor_canal(fonte), VALOR_MEDIDOR_SEM_SINAL)
+            byte = par & 0xFF if fonte % 2 == 1 else (par >> 8) & 0xFF
+        return byte - BYTE_ZERO_DB
+
+    def reducao_de_ganho(self) -> int:
+        """Valor de 0x0034 para o canal selecionado, calculado do nível e dos ajustes (byte alto = gate, baixo = compressor).
+
+        Gate fechado = 84 dB, como a mesa mostrou (0x5400). Compressor = quanto passa do limiar x (1 - 1/razão).
+        """
+        canal = self.estado.get(ID_CANAL_SELECIONADO, 0)
+        if not 1 <= canal <= 25:
+            return 0
+        ids = _ids_dinamica("digi" if canal == 25 else canal)
+
+        def ler(tipo: str, padrao: int = 0) -> int:
+            return self.estado.get(ids[tipo], padrao) if tipo in ids else padrao
+
+        def nivel(sidechain: str) -> int:
+            fonte = ler(sidechain)
+            return self._nivel_db(fonte if 1 <= fonte <= 25 else canal)
+
+        if ler("gate") == 1 and nivel("gate_sidechain") < -ler("gate_threshold", 80):
+            return 84 << 8  # gate fechado: nada chega ao compressor
+        razao = ler("comp_ratio", 100)
+        if ler("compressor") != 1 or razao <= 100:
+            return 0
+        limiar = ler("comp_threshold")
+        acima = nivel("comp_sidechain") + ((limiar & 0x7FFF) / 10 if limiar & 0x8000 else 0)
+        return max(0, min(255, round(acima * (1 - (0 if razao >= 4000 else 100 / razao)))))
+
     def _log(self, mensagem: str) -> None:
         """Emite mensagem de log informativa."""
         if self.verbose:
@@ -397,6 +447,8 @@ class SimuladorMesa:
                         if eh_id_medidor(pid):
                             if self.responder_medidores:
                                 pares.append((pid, self.medidores.get(pid, VALOR_MEDIDOR_SEM_SINAL)))
+                        elif pid == ID_REDUCAO_GANHO:
+                            pares.append((pid, self.reducao_de_ganho()))
                         elif eh_id_permitido(pid):
                             pares.append((pid, self.estado.get(pid, 0)))
                     if pares:

@@ -97,7 +97,7 @@ export function perfilPodeVer(tela: Tela | string, perms: Permissoes, admin: boo
     case "canal": return temCanais;
     case "retornos": return temRetorno && !cuidaDeUmRetornoSo(perms, admin);
     case "eq_saida": return perms.master === true && perms.equalizador === true;
-    case "eq_canal": return temCanais && perms.equalizador === true;
+    case "eq_canal": return temCanais; // sem a permissão do EQ, só para ver
     case "digifx": return perms.master === true;
     case "grupos": return perms.master === true || perms.mute_groups === true;
     case "cenas": return perms.cenas_carregar === true || perms.cenas_salvar === true;

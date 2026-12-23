@@ -29,6 +29,9 @@ CENTROS_RTA = (20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 
 # Escala medida com tons conhecidos: 1 unidade = 1 dB e 0 dBFS = 69 (−20 dBFS → 49, −30 → 39, −40 → 29); 0 = silêncio.
 RTA_ZERO_DBFS = 69
 ID_RTA_LIGA = 0x0CD7            # 1 = RTA ligado, 0 = desligado (firmware 1.0.3)
+# Redução de ganho do canal selecionado (0x003A): byte alto = gate, byte baixo = compressor, em dB. Só leitura (é um medidor):
+# fica fora da lista de parâmetros permitidos, então o painel nunca escreve nele. Mapeado com som em 2026-12-19.
+ID_REDUCAO_GANHO = 0x0034
 ID_CANAL_SELECIONADO = 0x003A   # canal que a mesa analisa no RTA e no medidor de redução de ganho: 0 = nenhum, 1..24 = CH, 25 = DIGI
 
 # Passo entre canais (62 IDs por canal)
@@ -2042,6 +2045,11 @@ def quadro_rta_pedido() -> bytes:
     """Pedido do RTA (tipo 0x46): 80 05 46 00 1F + CRC (0x0F85). O 0x1F é o número de bandas; não leva o canal."""
     corpo = bytes([CABECALHO, 0x05, TIPO_RTA, 0x00, NUM_BANDAS_RTA])
     return corpo + calcular_crc(corpo).to_bytes(2, "big")
+
+
+def reducao_ganho(valor: int) -> Tuple[int, int]:
+    """(gate, compressor) em dB a partir do valor de 0x0034: byte alto = gate, byte baixo = compressor."""
+    return (valor >> 8) & 0xFF, valor & 0xFF
 
 
 def bandas_rta(quadro: "Quadro") -> Optional[List[int]]:

@@ -5,6 +5,7 @@ import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
+import { SoVer } from "../componentes/SoVer";
 import { useRtaMesa } from "../componentes/useRtaMesa";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
 import { TIPO_BANDA_SINO, TIPO_PRATELEIRA, bandaTemPrateleira } from "../dominio/eq";
@@ -29,7 +30,7 @@ import { FiltroPassa, ModoFiltro } from "./FiltroPassa";
 import { GeqInsertCanal } from "./GeqInsertCanal";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
-import { admin, permissoes } from "../estado/sessao";
+import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 
 const BANDAS = [1, 2, 3, 4, 5];
 const bandaAtiva = signal("3");
@@ -98,7 +99,9 @@ export function EqCanal() {
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa em 2026-12-15)
   const ativa = bandaAtiva.value;
   const b = Number(ativa);
-  const rta = useRtaMesa(c, rtaMesaLigado.value && pode);
+  // O RTA grava na mesa o canal selecionado: quem só vê não pode pedir.
+  const podeRta = pode && !somenteLeitura.value;
+  const rta = useRtaMesa(c, rtaMesaLigado.value && podeRta);
   // Ao sair da tela o RTA da mesa volta a ficar desligado (voltar depois não religa sozinho).
   useEffect(() => () => void (rtaMesaLigado.value = false), []);
 
@@ -149,7 +152,7 @@ export function EqCanal() {
             type="button"
             class="botao botao-alternar"
             aria-pressed={rtaMesaLigado.value}
-            disabled={!pode || !lido}
+            disabled={!podeRta || !lido}
             title="Mostra o som que passa por este canal, medido pela própria mesa"
             onClick={() => (rtaMesaLigado.value = !rtaMesaLigado.value)}
           >
@@ -162,6 +165,8 @@ export function EqCanal() {
       </header>
 
       <AbasCanais visiveis={visiveis} c={c} />
+
+      {!pode && <SoVer partes="o EQ" />}
 
       <div class="eq-tela">
         <section class="cartao eq-curva-cartao">
@@ -180,10 +185,12 @@ export function EqCanal() {
             aoArrastar={travado ? undefined : arrastar}
             rotulo={`Curva do EQ do canal ${c}`}
           />
-          <p class="suave">
-            Arraste um ponto: para os lados muda a frequência, para cima e para
-            baixo muda o ganho.
-          </p>
+          {pode && (
+            <p class="suave">
+              Arraste um ponto: para os lados muda a frequência, para cima e para
+              baixo muda o ganho.
+            </p>
+          )}
         </section>
 
         <div class="abas eq-bandas" role="tablist" aria-label="Banda do EQ">

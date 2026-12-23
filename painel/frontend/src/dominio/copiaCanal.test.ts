@@ -3,7 +3,7 @@ import { idCanal, idEqCanal } from "./ids";
 import { idsDaParte, PARTES_COPIA, planejarCopia } from "./copiaCanal";
 import type { PodeNoCanal } from "./mixer";
 
-const tudo: PodeNoCanal = { ver: true, volume: true, preamp: true, ajustes: true, eq: true, dinamica: true, master: false, muteGroups: false, aux: () => false };
+const tudo: PodeNoCanal = { ver: true, volume: true, preamp: true, ajustes: true, eq: true, dinamica: true, verEq: true, verDinamica: true, master: false, muteGroups: false, aux: () => false };
 const lerTudo = (id: number) => id % 1000;
 
 describe("planejarCopia", () => {

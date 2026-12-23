@@ -7,6 +7,7 @@ import { estadoDeConexao } from "../dominio/conexao";
 import { TransporteDireto } from "../mesaDireta/transporte";
 import { mostrarAviso } from "./avisos";
 import { somDemoTocando } from "./demoSom";
+import { neutrosParaDesfazer } from "./canal";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
 import { aplicarMensagemMesa, estadoLido, mesaConectada, modoDemo, resetarMesa } from "./mesa";
@@ -14,6 +15,7 @@ import { registrar } from "../mesaDireta/auditoria";
 import { esquecerSessao, perfilAtivo } from "../mesaDireta/perfis";
 import { demoDireto, ipDireto, modoDireto } from "./modoDireto";
 import { pedidosPendentes } from "./monitor";
+import { aoReceberReducao } from "./reducaoGanho";
 import { aoReceberRtaMesa } from "./rtaMesa";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
 import { aplicarUsuario, limparSessao, usuario } from "./sessao";
@@ -73,6 +75,9 @@ function aoMensagem(msg: MensagemServidor): void {
     case "rta_mesa":
       aoReceberRtaMesa(msg);
       break;
+    case "gr_mesa":
+      aoReceberReducao(msg);
+      break;
     case "comando_media_executado":
       comandoDeMidiaExecutado(msg.comando);
       break;
@@ -100,6 +105,7 @@ export function encerrarSessaoLocal(): void {
   pararTempoReal();
   limparSessao();
   resetarMesa();
+  neutrosParaDesfazer.value = {};
   reiniciarMidia();
   zerarMedidores();
 }

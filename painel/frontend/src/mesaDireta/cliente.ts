@@ -10,6 +10,7 @@ import { criarSocketPadrao } from "./socketPadrao";
 import {
   bandasRta,
   ID_CANAL_SELECIONADO,
+  ID_REDUCAO_GANHO,
   ID_RTA_LIGA,
   infoDe,
   lerQuadros,
@@ -18,6 +19,7 @@ import {
   quadroMedia,
   quadroRtaPedido,
   quadroSet,
+  reducaoGanho,
   todosOsIds,
   TIPO_CONSULTA,
   TIPO_ESCRITA,
@@ -56,6 +58,14 @@ export class FirmwareAntigoError extends Error {
   constructor() {
     super(MOTIVO_FIRMWARE_ANTIGO);
     this.name = "FirmwareAntigoError";
+  }
+}
+
+/** A mesa mede um canal por vez (0x003A) e já está medindo outro: o pedido novo não toma o lugar dele. */
+export class CanalEmMedicaoError extends Error {
+  constructor(readonly canal: number) {
+    super(`A mesa já está medindo outro canal (${canal === 25 ? "DIGI" : canal}).`);
+    this.name = "CanalEmMedicaoError";
   }
 }
 
@@ -103,6 +113,8 @@ export interface OpcoesClienteMesa {
   aoMudanca?: (id: number, valor: number) => void;
   /** RTA da mesa: a cada leitura (canal, 31 bandas) e, ao desligar, (null, null). */
   aoRta?: (canal: number | null, bandas: number[] | null) => void;
+  /** Redução do gate e do compressor em dB, a cada leitura; ao parar, tudo null. */
+  aoGr?: (canal: number | null, gate: number | null, comp: number | null) => void;
   /** `motivo`: por que caiu, quando a mesa disse (ex.: outro aparelho no controle). */
   aoConexao?: (conectado: boolean, motivo?: string | null) => void;
   log?: (msg: string) => void;
@@ -110,6 +122,8 @@ export interface OpcoesClienteMesa {
   intervaloMedidoresMs?: number;
   /** Intervalo entre pedidos do RTA da mesa (padrão 50 ms, como o app oficial). */
   intervaloRtaMs?: number;
+  /** Intervalo entre leituras da redução de ganho (padrão 100 ms). */
+  intervaloGrMs?: number;
   reconexaoInicialMs?: number;
   reconexaoMaxMs?: number;
   taxaMaxPorSegundo?: number;
@@ -443,7 +457,7 @@ export class ClienteMesaDireta {
   }
 
   private marcarDesconectado(): void {
-    this.cancelarRta();
+    this.cancelarMedicoes();
     this.medidores.clear();
     this.conhecidos.clear(); // o que sabíamos pode ter ficado velho
     if (this.conectado) {
@@ -490,10 +504,118 @@ export class ClienteMesaDireta {
 
   private ultimaMidia = 0;
 
+  // Canal selecionado (0x003A): um só valor na mesa para o RTA e o medidor de redução (GR). Quem chega primeiro guarda o
+  // canal de antes e só o último a sair o devolve; assim um não restaura por cima do outro. Espelha mesa.py (_sel_*).
+  private selUsos = new Map<"rta" | "gr", number>();
+  private selCanal: number | null = null;
+  private selAnterior = 0;
+  /** A mesa já respondeu que está no canal pedido. */
+  private selConfirmada = false;
+  /** Outro aparelho (ex.: app original) trocou o canal: não brigar. */
+  private selTomada: number | null = null;
+  /** Canal usado e canal devolvido, até a mesa confirmar a devolução. */
+  private selUltima: { canal: number; devolvido: number } | null = null;
+
+  private selObservar(valor: number): void {
+    if (this.selUltima && valor !== this.selUltima.canal) this.selUltima = null;
+    if (this.selCanal === null) return;
+    if (valor === this.selCanal) {
+      this.selConfirmada = true;
+      this.selTomada = null;
+    } else if (this.selConfirmada) {
+      this.selTomada = valor; // antes da confirmação pode ser só a resposta atrasada do canal anterior
+    }
+  }
+
+  private selChecar(uso: "rta" | "gr", canal: number): void {
+    for (const [outro, c] of this.selUsos) if (outro !== uso && c !== canal) throw new CanalEmMedicaoError(c);
+    if (canal === this.selCanal && this.selTomada !== null) throw new CanalEmMedicaoError(this.selTomada);
+  }
+
+  private selPegar(uso: "rta" | "gr", canal: number): void {
+    this.selChecar(uso, canal);
+    if (this.selUsos.size === 0) {
+      const atual = this.estado.get(ID_CANAL_SELECIONADO) ?? 0;
+      // A devolução de há pouco pode não ter voltado da mesa: o valor em memória ainda seria o nosso, não o de antes.
+      this.selAnterior = this.selUltima?.canal === atual ? this.selUltima.devolvido : atual;
+    }
+    this.selUsos.set(uso, canal);
+    if (this.selCanal === canal) return;
+    this.selCanal = canal;
+    this.selConfirmada = false;
+    this.selTomada = null;
+    this.definir(ID_CANAL_SELECIONADO, canal);
+  }
+
+  /** Só o último uso devolve o canal de antes, e nunca por cima de quem trocou o canal em outro aparelho. */
+  private selSoltar(uso: "rta" | "gr"): void {
+    if (!this.selUsos.delete(uso) || this.selUsos.size > 0) return;
+    const canal = this.selCanal;
+    const tomada = this.selTomada;
+    this.selCanal = null;
+    this.selConfirmada = false;
+    this.selTomada = null;
+    if (canal === null || tomada !== null || !this.conectado) return;
+    this.selUltima = { canal, devolvido: this.selAnterior };
+    try {
+      this.definir(ID_CANAL_SELECIONADO, this.selAnterior);
+    } catch (e) {
+      this.log(`Não foi possível devolver o canal selecionado: ${String(e)}`);
+    }
+  }
+
+  /** Para o RTA e o GR sem escrever nada (usado ao perder a conexão). */
+  private cancelarMedicoes(): void {
+    this.cancelarRta();
+    this.cancelarGr();
+    this.selUsos.clear();
+    this.selCanal = null;
+    this.selConfirmada = false;
+    this.selTomada = null;
+    this.selUltima = null;
+  }
+
+  // Medidor de redução de ganho do gate e do compressor (0x0034): mesmo desenho do RTA, sem ligar nada além do canal.
+  private grCanal: number | null = null;
+  private grAte = 0;
+  private timerGr: ReturnType<typeof setInterval> | null = null;
+
+  grPedir(canal: number): void {
+    if (!Number.isInteger(canal) || canal < 1 || canal > 25) throw new Error(`Canal ${canal} inválido para o medidor de redução (1..24, 25 = DIGI).`);
+    if (!this.socket) throw new MesaDesconectadaError();
+    this.checarEscrita();
+    this.selChecar("gr", canal);
+    this.grAte = Date.now() + 5000;
+    if (this.grCanal === canal && this.timerGr !== null) return;
+    this.selPegar("gr", canal);
+    this.grCanal = canal;
+    this.timerGr ??= setInterval(() => this.passoGr(), this.op.intervaloGrMs ?? 100);
+  }
+
+  /** Para o medidor e devolve o canal selecionado (se o RTA não o estiver usando). */
+  grParar(): void {
+    if (this.grCanal === null) return;
+    this.cancelarGr();
+    this.selSoltar("gr");
+    this.op.aoGr?.(null, null, null);
+  }
+
+  private cancelarGr(): void {
+    if (this.timerGr !== null) clearInterval(this.timerGr);
+    this.timerGr = null;
+    this.grCanal = null;
+  }
+
+  private passoGr(): void {
+    if (!this.conectado || !this.socket) return this.cancelarGr();
+    if (Date.now() >= this.grAte) return this.grParar();
+    // O canal selecionado vem na mesma resposta: só vale a leitura do canal pedido.
+    this.enviar(this.socket, quadroLeitura([ID_REDUCAO_GANHO, ID_CANAL_SELECIONADO]));
+  }
+
   // RTA da mesa (firmware 1.0.3): a mesa analisa o canal selecionado (0x003A). O RTA só fica ligado enquanto alguém
   // renova o pedido (a tela renova a cada ~2 s); sem renovar por 5 s desliga sozinho e devolve o canal de antes.
   private rtaCanal: number | null = null;
-  private rtaCanalAnterior = 0;
   private rtaAte = 0;
   private timerRta: ReturnType<typeof setInterval> | null = null;
 
@@ -501,13 +623,11 @@ export class ClienteMesaDireta {
     if (!Number.isInteger(canal) || canal < 1 || canal > 25) throw new Error(`Canal ${canal} inválido para o RTA (1..24, 25 = DIGI).`);
     if (!this.socket) throw new MesaDesconectadaError();
     this.checarEscrita();
+    this.selChecar("rta", canal);
     this.rtaAte = Date.now() + 5000;
     if (this.rtaCanal === canal && this.timerRta !== null) return;
-    if (this.rtaCanal === null) {
-      this.rtaCanalAnterior = this.estado.get(ID_CANAL_SELECIONADO) ?? 0;
-      this.definir(ID_RTA_LIGA, 1);
-    }
-    this.definir(ID_CANAL_SELECIONADO, canal);
+    if (this.rtaCanal === null) this.definir(ID_RTA_LIGA, 1);
+    this.selPegar("rta", canal);
     this.rtaCanal = canal;
     this.timerRta ??= setInterval(() => this.passoRta(), this.op.intervaloRtaMs ?? 50);
   }
@@ -519,11 +639,11 @@ export class ClienteMesaDireta {
     if (this.conectado) {
       try {
         this.definir(ID_RTA_LIGA, 0);
-        this.definir(ID_CANAL_SELECIONADO, this.rtaCanalAnterior);
       } catch (e) {
-        this.log(`Não foi possível devolver o canal selecionado ao desligar o RTA: ${String(e)}`);
+        this.log(`Não foi possível desligar o RTA: ${String(e)}`);
       }
     }
+    this.selSoltar("rta");
     this.op.aoRta?.(null, null);
   }
 
@@ -584,11 +704,17 @@ export class ClienteMesaDireta {
     for (const q of lerQuadros(bytes)) {
       if (q.tipo === TIPO_RTA) {
         const bandas = bandasRta(q);
-        if (bandas !== null && this.rtaCanal !== null) this.op.aoRta?.(this.rtaCanal, bandas);
+        if (bandas !== null && this.rtaCanal !== null && this.selTomada === null) this.op.aoRta?.(this.rtaCanal, bandas);
         continue;
       }
       if (q.tipo !== TIPO_ESCRITA && q.tipo !== TIPO_MUDANCA && q.tipo !== TIPO_CONSULTA) continue;
+      let gr: number | null = null;
       for (const [id, valor] of q.pares) {
+        if (id === ID_REDUCAO_GANHO) {
+          gr = valor;
+          continue;
+        }
+        if (id === ID_CANAL_SELECIONADO) this.selObservar(valor);
         if (ehIdMedidor(id)) {
           this.medidores.set(id, valor);
         } else if (infoDe(id)) {
@@ -599,6 +725,10 @@ export class ClienteMesaDireta {
           this.conhecidos.add(id);
           if (antigo !== valor || primeira) this.op.aoMudanca?.(id, valor);
         }
+      }
+      if (gr !== null && this.grCanal !== null && this.selConfirmada && this.selTomada === null) {
+        const r = reducaoGanho(gr);
+        this.op.aoGr?.(this.grCanal, r.gate, r.comp);
       }
     }
   }

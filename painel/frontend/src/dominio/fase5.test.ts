@@ -136,9 +136,11 @@ describe("mixer", () => {
   it("voluntário só tem volume no canal; operador tem tudo", () => {
     const v = podeNoCanalTela(P("basico"), false, 3);
     expect([v.volume, v.preamp, v.ajustes, v.eq, v.dinamica, v.master, v.aux(1)]).toEqual([true, false, false, false, false, false, false]);
+    expect([v.verEq, v.verDinamica]).toEqual([true, true]); // vê, sem mexer
     const o = podeNoCanalTela(P("operador"), false, 3);
     expect([o.volume, o.preamp, o.ajustes, o.eq, o.dinamica, o.master, o.aux(8)]).toEqual([true, true, true, true, true, true, true]);
-    expect(podeNoCanalTela({ canais: [1] }, false, 3).volume).toBe(false);
+    const fora = podeNoCanalTela({ canais: [1] }, false, 3);
+    expect([fora.volume, fora.verEq, fora.verDinamica]).toEqual([false, false, false]);
   });
 
   it("leitura não abre a tela do canal; quem tem canais abre", () => {

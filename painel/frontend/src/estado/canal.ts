@@ -1,4 +1,5 @@
 import { signal } from "@preact/signals";
+import type { Escrita } from "../dominio/ajustesCanal";
 import type { CampoCopiar } from "../dominio/mixer";
 
 /** Canal escolhido no mixer (abre na tela do canal e no EQ do canal). */
@@ -41,12 +42,19 @@ export interface AjustesCopiados {
 }
 export const ajustesCopiados = signal<AjustesCopiados | null>(null);
 
+/**
+ * Valores de antes do "Voltar ao neutro", por parte e canal (chave "gate-3"). Um nível, como nos presets e na cópia.
+ * Some ao sair da sessão: o que era de uma mesa (ou da demonstração) não pode ser reposto em outra.
+ */
+export const neutrosParaDesfazer = signal<Readonly<Record<string, Escrita[]>>>({});
+
 /** Depois de "Silenciar tudo" o botão "Desmutar tudo" aparece ao lado. */
 export const silenciouTudo = signal(false);
 
 export function reiniciarCanal(): void {
   canalSelecionado.value = 1;
   ajustesCopiados.value = null;
+  neutrosParaDesfazer.value = {};
   silenciouTudo.value = false;
   secaoCanal.value = "resumo";
 }

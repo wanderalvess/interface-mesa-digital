@@ -16,6 +16,8 @@ export const NUM_BANDAS_RTA = 31;
 export const ID_RTA_LIGA = 0x0cd7;
 /** Canal que a mesa analisa no RTA (0 = nenhum, 1..24 = CH, 25 = DIGI). */
 export const ID_CANAL_SELECIONADO = 0x003a;
+/** Redução de ganho do canal selecionado: byte alto = gate, byte baixo = compressor, em dB. Só leitura (fora da lista permitida). */
+export const ID_REDUCAO_GANHO = 0x0034;
 
 /** Frequência em Hz de um valor de EQ/filtro (abaixo de 100 Hz: bit 15 + décimos de hertz). */
 const hzDaMesa = (v: number): number => (v & 0x8000 ? (v & 0x7fff) / 10 : v);
@@ -194,6 +196,11 @@ export function quadroMedia(comando: string): Uint8Array {
   const cmd = comando.toLowerCase().trim();
   if (!comandoDeMidiaValido(cmd)) throw new Error(`Comando de mídia desconhecido: '${cmd}'.`);
   return comCrc([CABECALHO, 0x06, TIPO_MEDIA, ...COMANDOS_MEDIA[cmd]!]);
+}
+
+/** Redução em dB a partir do valor de 0x0034. */
+export function reducaoGanho(valor: number): { gate: number; comp: number } {
+  return { gate: (valor >> 8) & 0xff, comp: valor & 0xff };
 }
 
 /** Pedido do RTA: 80 05 46 00 1F + CRC (0F85). O 0x1F é o número de bandas; o pedido não leva o canal. */

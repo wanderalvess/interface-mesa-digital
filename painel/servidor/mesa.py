@@ -97,6 +97,8 @@ from painel.servidor.protocolo import (
     bandas_rta,
     ID_RTA_LIGA,
     ID_CANAL_SELECIONADO,
+    ID_REDUCAO_GANHO,
+    reducao_ganho,
     quadro_media,
     quadro_set,
     validar_parametro,
@@ -159,6 +161,14 @@ class MesaDesconectadaError(ConnectionError):
 
 class MesaSomenteLeituraError(MesaDesconectadaError):
     """Comando recusado porque o painel só olha a mesa: firmware anterior ao 1.0.3 ou mesa de outro modelo. Nada foi enviado."""
+
+
+class CanalEmMedicaoError(ValueError):
+    """A mesa mede um canal por vez (0x003A) e já está medindo outro: o pedido novo não toma o lugar dele."""
+
+    def __init__(self, canal: int):
+        self.canal = canal
+        super().__init__(f"A mesa já está medindo outro canal ({'DIGI' if canal == 25 else canal}).")
 
 
 # Mesa com firmware anterior ao 1.0.3: o painel só olha, e o administrador NÃO pode liberar (o mapa inteiro é do 1.0.3).
@@ -237,12 +247,27 @@ class ClienteMesa:
         # alguém renova o pedido (a cada poucos segundos), e ao parar o painel devolve o canal selecionado de antes.
         self.rta_bandas: Optional[List[int]] = None
         self.rta_canal: Optional[int] = None
-        self._rta_canal_anterior: int = 0
         self._rta_ate: float = 0.0
         self._tarefa_rta: Optional[asyncio.Task] = None
         self.callbacks_rta: List[Callable[[Optional[int], Optional[List[int]]], None]] = []
         self.intervalo_rta: float = 0.05  # ~20 pedidos por segundo, como o app oficial
         self.validade_rta: float = 5.0    # segundos sem renovar até desligar sozinho
+
+        # Medidor de redução de ganho (GR) do gate e do compressor: também mede o canal selecionado, com as mesmas regras.
+        self.gr_canal: Optional[int] = None
+        self._gr_ate: float = 0.0
+        self._tarefa_gr: Optional[asyncio.Task] = None
+        self.callbacks_gr: List[Callable[[Optional[int], Optional[int], Optional[int]], None]] = []
+        self.intervalo_gr: float = 0.1
+
+        # Canal selecionado (0x003A): um só valor na mesa para o RTA e o GR. Quem chega primeiro guarda o canal de antes
+        # e só o último a sair o devolve; assim um não restaura por cima do outro.
+        self._sel_usos: Dict[str, int] = {}
+        self._sel_canal: Optional[int] = None
+        self._sel_anterior: int = 0
+        self._sel_confirmada: bool = False           # a mesa já respondeu que está no canal pedido
+        self._sel_tomada: Optional[int] = None       # outro aparelho (ex.: app original) trocou o canal: não brigar
+        self._sel_ultima: Optional[Tuple[int, int]] = None  # (canal usado, canal devolvido) até a mesa confirmar a devolução
 
         # Medidores de nível reais (VU) — IDs 0x0002..0x000E
         # Não entram no estado lido nem nas cenas.
@@ -378,6 +403,17 @@ class ClienteMesa:
             except Exception as e:
                 logger.error(f"Erro em callback_rta: {e}")
 
+    def registrar_callback_gr(self, callback: Callable[[Optional[int], Optional[int], Optional[int]], None]) -> None:
+        """Avisa a cada leitura da redução de ganho (canal, dB do gate, dB do compressor) e quando para (tudo None)."""
+        self.callbacks_gr.append(callback)
+
+    def _notificar_gr(self, canal: Optional[int], gate: Optional[int], comp: Optional[int]) -> None:
+        for cb in self.callbacks_gr:
+            try:
+                cb(canal, gate, comp)
+            except Exception as e:
+                logger.error(f"Erro em callback_gr: {e}")
+
     def _notificar_conexao(self, status: bool) -> None:
         for cb in self.callbacks_conexao:
             try:
@@ -414,7 +450,7 @@ class ClienteMesa:
         if self._tarefa_medidores is not None:
             self._tarefa_medidores.cancel()
             self._tarefa_medidores = None
-        self._rta_cancelar()
+        self._medicoes_cancelar()
         self.medidores.clear()
         self._tempo_ultima_resposta_medidores = 0.0
 
@@ -527,7 +563,7 @@ class ClienteMesa:
                         if self._tarefa_medidores is not None:
                             self._tarefa_medidores.cancel()
                             self._tarefa_medidores = None
-                        self._rta_cancelar()
+                        self._medicoes_cancelar()
                         if self._tarefa_batimento is not None:
                             self._tarefa_batimento.cancel()
                             self._tarefa_batimento = None
@@ -775,7 +811,13 @@ class ClienteMesa:
             if q.eh_escrita or q.eh_mudanca or q.eh_consulta:
                 if self._tempo_envio_leitura is not None:
                     self.atraso_ultima_leitura_ms = round((_time.time() - self._tempo_envio_leitura) * 1000.0, 1)
+                gr_lido: Optional[int] = None
                 for pid, valor in q.pares:
+                    if pid == ID_REDUCAO_GANHO:
+                        gr_lido = valor
+                        continue
+                    if pid == ID_CANAL_SELECIONADO:
+                        self._sel_observar(valor)
                     if eh_id_medidor(pid):
                         self.medidores[pid] = valor
                         self._tempo_ultima_resposta_medidores = _time.time()
@@ -787,6 +829,10 @@ class ClienteMesa:
                         if antigo != valor or primeira_vez:
                             self._notificar_mudanca(pid, valor)
 
+                # Só vale se a mesa está mesmo medindo o canal pedido (0x003A vem na mesma resposta).
+                if gr_lido is not None and self.gr_canal is not None and self._sel_medindo():
+                    self._notificar_gr(self.gr_canal, *reducao_ganho(gr_lido))
+
             # 3. Ruído periódico / medidores (tipo 0x71)
             elif q.eh_meters:
                 pass
@@ -794,7 +840,7 @@ class ClienteMesa:
             # 4. RTA da mesa (tipo 0x46, firmware 1.0.3): 31 bandas do canal selecionado
             elif q.eh_rta:
                 bandas = bandas_rta(q)
-                if bandas is not None and self.rta_canal is not None:
+                if bandas is not None and self.rta_canal is not None and self._sel_tomada is None:
                     self.rta_bandas = bandas
                     self._notificar_rta(self.rta_canal, bandas)
 
@@ -803,11 +849,132 @@ class ClienteMesa:
     # -----------------------------------------------------------------------
 
     # -----------------------------------------------------------------------
+    # Canal selecionado (0x003A), dividido entre o RTA e o medidor de redução de ganho
+    # -----------------------------------------------------------------------
+
+    @property
+    def canal_em_medicao(self) -> Optional[int]:
+        """Canal que o painel está medindo agora (RTA ou GR), ou None."""
+        return self._sel_canal
+
+    def _sel_medindo(self) -> bool:
+        return self._sel_canal is not None and self._sel_confirmada and self._sel_tomada is None
+
+    def _sel_observar(self, valor: int) -> None:
+        """A mesa informou o canal selecionado: confirma o nosso pedido ou mostra que outro aparelho o trocou."""
+        if self._sel_ultima is not None and valor != self._sel_ultima[0]:
+            self._sel_ultima = None
+        if self._sel_canal is None:
+            return
+        if valor == self._sel_canal:
+            self._sel_confirmada, self._sel_tomada = True, None
+        elif self._sel_confirmada:  # antes da confirmação pode ser só a resposta atrasada do canal anterior
+            self._sel_tomada = valor
+
+    def _sel_checar(self, uso: str, canal: int) -> None:
+        """Recusa se o outro medidor está em outro canal ou se outro aparelho trocou o canal da mesa."""
+        for outro, c in self._sel_usos.items():
+            if outro != uso and c != canal:
+                raise CanalEmMedicaoError(c)
+        if canal == self._sel_canal and self._sel_tomada is not None:
+            raise CanalEmMedicaoError(self._sel_tomada)
+
+    async def _sel_pegar(self, uso: str, canal: int) -> None:
+        self._sel_checar(uso, canal)
+        self._checar_escrita_permitida()
+        if not self._sel_usos:
+            atual = self.estado.get(ID_CANAL_SELECIONADO, 0)
+            # A devolução de há pouco pode não ter voltado da mesa: o valor em memória ainda seria o nosso, não o de antes.
+            self._sel_anterior = self._sel_ultima[1] if self._sel_ultima is not None and self._sel_ultima[0] == atual else atual
+        self._sel_usos[uso] = canal
+        if self._sel_canal != canal:
+            self._sel_canal, self._sel_confirmada, self._sel_tomada = canal, False, None
+            try:
+                await self.definir(ID_CANAL_SELECIONADO, canal)
+            except Exception:
+                self._sel_usos.pop(uso, None)
+                self._sel_canal = None
+                raise
+
+    async def _sel_soltar(self, uso: str) -> None:
+        """Só o último uso devolve o canal de antes, e nunca por cima de quem trocou o canal em outro aparelho."""
+        if self._sel_usos.pop(uso, None) is None or self._sel_usos:
+            return
+        canal, tomada = self._sel_canal, self._sel_tomada
+        self._sel_canal, self._sel_confirmada, self._sel_tomada = None, False, None
+        if canal is None or tomada is not None or not self.conectado:
+            return
+        self._sel_ultima = (canal, self._sel_anterior)
+        try:
+            await self.definir(ID_CANAL_SELECIONADO, self._sel_anterior)
+        except Exception as e:
+            self._log(f"Não foi possível devolver o canal selecionado: {e}")
+
+    def _medicoes_cancelar(self) -> None:
+        """Para o RTA e o GR sem escrever nada (usado ao perder a conexão)."""
+        self._rta_cancelar()
+        if self._tarefa_gr is not None:
+            self._tarefa_gr.cancel()
+            self._tarefa_gr = None
+        self.gr_canal = None
+        self._sel_usos.clear()
+        self._sel_canal, self._sel_confirmada, self._sel_tomada, self._sel_ultima = None, False, None, None
+
+    # -----------------------------------------------------------------------
+    # Medidor de redução de ganho do gate e do compressor (GR, firmware 1.0.3)
+    # -----------------------------------------------------------------------
+
+    async def gr_pedir(self, canal: int) -> None:
+        """Mede a redução de ganho do canal (1..24, 25 = DIGI) ou renova o pedido. Mesmo desenho do RTA:
+        escreve só 0x003A, para sozinho após `validade_rta` segundos sem renovar e devolve o canal de antes."""
+        import time as _time
+        if not 1 <= canal <= 25:
+            raise ValueError(f"Canal {canal} inválido para o medidor de redução (1..24, 25 = DIGI).")
+        if self.firmware == FIRMWARE_ANTIGO:
+            raise MesaSomenteLeituraError("O medidor de redução só existe no firmware 1.0.3 ou mais novo.")
+        self._sel_checar("gr", canal)
+        self._gr_ate = _time.time() + self.validade_rta
+        if self.gr_canal == canal and self._tarefa_gr is not None and not self._tarefa_gr.done():
+            return
+        await self._sel_pegar("gr", canal)
+        self.gr_canal = canal
+        if self._tarefa_gr is None or self._tarefa_gr.done():
+            self._tarefa_gr = asyncio.create_task(self._loop_gr())
+
+    async def gr_parar(self) -> None:
+        """Para o medidor de redução e devolve o canal selecionado (se o RTA não o estiver usando)."""
+        if self.gr_canal is None:
+            return
+        tarefa, self._tarefa_gr = self._tarefa_gr, None
+        if tarefa is not None and tarefa is not asyncio.current_task():
+            tarefa.cancel()
+        self.gr_canal = None
+        await self._sel_soltar("gr")
+        self._notificar_gr(None, None, None)
+
+    async def _loop_gr(self) -> None:
+        import time as _time
+        pedido = quadro_leitura([ID_REDUCAO_GANHO, ID_CANAL_SELECIONADO])
+        try:
+            while self._ativo and self.conectado and _time.time() < self._gr_ate:
+                ws = self._websocket
+                if ws is None:
+                    break
+                await ws.send(pedido)
+                await asyncio.sleep(self.intervalo_gr)
+        except asyncio.CancelledError:
+            return
+        except Exception as e:
+            self._log(f"Erro no laço do medidor de redução: {e}")
+        if self._tarefa_gr is asyncio.current_task():
+            await self.gr_parar()
+
+    # -----------------------------------------------------------------------
     # RTA da mesa (firmware 1.0.3)
     # -----------------------------------------------------------------------
 
     def _rta_cancelar(self) -> None:
-        """Para o laço do RTA sem escrever nada (usado ao perder a conexão)."""
+        """Para o laço do RTA sem escrever nada."""
         if self._tarefa_rta is not None:
             self._tarefa_rta.cancel()
             self._tarefa_rta = None
@@ -825,13 +992,13 @@ class ClienteMesa:
             raise ValueError(f"Canal {canal} inválido para o RTA (1..24, 25 = DIGI).")
         if self.firmware == FIRMWARE_ANTIGO:
             raise MesaSomenteLeituraError("O RTA da mesa só existe no firmware 1.0.3 ou mais novo.")
+        self._sel_checar("rta", canal)
         self._rta_ate = _time.time() + self.validade_rta
         if self.rta_canal == canal and self._tarefa_rta is not None and not self._tarefa_rta.done():
             return
         if self.rta_canal is None:
-            self._rta_canal_anterior = self.estado.get(ID_CANAL_SELECIONADO, 0)
             await self.definir(ID_RTA_LIGA, 1)
-        await self.definir(ID_CANAL_SELECIONADO, canal)
+        await self._sel_pegar("rta", canal)
         self.rta_canal = canal
         self.rta_bandas = None
         if self._tarefa_rta is None or self._tarefa_rta.done():
@@ -854,9 +1021,9 @@ class ClienteMesa:
         if self.conectado:
             try:
                 await self.definir(ID_RTA_LIGA, 0)
-                await self.definir(ID_CANAL_SELECIONADO, self._rta_canal_anterior)
             except Exception as e:
-                self._log(f"Não foi possível devolver o canal selecionado ao desligar o RTA: {e}")
+                self._log(f"Não foi possível desligar o RTA: {e}")
+        await self._sel_soltar("rta")
         self._notificar_rta(None, None)
 
     async def _loop_rta(self) -> None:
