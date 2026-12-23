@@ -117,3 +117,11 @@
 /* presets: "Só gate e compressor" não cabia na coluna; as opções quebram para a linha de baixo */
 .abas.abas-segmento.preset-partes { display: flex; flex-wrap: wrap; justify-self: stretch; }
 .preset-partes .aba { flex: 1 1 auto; }
+
+/* Medidor de redução do gate e do compressor: rótulo, valor e barra; o botão ao lado liga e desliga a medição */
+.reducao { display: grid; gap: var(--esp-1); }
+.reducao-linha { display: flex; align-items: center; gap: var(--esp-3); }
+.reducao-medidor { flex: 1; min-width: 0; display: grid; gap: var(--esp-1); white-space: nowrap; }
+.reducao-linha > .botao { flex: none; min-width: 6rem; }
+.reducao-trilha { height: 8px; border-radius: var(--raio-pill); background: var(--trilha-fader); overflow: hidden; }
+.reducao-trilha > span { display: block; height: 100%; background: var(--cor-eq-curva); transform-origin: left; }

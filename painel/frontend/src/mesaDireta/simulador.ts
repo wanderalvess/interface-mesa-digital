@@ -8,6 +8,8 @@ import {
   CABECALHO,
   decodificarQuadro,
   ehBatimento,
+  ID_CANAL_SELECIONADO,
+  ID_REDUCAO_GANHO,
   infoDe,
   lerQuadros,
   todosOsIds,
@@ -96,6 +98,33 @@ export function niveisSimulados(t: number): Map<number, number> {
   return medidores;
 }
 
+/**
+ * Valor de 0x0034 (byte alto = gate, byte baixo = compressor) calculado do nível e dos ajustes do canal selecionado.
+ * Mesma conta de painel/servidor/simulador.py: gate fechado = 84 dB (como a mesa mostrou) e compressor = o que passa do
+ * limiar × (1 − 1/razão).
+ */
+export function reducaoSimulada(estado: ReadonlyMap<number, number>, medidores: ReadonlyMap<number, number>): number {
+  const canal = estado.get(ID_CANAL_SELECIONADO) ?? 0;
+  if (canal < 1 || canal > 25) return 0;
+  const proc = ids.digi.proc as Record<string, number[]>;
+  const ler = (tipo: string, padrao = 0): number => {
+    const id = canal === 25 ? proc[tipo]?.[0] : canais[tipo]?.[canal - 1];
+    return (id === undefined ? undefined : estado.get(id)) ?? padrao;
+  };
+  const nivelDb = (sidechain: string): number => {
+    const escuta = ler(sidechain);
+    const fonte = escuta >= 1 && escuta <= 25 ? escuta : canal;
+    const par = medidores.get(fonte === 25 ? 14 : 2 + Math.floor((fonte - 1) / 2)) ?? SEM_SINAL | (SEM_SINAL << 8);
+    return (fonte % 2 === 1 ? par & 0xff : par >> 8) - 252;
+  };
+  if (ler("gate") === 1 && nivelDb("gate_sidechain") < -ler("gate_threshold", 80)) return 84 << 8; // fechado: nada chega ao compressor
+  const razao = ler("comp_ratio", 100);
+  if (ler("compressor") !== 1 || razao <= 100) return 0;
+  const limiar = ler("comp_threshold");
+  const acima = nivelDb("comp_sidechain") + (limiar & 0x8000 ? (limiar & 0x7fff) / 10 : 0);
+  return Math.max(0, Math.min(255, Math.round(acima * (1 - (razao >= 4000 ? 0 : 100 / razao)))));
+}
+
 export class SocketSimulado implements SocketMesa {
   binaryType = "arraybuffer";
   readyState = 0;
@@ -124,6 +153,7 @@ export class SocketSimulado implements SocketMesa {
         const pares: Array<[number, number]> = [];
         for (const id of q.ids) {
           if (id >= 2 && id <= 14) pares.push([id, medidores.get(id) ?? SEM_SINAL | (SEM_SINAL << 8)]);
+          else if (id === ID_REDUCAO_GANHO) pares.push([id, reducaoSimulada(this.estado, medidores)]);
           else if (this.estado.has(id)) pares.push([id, this.estado.get(id)!]);
         }
         if (pares.length) this.responder(quadro(TIPO_CONSULTA, pares));

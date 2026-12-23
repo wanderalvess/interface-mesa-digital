@@ -14,6 +14,7 @@ import { registrar } from "../mesaDireta/auditoria";
 import { esquecerSessao, perfilAtivo } from "../mesaDireta/perfis";
 import { demoDireto, ipDireto, modoDireto } from "./modoDireto";
 import { pedidosPendentes } from "./monitor";
+import { aoReceberReducao } from "./reducaoGanho";
 import { aoReceberRtaMesa } from "./rtaMesa";
 import { irPara, telaAtual, telaInicial, telaPedidaPeloEndereco } from "./roteador";
 import { aplicarUsuario, limparSessao, usuario } from "./sessao";
@@ -72,6 +73,9 @@ function aoMensagem(msg: MensagemServidor): void {
       break;
     case "rta_mesa":
       aoReceberRtaMesa(msg);
+      break;
+    case "gr_mesa":
+      aoReceberReducao(msg);
       break;
     case "comando_media_executado":
       comandoDeMidiaExecutado(msg.comando);

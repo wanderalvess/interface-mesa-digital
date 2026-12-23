@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { enviar } from "../estado/controlador";
 import { estadoLido } from "../estado/mesa";
-import { RENOVAR_RTA_MS, SEM_RESPOSTA_RTA_MS, rtaMesa, type LeituraRta } from "../estado/rtaMesa";
+import { textoMesaOcupada } from "../estado/reducaoGanho";
+import { RENOVAR_RTA_MS, SEM_RESPOSTA_RTA_MS, rtaMesa, rtaOcupado, type LeituraRta } from "../estado/rtaMesa";
 
 /**
  * RTA da própria mesa atrás da curva do EQ de um canal (1..24; 25 = DIGI). Enquanto `ligado`, pede o RTA ao servidor
@@ -12,6 +13,7 @@ export function useRtaMesa(canal: number, ligado: boolean): { leitura: LeituraRt
   const [semResposta, setSemResposta] = useState(false);
   const lido = estadoLido.value;
   const atual = rtaMesa.value;
+  const ocupado = rtaOcupado.value;
 
   useEffect(() => {
     if (!ligado || !lido) return;
@@ -25,6 +27,7 @@ export function useRtaMesa(canal: number, ligado: boolean): { leitura: LeituraRt
       clearTimeout(vigia);
       enviar({ tipo: "rta_mesa_parar" });
       rtaMesa.value = null;
+      rtaOcupado.value = null;
     };
   }, [ligado, canal, lido]);
 
@@ -32,5 +35,6 @@ export function useRtaMesa(canal: number, ligado: boolean): { leitura: LeituraRt
   if (!ligado) return { leitura: null, aviso: "" };
   if (!lido) return { leitura: null, aviso: "Aguardando a mesa responder para ligar o RTA." };
   if (doCanal) return { leitura: doCanal, aviso: "" };
+  if (ocupado !== null) return { leitura: null, aviso: textoMesaOcupada(ocupado) };
   return { leitura: null, aviso: semResposta ? "A mesa não respondeu ao RTA. Ele precisa do firmware 1.0.3." : "" };
 }

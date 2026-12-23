@@ -250,6 +250,16 @@ export interface MsgRtaMesa {
   tipo: "rta_mesa";
   canal: number | null;
   bandas: number[] | null;
+  /** A mesa mede um canal por vez e já está medindo este (25 = DIGI) em outro aparelho: nada foi ligado. */
+  ocupado?: number;
+}
+/** Redução de ganho do gate e do compressor (0x0034), em dB, do canal medido. Tudo nulo = medidor parado. */
+export interface MsgGrMesa {
+  tipo: "gr_mesa";
+  canal: number | null;
+  gate: number | null;
+  comp: number | null;
+  ocupado?: number;
 }
 
 export type MensagemServidor =
@@ -266,6 +276,7 @@ export type MensagemServidor =
   | MsgMedidores
   | MsgModoDemo
   | MsgRtaMesa
+  | MsgGrMesa
   | MsgPosicaoOperador
   | MsgOperadorSaiu
   | MsgMonitorAtualizado;
@@ -284,6 +295,8 @@ export type MensagemCliente =
   | { tipo: "eq_canal_zerar_ganhos"; canal: number }
   | { tipo: "rta_mesa"; canal: number }
   | { tipo: "rta_mesa_parar" }
+  | { tipo: "gr_mesa"; canal: number }
+  | { tipo: "gr_mesa_parar" }
   | { tipo: "mixer_ativo"; ativo: boolean }
   | { tipo: "tela_ativa"; tela: string }
   | { tipo: "posicao"; tela: string; canal: number }

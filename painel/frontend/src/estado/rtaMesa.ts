@@ -23,12 +23,16 @@ export interface LeituraRta {
 /** Último RTA recebido (null = desligado ou ainda sem resposta) e o canal a que ele se refere. */
 export const rtaMesa = signal<{ canal: number; leitura: LeituraRta; em: number } | null>(null);
 
+/** Canal que a mesa já está medindo em outro aparelho (25 = DIGI), ou null. Ela mede um canal por vez. */
+export const rtaOcupado = signal<number | null>(null);
+
 /** Converte as bandas da mesa em dBFS aproximados; 0 (silêncio) vira null. */
 export function bandasParaDbfs(bandas: number[]): Array<number | null> {
   return bandas.map((v) => (v === 0 ? null : v - RTA_ZERO_DBFS));
 }
 
 export function aoReceberRtaMesa(msg: MsgRtaMesa): void {
+  rtaOcupado.value = msg.ocupado ?? null;
   if (msg.canal === null || msg.bandas === null || msg.bandas.length !== CENTROS_RTA_MESA.length) {
     rtaMesa.value = null;
     return;

@@ -8,6 +8,7 @@ import { ratioDaMesa } from "../dominio/compressor";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
+import { MedidorReducao, usePedirReducao } from "../componentes/MedidorReducao";
 import { Modal } from "../componentes/Modal";
 import { mensagemDe } from "../componentes/useCarga";
 import {
@@ -30,7 +31,7 @@ import { definir, valorDeMute } from "../estado/comandos";
 import { canal48v, enviar } from "../estado/controlador";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
-import { admin, permissoes } from "../estado/sessao";
+import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { CurvaEqDoCanal } from "./EqCanal";
 import { IconeInstrumento } from "../componentes/IconeInstrumento";
 import { MarcaDoCanal } from "../componentes/MarcaDoCanal";
@@ -285,8 +286,11 @@ function DetectorCompressor({ c }: { c: number }) {
 }
 const BIT_RMS = 0x40;
 
-function Dinamica({ c }: { c: number }) {
+function Dinamica({ c, aberta }: { c: number; aberta: boolean }) {
   const lido = estadoLido.value;
+  // Medir grava na mesa o canal selecionado: quem só olha (seguindo outro aparelho, mesa em modo só leitura) não mede.
+  const podeMedir = !somenteLeitura.value;
+  usePedirReducao(c, aberta && podeMedir);
   return (
     <>
       <section class="cartao">
@@ -294,6 +298,7 @@ function Dinamica({ c }: { c: number }) {
           <h2>Gate (porta de ruído)</h2>
           <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={!lido} />
         </header>
+        <MedidorReducao canal={c} parte="gate" pode={podeMedir} />
         <Ajuste
           id={idCanal(c, "gate_threshold")}
           rotulo="Limiar (threshold)"
@@ -321,6 +326,7 @@ function Dinamica({ c }: { c: number }) {
           ganhoDb={compGanhoParaDb(valorDe(idCanal(c, "comp_ganho")).value)}
           ligado={Boolean(valorDe(idCanal(c, "compressor")).value)}
         />
+        <MedidorReducao canal={c} parte="comp" pode={podeMedir} />
         <Ajuste id={idCanal(c, "comp_threshold")} rotulo="Limiar" min={-80} max={0} step={0.5} daMesa={compThresholdParaDb} paraMesa={(db) => dbParaCompThreshold(db, 80)} texto={(v) => sinal(compThresholdParaDb(v))} desabilitado={!lido} />
         <Ajuste
           id={idCanal(c, "comp_ratio")}
@@ -552,7 +558,7 @@ export function Canal() {
             </div>
 
             <div class={secao("dinamica")}>
-              {pode.dinamica && <Dinamica c={c} />}
+              {pode.dinamica && <Dinamica c={c} aberta={ativa === "dinamica"} />}
               {pode.eq && pode.dinamica && <PresetsCanal key={c} c={c} />}
             </div>
 

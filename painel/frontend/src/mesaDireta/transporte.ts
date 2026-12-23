@@ -5,7 +5,7 @@ import type { EstadoWs } from "../api/ws";
 import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } from "../api/tipos";
 import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal } from "./nomes";
-import { ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
+import { CanalEmMedicaoError, ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
 import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
 import { auditarMensagem } from "./auditoria";
@@ -93,6 +93,7 @@ export class TransporteDireto {
       },
       aoConexao: (conectado, motivo) => this.aoConexao(conectado, motivo ?? null),
       aoRta: (canal, bandas) => this.op.aoMensagem({ tipo: "rta_mesa", canal, bandas }),
+      aoGr: (canal, gate, comp) => this.op.aoMensagem({ tipo: "gr_mesa", canal, gate, comp }),
     };
     this.cliente = (op.criarCliente ?? ((o) => new ClienteMesaDireta(o)))(opcoes);
   }
@@ -171,6 +172,12 @@ export class TransporteDireto {
         case "rta_mesa_parar":
           this.cliente.rtaParar();
           return true;
+        case "gr_mesa":
+          this.cliente.grPedir(msg.canal);
+          return true;
+        case "gr_mesa_parar":
+          this.cliente.grParar();
+          return true;
         case "mixer_ativo":
         case "tela_ativa":
           return true; // o servidor usava para poupar medidores; aqui não muda nada
@@ -178,6 +185,12 @@ export class TransporteDireto {
           return false;
       }
     } catch (e) {
+      if (e instanceof CanalEmMedicaoError) {
+        // A mesa mede um canal por vez: a tela diz qual, sem aviso de erro a cada renovação.
+        if (msg.tipo === "gr_mesa") this.op.aoMensagem({ tipo: "gr_mesa", canal: null, gate: null, comp: null, ocupado: e.canal });
+        else this.op.aoMensagem({ tipo: "rta_mesa", canal: null, bandas: null, ocupado: e.canal });
+        return true;
+      }
       this.op.aoMensagem({ tipo: "erro", mensagem: e instanceof Error ? e.message : String(e) });
       return true; // a falha já foi avisada na tela
     }
