@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { api } from "../api/rest";
 import type { DispositivosMedicao, LeituraRta, ResultadoAlinhamento, ResultadoSweep } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
@@ -6,7 +6,12 @@ import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
 import { modoDireto } from "../estado/modoDireto";
 import { CapturaMicrofone } from "../estado/microfone";
+import { modoDemo } from "../estado/mesa";
+import { efeitoDaBandaDoAux, nomeDoDestino } from "../estado/cortesMicrofonia";
+import { DesfazerCorte, JanelaCortes, tomTexto } from "./CortesMicrofonia";
 import { GeradorSinal } from "./GeradorSinal";
+import type { TomDetectado } from "../dominio/cortesMicrofonia";
+import { DEMO_AUX, DEMO_BANDA, MicrofoniaSimulada } from "../dominio/microfoniaDemo";
 import { DetectorMicrofonia, espectroTercoOitava, FS_PADRAO } from "../dominio/rta";
 
 // Medição da sala (só administrador): espectro ao vivo (RTA) e teste com sweep (resposta, RT60).
@@ -117,6 +122,9 @@ function desenharLinha(canvas: HTMLCanvasElement | null, xs: number[], ys: numbe
   ctx.stroke();
 }
 
+/** Depois de aplicar um corte, espera este tempo antes de sugerir outro: o apito leva um instante para morrer. */
+const PAUSA_APOS_CORTE_MS = 4000;
+
 export function Medicao() {
   const [disp, setDisp] = useState<DispositivosMedicao | null>(null);
   const [erroDisp, setErroDisp] = useState("");
@@ -126,6 +134,14 @@ export function Medicao() {
   const [rtaLigado, setRtaLigado] = useState(false);
   const [rtaInfo, setRtaInfo] = useState("");
   const [microfonia, setMicrofonia] = useState<NonNullable<LeituraRta["microfonia"]>>([]);
+  // O aviso ao vivo pisca (o tom some e volta): a sugestão usa a última microfonia vista até a pessoa cortar ou desligar o RTA.
+  const [ultimaMicrofonia, setUltimaMicrofonia] = useState<TomDetectado[]>([]);
+  const [cortando, setCortando] = useState<TomDetectado[] | null>(null);
+  const naoSugerirAte = useRef(0);
+  const fecharCorte = useCallback(() => setCortando(null), []);
+  // Demonstração: um apito de mentira, calculado aqui (sem microfone e sem som).
+  const demo = useRef<MicrofoniaSimulada | null>(null);
+  const [simulandoApito, setSimulandoApito] = useState(false);
   const [nivel, setNivel] = useState(-30);
   const [confirmaVolume, setConfirmaVolume] = useState(false);
   const [medindo, setMedindo] = useState(false);
@@ -174,26 +190,31 @@ export function Medicao() {
     if (!rtaLigado) return;
     let parado = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const local = modoDireto.peek() && capturaLocal.current !== null;
+    const local = demo.current !== null || (modoDireto.peek() && capturaLocal.current !== null);
+    const mostrarMicrofonia = (avisos: NonNullable<LeituraRta["microfonia"]>, valeParaCortar: boolean) => {
+      setMicrofonia(avisos);
+      if (valeParaCortar && avisos.length > 0 && Date.now() >= naoSugerirAte.current) setUltimaMicrofonia(avisos.map(({ freq, db }) => ({ freq, db })));
+    };
     const ler = async () => {
       try {
         if (local) {
-          const cap = capturaLocal.current;
-          if (!cap || !detectorLocal.current) throw new Error("O microfone não está ligado.");
-          const bloco = cap.ler();
+          const fonte = demo.current ?? capturaLocal.current;
+          if (!fonte || !detectorLocal.current) throw new Error("O microfone não está ligado.");
+          const bloco = fonte instanceof MicrofoniaSimulada ? fonte.bloco(efeitoDaBandaDoAux(DEMO_AUX, DEMO_BANDA)) : fonte.ler();
           const e = espectroTercoOitava(bloco, FS_PADRAO);
           const avisos = detectorLocal.current.atualizar(bloco, FS_PADRAO);
           if (parado) return;
           const d = { centros: e.centros, db: e.db, pico_dbfs: e.pico_dbfs, microfonia: avisos };
           desenharRta(canvasRta.current, d);
-          setRtaInfo(`Pico: ${d.pico_dbfs} dBFS`);
-          setMicrofonia(avisos);
+          setRtaInfo(`${demo.current ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`);
+          mostrarMicrofonia(avisos, true);
         } else {
           const d = await api.rtaLer();
           if (parado) return;
           desenharRta(canvasRta.current, d);
           setRtaInfo(`${d.simulado ? "Simulado. " : ""}Pico: ${d.pico_dbfs} dBFS`);
-          setMicrofonia(d.microfonia ?? []);
+          // A sala de mentira do servidor nunca sugere corte em uma mesa de verdade.
+          mostrarMicrofonia(d.microfonia ?? [], !d.simulado || modoDemo.peek());
         }
       } catch (e) {
         setRtaInfo(mensagemDe(e, "Falha ao ler o RTA."));
@@ -221,6 +242,12 @@ export function Medicao() {
     rtaVivo.current = false;
     setRtaLigado(false);
     setMicrofonia([]);
+    setUltimaMicrofonia([]);
+    if (demo.current) {
+      demo.current = null;
+      setSimulandoApito(false);
+      return;
+    }
     if (capturaLocal.current) {
       const cap = capturaLocal.current;
       capturaLocal.current = null;
@@ -255,6 +282,30 @@ export function Medicao() {
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível ligar o RTA."), "erro");
     }
+  };
+
+  const simularMicrofonia = async () => {
+    if (rtaLigado) await pararRta();
+    if (!modoDemo.peek()) return; // só na demonstração: um apito de mentira não pode virar corte na mesa de verdade
+    demo.current = new MicrofoniaSimulada(efeitoDaBandaDoAux(DEMO_AUX, DEMO_BANDA));
+    detectorLocal.current = new DetectorMicrofonia();
+    naoSugerirAte.current = 0;
+    setSimulandoApito(true);
+    setRtaLigado(true);
+  };
+
+  // Saiu da demonstração com o apito de mentira ligado: ele para e a sugestão some.
+  const emDemo = modoDemo.value;
+  useEffect(() => {
+    if (emDemo || !demo.current) return;
+    setCortando(null);
+    void pararRta();
+  }, [emDemo]);
+
+  const aoAplicarCorte = () => {
+    naoSugerirAte.current = Date.now() + PAUSA_APOS_CORTE_MS;
+    setUltimaMicrofonia([]);
+    setCortando(null);
   };
 
   const medir = async () => {
@@ -354,21 +405,40 @@ export function Medicao() {
       <section class="cartao">
         <header class="cartao-cabecalho">
           <h2>{modoDireto.value ? "" : "2. "}Espectro ao vivo (RTA)</h2>
-          <Botao variante={rtaLigado ? "secundario" : "primario"} onClick={() => void alternarRta()}>
-            {rtaLigado ? "Desligar RTA" : "Ligar RTA"}
-          </Botao>
+          <div class="linha">
+            {emDemo && !rtaLigado && <Botao onClick={() => void simularMicrofonia()}>Simular microfonia</Botao>}
+            <Botao variante={rtaLigado ? "secundario" : "primario"} onClick={() => void alternarRta()}>
+              {simulandoApito ? "Parar simulação" : rtaLigado ? "Desligar RTA" : "Ligar RTA"}
+            </Botao>
+          </div>
         </header>
+        {/* Acima do gráfico: no tablet e no celular, embaixo dele o botão ficava fora da tela */}
+        {ultimaMicrofonia.length > 0 && (
+          <div class="corte-chamada">
+            <span>Última microfonia: {ultimaMicrofonia.map((t) => tomTexto(t.freq)).join(" e ")}.</span>
+            <Botao variante="primario" onClick={() => setCortando(ultimaMicrofonia)}>
+              Ver corte sugerido
+            </Botao>
+          </div>
+        )}
+        <DesfazerCorte />
         <canvas ref={canvasRta} class="grafico" width={800} height={220} aria-label="Espectro ao vivo" />
         <span class="suave" role="status">
           {rtaLigado ? rtaInfo : "Desligado. Toque em Ligar RTA: o espectro aparece aqui, ao vivo, pelo microfone deste aparelho."}
         </span>
+        {simulandoApito && (
+          <p class="medicao-aviso medicao-info">
+            Apito de mentira no {nomeDoDestino(DEMO_AUX)}, sem som e sem microfone. Espere o aviso, veja o corte sugerido e escolha {nomeDoDestino(DEMO_AUX)}.
+          </p>
+        )}
         {microfonia.map((m) => (
           <p key={m.banda_eq} class="medicao-aviso medicao-alerta" role="alert">
-            Possível microfonia perto de {m.freq >= 1000 ? `${(m.freq / 1000).toFixed(2).replace(".", ",")} kHz` : `${Math.round(m.freq)} Hz`}
+            Possível microfonia perto de {tomTexto(m.freq)}
             {m.subindo ? ", e o som está subindo" : ""}. Abaixe o ganho do microfone ou corte a faixa de {m.banda_eq >= 1000 ? `${String(m.banda_eq / 1000).replace(".", ",")} kHz` : `${m.banda_eq} Hz`} no EQ.
           </p>
         ))}
       </section>
+      {cortando && <JanelaCortes tons={cortando} aoFechar={fecharCorte} aoAplicar={aoAplicarCorte} />}
 
       {!modoDireto.value && (
       <section class="cartao">

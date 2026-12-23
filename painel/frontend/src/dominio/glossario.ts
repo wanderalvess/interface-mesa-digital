@@ -284,7 +284,7 @@ export const GLOSSARIO: GrupoDeTermos[] = [
       {
         termo: "Passo 3: cortar a faixa no EQ",
         explicacao:
-          "Se o aviso mostrar a faixa (ex.: 2,5 kHz), abaixe um pouco essa faixa no EQ do canal. Corte pouco, uns 3 dB, e ouça de novo.",
+          "Se o aviso mostrar a faixa (ex.: 2,5 kHz), abaixe um pouco essa faixa no EQ do canal. Corte pouco, uns 3 dB, e ouça de novo. Na Medição, o botão \"Ver corte sugerido\" mostra o corte no equalizador gráfico da saída ou de um AUX antes de aplicar, e dá para desfazer.",
       },
       {
         termo: "Aviso falso",
