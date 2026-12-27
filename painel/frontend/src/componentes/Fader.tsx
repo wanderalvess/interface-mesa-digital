@@ -11,7 +11,7 @@ interface Props {
   rotulo: string;
   /** Maior valor do fader: 1300 (+10 dB) para faders; 1200 (0 dB) para envios. */
   max: number;
-  /** Escala do curso (padrão: igual a `max`). Os envios passam 1300 para o 0 dB ficar à mesma altura dos outros faders, com o curso parando nele. */
+  /** Escala do curso (padrão: igual a `max`). Os envios passam 1300 para o 0 dB ficar à mesma altura dos outros faders, com o curso e o trilho parando nele. */
   escala?: number;
   /** Valor da mesa → texto em dB. Nunca em porcentagem. */
   texto: (valor: number) => string;
@@ -37,6 +37,8 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
   const valor = arrastando ?? valorMesa;
   const esc = escala ?? max;
   const posicao = valorParaPosicao(Math.min(valor, max), esc);
+  // Escala maior que o máximo: acima do máximo não há para onde ir, então o trilho não é desenhado ali.
+  const teto = esc > max ? valorParaPosicao(max, esc) / POSICAO_MAX : null;
 
   const travado = volumeTravado(idMute);
   // mutou no meio do arrasto: larga o fader e volta a mostrar o valor da mesa
@@ -60,7 +62,7 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
   };
 
   return (
-    <div class={`fader-bloco${vertical ? " fader-vertical" : ""}${travado ? " fader-travado" : ""} ${classe ?? ""}`} title={travado ? DICA_TRAVADO : undefined}>
+    <div class={`fader-bloco${vertical ? " fader-vertical" : ""}${travado ? " fader-travado" : ""}${teto === null ? "" : " fader-com-teto"} ${classe ?? ""}`} title={travado ? DICA_TRAVADO : undefined}>
       <span class="fader-trilho">
         <input
           type="range"
@@ -76,7 +78,7 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
           onChange={soltou}
           onPointerUp={soltou}
           onBlur={soltou}
-          style={{ "--pos": `${posicao / 10}%` }}
+          style={{ "--pos": `${posicao / 10}%`, ...(teto === null ? {} : { "--teto": String(teto) }) }}
         />
         <span class="fader-marcas" aria-hidden="true">
           {MARCAS.filter((m) => m <= max).map((m) => (

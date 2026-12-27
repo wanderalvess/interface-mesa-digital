@@ -1,10 +1,11 @@
 import { AbasCanais } from "../componentes/AbasCanais";
 import { signal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { Ajuste } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { confirmar } from "../componentes/Confirmacao";
 import { CurvaEq } from "../componentes/CurvaEq";
+import { Modal } from "../componentes/Modal";
 import { SoVer } from "../componentes/SoVer";
 import { useRtaMesa } from "../componentes/useRtaMesa";
 import { eqGanhoParaDbTexto, eqQParaTexto } from "../dominio/db";
@@ -28,6 +29,7 @@ import { HP_DESLIGADO, HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, lpDoCanal, hpLi
 import { hpHz } from "../dominio/filtros";
 import { FiltroPassa, ModoFiltro } from "./FiltroPassa";
 import { GeqInsertCanal } from "./GeqInsertCanal";
+import { PresetsCanal } from "./PresetsCanal";
 import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
@@ -85,7 +87,13 @@ export function EqCanal() {
   const c = visiveis.includes(canalSelecionado.value)
     ? canalSelecionado.value
     : (visiveis[0] ?? 1);
-  const pode = podeNoCanalTela(perms, eAdmin, c).eq;
+  const podeNoCanal = podeNoCanalTela(perms, eAdmin, c);
+  const pode = podeNoCanal.eq;
+  // Preset troca EQ, gate e compressor juntos: a mesma regra da aba Presets do canal.
+  const temPresets = podeNoCanal.eq && podeNoCanal.dinamica;
+  const [presetsAbertos, setPresetsAbertos] = useState(false);
+  // Função estável: o Modal refaz o foco quando `aoFechar` muda, e a tela redesenha a cada leitura da mesa.
+  const fecharPresets = useCallback(() => setPresetsAbertos(false), []);
   const lido = estadoLido.value;
   const travado = !pode || !lido;
   const bandas = bandasDoCanal(c);
@@ -148,6 +156,7 @@ export function EqCanal() {
           >
             {eqAtivo ? "EQ ativo" : "EQ desligado (bypass)"}
           </button>
+          {temPresets && <Botao onClick={() => setPresetsAbertos(true)}>Presets</Botao>}
           <button
             type="button"
             class="botao botao-alternar"
@@ -311,6 +320,12 @@ export function EqCanal() {
         </section>
       </div>
       <GeqInsertCanal c={c} travado={travado || !podeNoCanalTela(permissoes.value, admin.value, c).master} />
+
+      {temPresets && presetsAbertos && (
+        <Modal aberto larga titulo={`Presets do CH ${c} · ${nomeDoCanal(c)}`} aoFechar={fecharPresets}>
+          <PresetsCanal key={c} c={c} />
+        </Modal>
+      )}
     </section>
   );
 }

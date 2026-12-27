@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.22.0 - 2026-12-27
+
+- feat(eq): botão "Presets" na tela do EQ do canal, ao lado de "EQ ativo": escolher, aplicar, desfazer e salvar presets sem sair do equalizador. Aparece para quem pode mexer no EQ e na dinâmica do canal.
+- fix(retornos): o trilho dos envios para o retorno (AUX) agora termina na marca de 0 dB, que é o máximo da mesa. Antes continuava acima, como se desse para subir mais.
+
 ## 1.21.0 - 2026-12-27
 
 - feat(app): Fone e solo acessível no app sem o PC, em Configurações > Mesa (modo de solo, limpar os solos e PRE/POST do fone). Falta conferir na mesa real.

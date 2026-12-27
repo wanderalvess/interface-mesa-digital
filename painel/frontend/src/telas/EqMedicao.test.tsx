@@ -187,11 +187,24 @@ describe("EQ do canal", () => {
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "eq_canal_zerar_ganhos", canal: 1 });
   });
 
+  it("Presets abre os presets do canal sem sair do EQ", async () => {
+    simularRest({ "GET /api/presets": () => json({ fabrica: [{ id: "fabrica-voz-masculina", nome: "Voz masculina", categoria: "Voz", descricao: "", fabrica: true, ajustes: { eq: [], gate: {}, compressor: {}, corta_graves_sugerido_hz: null } }], meus: [] }) });
+    comConfirmacao(<EqCanal />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Presets" }));
+    const janela = await screen.findByRole("dialog", { name: /^Presets do CH 1/ });
+    await waitFor(() => expect(within(janela).getByRole("button", { name: "Aplicar no CH 1" })).toBeTruthy());
+    await u.click(within(janela).getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "EQ ativo" })).toBeTruthy();
+  });
+
   it("quem não tem EQ vê a curva, mas não mexe", () => {
     logarComo("basico");
     comConfirmacao(<EqCanal />);
     expect((screen.getByLabelText("Ganho da banda") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Zerar ganhos" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Presets" })).toBeNull();
   });
 });
 

@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.22.0",
+    data: "2026-12-27",
+    titulo: "Presets na tela do EQ",
+    itens: [
+      { estado: "disponivel", texto: "Botão Presets na tela do EQ do canal, ao lado de EQ ativo: escolher e aplicar um preset sem sair do equalizador." },
+      { estado: "disponivel", texto: "Nos envios para o retorno, o trilho termina em 0 dB, o máximo da mesa. Só o volume geral do AUX e os faders vão até +10 dB." },
+    ],
+  },
+  {
     versao: "1.21.0",
     data: "2026-12-27",
     titulo: "Fone e solo no app e USB de gravação",
