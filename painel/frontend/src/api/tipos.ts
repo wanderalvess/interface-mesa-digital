@@ -220,6 +220,12 @@ export interface MsgAuxRenomeado {
   aux: number;
   nome: string;
 }
+export interface MsgGrupoRenomeado {
+  tipo: "grupo_renomeado";
+  grupo_tipo: "dca" | "mute";
+  grupo: number;
+  nome: string;
+}
 export interface MsgCenaCarregada {
   tipo: "cena_carregada";
   nome: string;
@@ -272,6 +278,7 @@ export type MensagemServidor =
   | MsgErro
   | MsgCanalRenomeado
   | MsgAuxRenomeado
+  | MsgGrupoRenomeado
   | MsgCenaCarregada
   | MsgCenasAtualizadas
   | MsgComandoMedia

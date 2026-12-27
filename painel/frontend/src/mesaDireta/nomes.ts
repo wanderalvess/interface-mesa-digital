@@ -8,7 +8,7 @@ export function lerNomes(): Nomes {
     const bruto = JSON.parse(localStorage.getItem(CHAVE) ?? "{}") as unknown;
     if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
     const limpo: Nomes = {};
-    for (const [k, v] of Object.entries(bruto)) if (typeof v === "string" && /^(\d{1,2}|aux\d)$/.test(k)) limpo[k] = v.slice(0, 30);
+    for (const [k, v] of Object.entries(bruto)) if (typeof v === "string" && /^(\d{1,2}|aux\d|dca\d|mute\d)$/.test(k)) limpo[k] = v.slice(0, 30);
     return limpo;
   } catch {
     return {};
@@ -39,6 +39,16 @@ export function nomeAux(aux: number, nome: string): { nomes: Nomes; nome: string
   const limpo = nome.trim().slice(0, 30);
   if (limpo) nomes[`aux${aux}`] = limpo;
   else delete nomes[`aux${aux}`];
+  gravar(nomes);
+  return { nomes, nome: limpo };
+}
+
+export function nomeGrupo(tipo: "dca" | "mute", grupo: number, nome: string): { nomes: Nomes; nome: string } {
+  if (!Number.isInteger(grupo) || grupo < 1 || grupo > 4) throw new Error("Número de grupo inválido (1 a 4).");
+  const nomes = lerNomes();
+  const limpo = nome.trim().slice(0, 30);
+  if (limpo) nomes[`${tipo}${grupo}`] = limpo;
+  else delete nomes[`${tipo}${grupo}`];
   gravar(nomes);
   return { nomes, nome: limpo };
 }

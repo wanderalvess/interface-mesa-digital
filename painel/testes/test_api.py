@@ -66,6 +66,17 @@ class TestEndpointsRest:
         nomes = client.get("/api/canais").json()
         assert "aux2" not in nomes and "2" in nomes
 
+    def test_renomear_dca_e_grupo_de_mute(self, client):
+        r = client.post("/api/grupo/nome", json={"tipo": "dca", "grupo": 1, "nome": "  Vozes  "})
+        assert r.json() == {"sucesso": True, "grupo_tipo": "dca", "grupo": 1, "nome": "Vozes"}
+        assert client.post("/api/grupo/nome", json={"tipo": "mute", "grupo": 4, "nome": "Banda"}).status_code == 200
+        nomes = client.get("/api/canais").json()
+        assert nomes["dca1"] == "Vozes" and nomes["mute4"] == "Banda"
+        assert client.post("/api/grupo/nome", json={"tipo": "dca", "grupo": 1, "nome": ""}).status_code == 200
+        assert "dca1" not in client.get("/api/canais").json()
+        assert client.post("/api/grupo/nome", json={"tipo": "dca", "grupo": 5, "nome": "x"}).status_code == 400
+        assert client.post("/api/grupo/nome", json={"tipo": "aux", "grupo": 1, "nome": "x"}).status_code == 422
+
     def test_renomear_aux_invalido(self, client):
         assert client.post("/api/aux/nome", json={"aux": 0, "nome": "x"}).status_code == 400
         assert client.post("/api/aux/nome", json={"aux": 9, "nome": "x"}).status_code == 400

@@ -339,6 +339,12 @@ class ComandoRenomearAux(BaseModel):
     nome: str = Field(max_length=200)
 
 
+class ComandoRenomearGrupo(BaseModel):
+    tipo: Literal["dca", "mute"]
+    grupo: int
+    nome: str = Field(max_length=200)
+
+
 class Comando48V(BaseModel):
     canal: int
     ligar: bool
@@ -1455,6 +1461,26 @@ async def renomear_aux(cmd: ComandoRenomearAux, _token: str = Depends(exigir_aut
 
     await manager.broadcast({"tipo": "aux_renomeado", "aux": cmd.aux, "nome": nome_limpo})
     return {"sucesso": True, "aux": cmd.aux, "nome": nome_limpo}
+
+
+@app.post("/api/grupo/nome")
+async def renomear_grupo(cmd: ComandoRenomearGrupo, _token: str = Depends(exigir_autenticacao)):
+    """Nome de um DCA ou grupo de mute (1..4), guardado no painel junto dos nomes de canal. Vazio volta ao padrão."""
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
+        raise _negar_sem_permissao()
+    if not (1 <= cmd.grupo <= 4):
+        raise HTTPException(status_code=400, detail="Número de grupo inválido (1..4).")
+
+    nome_limpo = cmd.nome.strip()[:30]
+    chave = f"{cmd.tipo}{cmd.grupo}"
+    if nome_limpo:
+        nomes_canais[chave] = nome_limpo
+    else:
+        nomes_canais.pop(chave, None)
+    salvar_nomes_canais(nomes_canais)
+
+    await manager.broadcast({"tipo": "grupo_renomeado", "grupo_tipo": cmd.tipo, "grupo": cmd.grupo, "nome": nome_limpo})
+    return {"sucesso": True, "grupo_tipo": cmd.tipo, "grupo": cmd.grupo, "nome": nome_limpo}
 
 
 @app.post("/api/canal/48v")

@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.23.0",
+    data: "2026-12-27",
+    titulo: "Grupos de mute no Mixer e nomes nos grupos",
+    itens: [
+      { estado: "disponivel", texto: "Os 4 grupos de mute direto no Mixer: ativar pede confirmação, desativar é um toque." },
+      { estado: "disponivel", texto: "DCA e grupos de mute podem ganhar nome, em Grupos > Renomear (só administrador)." },
+    ],
+  },
+  {
     versao: "1.22.0",
     data: "2026-12-27",
     titulo: "Presets na tela do EQ",

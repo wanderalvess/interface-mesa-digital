@@ -194,6 +194,7 @@ export const api = {
   carregarCena: (nome: string, confirmar48v: boolean) =>
     chamar<{ canais_preservados?: number[] }>("POST", `/api/cenas/${encodeURIComponent(nome)}/carregar`, { confirmar_48v: confirmar48v }),
   renomearAux: (aux: number, nome: string) => chamar<{ sucesso: boolean; aux: number; nome: string }>("POST", "/api/aux/nome", { aux, nome }),
+  renomearGrupo: (tipo: "dca" | "mute", grupo: number, nome: string) => chamar<{ sucesso: boolean }>("POST", "/api/grupo/nome", { tipo, grupo, nome }),
   renomearCena: (nome: string, novoNome: string) =>
     chamar<unknown>("POST", `/api/cenas/${encodeURIComponent(nome)}/renomear`, { novo_nome: novoNome }),
   excluirCena: (nome: string) => chamar<unknown>("DELETE", `/api/cenas/${encodeURIComponent(nome)}`),

@@ -59,6 +59,11 @@ export function nomeDoAux(aux: number): string {
   return nomes.value[`aux${aux}`] || `AUX ${aux}`;
 }
 
+/** Nome do DCA ou do grupo de mute (o que o administrador escreveu), ou o padrão "DCA n" / "Mute n". */
+export function nomeDoGrupo(tipo: "dca" | "mute", grupo: number): string {
+  return nomes.value[`${tipo}${grupo}`] || `${tipo === "dca" ? "DCA" : "Mute"} ${grupo}`;
+}
+
 function definirStatus(conectado: boolean, lido: boolean | undefined, motivo?: string | null): void {
   mesaConectada.value = Boolean(conectado);
   if (conectado) motivoMesaFora.value = null;
@@ -107,6 +112,14 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
       const novos = { ...nomes.value };
       if (msg.nome) novos[`aux${msg.aux}`] = msg.nome;
       else delete novos[`aux${msg.aux}`];
+      nomes.value = novos;
+      break;
+    }
+    case "grupo_renomeado": {
+      const novos = { ...nomes.value };
+      const chave = `${msg.grupo_tipo}${msg.grupo}`;
+      if (msg.nome) novos[chave] = msg.nome;
+      else delete novos[chave];
       nomes.value = novos;
       break;
     }

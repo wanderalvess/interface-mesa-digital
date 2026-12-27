@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.23.0 - 2026-12-27
+
+- feat(mixer): os 4 grupos de mute ficam na linha das abas do Mixer (ativar pede confirmação, desativar é direto). O DCA não tem mute na mesa: para calar vários canais de uma vez, use o grupo de mute.
+- feat(grupos): DCA e grupos de mute podem ganhar nome (só administrador), em Grupos > Renomear. O nome aparece em Grupos e no Mixer e fica guardado no painel ou no aparelho, como os nomes dos canais.
+
 ## 1.22.0 - 2026-12-27
 
 - feat(eq): botão "Presets" na tela do EQ do canal, ao lado de "EQ ativo": escolher, aplicar, desfazer e salvar presets sem sair do equalizador. Aparece para quem pode mexer no EQ e na dinâmica do canal.

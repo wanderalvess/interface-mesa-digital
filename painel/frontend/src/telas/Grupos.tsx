@@ -3,13 +3,15 @@ import { Botao } from "../componentes/Botao";
 import { BotaoSoloDca } from "../componentes/BotaoSoloDca";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
+import { alternarGrupoMute } from "../componentes/grupoMute";
+import { RenomearGrupo } from "../componentes/RenomearGrupo";
 import { faderParaDbTexto } from "../dominio/db";
-import { CANAIS, ITENS_MUTE_EXTRA, TOTAL_GRUPOS, alternarItemNaMascara, alternarNaMascara, canaisDoGrupo, itemNoGrupo, itensDoGrupo, podeUsarDca, podeUsarMuteGroups, textoAtivarMuteGroup, textoSelecionados } from "../dominio/grupos";
+import { CANAIS, ITENS_MUTE_EXTRA, TOTAL_GRUPOS, alternarItemNaMascara, alternarNaMascara, canaisDoGrupo, itemNoGrupo, itensDoGrupo, podeUsarDca, podeUsarMuteGroups, textoSelecionados } from "../dominio/grupos";
 import { idDca, idMuteGroup } from "../dominio/ids";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
-import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDoCanal, nomeDoGrupo, valorDe } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 
 type Tipo = "dca" | "mg";
@@ -22,6 +24,8 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
   const marcados = canaisDoGrupo(baixa, alta);
   const nome = tipo === "dca" ? `DCA ${k}` : `Grupo de mute ${k}`;
   const lido = estadoLido.value;
+  const titulo = nomeDoGrupo(tipo === "dca" ? "dca" : "mute", k);
+  const [renomear, setRenomear] = useState(false);
 
   const alternar = (canal: number) => {
     // A mesa faz a leitura-e-escrita da máscara; aqui a tela já mostra o resultado.
@@ -51,8 +55,13 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
   return (
     <section class="cartao">
       <header class="cartao-cabecalho">
-        <h2>Canais neste grupo</h2>
+        <h2>Canais de {titulo}</h2>
         <span class="suave">{textoSelecionados(marcados.length)}</span>
+        {admin.value && (
+          <Botao aria-label={`Renomear ${nome}`} onClick={() => setRenomear(true)}>
+            Renomear
+          </Botao>
+        )}
       </header>
       <div class="grade-canais" role="group" aria-label={`Canais do ${nome}`}>
         {Array.from({ length: CANAIS }, (_, i) => i + 1).map((c) => (
@@ -66,6 +75,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
       <Botao variante="perigo" disabled={!lido || marcados.length === 0} onClick={() => void limpar()}>
         Limpar este grupo
       </Botao>
+      {renomear && <RenomearGrupo tipo={tipo === "dca" ? "dca" : "mute"} k={k} aoFechar={() => setRenomear(false)} />}
     </section>
   );
 }
@@ -85,8 +95,8 @@ function FaixaGrupoDca({ n, editando, aoEditar }: { n: number; editando: boolean
   return (
     <li class={`faixa faixa-grupo${editando ? " faixa-selecionada" : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
-        <h2 class="faixa-titulo">DCA {n}</h2>
-        <span class="faixa-num">Grupo de volume</span>
+        <h2 class="faixa-titulo">{nomeDoGrupo("dca", n)}</h2>
+        <span class="faixa-num">{nomeDoGrupo("dca", n) === `DCA ${n}` ? "Grupo de volume" : `DCA ${n}`}</span>
       </div>
       <div class="faixa-fader">
         <Fader id={idDca(n, "fader")} rotulo={`Volume do DCA ${n}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!lido} />
@@ -123,30 +133,10 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
   const idAtivar = idMuteGroup(n, "ativar");
   const ativo = valorDe(idAtivar).value === 1; // 1 = grupo ativo (canais mutados)
   const canais = canaisDoGrupo(valorDe(idMuteGroup(n, "mask_baixa")).value, valorDe(idMuteGroup(n, "mask_alta")).value);
-  const extras = itensDoGrupo(valorDe(idMuteGroup(n, "mask_alta")).value, valorDe(idMuteGroup(n, "mask_aux")).value);
-
-  const alternar = async () => {
-    if (ativo) {
-      definir(idAtivar, 0); // desativar libera os canais, sem confirmação
-      mostrarAviso(`Grupo de mute ${n}: desativado`, "sucesso", 2000);
-      return;
-    }
-    // Ativar muta canais de verdade: pede confirmação com a lista do que vai calar.
-    const ok = await confirmar({
-      titulo: `Ativar grupo de mute ${n}?`,
-      texto: textoAtivarMuteGroup(n, canais, nomeDoCanal, extras.map((i) => i.rotulo)),
-      confirmar: "Ativar e mutar",
-      perigo: true,
-    });
-    if (!ok) return;
-    definir(idAtivar, 1);
-    mostrarAviso(`Grupo de mute ${n}: ativado (canais mutados)`, "sucesso", 2000);
-  };
-
   return (
     <li class={`faixa faixa-grupo${editando ? " faixa-selecionada" : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
-        <h2 class="faixa-titulo" aria-label={`Grupo de mute ${n}`}>Mute {n}</h2>
+        <h2 class="faixa-titulo" aria-label={`Grupo de mute ${n}`}>{nomeDoGrupo("mute", n)}</h2>
         <span class="faixa-num">{canais.length === 0 ? "nenhum canal" : `${canais.length} ${canais.length === 1 ? "canal" : "canais"}`}</span>
       </div>
       <p class="suave faixa-grupo-texto">Silencia juntos os canais do grupo.</p>
@@ -160,7 +150,7 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
           aria-pressed={ativo}
           aria-label={`Grupo ${n}: ${ativo ? "ativo (mutado)" : "inativo"}`}
           disabled={!estadoLido.value}
-          onClick={() => void alternar()}
+          onClick={() => void alternarGrupoMute(n)}
         >
           {ativo ? "ATIVO" : "Ativar"}
         </button>

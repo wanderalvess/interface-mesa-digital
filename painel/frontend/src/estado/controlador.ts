@@ -217,6 +217,13 @@ export async function renomearAux(aux: number, nome: string): Promise<void> {
   await api.renomearAux(aux, nome);
 }
 
+/** Renomeia um DCA ou grupo de mute: no servidor do PC ou, no modo direto, neste aparelho. */
+export async function renomearGrupo(tipo: "dca" | "mute", grupo: number, nome: string): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.renomearGrupo(tipo, grupo, nome);
+  if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
+  await api.renomearGrupo(tipo, grupo, nome);
+}
+
 /** A conexão está aberta agora? (Para não mostrar na tela um valor que não vai chegar à mesa.) */
 export function conexaoAberta(): boolean {
   return estadoWs.peek() === "aberto";

@@ -14,6 +14,7 @@ import { BotaoLimparSolo, BotaoMute, BotaoSolo } from "../componentes/BotoesMS";
 import { confirmar } from "../componentes/Confirmacao";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
+import { MutesDoMixer } from "../componentes/MutesDoMixer";
 import { LedsDinamica, MiniEq } from "../componentes/MiniEq";
 import { LedCompAux, MiniGeq } from "../componentes/MiniGeq";
 import { auxPermitidos } from "../dominio/retornos";
@@ -26,7 +27,7 @@ import { auxSelecionado, canalSelecionado, escolherVisaoMixer, silenciouTudo, vi
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { masterLigado } from "../estado/linkMaster";
-import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, valorDe } from "../estado/mesa";
+import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, nomeDoGrupo, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { seguindo } from "../estado/espelho";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
@@ -194,7 +195,7 @@ function FaixaDca({ k, noGrid = false }: { k: number; noGrid?: boolean }) {
     <div class={`faixa${noGrid ? ` faixa-dca faixa-dca-${k}` : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
         <span class="faixa-num"><span class="faixa-prefixo">DCA </span>{k}</span>
-        <span class="faixa-nome">Grupo</span>
+        <span class="faixa-nome">{nomeDoGrupo("dca", k) === `DCA ${k}` ? "Grupo" : nomeDoGrupo("dca", k)}</span>
       </div>
       <div class="faixa-fader">
         <Fader id={idDca(k, "fader")} rotulo={`Volume do DCA ${k}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={travado} />
@@ -369,6 +370,7 @@ export function Mixer() {
           )}
         </div>
       )}
+      {podeSilenciar && !somenteLeitura.value && <MutesDoMixer />}
       {baixa && largura >= 700 && (
         <div class="abas abas-segmento" role="group" aria-label="Tamanho dos canais">
           <button type="button" class="aba" aria-pressed={visaoMixer.value === "geral"} onClick={() => escolherVisaoMixer("geral")}>

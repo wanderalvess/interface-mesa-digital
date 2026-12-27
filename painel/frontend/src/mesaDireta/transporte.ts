@@ -4,7 +4,7 @@
 import type { EstadoWs } from "../api/ws";
 import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } from "../api/tipos";
 import { SocketSimulado } from "./simulador";
-import { lerNomes, nomeAux, nomeCanal } from "./nomes";
+import { lerNomes, nomeAux, nomeCanal, nomeGrupo } from "./nomes";
 import { CanalEmMedicaoError, ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
 import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
@@ -210,6 +210,12 @@ export class TransporteDireto {
   renomearAux(aux: number, nome: string): void {
     const r = nomeAux(aux, nome);
     this.op.aoMensagem({ tipo: "aux_renomeado", aux, nome: r.nome });
+  }
+
+  /** Renomeia um DCA ou grupo de mute (1..4) neste aparelho; vazio volta ao nome padrão. */
+  renomearGrupo(tipo: "dca" | "mute", grupo: number, nome: string): void {
+    const r = nomeGrupo(tipo, grupo, nome);
+    this.op.aoMensagem({ tipo: "grupo_renomeado", grupo_tipo: tipo, grupo, nome: r.nome });
   }
 
   private mudarEstado(novo: EstadoWs): void {
