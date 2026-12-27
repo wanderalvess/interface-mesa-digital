@@ -809,6 +809,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/grupo/nome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renomear Grupo
+         * @description Nome de um DCA ou grupo de mute (1..4), guardado no painel junto dos nomes de canal. Vazio volta ao padrão.
+         */
+        post: operations["renomear_grupo_api_grupo_nome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/info": {
         parameters: {
             query?: never;
@@ -1871,6 +1891,18 @@ export interface components {
         ComandoRenomearCena: {
             /** Novo Nome */
             novo_nome: string;
+        };
+        /** ComandoRenomearGrupo */
+        ComandoRenomearGrupo: {
+            /** Grupo */
+            grupo: number;
+            /** Nome */
+            nome: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "dca" | "mute";
         };
         /** ComandoSalvarCena */
         ComandoSalvarCena: {
@@ -3335,6 +3367,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    renomear_grupo_api_grupo_nome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoRenomearGrupo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

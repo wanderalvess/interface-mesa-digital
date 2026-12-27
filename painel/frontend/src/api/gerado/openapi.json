@@ -723,6 +723,34 @@
         "title": "ComandoRenomearCena",
         "type": "object"
       },
+      "ComandoRenomearGrupo": {
+        "properties": {
+          "grupo": {
+            "title": "Grupo",
+            "type": "integer"
+          },
+          "nome": {
+            "maxLength": 200,
+            "title": "Nome",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "dca",
+              "mute"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "grupo",
+          "nome"
+        ],
+        "title": "ComandoRenomearGrupo",
+        "type": "object"
+      },
       "ComandoSalvarCena": {
         "properties": {
           "nome": {
@@ -2603,6 +2631,43 @@
           }
         },
         "summary": "Obter Estado"
+      }
+    },
+    "/api/grupo/nome": {
+      "post": {
+        "description": "Nome de um DCA ou grupo de mute (1..4), guardado no painel junto dos nomes de canal. Vazio volta ao padrão.",
+        "operationId": "renomear_grupo_api_grupo_nome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComandoRenomearGrupo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renomear Grupo"
       }
     },
     "/api/info": {
