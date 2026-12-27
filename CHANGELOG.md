@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.21.0 - 2026-12-27
+
+- feat(app): Fone e solo acessível no app sem o PC, em Configurações > Mesa (modo de solo, limpar os solos e PRE/POST do fone). Falta conferir na mesa real.
+- feat(sistema): USB de gravação no painel do PC, em Sistema > Mesa (só administrador): o que cada trilha REC1–16 grava no computador e em qual canal entra o que ele toca. Abre só para olhar, a troca é liberada digitando SIM e nada vai para a mesa antes de Aplicar. Falta gravar um teste com som.
+- fix(fone): em Fone e solo, o modo de solo escolhido ("Um por vez" ou "Vários juntos") agora aparece em destaque; antes as duas opções ficavam iguais.
+
 ## 1.20.0 - 2026-12-23
 
 - fix(app): o botão (ou gesto) Voltar do Android fecha a janela aberta, volta para a tela anterior e, na tela inicial, só sai no segundo toque. Antes fechava o app em qualquer tela.

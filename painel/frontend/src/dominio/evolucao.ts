@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.21.0",
+    data: "2026-12-27",
+    titulo: "Fone e solo no app e USB de gravação",
+    itens: [
+      { estado: "conferir", texto: "Fone e solo também no app sem o PC, em Configurações > Mesa. Falta conferir na mesa real.", onde: "app" },
+      { estado: "conferir", texto: "USB de gravação em Sistema > Mesa (só administrador): o que cada trilha grava no computador e onde entra o que ele toca. Abre só para olhar; a troca é liberada digitando SIM. Falta gravar um teste com som.", onde: "pc" },
+    ],
+  },
+  {
     versao: "1.20.0",
     data: "2026-12-23",
     titulo: "Correções da revisão no celular",
@@ -298,8 +307,6 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
     data: "",
     titulo: "Em planejamento",
     itens: [
-      { estado: "proximo", texto: "Fone e solo também no app sem o PC.", onde: "app" },
-      { estado: "proximo", texto: "USB (REC IN e REC OUT) com trava de segurança, depois de testar uma gravação de verdade." },
       { estado: "proximo", texto: "Grupos de phantom (48 V) numa tela, com a mesma confirmação do 48 V do canal." },
       { estado: "proximo", texto: "Mostrar o número exato do firmware (hoje o painel sabe se é 1.0.3 ou mais novo, ou anterior)." },
       { estado: "proximo", texto: "Atualização de firmware pelo painel, só depois de existir forma de recuperação.", onde: "pc" },

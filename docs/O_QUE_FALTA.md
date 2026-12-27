@@ -23,6 +23,7 @@ Feita depois da revisão do celular deitado (1.18.2) e da nova tela de Mídia (1
 - [ ] **L11. Auto-atualização do app:** nunca testada de ponta a ponta (precisa de internet e de uma versão nova no GitHub).
 - [ ] **L13. Testar a 1.19.0 na mesa:** [ROTEIRO_TESTE_1_19_0.md](ROTEIRO_TESTE_1_19_0.md). Origem das melhorias: [MELHORIAS_AX_CONTROL.md](MELHORIAS_AX_CONTROL.md).
 - [ ] **L12. GEQ novo e retornos do firmware 1.0.3** com a mesa real; medidores de Master e FX.
+- [ ] **L14. 1.21.0 na mesa:** Fone e solo pelo app (modo de solo, limpar solos, PRE/POST) e USB de gravação pelo painel do PC (gravar um teste no computador com o mix em REC1 e REC2). Os dois ficaram em ramos separados desde 2026-12-19 e só entraram na versão principal em 2026-12-27.
 
 **Segurança (revisão de 2026-12-23, versão 1.19.1)**
 O que foi corrigido está no CHANGELOG da 1.19.1 e nos testes `painel/testes/test_seguranca.py`. Ficou para depois:

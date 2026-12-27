@@ -125,6 +125,9 @@
 .fone-modo { display: grid; gap: var(--esp-3); }
 .fone-modo .abas-segmento { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 .fone-modo .abas-segmento .aba { white-space: normal; text-align: left; }
+/* O modo escolhido é um "radio" (aria-checked), que o destaque das abas não cobre: sem isto não dá para ver qual está valendo. */
+.fone-modo .abas-segmento .aba[aria-checked="true"] { background: var(--cor-destaque); color: var(--on-destaque); }
+.fone-modo .abas-segmento .aba[aria-checked="true"] .suave { color: inherit; }
 .fone-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: var(--esp-2); margin: var(--esp-2) 0 var(--esp-4); }
 .fone-fonte { display: grid; gap: var(--esp-1); justify-items: center; min-height: 52px; padding: var(--esp-1); }
 .fone-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
