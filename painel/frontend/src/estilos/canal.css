@@ -4,10 +4,10 @@
 .abas-canais { flex-wrap: nowrap; overflow-x: auto; flex: 1; min-width: 0; }
 .abas-canais-linha { display: flex; align-items: center; gap: 0.4rem; }
 .botao.botao-seta { min-width: 44px; padding: 0; font-size: var(--txt-xl); line-height: 1; color: var(--texto-principal); }
-.abas-canais .aba { min-width: 44px; padding: 0 0.5rem; }
-.canal-colunas { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+.abas-canais .aba { min-width: 44px; padding: 0 var(--esp-2); }
+.canal-colunas { display: grid; gap: var(--esp-4); grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 900px) { .canal-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.canal-coluna { display: grid; gap: 1rem; align-content: start; }
+.canal-coluna { display: grid; gap: var(--esp-4); align-content: start; }
 /* tela larga e alta: o fader do canal fica à vista enquanto se mexe em EQ, dinâmica e envios */
 @media (min-width: 900px) and (min-height: 700px) {
   .canal-colunas { align-items: stretch; }
@@ -15,10 +15,10 @@
 }
 .canal-volume .faixa-fader .fader-vertical .fader { height: 260px; }
 .ajuste { display: grid; gap: 0.15rem; }
-.ajuste-topo { display: flex; justify-content: space-between; gap: 0.5rem; font-size: var(--txt-sm); }
+.ajuste-topo { display: flex; justify-content: space-between; gap: var(--esp-2); font-size: var(--txt-sm); }
 .ajuste-valor { font-family: var(--fonte-mono); }
 .linha-passos { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
-.linha-passos .botao { min-width: 48px; padding: 0 0.5rem; }
+.linha-passos .botao { min-width: 48px; padding: 0 var(--esp-2); }
 /* celular em pé: o rótulo vai para a linha de cima, senão o "+1" caía sozinho na linha de baixo */
 @media (max-width: 599px) { .linha-passos > span:first-child { flex-basis: 100%; } }
 
@@ -31,20 +31,20 @@
 }
 
 /* ---------- canal: faixa fixa à esquerda e seções em abas (padrão do AX Control), sem rolagem da página ---------- */
-.barra-canal { gap: 0.5rem 0.75rem; }
+.barra-canal { gap: var(--esp-2) var(--esp-3); }
 .barra-canal h1 { margin: 0; font-size: var(--txt-lg); }
 .barra-canal-abas { flex: 1 1 320px; min-width: 0; }
-.canal-fixo { flex: 1; min-height: 360px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0.75rem; }
+.canal-fixo { flex: 1; min-height: 360px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--esp-3); }
 .canal-fixo > .canal-volume { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; min-height: 0; }
 .canal-volume .faixa-fader { align-items: stretch; min-height: 0; }
 .canal-volume .faixa-fader .fader-vertical .fader { height: 100%; }
 .canal-volume .medidor-trilha { height: 100%; }
-.canal-secoes { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; }
+.canal-secoes { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; min-height: 0; }
 .canal-secoes > .abas { flex: none; }
 .canal-secao-conteudo { position: relative; flex: 1; min-height: 0; overflow: auto; }
-.canal-secao { display: none; gap: 0.75rem; align-content: start; }
+.canal-secao { display: none; gap: var(--esp-3); align-content: start; }
 .canal-secao.ativa { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
-.secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap: 1.5rem; }
+.secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap: var(--esp-5); }
 .secao-envios .cartao > h2 { grid-column: 1 / -1; }
 .secao-eq.ativa { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 899px) {
@@ -77,7 +77,7 @@
 @media (min-width: 600px) and (max-width: 899px) and (min-height: 521px) {
   .canal-fixo { grid-template-rows: minmax(220px, 28%) minmax(0, 1fr); }
   .canal-fixo > .canal-volume { grid-template-columns: auto auto; justify-content: center; align-items: stretch; column-gap: 3rem; }
-  .canal-volume .linha { flex-direction: column; align-self: center; gap: 0.75rem; }
+  .canal-volume .linha { flex-direction: column; align-self: center; gap: var(--esp-3); }
   .canal-volume .linha .botao { min-width: 11rem; min-height: 64px; font-size: var(--txt-lg); }
   .canal-volume .faixa-fader { justify-content: center; }
 }

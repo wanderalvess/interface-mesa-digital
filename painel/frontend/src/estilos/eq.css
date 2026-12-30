@@ -20,13 +20,13 @@
 .eq-ponto.ativa text { fill: #0b0d12; }
 .eq-ponto.desligada circle { stroke-dasharray: 3 3; stroke: var(--texto-secundario); }
 .eq-ponto-filtro circle { stroke: var(--borda-controle); }
-.leituras.leituras-linha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.leituras.leituras-linha { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-5); }
 
 /* ---------- GEQ ----------
    Fader próprio (componentes/Geq.tsx): a coluna inteira é a área de toque, a alça é larga (44 px) e o valor anda
    o quanto o dedo andou. Em pé quando cada coluna tem 46 px ou mais; senão, uma linha por banda (celular em pé). */
 .geq-grade { display: grid; }
-.geq-grade-v { grid-template-columns: 2.2rem repeat(15, minmax(0, 1fr)); gap: 0.25rem; height: clamp(240px, 48vh, 460px); }
+.geq-grade-v { grid-template-columns: 2.2rem repeat(15, minmax(0, 1fr)); gap: var(--esp-1); height: clamp(240px, 48vh, 460px); }
 .geq-grade-h { grid-template-columns: 1fr; gap: 0.1rem; }
 .geq-banda { display: grid; align-items: center; justify-items: center; min-width: 0; }
 .geq-banda-v { grid-template-rows: auto 1fr auto; gap: 0.35rem; height: 100%; }
@@ -67,7 +67,7 @@
 .geq-escala-trilha > span { position: absolute; right: 0.2rem; transform: translateY(50%); font-size: var(--txt-xs); font-variant-numeric: tabular-nums; color: var(--texto-secundario); }
 
 /* Editor em tela cheia (GEQ do retorno): as bandas usam toda a altura que sobrar. */
-.geq-tela { display: flex; flex-direction: column; gap: 0.75rem; height: 100%; min-height: 0; }
+.geq-tela { display: flex; flex-direction: column; gap: var(--esp-3); height: 100%; min-height: 0; }
 .geq-tela > .cartao-cabecalho { flex: none; }
 .geq-tela .geq-grade-v { flex: 1 1 auto; height: auto; min-height: 220px; }
 .geq-tela .geq-grade-h { overflow-y: auto; scrollbar-gutter: stable; padding-right: 0.35rem; }
@@ -76,7 +76,7 @@
 :root { --eq-banda-1: #e5484d; --eq-banda-2: #f08a24; --eq-banda-3: #e5c13a; --eq-banda-4: #3dd68c; --eq-banda-5: #3aa7e8; }
 .eq-bandas .aba { border-top: 3px solid var(--cor-banda, var(--borda-controle)); }
 .eq-bandas .aba[aria-selected="true"] { background: var(--cor-banda, var(--cor-destaque)); border-color: var(--cor-banda, var(--cor-destaque)); color: #0b0d12; }
-.eq-tela { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.eq-tela { display: grid; gap: var(--esp-4); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
   .eq-tela { grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); grid-template-areas: "curva abas" "curva banda"; align-items: start; }
   .eq-tela > .eq-curva-cartao { grid-area: curva; }
@@ -94,18 +94,18 @@
 
 /* ---------- EQ da saída: título, lado e bypass numa linha; quatro seções em abas (Paramétrico, GEQ, Compressor, Atraso e filtros).
    A página não rola: se uma seção passar da altura, rola só dentro dela. ---------- */
-.saida-topo { flex: none; display: flex; align-items: center; gap: 0.6rem 0.75rem; flex-wrap: wrap; }
+.saida-topo { flex: none; display: flex; align-items: center; gap: 0.6rem var(--esp-3); flex-wrap: wrap; }
 .saida-topo h1 { margin: 0 auto 0 0; font-size: var(--txt-lg); }
 .saida-topo .abas-segmento { flex: none; }
 .saida-secoes { flex: none; }
 .saida-corpo { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.saida-secao { display: none; gap: 0.75rem; align-content: start; }
+.saida-secao { display: none; gap: var(--esp-3); align-content: start; }
 .saida-secao.ativa { display: grid; grid-template-columns: minmax(0, 1fr); }
 .saida-curva .curva-eq { height: clamp(200px, 57vh, 600px); }
-.saida-banda { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.saida-banda { display: grid; gap: var(--esp-3); align-content: start; min-width: 0; }
 .saida-bandas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
 .saida-bandas .aba { min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
-.saida-leituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; margin: 0; }
+.saida-leituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--esp-2); margin: 0; }
 .cartao .saida-leituras .leitura { display: grid; gap: 0.1rem; padding: 0.55rem 0.7rem; background: var(--sup-poco); border-radius: 10px; }
 .cartao .saida-leituras dt { font-size: var(--txt-xs); color: var(--texto-secundario); }
 .cartao .saida-leituras dd { margin: 0; font-family: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -131,6 +131,6 @@
   .geq-tela > .cartao-cabecalho .suave { display: none; }
   .geq-tela .geq-grade-v { min-height: 0; }
   .geq-tela .geq-valor, .geq-tela .geq-freq { font-size: var(--txt-xs); }
-  .modal.modal-cheia .modal-topo { padding: 0.2rem 0.75rem 0; }
+  .modal.modal-cheia .modal-topo { padding: 0.2rem var(--esp-3) 0; }
   .modal.modal-cheia .modal-rodape { display: none; }
 }

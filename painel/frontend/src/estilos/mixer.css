@@ -5,10 +5,10 @@
 .tela-larga { max-width: none; }
 
 /* ---------- mixer ---------- */
-.mixer-topo { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.mixer-topo-acoes { margin-left: auto; display: flex; gap: 0.5rem; }
-.mixer-area { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; min-height: 0; }
-.faixas { display: flex; gap: 0.4rem; flex: 1; min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
+.mixer-topo { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; }
+.mixer-topo-acoes { margin-left: auto; display: flex; gap: var(--esp-2); }
+.mixer-area { display: flex; gap: var(--esp-2); align-items: stretch; min-width: 0; min-height: 0; }
+.faixas { display: flex; gap: 0.4rem; flex: 1; min-width: 0; overflow-x: auto; padding-bottom: var(--esp-1); }
 .faixas-todas { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); overflow: visible; }
 /* 12 canais por fileira; os 4 DCA ficam nas duas colunas da direita (antes sobrava uma coluna e o CH 13 subia para a 1ª fileira) */
 .faixas-todas .faixa-dca-1 { grid-column: 13; grid-row: 1; }
@@ -35,26 +35,26 @@
 .faixa-cabecalho-fixo { cursor: default; }
 .faixa-num { font-size: var(--txt-2xs); color: var(--texto-secundario); font-weight: 600; }
 .faixa-nome { font-size: var(--txt-xs); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.faixa-info { display: flex; gap: 0.25rem; font-size: var(--txt-2xs); color: var(--texto-secundario); align-items: center; }
-.selo-48v { padding: 0 0.25rem; border: 1px solid var(--cor-perigo-borda); color: var(--cor-perigo-suave); border-radius: 3px; font-weight: 700; }
+.faixa-info { display: flex; gap: var(--esp-1); font-size: var(--txt-2xs); color: var(--texto-secundario); align-items: center; }
+.selo-48v { padding: 0 var(--esp-1); border: 1px solid var(--cor-perigo-borda); color: var(--cor-perigo-suave); border-radius: 3px; font-weight: 700; }
 .faixa-fader { display: flex; justify-content: center; align-items: stretch; gap: 0.3rem; min-height: 0; }
 .faixa-fader .fader-bloco { height: 100%; min-height: 0; }
 .faixa-fader .fader-vertical .fader-trilho { flex: 1; min-height: 60px; }
 .faixa-fader .medidor { height: 100%; }
 .faixa-fader .medidor-trilha { flex: 1; }
 .faixa-fader .fader-vertical .fader { height: 100%; }
-.faixa-botoes { display: flex; gap: 0.25rem; justify-content: center; }
+.faixa-botoes { display: flex; gap: var(--esp-1); justify-content: center; }
 .botao-ms { min-width: 32px; min-height: 36px; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-principal); color: var(--texto-suave); font: inherit; font-weight: 700; cursor: pointer; }
 .botao-mute[aria-pressed="true"] { background: var(--cor-perigo); border-color: var(--cor-perigo); color: var(--on-perigo); }
 .botao-solo[aria-pressed="true"], .botao-ms[aria-pressed="true"]:not(.botao-mute) { background: var(--cor-aviso); border-color: var(--cor-aviso); color: var(--on-aviso); }
 .botao-ms:disabled { color: var(--desab-texto); background: var(--desab-bg); cursor: not-allowed; }
-.resumo-canal { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem 1rem; min-width: 0; margin-left: 0.5rem; }
+.resumo-canal { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--esp-2) var(--esp-4); min-width: 0; margin-left: var(--esp-2); }
 .resumo-canal strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* reserva o "Abrir canal": sem isto os botões de mute o empurram para baixo do "+ Visão" */
 .resumo-canal:has(button) { min-width: 8.75rem; }
 @media (max-width: 699px) {
-  .faixas { gap: 0.25rem; overflow-x: visible; }
-  .mixer-area { gap: 0.25rem; }
+  .faixas { gap: var(--esp-1); overflow-x: visible; }
+  .mixer-area { gap: var(--esp-1); }
   .faixa { min-width: 0; padding: 0.3rem 0.1rem; }
   .faixa-master { flex: 0 0 76px; }
   .faixa-fader { gap: 0.15rem; }
@@ -77,19 +77,19 @@
 /* ---------- mixer sem rolagem: tela de altura fixa (a página não rola, os faders esticam) ---------- */
 .app-fixo { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 /* relative: sem ele, um texto só para leitor de tela escapa da rolagem e a página toda passa a rolar */
-.app-fixo > .conteudo { position: relative; flex: 1; min-height: 0; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; overflow: auto; }
-.tela-mixer, .tela-fixa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; max-width: none; margin: 0; }
+.app-fixo > .conteudo { position: relative; flex: 1; min-height: 0; padding: var(--esp-2) var(--esp-3); display: flex; flex-direction: column; overflow: auto; }
+.tela-mixer, .tela-fixa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--esp-2); max-width: none; margin: 0; }
 .tela-mixer > .mixer-topo { flex: none; flex-wrap: nowrap; }
-.barra-fixa { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.barra-fixa { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .tela-mixer > .mixer-linha-abas > .abas { flex: none; }
 .tela-mixer > .mixer-area { flex: 1; min-height: 320px; }
 .tela-mixer .faixas { padding-bottom: 0; }
 .tela-mixer .faixa-master { align-self: stretch; }
 .tela-mixer .faixa-cabecalho { min-height: 40px; }
 @media (max-width: 899px) {
-  .app-fixo .topo { padding: 0.35rem 0.75rem; gap: 0.5rem; }
+  .app-fixo .topo { padding: 0.35rem var(--esp-3); gap: var(--esp-2); }
   .app-fixo .topo-cena { display: none; }
-  .app-fixo .menu { padding: 0.2rem 0.5rem; }
+  .app-fixo .menu { padding: 0.2rem var(--esp-2); }
   .tela-mixer .resumo-detalhe { display: none; }
   .tela-mixer > .mixer-topo { gap: 0.35rem; }
 }
@@ -97,7 +97,7 @@
 /* ---------- mixer detalhado (como a mesa): 8 canais, cada um com ganho, 48 V, M, S, pan e todos os envios ---------- */
 .faixas-det { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 0.4rem; overflow: visible; }
 .faixa-det { display: grid; grid-template-columns: 52px minmax(86px, 1fr) minmax(118px, 1.35fr); gap: 0.4rem; min-height: 0; min-width: 0; padding: 0.4rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
-.det-fader { display: flex; align-items: stretch; justify-content: center; gap: 0.25rem; min-height: 0; }
+.det-fader { display: flex; align-items: stretch; justify-content: center; gap: var(--esp-1); min-height: 0; }
 .det-fader .fader-bloco { height: 100%; min-height: 0; }
 .det-fader .fader-vertical .fader { height: 100%; }
 .det-fader .fader-vertical .fader-trilho { flex: 1; min-height: 50px; }
@@ -109,7 +109,7 @@
 .det-nome { display: grid; justify-items: center; gap: 0; width: 100%; min-height: 40px; padding: 0.15rem 0.3rem; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-principal); color: inherit; font: inherit; cursor: pointer; }
 .det-nome small { font-size: var(--txt-2xs); color: var(--texto-secundario); }
 .det-nome strong { font-size: var(--txt-sm); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.det-botoes { display: flex; gap: 0.25rem; }
+.det-botoes { display: flex; gap: var(--esp-1); }
 .det-botoes .botao-ms { flex: 1; min-width: 0; padding: 0; }
 .botao-48v[aria-pressed="true"] { background: var(--cor-perigo-bg); border-color: var(--cor-perigo-borda); color: var(--cor-perigo-suave); }
 .ajuste-mini .ajuste { gap: 0; }
@@ -119,7 +119,7 @@
 .ajuste-mini .fader::-webkit-slider-runnable-track { height: 5px; }
 .det-envios { display: grid; grid-auto-rows: minmax(13px, 1fr); gap: 1px; min-height: 0; min-width: 0; align-content: stretch; }
 .det-envio { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); align-items: center; gap: 0.2rem; min-height: 0; }
-.det-envio-grupo { margin-top: 0.25rem; }
+.det-envio-grupo { margin-top: var(--esp-1); }
 .det-envio-nome { font-size: var(--txt-2xs); color: var(--texto-secundario); text-align: right; }
 .det-envio .fader-bloco { gap: 0; }
 .det-envio .fader-valor, .det-envio .fader-marcas { display: none; }
@@ -127,7 +127,7 @@
 .det-envio .fader { height: 14px; }
 .det-envio .fader::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -3px; }
 .det-envio .fader::-webkit-slider-runnable-track { height: 4px; }
-.faixa-medidores { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: clamp(48px, 9vh, 96px); padding: 0.25rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
+.faixa-medidores { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: clamp(48px, 9vh, 96px); padding: var(--esp-1); background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
 .med-celula { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .med-num { font-size: var(--txt-2xs); color: var(--texto-suave); line-height: 1; }
 .med-selecionada .med-num { color: var(--texto-principal); font-weight: 700; }
@@ -140,7 +140,7 @@
 
 /* tela cheia: abas de grupos de canais e barra de ações na mesma linha (como o topo do app original), só em tela larga */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
-  .app-cheia .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; }
+  .app-cheia .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem var(--esp-2); }
   .app-cheia .tela-mixer > .mixer-linha-abas > .abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
   .app-cheia .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; }
   .app-cheia .tela-mixer > .mixer-area { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
@@ -161,8 +161,8 @@
 
 /* Master com L e R separados e faixas de AUX no mixer */
 .faixa-master-lr { min-width: 0; }
-.master-par { display: flex; flex: 1; min-height: 0; gap: 0.25rem; }
-.master-lado { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; min-height: 0; gap: 0.25rem; }
+.master-par { display: flex; flex: 1; min-height: 0; gap: var(--esp-1); }
+.master-lado { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; min-height: 0; gap: var(--esp-1); }
 .master-lado .faixa-fader { flex: 1; min-height: 0; }
 .master-letra { font-weight: 700; font-size: var(--txt-xs); }
 
@@ -194,7 +194,7 @@
    Antes a moldura comia ~235 px de 768 e o fader do mixer geral ficava com ~75 px de curso; agora ganha ~100 px por fileira.
    A tela cheia já fazia isso (regra acima); aqui vale também fora dela. Cena e detalhes do canal já aparecem em outro lugar. */
 @media (min-width: 1100px) {
-  .app:not(.app-cheia) .topo { padding-block: 0.25rem; }
+  .app:not(.app-cheia) .topo { padding-block: var(--esp-1); }
   .app:not(.app-cheia) .topo-marca, .app:not(.app-cheia) .topo .botao, .app:not(.app-cheia) .topo .tema-botao { min-height: 38px; }
   .app:not(.app-cheia) .menu { padding-block: 0.2rem; }
   .app:not(.app-cheia) .menu .aba, .app:not(.app-cheia) .menu button { min-height: 38px; }
@@ -205,7 +205,7 @@
    baixo do "+ Visão", e a barra volta a quebrar em duas linhas. A segunda coluna reserva o "Abrir canal" e as ações; com nomes
    longos nos grupos, quem encolhe são os botões de mute. */
 @media (min-width: 1440px) {
-  .app:not(.app-cheia) .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(25rem, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; }
+  .app:not(.app-cheia) .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(25rem, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem var(--esp-2); }
   .app:not(.app-cheia) .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; }
   .app:not(.app-cheia) .tela-mixer > .mixer-linha-abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
   .app:not(.app-cheia) .tela-mixer > .mixer-area { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
@@ -249,33 +249,33 @@
   .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader::-webkit-slider-thumb { width: 28px; height: 14px; margin-left: -9px; border-radius: 4px; }
   .tela-mixer .faixas-todas .faixa-fader .fader-vertical .fader::-moz-range-thumb { width: 28px; height: 14px; border-radius: 4px; }
   /* a escolha Todos/Grandes e o Silenciar tudo precisam caber na mesma linha das abas */
-  .tela-mixer .mixer-linha-abas .abas-segmento .aba { padding-inline: 0.5rem; font-size: var(--txt-xs); }
+  .tela-mixer .mixer-linha-abas .abas-segmento .aba { padding-inline: var(--esp-2); font-size: var(--txt-xs); }
   .tela-mixer .mixer-linha-abas .abas:not(.abas-segmento) .aba { padding-inline: 0.55rem; }
   .tela-mixer > .mixer-topo .mixer-topo-acoes .botao { padding-inline: 0.6rem; white-space: nowrap; }
   /* com a trilha lateral não há botão flutuante: a margem de 8rem reservada para ele jogava as abas para a direita e empurrava o Silenciar tudo para fora */
   .app-cheia.app-barra .tela-mixer > .mixer-linha-abas > .abas { margin-left: 0; }
   /* abas e "Silenciar tudo" na mesma linha sem cortar: o botão fica com a largura dele e as abas se apertam (e rolam só se ainda faltar) */
   .app-cheia .tela-mixer { grid-template-columns: minmax(0, 1fr) auto; }
-  .app-cheia .tela-mixer > .mixer-linha-abas { min-width: 0; gap: 0.25rem; flex-wrap: nowrap; }
+  .app-cheia .tela-mixer > .mixer-linha-abas { min-width: 0; gap: var(--esp-1); flex-wrap: nowrap; }
   .app.app-cheia .tela-mixer > .mixer-linha-abas > .abas:not(.abas-segmento) { flex: 0 1 auto; min-width: 0; gap: 0.2rem; }
   .app.app-cheia .tela-mixer > .mixer-linha-abas > .abas:not(.abas-segmento) .aba { min-width: 0; padding-inline: 0.3rem; font-size: var(--txt-xs); }
   .app.app-cheia .tela-mixer > .mixer-linha-abas .abas-segmento .aba { min-width: 0; padding-inline: 0.35rem; font-size: var(--txt-xs); }
-  .app.app-cheia .tela-mixer > .mixer-topo .mixer-topo-acoes .botao { padding-inline: 0.5rem; }
+  .app.app-cheia .tela-mixer > .mixer-topo .mixer-topo-acoes .botao { padding-inline: var(--esp-2); }
   .tela-mixer .faixa-det .fader-vertical .fader-valor, .tela-mixer .faixas:not(.faixas-todas) .faixa .fader-valor { font-size: var(--txt-2xs); letter-spacing: -0.02em; }
 }
 
 /* Gerador de sinal (Medição) */
-.gerador-destinos { border: 1px solid var(--borda-suave); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
-.gerador-destinos legend { padding: 0 0.25rem; font-size: var(--txt-sm); color: var(--texto-secundario); }
+.gerador-destinos { border: 1px solid var(--borda-suave); border-radius: 8px; padding: var(--esp-2) var(--esp-3); margin: var(--esp-3) 0; display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); }
+.gerador-destinos legend { padding: 0 var(--esp-1); font-size: var(--txt-sm); color: var(--texto-secundario); }
 .gerador-destino { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px; }
-.gerador-acoes { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.gerador-acoes { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
 
 /* Faixa de DCA na grade de 24 canais: ON/OFF e S dividem a mesma largura do M e S; "OFF" só cabe com letra menor e um pouco mais de espaço */
 .tela-mixer .faixas-todas .faixa .faixa-botoes .botao-ms.botao-dca { font-size: var(--txt-xs); padding-inline: 0; }
 .tela-mixer .faixas-todas .faixa[class*="faixa-dca-"] .faixa-botoes { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 
 /* Grupos de mute na linha das abas: quatro botões sempre à mão, sem ocupar outra linha quando cabe. */
-.mixer-mutes { display: flex; flex: 0 1 auto; gap: 0.25rem; min-width: 0; margin-left: auto; }
+.mixer-mutes { display: flex; flex: 0 1 auto; gap: var(--esp-1); min-width: 0; margin-left: auto; }
 .mixer-mutes + .abas-segmento { margin-left: 0; }
 .mixer-mutes .mixer-mute { min-width: 0; max-width: 8rem; min-height: 36px; padding: 0 0.6rem; font-size: var(--txt-xs); }
 .mixer-mutes .mixer-mute span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

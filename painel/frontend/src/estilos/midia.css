@@ -58,11 +58,11 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .tela-midia { gap: var(--esp-2); }
   .midia-cabecalho p { display: none; }
-  .midia-fonte-botao { min-height: 44px; padding: 0.25rem 0.6rem; }
+  .midia-fonte-botao { min-height: 44px; padding: var(--esp-1) 0.6rem; }
   .midia-fonte-resumo { display: none; }
   .midia-fonte-botao svg { grid-row: 1; }
   .midia-corpo { gap: var(--esp-2); }
-  .tela-midia .cartao { padding: 0.5rem 0.7rem; gap: 0.4rem; }
+  .tela-midia .cartao { padding: var(--esp-2) 0.7rem; gap: 0.4rem; }
   .tela-midia .cartao-cabecalho h2 { font-size: var(--txt-md); margin: 0; }
   .midia-transporte .botao { min-height: 44px; }
   .midia-secundarios .botao { min-height: 36px; padding-inline: 0.55rem; font-size: var(--txt-xs); }
@@ -71,7 +71,7 @@
   .midia-som .midia-dica { display: none; }
   .midia-som-acoes { flex-wrap: nowrap; }
   .midia-som-acoes .botao { flex: 1 1 0; min-width: 0; padding-inline: 0.4rem; }
-  .tela-midia .medidores-par { gap: 0.25rem 0.6rem; }
+  .tela-midia .medidores-par { gap: var(--esp-1) 0.6rem; }
   .midia-gravador-centro { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: var(--esp-3); }
   .midia-gravador .cronometro { font-size: var(--txt-2xl); }
   .midia-gravar { min-height: 48px; width: 100%; }

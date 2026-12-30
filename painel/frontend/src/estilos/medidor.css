@@ -20,4 +20,4 @@
 .medidor-deitado .medidor-barra { transform-origin: left; transform: scaleX(0); }
 .medidor-deitado .medidor-pico { top: 0; bottom: 0; left: 0; width: 2px; height: auto; right: auto; }
 .medidor-deitado .medidor-texto { min-width: 5em; text-align: right; }
-.medidores-par { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: center; }
+.medidores-par { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem var(--esp-3); align-items: center; }

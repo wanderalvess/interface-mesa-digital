@@ -1,7 +1,7 @@
 /* Retornos: AUX escolhido e faders de envio de todos os canais. Só variáveis de tokens.css. */
 
 /* ---------- retornos: AUX escolhido + faders de envio de todos os canais numa fileira (padrão da mesa e do AX Control) ---------- */
-.retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: 0.5rem; min-width: 0; }
+.retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: var(--esp-2); min-width: 0; }
 .faixa-aux { flex: 0 0 132px; background: var(--bg-card-hover); }
 .faixa-aux-acoes { display: grid; gap: 0.3rem; justify-items: stretch; }
 .faixa-aux-acoes .botao { min-height: 44px; padding: 0 0.4rem; font-size: var(--txt-sm); }
@@ -12,7 +12,7 @@
 .faixa-envio .fader-valor { font-size: var(--txt-2xs); min-width: 0; }
 .faixa-envio .botao-pre-pos { align-self: center; justify-self: center; }
 /* botão que abre a lista de músicos; fica à direita e chama a atenção quando alguém está pedindo para entrar */
-.botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: 0.5rem; }
+.botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: var(--esp-2); }
 .botao.botao-musicos-pedindo { background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); box-shadow: inset 0 0 0 1px var(--cor-aviso-borda); }
 .monitor-pessoal.cartao { padding: 0; border: 0; background: none; box-shadow: none; }
 @media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
@@ -73,7 +73,7 @@
   .retornos-fixo { min-height: 360px; }
   .faixas-envios {
     display: flex; gap: 0.35rem; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: 0.25rem;
+    scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--esp-1);
   }
   .faixa-envio { flex: 0 0 4.1rem; min-width: 4.1rem; scroll-snap-align: start; padding: 0.3rem 0.2rem; }
   .faixa-envio .faixa-cabecalho { min-height: 96px; }
@@ -101,14 +101,14 @@
 .solo-automatico { display: flex; align-items: center; gap: var(--esp-1); font-size: var(--txt-xs); color: var(--texto-suave); cursor: pointer; min-height: var(--altura-min-toque); }
 
 /* Botão do GEQ do retorno: o nome e a miniatura da curva, para ver de longe se tem EQ e abrir o editor grande. */
-.botao-geq-aux { display: inline-flex; flex-direction: column; align-items: stretch; gap: 0.25rem; padding-block: 0.4rem; }
+.botao-geq-aux { display: inline-flex; flex-direction: column; align-items: stretch; gap: var(--esp-1); padding-block: 0.4rem; }
 .botao-geq-aux .mini-geq { width: 100%; height: 22px; }
 /* Coluna do retorno é estreita: os nomes dos botões quebram em duas linhas em vez de serem cortados. */
 .faixa-aux-acoes .botao { white-space: normal; line-height: 1.2; text-align: center; }
 
 /* Tirar um canal só deste retorno e repor no mesmo nível. Não usa o vermelho do mute nem o azul do PRE:
    fora do retorno, a faixa apaga e o botão fica claro, com o nível que volta. */
-.faixa-envio-botoes { display: grid; grid-template-columns: minmax(0, 4rem); justify-content: center; gap: 0.25rem; min-width: 0; }
+.faixa-envio-botoes { display: grid; grid-template-columns: minmax(0, 4rem); justify-content: center; gap: var(--esp-1); min-width: 0; }
 /* nas 25 faixas do tablet a coluna tem menos de 44 px: o botão usa a largura da faixa, sem passar por cima da vizinha */
 .faixa-envio .faixa-envio-botoes > button { width: 100%; min-width: 0; padding-inline: 0; font-size: var(--txt-2xs); }
 .botao-tirar-envio { display: grid; align-content: center; justify-items: center; gap: 1px; min-height: 44px; padding-block: 0; border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); background: transparent; color: var(--texto-suave); font: inherit; font-size: var(--txt-xs); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
@@ -123,7 +123,7 @@
   .faixa-envio .faixa-envio-botoes > button { min-height: 34px; }
   /* Meu retorno: sem o piso de 360px e com o título mais justo, o fader inteiro e o botão Tirar cabem sem rolar a tela */
   .meu-retorno .retornos-fixo { min-height: 215px; }
-  .barra-meu-retorno { flex-wrap: nowrap; gap: 0.5rem; }
+  .barra-meu-retorno { flex-wrap: nowrap; gap: var(--esp-2); }
   .barra-meu-retorno .abas { flex: none; flex-wrap: nowrap; }
   .barra-meu-retorno h1 { font-size: var(--txt-md); line-height: 1.2; margin: 0; }
   .barra-meu-retorno .suave { display: block; font-size: var(--txt-xs); line-height: 1.25; }

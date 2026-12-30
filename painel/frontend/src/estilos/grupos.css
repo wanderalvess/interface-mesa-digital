@@ -1,7 +1,7 @@
 /* Grupos: faixas de DCA e de mute e grade de canais do grupo. Só variáveis de tokens.css. */
 
 /* ---------- grupos: 4 faixas (DCA ou mute) lado a lado + grade de canais do grupo escolhido ---------- */
-.grupos-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: minmax(320px, 46%) minmax(0, 1fr); gap: 0.75rem; align-items: stretch; }
+.grupos-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: minmax(320px, 46%) minmax(0, 1fr); gap: var(--esp-3); align-items: stretch; }
 .faixas-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-height: 0; }
 .faixa-grupo { grid-template-rows: auto minmax(0, 1fr) auto; }
 .faixa-titulo { margin: 0; font-size: var(--txt-md); text-align: center; }
@@ -24,7 +24,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .grupos-fixo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; }
-  .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem; }
+  .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--esp-1); }
   .grupos-fixo .canal-grupo { min-height: 34px; font-size: var(--txt-xs); padding: 0; }
 }
 

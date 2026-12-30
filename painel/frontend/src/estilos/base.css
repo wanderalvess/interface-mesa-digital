@@ -34,7 +34,7 @@ h3 {
 }
 h1 { font-size: var(--txt-xl); }
 h2 { font-size: var(--txt-lg); }
-p { margin: 0 0 0.75rem; }
+p { margin: 0 0 var(--esp-3); }
 small, .suave { color: var(--texto-secundario); }
 a { color: var(--cor-destaque-fg); }
 :focus-visible {
@@ -53,7 +53,7 @@ a { color: var(--cor-destaque-fg); }
 /* ---------- botões ---------- */
 .botao {
   min-height: var(--altura-min-toque);
-  padding: 0 1rem;
+  padding: 0 var(--esp-4);
   border: 1px solid var(--borda-controle);
   border-radius: var(--raio-btn);
   background: var(--bg-card);
@@ -82,9 +82,9 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
 .campo-caixa {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--esp-2);
   min-height: var(--altura-min-toque);
-  padding: 0 0.75rem;
+  padding: 0 var(--esp-3);
   background: var(--bg-card);
   border: 1px solid var(--borda-controle);
   border-radius: var(--raio-btn);
@@ -118,7 +118,7 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.25rem 0.65rem;
+  padding: var(--esp-1) 0.65rem;
   border: 1px solid var(--borda-suave);
   border-radius: 999px;
   background: var(--bg-card);
@@ -142,14 +142,14 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
   pointer-events: none;
   z-index: 100;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--esp-2);
   max-width: min(92vw, 380px);
 }
 .aviso {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--esp-3);
   padding: 0.7rem 0.9rem;
   background: var(--bg-modal);
   border: 1px solid var(--borda-suave);
@@ -169,13 +169,13 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
   z-index: 90;
   display: grid;
   place-items: center;
-  padding: 1rem;
+  padding: var(--esp-4);
   background: rgb(0 0 0 / 0.6);
   overflow-y: auto;
 }
 /* Celular: o modal sobe para o topo, assim o teclado não cobre o campo nem o botão Salvar. */
 @media (max-width: 600px) {
-  .modal-fundo { place-items: start center; padding-top: 0.5rem; }
+  .modal-fundo { place-items: start center; padding-top: var(--esp-2); }
 }
 .modal {
   display: flex;
@@ -193,11 +193,11 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
 /* Tela cheia (editor do GEQ do retorno): ocupa tudo, sem borda; o corpo não rola, quem rola é o conteúdo. */
 .modal-fundo.modal-fundo-cheio { padding: 0; place-items: stretch; overflow: hidden; }
 .modal.modal-cheia { width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; border: 0; }
-.modal.modal-cheia .modal-corpo { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
-.modal-topo { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 1rem 1rem 0.5rem; }
+.modal.modal-cheia .modal-corpo { display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(var(--esp-3) + env(safe-area-inset-bottom, 0px)); }
+.modal-topo { flex: none; display: flex; align-items: center; justify-content: space-between; padding: var(--esp-4) var(--esp-4) var(--esp-2); }
 .modal-fechar { border: 0; background: transparent; color: var(--texto-secundario); cursor: pointer; display: grid; min-width: 36px; min-height: 36px; place-items: center; }
-.modal-corpo { padding: 0.5rem 1rem 1rem; overflow: auto; flex: 1 1 auto; }
-.modal-rodape { flex: none; display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1rem 1rem; border-top: 1px solid var(--borda-suave); }
+.modal-corpo { padding: var(--esp-2) var(--esp-4) var(--esp-4); overflow: auto; flex: 1 1 auto; }
+.modal-rodape { flex: none; display: flex; justify-content: flex-end; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4) var(--esp-4); border-top: 1px solid var(--borda-suave); }
 
 /* ---------- casca do app ---------- */
 .app { min-height: 100%; min-height: 100dvh; display: flex; flex-direction: column; } /* 100dvh: em telas curtas (Mídia, Sistema) a barra de baixo no celular não sobe junto com o conteúdo */
@@ -205,18 +205,18 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
 .topo {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--esp-3);
   flex-wrap: wrap;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem var(--esp-4);
   background: var(--bg-header);
   border-bottom: 1px solid var(--borda-suave);
 }
 .topo-marca { font-weight: 700; margin-right: auto; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; min-height: var(--altura-min-toque); }
 .menu {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--esp-1);
   overflow-x: auto;
-  padding: 0.4rem 1rem;
+  padding: 0.4rem var(--esp-4);
   background: var(--bg-nav);
   border-bottom: 1px solid var(--borda-suave);
   /* rola com o dedo ou a roda, sem a barra nativa; a borda esmaecida avisa que tem mais itens */
@@ -240,13 +240,13 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
   cursor: pointer;
 }
 .menu-item[aria-current="page"] { color: var(--texto-principal); border-bottom-color: var(--cor-destaque); font-weight: 600; }
-.conteudo { padding: 1rem; display: grid; gap: 1rem; align-content: start; }
-.cartao { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-.cartao dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+.conteudo { padding: var(--esp-4); display: grid; gap: var(--esp-4); align-content: start; }
+.cartao { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: var(--esp-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.cartao dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-1) var(--esp-4); margin: 0; }
 .cartao dt { color: var(--texto-secundario); }
 .cartao dd { margin: 0; font-family: var(--fonte-mono); }
-.linha { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.entrada-provisoria { max-width: 360px; margin: 3rem auto; display: grid; gap: 1rem; padding: 0 1rem; }
+.linha { display: flex; flex-wrap: wrap; gap: var(--esp-2); align-items: center; }
+.entrada-provisoria { max-width: 360px; margin: 3rem auto; display: grid; gap: var(--esp-4); padding: 0 var(--esp-4); }
 select.seletor, input.entrada-texto {
   min-height: var(--altura-min-toque);
   padding: 0 0.6rem;
@@ -256,7 +256,7 @@ select.seletor, input.entrada-texto {
   border-radius: var(--raio-btn);
   font: inherit;
 }
-input.entrada-texto { padding: 0 0.75rem; min-width: 0; flex: 1 1 12rem; }
+input.entrada-texto { padding: 0 var(--esp-3); min-width: 0; flex: 1 1 12rem; }
 input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outline-offset: 1px; }
 
 /* seletor de tema: botão com amostra de cor e menu (nada de lista nativa do navegador) */
@@ -285,21 +285,21 @@ input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outlin
 
 /* tela cheia (modo palco): sem cabeçalho; uma barra fina com as telas, a conexão e a cena; o conteúdo usa o máximo */
 .botao-tela-cheia { display: inline-flex; align-items: center; gap: 0.4rem; }
-.barra-cheia { display: flex; align-items: center; gap: 0.5rem; background: var(--bg-nav); border-bottom: 1px solid var(--borda-suave); padding-right: 0.5rem; }
-.barra-cheia .menu { flex: 1; min-width: 0; border-bottom: 0; padding: 0.15rem 0.5rem; background: transparent; }
-.barra-cheia-acoes { flex: none; display: flex; align-items: center; gap: 0.5rem; }
+.barra-cheia { display: flex; align-items: center; gap: var(--esp-2); background: var(--bg-nav); border-bottom: 1px solid var(--borda-suave); padding-right: var(--esp-2); }
+.barra-cheia .menu { flex: 1; min-width: 0; border-bottom: 0; padding: 0.15rem var(--esp-2); background: transparent; }
+.barra-cheia-acoes { flex: none; display: flex; align-items: center; gap: var(--esp-2); }
 .app-cheia > .conteudo { padding: 0.3rem 0.4rem; }
 .app-cheia .tela-mixer > .mixer-topo .resumo-canal { display: none; }
 .app-cheia .botao, .app-cheia .aba { min-height: 44px; }
 /* celular deitado: pouca altura, mantém o compacto (o desenho pede 44 px nos demais) */
 @media (orientation: landscape) and (max-height: 520px) { .app-cheia .botao, .app-cheia .aba { min-height: 38px; } }
 @media (max-width: 899px) { .botao-tela-cheia-texto { display: none; } }
-@media (max-width: 899px) { .barra-cheia-acoes .etiqueta { display: none; } .barra-cheia { gap: 0.25rem; } .barra-cheia-acoes { gap: 0.25rem; } }
+@media (max-width: 899px) { .barra-cheia-acoes .etiqueta { display: none; } .barra-cheia { gap: var(--esp-1); } .barra-cheia-acoes { gap: var(--esp-1); } }
 
 /* menu de telas do celular na tela cheia: botão com a tela atual + lista (sem rolagem lateral) */
 .menu-compacto { position: relative; flex: 1; min-width: 0; padding-left: 0.4rem; }
-.menu-compacto-botao { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 38px; padding: 0 0.8rem; font-weight: 700; }
-.menu-compacto-lista { position: absolute; left: 0.4rem; top: calc(100% + 0.35rem); z-index: 60; display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 0.35rem; width: min(92vw, 340px); padding: 0.5rem; background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); }
+.menu-compacto-botao { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 38px; padding: 0 0.8rem; font-weight: 700; }
+.menu-compacto-lista { position: absolute; left: 0.4rem; top: calc(100% + 0.35rem); z-index: 60; display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 0.35rem; width: min(92vw, 340px); padding: var(--esp-2); background: var(--bg-modal); border: 1px solid var(--borda-suave); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); }
 .menu-compacto-item { min-height: 44px; justify-content: center; }
 .menu-compacto-item[aria-current="page"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
 
@@ -313,15 +313,15 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .chip-pedidos { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; padding: 0 0.7rem 0 0.35rem; border: 1px solid var(--cor-aviso-borda); border-radius: 999px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); font: inherit; font-size: var(--txt-sm); cursor: pointer; }
 .chip-numero { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 0.3rem; border-radius: 999px; background: var(--cor-aviso); color: var(--on-aviso); font-weight: 700; }
 @media (max-width: 899px) { .chip-texto { display: none; } .chip-pedidos { padding-right: 0.35rem; } }
-.titulo-secao { margin: 0.5rem 0 0; font-size: var(--txt-md); }
+.titulo-secao { margin: var(--esp-2) 0 0; font-size: var(--txt-md); }
 .passos-reconectar { list-style: decimal; }
 .passos-reconectar li::marker { color: var(--texto-secundario); font-weight: 600; }
 
 /* Celular em pé: a barra do topo não cabe com selo + som + tema; o selo sai (o estado aparece no Mixer/aviso). */
 @media (max-width: 520px) {
   .barra-cheia-acoes .selo, .barra-cheia-acoes [class^="selo"] { display: none; }
-  .barra-cheia-acoes .som-demo { gap: 0.25rem; }
-  .barra-cheia-acoes .som-demo-botao { padding: 0 0.5rem; font-size: var(--txt-xs); }
+  .barra-cheia-acoes .som-demo { gap: var(--esp-1); }
+  .barra-cheia-acoes .som-demo-botao { padding: 0 var(--esp-2); font-size: var(--txt-xs); }
   .barra-cheia-acoes .som-demo-volume { width: 3.5rem; }
   /* o menu com nome comprido (Configurações) não pode passar por cima do botão de som */
   .menu-compacto { flex: 0 1 auto; min-width: 0; }
@@ -336,12 +336,12 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .protecao-canal { justify-content: center; }
 
 /* Copiar para vários canais */
-.copia-grupo { border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: 0.5rem 0.75rem; margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }
+.copia-grupo { border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: var(--esp-2) var(--esp-3); margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }
 .copia-grupo legend { font-weight: 600; padding: 0 0.3rem; }
-.copia-opcao { display: flex; gap: 0.5rem; align-items: flex-start; min-height: 2rem; }
+.copia-opcao { display: flex; gap: var(--esp-2); align-items: flex-start; min-height: 2rem; }
 
 /* QR Code do endereço do painel */
-.como-qr { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.como-qr { display: flex; gap: var(--esp-3); align-items: center; flex-wrap: wrap; }
 .qr-codigo { border-radius: var(--raio-card); flex: none; }
 .chip-seguindo { background: var(--cor-aviso); color: var(--on-aviso); border-color: var(--cor-aviso); }
 
@@ -352,7 +352,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .barra-inferior-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra-inferior-item[aria-current="page"] { color: var(--cor-destaque-fg); border-top-color: var(--cor-destaque); background: var(--cor-destaque-bg); }
 .folha-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55); }
-.folha { position: absolute; left: 0; right: 0; bottom: calc(var(--altura-nav-rodape) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 1rem; background: var(--bg-modal); border-top: 1px solid var(--borda-controle); border-radius: 16px 16px 0 0; max-height: 70dvh; overflow-y: auto; }
+.folha { position: absolute; left: 0; right: 0; bottom: calc(var(--altura-nav-rodape) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); padding: var(--esp-4); background: var(--bg-modal); border-top: 1px solid var(--borda-controle); border-radius: 16px 16px 0 0; max-height: 70dvh; overflow-y: auto; }
 .folha-item { min-height: 56px; justify-content: center; font-size: var(--txt-md); }
 .folha-item[aria-current="page"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
 
@@ -368,9 +368,9 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
   .folha-item { min-height: 44px; }
   /* a trilha tirou 64 px de largura: abas e botões do mixer ficam um pouco mais justos para caberem na mesma linha */
   .app-barra .tela-mixer .aba, .app-barra .tela-mixer .mixer-topo .botao { padding-inline: 0.45rem; font-size: var(--txt-xs); min-height: 34px; }
-  .app-barra .tela-mixer > .mixer-linha-abas, .app-barra .tela-mixer .abas { gap: 0.25rem; }
-  .app-barra .tela-mixer .mixer-topo-acoes { gap: 0.25rem; }
-  .folha-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; grid-column: 1 / -1; padding-top: 0.5rem; border-top: 1px solid var(--borda-suave); }
+  .app-barra .tela-mixer > .mixer-linha-abas, .app-barra .tela-mixer .abas { gap: var(--esp-1); }
+  .app-barra .tela-mixer .mixer-topo-acoes { gap: var(--esp-1); }
+  .folha-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; grid-column: 1 / -1; padding-top: var(--esp-2); border-top: 1px solid var(--borda-suave); }
   /* sem o botão flutuante de telas, as margens que reservavam espaço para ele não fazem mais falta */
   .app-barra .conteudo > *:not(.tela-mixer) > :first-child, .app-barra .tela-mixer > .mixer-linha-abas > .abas { margin-left: 0; }
   .app-barra .tela-digifx > .digifx-fixo { margin-top: 0; }
@@ -385,7 +385,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 
 /* 14 telas no menu do topo: abaixo de 1400 px o respiro menor evita cortar a última ("Ajuda" sumia no tablet). */
 @media (max-width: 1399px) {
-  .menu { padding-inline: 0.5rem; gap: 0.1rem; }
+  .menu { padding-inline: var(--esp-2); gap: 0.1rem; }
   .menu .menu-item { padding-inline: 0.6rem; font-size: var(--txt-sm); }
 }
 /* parte do rótulo que só aparece quando há largura */

@@ -6,35 +6,35 @@
 .tabela-rt60 .leitura { flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; padding: 0.35rem 0.4rem; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); text-align: center; font-variant-numeric: tabular-nums; }
 .tabela-rt60 .leitura span { color: var(--texto-secundario); font-size: var(--txt-xs); }
 /* Medição: os campos de áudio ocupam a largura toda do cartão, com o rótulo em cima */
-.tela-medicao .campo-rotulo { display: grid; gap: 0.25rem; }
+.tela-medicao .campo-rotulo { display: grid; gap: var(--esp-1); }
 .tela-medicao .campo-rotulo select { width: 100%; }
-.medicao-aviso { padding: 0.5rem 0.75rem; border-left: 4px solid var(--borda-controle); background: var(--bg-principal); border-radius: var(--raio-btn); }
+.medicao-aviso { padding: var(--esp-2) var(--esp-3); border-left: 4px solid var(--borda-controle); background: var(--bg-principal); border-radius: var(--raio-btn); }
 .medicao-alerta, .medicao-ruim { border-left-color: var(--cor-perigo); }
 .medicao-atencao, .medicao-aviso.medicao-medio { border-left-color: var(--cor-aviso); }
 .medicao-ok, .medicao-bom { border-left-color: var(--cor-nivel); }
 
 .tela-medicao { overflow: auto; }
 /* Medição: uma coluna, cada cartão na largura toda (o RTA antes ficava na metade esquerda por causa da grade com posições fixas). */
-.tela-medicao { display: flex; flex-direction: column; align-content: start; gap: 0.75rem; }
+.tela-medicao { display: flex; flex-direction: column; align-content: start; gap: var(--esp-3); }
 .tela-medicao > .cartao { width: 100%; }
 .tela-medicao .grafico { width: 100%; height: auto; aspect-ratio: 800 / 220; }
 .tela-medicao .cartao-cabecalho { align-items: center; }
 
 /* ---------- corte contra microfonia ---------- */
-.corte-chamada, .corte-conflito .linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
-.corte-conflito .linha { justify-content: flex-start; margin-top: 0.5rem; }
+.corte-chamada, .corte-conflito .linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
+.corte-conflito .linha { justify-content: flex-start; margin-top: var(--esp-2); }
 .tela-medicao .faixa-desfazer .botao, .tela-medicao .corte-conflito .botao, .tela-medicao .corte-chamada .botao { min-height: var(--altura-min-toque); }
 .tela-medicao .faixa-desfazer > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .corte-janela, .corte-previa { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); }
 .corte-janela h3, .corte-janela p { margin: 0; }
 .corte-janela h3 { font-size: var(--txt-md); }
 .corte-destinos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
-.corte-destinos .aba { min-height: var(--altura-min-toque); min-width: 0; padding: 0.25rem 0.4rem; white-space: normal; overflow-wrap: anywhere; font-size: var(--txt-sm); }
+.corte-destinos .aba { min-height: var(--altura-min-toque); min-width: 0; padding: var(--esp-1) 0.4rem; white-space: normal; overflow-wrap: anywhere; font-size: var(--txt-sm); }
 .corte-desligado { display: grid; gap: 0.4rem; }
 .corte-desligado .capacidade { min-height: var(--altura-min-toque); }
 .corte-lado { display: grid; gap: 0.4rem; min-width: 0; }
-.corte-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
-.corte-lista li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; font-variant-numeric: tabular-nums; }
+.corte-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-1); }
+.corte-lista li { display: flex; flex-wrap: wrap; gap: 0.2rem var(--esp-3); font-variant-numeric: tabular-nums; }
 .corte-lista li > b { min-width: 4.5rem; }
 .corte-curva { display: block; width: 100%; height: 150px; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
 .corte-curva text { fill: var(--texto-secundario); font-size: var(--txt-2xs); }

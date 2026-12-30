@@ -1,7 +1,7 @@
 /* DIGI e FX: três faixas no padrão da mesa. Só variáveis de tokens.css. */
 
 /* ---------- DIGI e FX: 3 faixas no padrão da mesa ---------- */
-.digifx-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.digifx-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
 .faixa-digifx { grid-template-columns: 52px minmax(96px, 1fr) minmax(118px, 1.35fr); }
 .det-nome-fixo { cursor: default; text-align: center; }
 .det-sem-envios { margin: 0; font-size: var(--txt-xs); align-self: center; }
@@ -20,7 +20,7 @@
 }
 
 /* Janela "Gate, comp e EQ" do DIGI: tudo cabe sem rolar em 1366x768 (compressor e EQ em duas colunas). */
-.digi-proc { display: grid; gap: 0.75rem; }
+.digi-proc { display: grid; gap: var(--esp-3); }
 .digi-proc .abas { margin: 0; }
 @media (max-width: 599px) {
   .digi-proc .abas { flex-wrap: nowrap; gap: 0.3rem; }
@@ -30,7 +30,7 @@
 .digi-comp-corpo { display: grid; grid-template-columns: minmax(160px, 230px) minmax(0, 1fr); gap: 1.25rem; align-items: center; }
 .digi-comp-corpo .curva-comp { margin: 0 auto; }
 .digi-comp-ajustes { display: grid; gap: 0.6rem; }
-.digi-proc-eq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; align-items: stretch; }
+.digi-proc-eq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-3); align-items: stretch; }
 .digi-proc-filtros { display: contents; }
 @media (max-width: 719px) {
   .digi-comp-corpo, .digi-proc-eq { grid-template-columns: minmax(0, 1fr); }
