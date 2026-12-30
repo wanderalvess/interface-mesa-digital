@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.23.1 - 2026-12-30
+
+- fix(mixer): no painel do PC, em telas com menos de 1440 px de largura, o botão "Abrir canal" não fica mais escondido atrás dos grupos de mute (a barra do Mixer passa a ter duas linhas).
+- style: as letras das telas seguem uma escala única e nenhuma fica menor que 11 px.
+- chore: bibliotecas com falha conhecida atualizadas e versões fixadas.
+
 ## 1.23.0 - 2026-12-27
 
 - feat(mixer): os 4 grupos de mute ficam na linha das abas do Mixer (ativar pede confirmação, desativar é direto). O DCA não tem mute na mesa: para calar vários canais de uma vez, use o grupo de mute.

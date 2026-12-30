@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.23.1",
+    data: "2026-12-30",
+    titulo: "Letras mais legíveis",
+    itens: [
+      { estado: "disponivel", texto: "Letras das telas numa escala única, sem nada menor que 11 px." },
+      { estado: "disponivel", onde: "pc", texto: "O botão Abrir canal não fica mais escondido atrás dos grupos de mute." },
+    ],
+  },
+  {
     versao: "1.23.0",
     data: "2026-12-27",
     titulo: "Grupos de mute no Mixer e nomes nos grupos",
