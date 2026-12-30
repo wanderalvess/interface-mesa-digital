@@ -4,17 +4,17 @@
 .grupos-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: minmax(320px, 46%) minmax(0, 1fr); gap: 0.75rem; align-items: stretch; }
 .faixas-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-height: 0; }
 .faixa-grupo { grid-template-rows: auto minmax(0, 1fr) auto; }
-.faixa-titulo { margin: 0; font-size: 0.95rem; text-align: center; }
+.faixa-titulo { margin: 0; font-size: var(--txt-md); text-align: center; }
 .faixa-grupo-acoes { display: grid; gap: 0.3rem; }
 .faixa-grupo-acoes .botao { min-height: 44px; padding: 0 0.3rem; }
-.faixa-grupo-texto { margin: 0; font-size: 0.8rem; text-align: center; align-self: center; }
+.faixa-grupo-texto { margin: 0; font-size: var(--txt-xs); text-align: center; align-self: center; }
 .grupos-fixo > .cartao { align-content: start; overflow: auto; min-height: 0; }
 .grupos-fixo .grade-canais { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 @media (max-width: 899px) { .grupos-fixo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto; } }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .faixa-grupo-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
-  .faixa-grupo-acoes .botao { min-height: 34px; font-size: 0.8rem; }
+  .faixa-grupo-acoes .botao { min-height: 34px; font-size: var(--txt-xs); }
   .faixa-grupo .faixa-num { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -25,7 +25,7 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .grupos-fixo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; }
   .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem; }
-  .grupos-fixo .canal-grupo { min-height: 34px; font-size: 0.75rem; padding: 0; }
+  .grupos-fixo .canal-grupo { min-height: 34px; font-size: var(--txt-xs); padding: 0; }
 }
 
 /* solo aceso é âmbar em todas as telas (o verde é do ON) */
@@ -33,4 +33,4 @@
 
 /* nome que a pessoa deu ao canal, embaixo do número */
 .canal-grupo { min-width: 0; padding: 0.15rem 0.3rem; }
-.canal-grupo-nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
+.canal-grupo-nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--txt-xs); font-weight: 500; opacity: 0.85; }

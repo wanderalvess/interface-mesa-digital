@@ -4,7 +4,7 @@
 .digifx-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .faixa-digifx { grid-template-columns: 52px minmax(96px, 1fr) minmax(118px, 1.35fr); }
 .det-nome-fixo { cursor: default; text-align: center; }
-.det-sem-envios { margin: 0; font-size: 0.8rem; align-self: center; }
+.det-sem-envios { margin: 0; font-size: var(--txt-xs); align-self: center; }
 @media (max-width: 899px) { .digifx-fixo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(260px, 1fr); } }
 
 /* Celular deitado: DIGI, FX1 e FX2 lado a lado, sem rolagem. */
@@ -14,9 +14,9 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .faixa-digifx { grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, 1fr); }
   .faixa-digifx .det-nome small { display: none; }
-  .faixa-digifx .det-nome strong { font-size: 0.75rem; }
-  .faixa-digifx .det-meio > .botao { font-size: 0.72rem; }
-  .faixa-digifx .det-sem-envios { font-size: 0.7rem; min-width: 0; overflow-wrap: anywhere; }
+  .faixa-digifx .det-nome strong { font-size: var(--txt-xs); }
+  .faixa-digifx .det-meio > .botao { font-size: var(--txt-xs); }
+  .faixa-digifx .det-sem-envios { font-size: var(--txt-2xs); min-width: 0; overflow-wrap: anywhere; }
 }
 
 /* Janela "Gate, comp e EQ" do DIGI: tudo cabe sem rolar em 1366x768 (compressor e EQ em duas colunas). */
@@ -24,7 +24,7 @@
 .digi-proc .abas { margin: 0; }
 @media (max-width: 599px) {
   .digi-proc .abas { flex-wrap: nowrap; gap: 0.3rem; }
-  .digi-proc .abas .aba { flex: 1 1 auto; min-width: 0; padding-inline: 0.35rem; font-size: 0.85rem; }
+  .digi-proc .abas .aba { flex: 1 1 auto; min-width: 0; padding-inline: 0.35rem; font-size: var(--txt-sm); }
 }
 .digi-proc-aviso { margin: 0; }
 .digi-comp-corpo { display: grid; grid-template-columns: minmax(160px, 230px) minmax(0, 1fr); gap: 1.25rem; align-items: center; }

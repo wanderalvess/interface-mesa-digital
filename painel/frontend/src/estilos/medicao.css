@@ -4,7 +4,7 @@
 .grafico { display: block; width: 100%; height: auto; border-radius: var(--raio-card); }
 .tabela-rt60 { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.4rem; }
 .tabela-rt60 .leitura { flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; padding: 0.35rem 0.4rem; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); text-align: center; font-variant-numeric: tabular-nums; }
-.tabela-rt60 .leitura span { color: var(--texto-secundario); font-size: 0.8rem; }
+.tabela-rt60 .leitura span { color: var(--texto-secundario); font-size: var(--txt-xs); }
 /* Medição: os campos de áudio ocupam a largura toda do cartão, com o rótulo em cima */
 .tela-medicao .campo-rotulo { display: grid; gap: 0.25rem; }
 .tela-medicao .campo-rotulo select { width: 100%; }
@@ -27,9 +27,9 @@
 .tela-medicao .faixa-desfazer > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .corte-janela, .corte-previa { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); }
 .corte-janela h3, .corte-janela p { margin: 0; }
-.corte-janela h3 { font-size: 0.95rem; }
+.corte-janela h3 { font-size: var(--txt-md); }
 .corte-destinos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
-.corte-destinos .aba { min-height: var(--altura-min-toque); min-width: 0; padding: 0.25rem 0.4rem; white-space: normal; overflow-wrap: anywhere; font-size: 0.88rem; }
+.corte-destinos .aba { min-height: var(--altura-min-toque); min-width: 0; padding: 0.25rem 0.4rem; white-space: normal; overflow-wrap: anywhere; font-size: var(--txt-sm); }
 .corte-desligado { display: grid; gap: 0.4rem; }
 .corte-desligado .capacidade { min-height: var(--altura-min-toque); }
 .corte-lado { display: grid; gap: 0.4rem; min-width: 0; }
@@ -37,7 +37,7 @@
 .corte-lista li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; font-variant-numeric: tabular-nums; }
 .corte-lista li > b { min-width: 4.5rem; }
 .corte-curva { display: block; width: 100%; height: 150px; background: var(--bg-principal); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
-.corte-curva text { fill: var(--texto-secundario); font-size: 11px; }
+.corte-curva text { fill: var(--texto-secundario); font-size: var(--txt-2xs); }
 .corte-grade { stroke: var(--borda-suave); }
 .corte-zero { stroke: var(--borda-controle); }
 .corte-antes, .corte-depois { fill: none; stroke-width: 2; }

@@ -4,7 +4,7 @@
 .curva-eq { display: block; width: 100%; height: clamp(200px, 40vh, 440px); touch-action: none; user-select: none; background: var(--bg-principal); border-radius: var(--raio-card); }
 .eq-grade { stroke: var(--borda-suave); stroke-width: 1; }
 .eq-grade-zero { stroke: var(--borda-controle); stroke-width: 1; }
-.eq-rotulo { fill: var(--texto-secundario); font-size: 11px; }
+.eq-rotulo { fill: var(--texto-secundario); font-size: var(--txt-2xs); }
 .eq-area { stroke: none; pointer-events: none; }
 .eq-curva-banda { fill: none; stroke: var(--cor-banda, var(--cor-eq-curva)); stroke-width: 1; opacity: 0.35; pointer-events: none; }
 .eq-curva-banda.ativa { opacity: 0.9; stroke-width: 1.6; }
@@ -15,7 +15,7 @@
 .eq-ponto circle.eq-ponto-toque,
 .eq-ponto.ativa circle.eq-ponto-toque,
 .eq-ponto.desligada circle.eq-ponto-toque { fill: transparent; stroke: none; }
-.eq-ponto text { fill: var(--texto-principal); font-size: 11px; font-weight: 700; pointer-events: none; }
+.eq-ponto text { fill: var(--texto-principal); font-size: var(--txt-2xs); font-weight: 700; pointer-events: none; }
 .eq-ponto.ativa circle { fill: var(--cor-banda, var(--cor-destaque)); stroke: var(--cor-banda, var(--cor-destaque)); }
 .eq-ponto.ativa text { fill: #0b0d12; }
 .eq-ponto.desligada circle { stroke-dasharray: 3 3; stroke: var(--texto-secundario); }
@@ -33,8 +33,8 @@
 .geq-banda-h { grid-template-columns: 3rem minmax(0, 1fr) 3.4rem; gap: 0.6rem; min-height: var(--altura-min-toque, 44px); }
 .geq-banda-h .geq-freq { order: -1; justify-self: start; }
 .geq-banda-h .geq-valor { order: 1; justify-self: end; }
-.geq-valor { font-family: var(--fonte-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--texto-principal); }
-.geq-freq { font-size: 0.8rem; color: var(--texto-secundario); white-space: nowrap; }
+.geq-valor { font-family: var(--fonte-mono); font-size: var(--txt-xs); font-variant-numeric: tabular-nums; color: var(--texto-principal); }
+.geq-freq { font-size: var(--txt-xs); color: var(--texto-secundario); white-space: nowrap; }
 .geq-reforco .geq-valor { color: var(--cor-destaque); }
 .geq-corte .geq-valor { color: var(--cor-aviso, var(--texto-principal)); }
 
@@ -64,7 +64,7 @@
 .geq-banda-v .geq-marca { left: 30%; right: 30%; height: 1px; }
 .geq-banda-h .geq-marca { top: 30%; bottom: 30%; width: 1px; }
 .geq-escala-trilha { position: relative; width: 100%; height: 100%; }
-.geq-escala-trilha > span { position: absolute; right: 0.2rem; transform: translateY(50%); font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--texto-secundario); }
+.geq-escala-trilha > span { position: absolute; right: 0.2rem; transform: translateY(50%); font-size: var(--txt-xs); font-variant-numeric: tabular-nums; color: var(--texto-secundario); }
 
 /* Editor em tela cheia (GEQ do retorno): as bandas usam toda a altura que sobrar. */
 .geq-tela { display: flex; flex-direction: column; gap: 0.75rem; height: 100%; min-height: 0; }
@@ -95,7 +95,7 @@
 /* ---------- EQ da saída: título, lado e bypass numa linha; quatro seções em abas (Paramétrico, GEQ, Compressor, Atraso e filtros).
    A página não rola: se uma seção passar da altura, rola só dentro dela. ---------- */
 .saida-topo { flex: none; display: flex; align-items: center; gap: 0.6rem 0.75rem; flex-wrap: wrap; }
-.saida-topo h1 { margin: 0 auto 0 0; font-size: 1.25rem; }
+.saida-topo h1 { margin: 0 auto 0 0; font-size: var(--txt-lg); }
 .saida-topo .abas-segmento { flex: none; }
 .saida-secoes { flex: none; }
 .saida-corpo { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
@@ -107,9 +107,9 @@
 .saida-bandas .aba { min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
 .saida-leituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; margin: 0; }
 .cartao .saida-leituras .leitura { display: grid; gap: 0.1rem; padding: 0.55rem 0.7rem; background: var(--sup-poco); border-radius: 10px; }
-.cartao .saida-leituras dt { font-size: 0.75rem; color: var(--texto-secundario); }
+.cartao .saida-leituras dt { font-size: var(--txt-xs); color: var(--texto-secundario); }
 .cartao .saida-leituras dd { margin: 0; font-family: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
-.saida-valor { font-size: 1.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.saida-valor { font-size: var(--txt-xl); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .saida-atraso .linha-passos .botao { min-width: 64px; }
 .saida-secao .geq-grade-v { height: clamp(240px, 46vh, 420px); }
 @media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
@@ -121,7 +121,7 @@
   .saida-curva .cartao-cabecalho > .suave { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .saida-topo h1 { font-size: 1rem; }
+  .saida-topo h1 { font-size: var(--txt-md); }
   .saida-curva .cartao-cabecalho > .suave, .saida-banda p.suave { display: none; }
   .saida-curva .curva-eq { height: clamp(140px, 40vh, 220px); }
 }
@@ -130,7 +130,7 @@
   .geq-tela { gap: 0.35rem; }
   .geq-tela > .cartao-cabecalho .suave { display: none; }
   .geq-tela .geq-grade-v { min-height: 0; }
-  .geq-tela .geq-valor, .geq-tela .geq-freq { font-size: 0.72rem; }
+  .geq-tela .geq-valor, .geq-tela .geq-freq { font-size: var(--txt-xs); }
   .modal.modal-cheia .modal-topo { padding: 0.2rem 0.75rem 0; }
   .modal.modal-cheia .modal-rodape { display: none; }
 }

@@ -32,8 +32,8 @@ h3 {
   margin: 0;
   font-weight: 600;
 }
-h1 { font-size: 1.5rem; }
-h2 { font-size: 1.15rem; }
+h1 { font-size: var(--txt-xl); }
+h2 { font-size: var(--txt-lg); }
 p { margin: 0 0 0.75rem; }
 small, .suave { color: var(--texto-secundario); }
 a { color: var(--cor-destaque-fg); }
@@ -78,7 +78,7 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
 
 /* ---------- campo de texto ---------- */
 .campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
-.campo-rotulo { font-size: 0.85rem; color: var(--texto-suave); }
+.campo-rotulo { font-size: var(--txt-sm); color: var(--texto-suave); }
 .campo-caixa {
   display: flex;
   align-items: center;
@@ -122,7 +122,7 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
   border: 1px solid var(--borda-suave);
   border-radius: 999px;
   background: var(--bg-card);
-  font-size: 0.8rem;
+  font-size: var(--txt-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -309,11 +309,11 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: pulsa 1.6s ease-in-out infinite; }
 @keyframes pulsa { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .selo-pulsa .selo-ponto, .chip-pedidos .chip-numero { animation: none; } }
-.chip-pad { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0 0.7rem; border: 1px solid var(--cor-nivel-borda); border-radius: 999px; background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); font: inherit; font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.chip-pedidos { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; padding: 0 0.7rem 0 0.35rem; border: 1px solid var(--cor-aviso-borda); border-radius: 999px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.chip-pad { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0 0.7rem; border: 1px solid var(--cor-nivel-borda); border-radius: 999px; background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); font: inherit; font-size: var(--txt-xs); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.chip-pedidos { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; padding: 0 0.7rem 0 0.35rem; border: 1px solid var(--cor-aviso-borda); border-radius: 999px; background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); font: inherit; font-size: var(--txt-sm); cursor: pointer; }
 .chip-numero { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 0.3rem; border-radius: 999px; background: var(--cor-aviso); color: var(--on-aviso); font-weight: 700; }
 @media (max-width: 899px) { .chip-texto { display: none; } .chip-pedidos { padding-right: 0.35rem; } }
-.titulo-secao { margin: 0.5rem 0 0; font-size: 1rem; }
+.titulo-secao { margin: 0.5rem 0 0; font-size: var(--txt-md); }
 .passos-reconectar { list-style: decimal; }
 .passos-reconectar li::marker { color: var(--texto-secundario); font-weight: 600; }
 
@@ -321,7 +321,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 @media (max-width: 520px) {
   .barra-cheia-acoes .selo, .barra-cheia-acoes [class^="selo"] { display: none; }
   .barra-cheia-acoes .som-demo { gap: 0.25rem; }
-  .barra-cheia-acoes .som-demo-botao { padding: 0 0.5rem; font-size: 0.8rem; }
+  .barra-cheia-acoes .som-demo-botao { padding: 0 0.5rem; font-size: var(--txt-xs); }
   .barra-cheia-acoes .som-demo-volume { width: 3.5rem; }
   /* o menu com nome comprido (Configurações) não pode passar por cima do botão de som */
   .menu-compacto { flex: 0 1 auto; min-width: 0; }
@@ -346,14 +346,14 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .chip-seguindo { background: var(--cor-aviso); color: var(--on-aviso); border-color: var(--cor-aviso); }
 
 /* ---------- celular em pé: telas na base da tela (alcance do polegar) + folha "Mais" ---------- */
-.barra-titulo { flex: 1; min-width: 0; padding-left: 0.6rem; font-weight: 700; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-titulo { flex: 1; min-width: 0; padding-left: 0.6rem; font-weight: 700; font-size: var(--txt-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra-inferior { position: sticky; bottom: 0; z-index: 61; flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--bg-nav); border-top: 1px solid var(--borda-suave); padding-bottom: env(safe-area-inset-bottom); }
-.barra-inferior-item { display: grid; justify-items: center; align-content: center; gap: 0.15rem; min-height: var(--altura-nav-rodape); padding: 0.3rem 0.1rem; border: 0; border-top: 3px solid transparent; background: none; color: var(--texto-secundario); font: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.barra-inferior-item { display: grid; justify-items: center; align-content: center; gap: 0.15rem; min-height: var(--altura-nav-rodape); padding: 0.3rem 0.1rem; border: 0; border-top: 3px solid transparent; background: none; color: var(--texto-secundario); font: inherit; font-size: var(--txt-xs); font-weight: 600; cursor: pointer; }
 .barra-inferior-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra-inferior-item[aria-current="page"] { color: var(--cor-destaque-fg); border-top-color: var(--cor-destaque); background: var(--cor-destaque-bg); }
 .folha-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55); }
 .folha { position: absolute; left: 0; right: 0; bottom: calc(var(--altura-nav-rodape) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 1rem; background: var(--bg-modal); border-top: 1px solid var(--borda-controle); border-radius: 16px 16px 0 0; max-height: 70dvh; overflow-y: auto; }
-.folha-item { min-height: 56px; justify-content: center; font-size: 1rem; }
+.folha-item { min-height: 56px; justify-content: center; font-size: var(--txt-md); }
 .folha-item[aria-current="page"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
 
 /* Celular deitado: as telas ficam numa trilha de ícones à esquerda (a tela é baixa demais para barra em cima ou embaixo) */
@@ -362,12 +362,12 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
   .app-barra { padding-left: 64px; }
   .app-barra .barra-cheia { display: none; }
   .barra-inferior { position: fixed; top: 0; bottom: 0; left: 0; width: 64px; grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); border-top: 0; border-right: 1px solid var(--borda-suave); padding-bottom: 0; }
-  .barra-inferior-item { min-height: 0; border-top: 0; border-left: 3px solid transparent; font-size: 0.62rem; }
+  .barra-inferior-item { min-height: 0; border-top: 0; border-left: 3px solid transparent; font-size: var(--txt-2xs); }
   .barra-inferior-item[aria-current="page"] { border-left-color: var(--cor-destaque); }
   .folha { top: 0; bottom: 0; left: 64px; right: auto; width: min(24rem, calc(100vw - 64px)); max-height: none; border-radius: 0 16px 16px 0; border-top: 0; border-right: 1px solid var(--borda-controle); align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .folha-item { min-height: 44px; }
   /* a trilha tirou 64 px de largura: abas e botões do mixer ficam um pouco mais justos para caberem na mesma linha */
-  .app-barra .tela-mixer .aba, .app-barra .tela-mixer .mixer-topo .botao { padding-inline: 0.45rem; font-size: 0.78rem; min-height: 34px; }
+  .app-barra .tela-mixer .aba, .app-barra .tela-mixer .mixer-topo .botao { padding-inline: 0.45rem; font-size: var(--txt-xs); min-height: 34px; }
   .app-barra .tela-mixer > .mixer-linha-abas, .app-barra .tela-mixer .abas { gap: 0.25rem; }
   .app-barra .tela-mixer .mixer-topo-acoes { gap: 0.25rem; }
   .folha-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; grid-column: 1 / -1; padding-top: 0.5rem; border-top: 1px solid var(--borda-suave); }
@@ -386,7 +386,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 /* 14 telas no menu do topo: abaixo de 1400 px o respiro menor evita cortar a última ("Ajuda" sumia no tablet). */
 @media (max-width: 1399px) {
   .menu { padding-inline: 0.5rem; gap: 0.1rem; }
-  .menu .menu-item { padding-inline: 0.6rem; font-size: 0.92rem; }
+  .menu .menu-item { padding-inline: 0.6rem; font-size: var(--txt-sm); }
 }
 /* parte do rótulo que só aparece quando há largura */
 @media (max-width: 599px) { .so-largo { display: none; } }

@@ -4,12 +4,12 @@
 .retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: 0.5rem; min-width: 0; }
 .faixa-aux { flex: 0 0 132px; background: var(--bg-card-hover); }
 .faixa-aux-acoes { display: grid; gap: 0.3rem; justify-items: stretch; }
-.faixa-aux-acoes .botao { min-height: 44px; padding: 0 0.4rem; font-size: 0.85rem; }
+.faixa-aux-acoes .botao { min-height: 44px; padding: 0 0.4rem; font-size: var(--txt-sm); }
 .faixas-envios { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0.3rem; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: visible; }
 .faixa-envio { grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; padding: 0.3rem 0.15rem; }
 .faixa-envio .faixa-cabecalho { min-height: 36px; padding: 0.1rem; }
-.faixa-envio .faixa-nome { font-size: 0.7rem; }
-.faixa-envio .fader-valor { font-size: 0.62rem; min-width: 0; }
+.faixa-envio .faixa-nome { font-size: var(--txt-2xs); }
+.faixa-envio .fader-valor { font-size: var(--txt-2xs); min-width: 0; }
 .faixa-envio .botao-pre-pos { align-self: center; justify-self: center; }
 /* botão que abre a lista de músicos; fica à direita e chama a atenção quando alguém está pedindo para entrar */
 .botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: 0.5rem; }
@@ -20,7 +20,7 @@
 .faixas-envios { container-type: inline-size; }
 @container (max-width: 1300px) {
   /* nome renomeado na vertical (não some): cabe em faixa estreita e continua legível */
-  .faixa-envio .faixa-nome { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 72px; max-width: none; font-size: 0.68rem; line-height: 1.1; }
+  .faixa-envio .faixa-nome { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 72px; max-width: none; font-size: var(--txt-2xs); line-height: 1.1; }
   .faixa-envio .faixa-cabecalho { min-height: 96px; align-content: start; justify-items: center; }
 }
 
@@ -45,7 +45,7 @@
 
 /* Celular: botões dos retornos cabem na faixa estreita. */
 @media (max-width: 899px) {
-  .faixa-aux-acoes .botao { min-width: 0; width: 100%; white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; }
+  .faixa-aux-acoes .botao { min-width: 0; width: 100%; white-space: normal; font-size: var(--txt-2xs); line-height: 1.15; padding-inline: 0.2rem; }
 }
 
 /* Celular deitado: botões do retorno em 2 colunas, para o fader do AUX ter altura. */
@@ -55,15 +55,15 @@
   .tela-retornos .faixa-envio .faixa-cabecalho { min-height: 74px; } /* nome na vertical um pouco mais curto: os 4 botões do AUX cabem sem rolar a tela */
   .tela-retornos .faixa-envio .faixa-nome { max-height: 52px; }
   .faixa-aux-acoes { grid-template-columns: 1fr 1fr; gap: 0.2rem; }
-  .faixa-aux-acoes .botao { min-height: 32px; font-size: 0.65rem; padding-inline: 0.1rem; }
+  .faixa-aux-acoes .botao { min-height: 32px; font-size: var(--txt-2xs); padding-inline: 0.1rem; }
 }
 
 /* Indicador de solo do retorno: mesma forma, altura e letra dos botões vizinhos (antes era uma pílula que quebrava em duas linhas).
    Não é botão: fundo rebaixado e texto discreto; aceso em âmbar quando o solo está ligado, como o S do mixer. */
-.faixa-aux-acoes .etiqueta { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.4rem; border-radius: var(--raio-btn); background: var(--sup-poco); color: var(--texto-secundario); font-size: 0.85rem; font-weight: 600; text-align: center; white-space: nowrap; }
+.faixa-aux-acoes .etiqueta { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.4rem; border-radius: var(--raio-btn); background: var(--sup-poco); color: var(--texto-secundario); font-size: var(--txt-sm); font-weight: 600; text-align: center; white-space: nowrap; }
 .faixa-aux-acoes .etiqueta.etiqueta-ativa { background: var(--cor-aviso); color: var(--on-aviso); box-shadow: 0 0 14px -3px var(--cor-aviso); }
-@media (max-width: 899px) { .faixa-aux-acoes .etiqueta { white-space: normal; font-size: 0.7rem; line-height: 1.15; padding-inline: 0.2rem; } }
-@media (orientation: landscape) and (max-height: 520px) { .faixa-aux-acoes .etiqueta { min-height: 32px; font-size: 0.65rem; } }
+@media (max-width: 899px) { .faixa-aux-acoes .etiqueta { white-space: normal; font-size: var(--txt-2xs); line-height: 1.15; padding-inline: 0.2rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .faixa-aux-acoes .etiqueta { min-height: 32px; font-size: var(--txt-2xs); } }
 
 /* Celular em pé e tablet pequeno: a tela nunca ganha rolagem de lado própria. Quem rola é só a fileira de faders
    (cada canal com largura boa para o dedo) e, se preciso, cada fileira de abas. */
@@ -82,9 +82,9 @@
 
 /* Retornos no celular: as faixas agora têm largura de sobra, então as letras podem ser maiores (mínimo ~11 px) */
 @media (max-width: 899px) {
-  .faixa-envio .fader-valor { font-size: 0.72rem; }
-  .faixa-envio .faixa-num { font-size: 0.72rem; }
-  .faixa-envio .faixa-nome { font-size: 0.76rem; max-height: 84px; }
+  .faixa-envio .fader-valor { font-size: var(--txt-xs); }
+  .faixa-envio .faixa-num { font-size: var(--txt-xs); }
+  .faixa-envio .faixa-nome { font-size: var(--txt-xs); max-height: 84px; }
 }
 
 /* Par de AUX linkado (firmware 1.0.3): balance de cada envio e PAN do par */
@@ -110,9 +110,9 @@
    fora do retorno, a faixa apaga e o botão fica claro, com o nível que volta. */
 .faixa-envio-botoes { display: grid; grid-template-columns: minmax(0, 4rem); justify-content: center; gap: 0.25rem; min-width: 0; }
 /* nas 25 faixas do tablet a coluna tem menos de 44 px: o botão usa a largura da faixa, sem passar por cima da vizinha */
-.faixa-envio .faixa-envio-botoes > button { width: 100%; min-width: 0; padding-inline: 0; font-size: 0.7rem; }
-.botao-tirar-envio { display: grid; align-content: center; justify-items: center; gap: 1px; min-height: 44px; padding-block: 0; border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); background: transparent; color: var(--texto-suave); font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
-.botao-tirar-envio small { font-family: var(--fonte-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: -0.03em; color: inherit; }
+.faixa-envio .faixa-envio-botoes > button { width: 100%; min-width: 0; padding-inline: 0; font-size: var(--txt-2xs); }
+.botao-tirar-envio { display: grid; align-content: center; justify-items: center; gap: 1px; min-height: 44px; padding-block: 0; border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); background: transparent; color: var(--texto-suave); font: inherit; font-size: var(--txt-xs); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.botao-tirar-envio small { font-family: var(--fonte-mono); font-size: var(--txt-2xs); font-weight: 500; letter-spacing: -0.03em; color: inherit; }
 .botao-tirar-envio:disabled { opacity: 0.45; cursor: not-allowed; }
 .botao-tirar-envio.botao-repor-envio { background: var(--texto-principal); border-color: var(--texto-principal); color: var(--bg-principal); }
 .faixa-envio:has(.botao-repor-envio) :is(.faixa-fader, .faixa-cabecalho, .balance) { opacity: 0.45; }
@@ -125,8 +125,8 @@
   .meu-retorno .retornos-fixo { min-height: 215px; }
   .barra-meu-retorno { flex-wrap: nowrap; gap: 0.5rem; }
   .barra-meu-retorno .abas { flex: none; flex-wrap: nowrap; }
-  .barra-meu-retorno h1 { font-size: 1.1rem; line-height: 1.2; margin: 0; }
-  .barra-meu-retorno .suave { display: block; font-size: 0.75rem; line-height: 1.25; }
+  .barra-meu-retorno h1 { font-size: var(--txt-md); line-height: 1.2; margin: 0; }
+  .barra-meu-retorno .suave { display: block; font-size: var(--txt-xs); line-height: 1.25; }
   .meu-retorno .faixa-envio .faixa-cabecalho { min-height: 74px; }
   /* fader geral ao lado dos botões, como nos Retornos */
   .meu-retorno .faixa-aux { flex-basis: 170px; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 0.4rem; }
@@ -136,4 +136,4 @@
 }
 
 /* tablet: com os 24 canais lado a lado, "CH 20" quebrava em duas linhas */
-@media (min-width: 900px) and (max-width: 1399px) { .tela-retornos .faixa-envio .faixa-num { white-space: nowrap; font-size: 0.64rem; letter-spacing: -0.03em; } }
+@media (min-width: 900px) and (max-width: 1399px) { .tela-retornos .faixa-envio .faixa-num { white-space: nowrap; font-size: var(--txt-2xs); letter-spacing: -0.03em; } }

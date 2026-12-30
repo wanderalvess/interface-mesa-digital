@@ -12,7 +12,7 @@
 .evolucao { display: grid; gap: 0; }
 .evolucao-versao { padding: 0.75rem 0; border-top: 1px solid var(--borda-suave); display: grid; gap: 0.35rem; }
 .evolucao-versao:first-child { border-top: 0; padding-top: 0.25rem; }
-.evolucao-versao h3 { margin: 0; font-size: 1rem; }
+.evolucao-versao h3 { margin: 0; font-size: var(--txt-md); }
 .evolucao-versao > p.suave { margin: 0; }
 .evolucao-versao ul { margin: 0.25rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
 .evolucao-versao li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; line-height: 1.45; }

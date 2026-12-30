@@ -101,7 +101,7 @@ h1 { letter-spacing: -0.022em; }
 .inicio-grande, .inicio-cartao { transition: background var(--mov-rapido), transform var(--mov-rapido), box-shadow var(--mov-rapido); }
 .inicio-grande:hover, .inicio-cartao:hover { border-color: var(--borda-controle); transform: translateY(-2px); box-shadow: var(--realce), var(--sombra-1); }
 .inicio-icone { border-radius: 12px; }
-.inicio-rotulo { font-size: 0.75rem; letter-spacing: 0.07em; }
+.inicio-rotulo { font-size: var(--txt-xs); letter-spacing: 0.07em; }
 .inicio-pequeno:hover { border-color: transparent; }
 .inicio-link-ajuda, .link { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 
@@ -148,7 +148,7 @@ button.selo-botao { border-color: currentColor; }
 
 /* ---------- entrada ---------- */
 .login-marca { border-right-color: var(--borda-suave); background: radial-gradient(110% 70% at 0% 0%, color-mix(in srgb, var(--cor-destaque) 22%, transparent), transparent 62%), radial-gradient(90% 60% at 100% 100%, color-mix(in srgb, var(--cor-destaque) 10%, transparent), transparent 60%), var(--bg-header); }
-.login-marca-meio h2 { font-size: 2.1rem; letter-spacing: -0.03em; line-height: 1.12; }
+.login-marca-meio h2 { font-size: var(--txt-2xl); letter-spacing: -0.03em; line-height: 1.12; }
 .login-marca-meio li::before { border-radius: 50%; }
 .login-caixa h1 { letter-spacing: -0.03em; }
 .il-botao { fill: var(--sup-controle-hover); stroke: transparent; }
