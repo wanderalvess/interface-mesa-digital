@@ -1,13 +1,20 @@
-websockets>=13.0
-pytest>=8.0
-pytest-asyncio>=0.24.0
-fastapi>=0.115.0
-uvicorn>=0.30.0
-httpx>=0.27.0
-pywebview>=5.0
-pystray>=0.19.0
-pillow>=10.0.0
-pyinstaller>=6.0
-mcp>=1.3.0,<2
-numpy>=1.26
-sounddevice>=0.4.6
+# Versoes testadas e fixadas: toda instalacao e toda Release pegam as mesmas.
+# As bibliotecas que vem puxadas por estas estao fixadas em constraints.txt.
+# Para atualizar: trocar os numeros, rodar pip-audit e todos os testes.
+-c constraints.txt
+
+websockets==17.4
+pytest==9.2.0
+pytest-asyncio==1.4.1.post1
+fastapi==0.162.5
+uvicorn==0.54.0
+httpx==0.28.1
+pywebview==6.2.1
+pystray==0.19.5
+pillow==13.0.0
+pyinstaller==6.22.3
+mcp==1.30.0
+numpy==2.5.4; python_version >= "3.12"
+# numpy 2.5 em diante nao roda no Python 3.11
+numpy==2.4.6; python_version < "3.12"
+sounddevice==0.5.6
