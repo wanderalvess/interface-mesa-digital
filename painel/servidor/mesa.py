@@ -87,6 +87,7 @@ from painel.servidor.protocolo import (
     gate_threshold_para_db,
     id_medidor_canal,
     ler_quadros,
+    byte_para_db,
     normalizar_nivel,
     obter_id,
     obter_parametro,
@@ -1826,4 +1827,6 @@ class ClienteMesa:
             "aux": {str(k): normalizar_nivel(self.nivel_aux(k)) for k in range(1, 9)},
             "master": [normalizar_nivel(b) for b in self.nivel_master()],
             "fx": {str(n): normalizar_nivel(self.nivel_fx(n)) for n in (1, 2)},
+            # dB sem o corte de −30 dB da barrinha, para o desenho do gate: CH 1 a 24 e, por último, o DIGI.
+            "nivel_db": [int(byte_para_db(b)) for b in (*(self.nivel_canal(c) for c in range(1, TOTAL_CANAIS + 1)), max(digi_l, digi_r))],
         }

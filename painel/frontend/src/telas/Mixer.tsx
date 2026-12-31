@@ -84,7 +84,7 @@ function FaixaCanal({ c }: { c: number }) {
         <Medidor fonte={String(c)} rotulo={`Nível do canal ${c}`} />
       </div>
       <div class="faixa-botoes">
-        <BotaoMute ids={[idCanal(c, "mute")]} rotulo={`Mutar canal ${c}`} desabilitado={travado} />
+        <BotaoMute ids={[idCanal(c, "mute")]} alvo={c} rotulo={`Mutar canal ${c}`} desabilitado={travado} />
         <BotaoSolo id={idCanal(c, "solo")} rotulo={`Solo do canal ${c}`} desabilitado={travado} />
       </div>
     </div>
@@ -105,7 +105,7 @@ function FaixaDigi() {
         <Medidor fonte="digi" rotulo="Nível do DIGI" />
       </div>
       <div class="faixa-botoes">
-        <BotaoMute ids={[idDigiMute(0), idDigiMute(1)]} rotulo="Mutar DIGI (mídia)" desabilitado={travado} />
+        <BotaoMute ids={[idDigiMute(0), idDigiMute(1)]} alvo="digi" rotulo="Mutar DIGI (mídia)" desabilitado={travado} />
       </div>
     </div>
   );
@@ -182,7 +182,7 @@ function FaixaAux({ k }: { k: number }) {
         <Medidor fonte={`aux${k}`} rotulo={`Nível do AUX ${k}`} />
       </div>
       <div class="faixa-botoes">
-        <BotaoMute ids={[idAux(k, "mute")]} rotulo={`Mutar AUX ${k}`} desabilitado={travado} />
+        <BotaoMute ids={[idAux(k, "mute")]} alvo={`aux${k}`} rotulo={`Mutar AUX ${k}`} desabilitado={travado} />
       </div>
     </div>
   );

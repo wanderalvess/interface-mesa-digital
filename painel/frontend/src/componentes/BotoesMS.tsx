@@ -1,20 +1,22 @@
 import { definir, definirVarios, valorDeMute } from "../estado/comandos";
+import { mudoPeloGrupo, type AlvoDeMute } from "../estado/gruposMute";
 import { nomeDoCanal, valorDe } from "../estado/mesa";
 import { idCanal } from "../dominio/ids";
 import { soloLigado, valorDoSolo } from "../dominio/mixer";
 import { Botao } from "./Botao";
 
-/** Botão M (mute). A mesa usa 0 = mutado, 1 = aberto. */
-export function BotaoMute({ ids, rotulo, desabilitado }: { ids: number[]; rotulo: string; desabilitado: boolean }) {
+/** Botão M (mute). A mesa usa 0 = mutado, 1 = aberto. Com `alvo`, marca também quando um grupo de mute ativo o cala. */
+export function BotaoMute({ ids, alvo, rotulo, desabilitado }: { ids: number[]; alvo?: AlvoDeMute; rotulo: string; desabilitado: boolean }) {
   const v = valorDe(ids[0]!).value;
   const mutado = v === 0;
+  const peloGrupo = mudoPeloGrupo(alvo);
   return (
     <button
       type="button"
-      class="botao-ms botao-mute"
+      class={`botao-ms botao-mute${peloGrupo ? " mudo-pelo-grupo" : ""}`}
       aria-pressed={mutado}
-      aria-label={rotulo}
-      title={rotulo}
+      aria-label={rotulo + peloGrupo}
+      title={rotulo + peloGrupo}
       disabled={desabilitado || v === undefined}
       onClick={() => definirVarios(ids, valorDeMute(!mutado))}
     >

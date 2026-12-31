@@ -26,7 +26,7 @@ import { canalSelecionado } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { HP_DESLIGADO, HP_MAX, HP_MIN, bandasDoCanal, hpDoCanal, lpDoCanal, hpLigadoDoCanal, hpParaLigar, hpParaMesa, hpSemLeitura, lembrarHp } from "../estado/eqCanal";
-import { hpHz } from "../dominio/filtros";
+import { LP_DESLIGADO, hpHz, lpParaMesa } from "../dominio/filtros";
 import { FiltroPassa, ModoFiltro } from "./FiltroPassa";
 import { GeqInsertCanal } from "./GeqInsertCanal";
 import { PresetsCanal } from "./PresetsCanal";
@@ -38,6 +38,12 @@ const BANDAS = [1, 2, 3, 4, 5];
 const bandaAtiva = signal("3");
 /** RTA da própria mesa ao fundo da curva (firmware 1.0.3). Fica ligado só nesta tela e é desligado ao sair. */
 const rtaMesaLigado = signal(false);
+
+/** HP e LP arrastados na curva; `null` = levado até a ponta, desliga. */
+const arrastarFiltro = (c: number) => (filtro: "H" | "L", hz: number | null) => {
+  if (filtro === "H") definir(idCanal(c, "hp_freq"), hz === null ? HP_DESLIGADO : hpParaMesa(hz));
+  else definir(idCanal(c, "lp_freq"), hz === null ? LP_DESLIGADO : lpParaMesa(hz));
+};
 
 /** Curva do EQ do canal com pontos arrastáveis, para usar dentro de outras telas (visão Strip do canal). */
 export function CurvaEqDoCanal({ c }: { c: number }) {
@@ -53,9 +59,11 @@ export function CurvaEqDoCanal({ c }: { c: number }) {
     <CurvaEq
       bandas={bandasDoCanal(c)}
       hp={hp}
+      lp={lpDoCanal(c)}
       ativa={bandaAtiva.value}
       aoEscolher={(x) => (bandaAtiva.value = x)}
       aoArrastar={travado ? undefined : arrastar}
+      aoArrastarFiltro={travado ? undefined : arrastarFiltro(c)}
       rotulo={`Curva do EQ do canal ${c}`}
     />
   );
@@ -101,7 +109,8 @@ export function EqCanal() {
   const lp = lpDoCanal(c);
   const hpSem = hpSemLeitura(c);
   const hpLigado = hpLigadoDoCanal(c);
-  if (hpLigado) lembrarHp(c, hp);
+  // Perto da ponta é o caminho de desligar arrastando: não vira a "última frequência usada".
+  if (hpLigado && hp > 25) lembrarHp(c, hp);
   const idEqBypass = idCanal(c, "eq_bypass");
   const bypassV = valorDe(idEqBypass).value;
   const eqAtivo = bypassV === undefined ? true : bypassV === 1; // 1 = EQ ativo, 0 = bypass (confirmado na mesa em 2026-12-15)
@@ -192,12 +201,13 @@ export function EqCanal() {
             ativa={ativa}
             aoEscolher={(x) => (bandaAtiva.value = x)}
             aoArrastar={travado ? undefined : arrastar}
+            aoArrastarFiltro={travado ? undefined : arrastarFiltro(c)}
             rotulo={`Curva do EQ do canal ${c}`}
           />
           {pode && (
             <p class="suave">
               Arraste um ponto: para os lados muda a frequência, para cima e para
-              baixo muda o ganho.
+              baixo muda o ganho. HP e LP vão para os lados; na ponta, desligam.
             </p>
           )}
         </section>

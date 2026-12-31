@@ -6,7 +6,7 @@ import { ClienteWs, type EstadoWs } from "../api/ws";
 import { estadoDeConexao } from "../dominio/conexao";
 import { TransporteDireto } from "../mesaDireta/transporte";
 import { mostrarAviso } from "./avisos";
-import { somDemoTocando } from "./demoSom";
+import { gateDaDemo, somDemoTocando } from "./demoSom";
 import { neutrosParaDesfazer, presetsParaDesfazer } from "./canal";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { comandoDeMidiaExecutado, reiniciarMidia } from "./midia";
@@ -41,7 +41,7 @@ interface TempoReal {
 }
 
 let cliente: TempoReal | null = null;
-const TELAS_COM_MEDIDOR: string[] = ["mixer", "canal", "media"];
+const TELAS_COM_MEDIDOR: string[] = ["mixer", "canal", "media", "digifx"];
 let pararEfeito: (() => void) | null = null;
 
 function urlWs(): string {
@@ -76,7 +76,8 @@ function aoMensagem(msg: MensagemServidor): void {
       aoReceberRtaMesa(msg);
       break;
     case "gr_mesa":
-      aoReceberReducao(msg);
+      // Música da demonstração: o gate que vale é o que está cortando o som que se ouve.
+      aoReceberReducao(somDemoTocando.value && msg.canal !== null && msg.gate !== null ? { ...msg, gate: gateDaDemo(msg.canal) ?? msg.gate } : msg);
       break;
     case "comando_media_executado":
       comandoDeMidiaExecutado(msg.comando);

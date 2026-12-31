@@ -63,6 +63,14 @@ export function itensDoGrupo(alta: number | undefined, aux: number | undefined):
   return ITENS_MUTE_EXTRA.filter((i) => itemNoGrupo(i, alta, aux));
 }
 
+/** O que há no grupo, em uma linha: "2 canais", "1 canal + DIGI", "3 de DIGI, FX e AUX". */
+export function resumoDoGrupo(canais: number[], extras: ItemMuteExtra[]): string {
+  const partes: string[] = [];
+  if (canais.length) partes.push(`${canais.length} ${canais.length === 1 ? "canal" : "canais"}`);
+  if (extras.length) partes.push(extras.length <= 2 ? extras.map((i) => i.rotulo).join(", ") : `${extras.length} de DIGI, FX e AUX`);
+  return partes.join(" + ") || "nenhum canal";
+}
+
 export function textoSelecionados(n: number): string {
   return `${n} selecionado${n === 1 ? "" : "s"}`;
 }

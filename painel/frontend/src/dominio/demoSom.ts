@@ -42,6 +42,9 @@ export function posicaoDoMedidor(rms: number): number {
   return limitar01((db - DB_MIN) / (DB_MAX - DB_MIN));
 }
 
+/** Nível RMS (0..1) em dB na mesma escala do medidor, sem o corte de −30 dB dele. */
+export const nivelDbDe = (rms: number): number => (rms > 0 ? 20 * Math.log10(rms) + OFFSET_DB : -Infinity);
+
 /** RMS de um bloco de amostras. */
 export function rmsDe(amostras: ArrayLike<number>): number {
   const n = amostras.length;

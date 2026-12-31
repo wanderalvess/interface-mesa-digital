@@ -16,22 +16,24 @@ import {
 } from "../dominio/ids";
 import { TOTAL_AUX } from "../dominio/retornos";
 import { definirVarios, valorDeMute } from "../estado/comandos";
+import { mudoPeloGrupo } from "../estado/gruposMute";
 import { estadoLido, valorDe } from "../estado/mesa";
 
 /** Mute da mesa é invertido (0 = mutado). Vários IDs (DIGI L e R) mudam juntos. */
-function BotaoMute({ ids, rotulo }: { ids: number[]; rotulo: string }) {
+function BotaoMute({ ids, alvo, rotulo }: { ids: number[]; alvo: string; rotulo: string }) {
   const v = valorDe(ids[0]!).value;
   const mutado = v === 0;
+  const peloGrupo = mudoPeloGrupo(alvo);
   return (
     <button
       type="button"
-      class="botao botao-alternar botao-alternar-perigo"
+      class={`botao botao-alternar botao-alternar-perigo${peloGrupo ? " mudo-pelo-grupo" : ""}`}
       aria-pressed={mutado}
-      aria-label={rotulo}
+      aria-label={rotulo + peloGrupo}
       disabled={v === undefined || !estadoLido.value}
       onClick={() => definirVarios(ids, valorDeMute(!mutado))}
     >
-      {v === undefined ? "Mute: —" : mutado ? "Mutado" : "Mutar"}
+      {v === undefined ? "Mute: —" : mutado ? "Mutado" : peloGrupo ? "Mudo no grupo" : "Mutar"}
     </button>
   );
 }
@@ -43,6 +45,8 @@ interface FaixaProps {
   tambem?: number[];
   rotuloFader: string;
   idsMute: number[];
+  /** Nome deste retorno nos grupos de mute ("digi", "fx1"). */
+  alvoMute: string;
   rotuloMute: string;
   /** Envio para o AUX a (1–8). `tambem` = o mesmo valor no outro lado do estéreo (DIGI). */
   envio?: (a: number) => { id: number; rotulo: string; tambem?: number[] };
@@ -60,7 +64,7 @@ function FaixaRetorno({
   idFader,
   tambem,
   rotuloFader,
-  idsMute,
+  idsMute, alvoMute,
   rotuloMute,
   envio,
   medidor,
@@ -87,7 +91,7 @@ function FaixaRetorno({
           <small>{detalhe}</small>
           <strong>{titulo}</strong>
         </div>
-        <BotaoMute ids={idsMute} rotulo={rotuloMute} />
+        <BotaoMute ids={idsMute} alvo={alvoMute} rotulo={rotuloMute} />
         {aoAbrirEfeito && (
           <Botao onClick={aoAbrirEfeito} aria-label={`${textoAcao} do ${titulo}`}>
             {textoAcao}
@@ -113,7 +117,6 @@ function FaixaRetorno({
                   tambem={e.tambem}
                   rotulo={e.rotulo}
                   max={1200}
-                  escala={1300}
                   mascaraPre
                   texto={envioParaDbTexto}
                   desabilitado={!lido}
@@ -165,6 +168,7 @@ export function DigiFx() {
           tambem={[idDigiFader(1)]}
           rotuloFader="Fader do DIGI"
           idsMute={[idDigiMute(0), idDigiMute(1)]}
+          alvoMute="digi"
           rotuloMute="Mute do DIGI"
           medidor="digi"
           aoAbrirEfeito={() => setDigiProc(true)}
@@ -183,6 +187,7 @@ export function DigiFx() {
             idFader={idFxFader(n)}
             rotuloFader={`Fader do FX${n}`}
             idsMute={[idFxMute(n)]}
+            alvoMute={`fx${n}`}
             rotuloMute={`Mute do FX${n}`}
             medidor={`fx${n}`}
             aoAbrirEfeito={() => setEfeito(n)}

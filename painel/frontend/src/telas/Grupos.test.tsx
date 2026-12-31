@@ -55,6 +55,8 @@ describe("Grupos: o que cada perfil vê", () => {
 describe("Grupos de mute", () => {
   const abrirMute = async () => {
     logarComo("operador");
+    // a mesa já informou os quatro grupos (o que o teste não definiu fica vazio)
+    for (const k of [1, 2, 3, 4]) for (const m of ["mask_baixa", "mask_alta", "mask_aux"] as const) valorDe(idMuteGroup(k, m)).value ??= 0;
     montar();
     await userEvent.setup().click(screen.getByRole("tab", { name: "Grupos de mute" }));
   };

@@ -4,6 +4,7 @@ import { canaisVisiveis } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
 import { noPiso, noTeto, passoDeVolume } from "../dominio/simples";
 import { DICA_TRAVADO, definir, valorDeMute, volumeTravado } from "../estado/comandos";
+import { mudoPeloGrupo } from "../estado/gruposMute";
 import { estadoLido, lerValor, nomeDoCanal, valorDe } from "../estado/mesa";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 
@@ -13,6 +14,7 @@ function Linha({ c }: { c: number }) {
   const vol = valorDe(idCanal(c, "fader")).value;
   const mute = valorDe(idCanal(c, "mute")).value;
   const mutado = mute === 0;
+  const peloGrupo = mudoPeloGrupo(c);
   const volTravado = travado || volumeTravado(idCanal(c, "mute"));
   const nome = nomeDoCanal(c);
   const mudar = (d: 1 | -1) => {
@@ -20,17 +22,17 @@ function Linha({ c }: { c: number }) {
     if (atual !== undefined) definir(idCanal(c, "fader"), passoDeVolume(atual, d));
   };
   return (
-    <li class={`simples-linha${mutado ? " simples-mutado" : ""}`}>
+    <li class={`simples-linha${mutado || peloGrupo ? " simples-mutado" : ""}`}>
       <span class="simples-nome">{nome}</span>
       <button
         type="button"
-        class="simples-mute"
+        class={`simples-mute${peloGrupo ? " mudo-pelo-grupo" : ""}`}
         aria-pressed={mutado}
-        aria-label={`${mutado ? "Desmutar" : "Mutar"} ${nome}`}
+        aria-label={`${mutado ? "Desmutar" : "Mutar"} ${nome}${peloGrupo}`}
         disabled={travado || mute === undefined}
         onClick={() => definir(idCanal(c, "mute"), valorDeMute(!mutado))}
       >
-        {mutado ? "Mutado" : "Aberto"}
+        {mutado ? "Mutado" : peloGrupo ? "Mudo no grupo" : "Aberto"}
       </button>
       <div class="simples-volume" title={!travado && volTravado ? DICA_TRAVADO : undefined}>
         <button type="button" class="simples-passo" aria-label={`Abaixar volume de ${nome}`} disabled={volTravado || vol === undefined || noPiso(vol)} onClick={() => mudar(-1)}>

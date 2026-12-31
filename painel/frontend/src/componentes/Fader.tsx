@@ -9,10 +9,8 @@ interface Props {
   /** Outros parâmetros que recebem o mesmo valor (ex.: DIGI R junto com o DIGI L). */
   tambem?: number[];
   rotulo: string;
-  /** Maior valor do fader: 1300 (+10 dB) para faders; 1200 (0 dB) para envios. */
+  /** Maior valor do fader, no topo do curso: 1300 (+10 dB) para faders; 1200 (0 dB) para envios. */
   max: number;
-  /** Escala do curso (padrão: igual a `max`). Os envios passam 1300 para o 0 dB ficar à mesma altura dos outros faders, com o curso e o trilho parando nele. */
-  escala?: number;
   /** Valor da mesa → texto em dB. Nunca em porcentagem. */
   texto: (valor: number) => string;
   /** Envios de AUX/FX trazem o bit PRE/POS no bit 15; ele não faz parte do nível. */
@@ -28,17 +26,14 @@ interface Props {
 const MARCAS = [1200, 1100, 1000, 800];
 
 /** Fader (slider) ligado a um parâmetro da mesa. Redesenha só quando aquele parâmetro muda. */
-export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = false, vertical = false, desabilitado = false, idMute, class: classe }: Props) {
+export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vertical = false, desabilitado = false, idMute, class: classe }: Props) {
   const bruto = valorDe(id).value;
   const [arrastando, setArrastando] = useState<number | null>(null);
   const emUso = useRef(false);
   const lido = bruto !== undefined;
   const valorMesa = lido ? (mascaraPre ? bruto & 0x7fff : bruto) : 0;
   const valor = arrastando ?? valorMesa;
-  const esc = escala ?? max;
-  const posicao = valorParaPosicao(Math.min(valor, max), esc);
-  // Escala maior que o máximo: acima do máximo não há para onde ir, então o trilho não é desenhado ali.
-  const teto = esc > max ? valorParaPosicao(max, esc) / POSICAO_MAX : null;
+  const posicao = valorParaPosicao(Math.min(valor, max), max);
 
   const travado = volumeTravado(idMute);
   // mutou no meio do arrasto: larga o fader e volta a mostrar o valor da mesa
@@ -50,7 +45,7 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
 
   const aoMover = (e: Event) => {
     if (travado) return;
-    const v = Math.min(posicaoParaValor(Number((e.target as HTMLInputElement).value), esc), max);
+    const v = posicaoParaValor(Number((e.target as HTMLInputElement).value), max);
     emUso.current = true;
     setArrastando(v);
     definir(id, v);
@@ -62,7 +57,7 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
   };
 
   return (
-    <div class={`fader-bloco${vertical ? " fader-vertical" : ""}${travado ? " fader-travado" : ""}${teto === null ? "" : " fader-com-teto"} ${classe ?? ""}`} title={travado ? DICA_TRAVADO : undefined}>
+    <div class={`fader-bloco${vertical ? " fader-vertical" : ""}${travado ? " fader-travado" : ""} ${classe ?? ""}`} title={travado ? DICA_TRAVADO : undefined}>
       <span class="fader-trilho">
         <input
           type="range"
@@ -79,11 +74,11 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
           onPointerUp={soltou}
           onPointerCancel={soltou}
           onBlur={soltou}
-          style={{ "--pos": `${posicao / 10}%`, ...(teto === null ? {} : { "--teto": String(teto) }) }}
+          style={{ "--pos": `${posicao / 10}%` }}
         />
         <span class="fader-marcas" aria-hidden="true">
           {MARCAS.filter((m) => m <= max).map((m) => (
-            <i key={m} class={m === 1200 ? "unidade" : ""} style={{ "--p": valorParaPosicao(m, esc) / POSICAO_MAX }} />
+            <i key={m} class={m === 1200 ? "unidade" : ""} style={{ "--p": valorParaPosicao(m, max) / POSICAO_MAX }} />
           ))}
         </span>
       </span>

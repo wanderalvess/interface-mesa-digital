@@ -19,7 +19,8 @@
 .eq-ponto.ativa circle { fill: var(--cor-banda, var(--cor-destaque)); stroke: var(--cor-banda, var(--cor-destaque)); }
 .eq-ponto.ativa text { fill: #0b0d12; }
 .eq-ponto.desligada circle { stroke-dasharray: 3 3; stroke: var(--texto-secundario); }
-.eq-ponto-filtro circle { stroke: var(--borda-controle); }
+.eq-ponto-filtro circle { stroke: var(--texto-secundario); }
+.eq-ponto-filtro { --cor-banda: var(--texto-principal); cursor: ew-resize; }
 .leituras.leituras-linha { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-5); }
 
 /* ---------- GEQ ----------

@@ -4,6 +4,7 @@ import { Ajuste, Interruptor } from "../componentes/Ajuste";
 import { BotaoPrePos } from "../componentes/BotaoPrePos";
 import { Botao } from "../componentes/Botao";
 import { CurvaCompressor } from "../componentes/CurvaCompressor";
+import { PainelGate } from "../componentes/PainelGate";
 import type { ParteDinamica } from "../dominio/ajustesCanal";
 import { ratioDaMesa } from "../dominio/compressor";
 import { CampoTexto } from "../componentes/CampoTexto";
@@ -31,6 +32,7 @@ import { mostrarAviso } from "../estado/avisos";
 import { ajustesCopiados, canalSelecionado, secaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
 import { canal48v, enviar } from "../estado/controlador";
+import { mudoPeloGrupo } from "../estado/gruposMute";
 import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { desfazerNeutro, podeDesfazerNeutro, situacaoDoNeutro, voltarAoNeutro } from "../estado/neutro";
 import { irPara, podeAbrir } from "../estado/roteador";
@@ -43,6 +45,11 @@ import { salvarVisualDoCanal, visualCanais } from "../estado/visualCanais";
 import { CopiarParaCanais, desfazerUltimaCopia, ultimaCopia } from "./CopiarParaCanais";
 import { PresetsCanal } from "./PresetsCanal";
 import { ResumoCanal } from "../componentes/ResumoCanal";
+import { escalaDeTempo } from "../dominio/gate";
+
+/** Tempos do gate: controle mais fino nos valores curtos. */
+const DECAIMENTO = escalaDeTempo(5, 5000);
+const ESPERA = escalaDeTempo(0, 2000);
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
 
@@ -333,20 +340,34 @@ function Dinamica({ c, aberta, pode }: { c: number; aberta: boolean; pode: boole
           <h2>Gate (porta de ruído)</h2>
           <Interruptor ids={[idCanal(c, "gate")]} rotulo="Ligar o gate" desabilitado={travado} />
         </header>
-        {pode && <MedidorReducao canal={c} parte="gate" pode={podeMedir} />}
-        <Ajuste
-          id={idCanal(c, "gate_threshold")}
-          rotulo="Limiar (threshold)"
-          min={-80}
-          max={0}
-          daMesa={(v) => gateThresholdParaDb(v)}
-          paraMesa={(db) => Math.round(-db)}
-          texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
-          desabilitado={travado}
+        <PainelGate
+          entrada={c}
+          travado={travado}
+          ids={{
+            liga: idCanal(c, "gate"),
+            limiar: idCanal(c, "gate_threshold"),
+            ataque: idCanal(c, "gate_attack"),
+            espera: idCanal(c, "gate_hold"),
+            decaimento: idCanal(c, "gate_decay"),
+            sidechain: idCanal(c, "gate_sidechain"),
+          }}
         />
-        <Ajuste id={idCanal(c, "gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={travado} />
-        <Ajuste id={idCanal(c, "gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={travado} />
-        <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" min={5} max={5000} texto={(v) => `${v} ms`} desabilitado={travado} />
+        <div class="gate-caixas">
+          <Ajuste
+            id={idCanal(c, "gate_threshold")}
+            rotulo="Limiar (threshold)"
+            min={-80}
+            max={0}
+            daMesa={(v) => gateThresholdParaDb(v)}
+            paraMesa={(db) => Math.round(-db)}
+            texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
+            desabilitado={travado}
+          />
+          <Ajuste id={idCanal(c, "gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={travado} />
+          <Ajuste id={idCanal(c, "gate_decay")} rotulo="Decaimento (decay)" {...DECAIMENTO} texto={(v) => `${v} ms`} desabilitado={travado} />
+          <Ajuste id={idCanal(c, "gate_hold")} rotulo="Espera (hold)" {...ESPERA} texto={(v) => `${v} ms`} desabilitado={travado} />
+        </div>
+        {pode && <MedidorReducao canal={c} parte="gate" pode={podeMedir} />}
         <SeletorSidechain c={c} travado={travado} tipo="gate_sidechain" rotulo="Sidechain" />
         <p class="suave">Sidechain: o gate abre pelo som de outro canal (ex.: o gate da caixa abre com o bumbo).</p>
         {pode && <VoltarAoNeutro c={c} parte="gate" />}
@@ -407,7 +428,7 @@ function Envios({ c, pode }: { c: number; pode: PodeNoCanal }) {
       {linhas.map((l) => (
         <div key={l.nome} class="linha-fader">
           <span>{l.nome}</span>
-          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} escala={1300} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
+          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
           <BotaoPrePos id={l.id} desabilitado={!lido} />
         </div>
       ))}
@@ -512,6 +533,7 @@ export function Canal() {
   const [renomear, setRenomear] = useState(false);
   const [copiandoVarios, setCopiandoVarios] = useState(false);
   const mute = valorDe(idCanal(c, "mute")).value;
+  const peloGrupo = mudoPeloGrupo(c);
   const solo = valorDe(idCanal(c, "solo")).value;
 
   // Seções em abas ao lado da faixa fixa do canal (padrão do AX Control): cada perfil só vê as que pode usar.
@@ -554,8 +576,8 @@ export function Canal() {
             <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
           </div>
           <div class="linha">
-            <button type="button" class="botao botao-alternar botao-alternar-perigo" aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
-              {mute === 0 ? "Mutado" : "Mutar"}
+            <button type="button" class={`botao botao-alternar botao-alternar-perigo${peloGrupo ? " mudo-pelo-grupo" : ""}`} title={peloGrupo ? `Canal ${c}${peloGrupo}` : undefined} aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
+              {mute === 0 ? "Mutado" : peloGrupo ? "Mudo no grupo" : "Mutar"}
             </button>
             <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), valorDoSolo(solo, !soloLigado(solo)))}>
               Solo
@@ -596,7 +618,7 @@ export function Canal() {
                   </header>
                   {!pode.eq && <SoVer partes="o EQ" />}
                   <CurvaEqDoCanal c={c} />
-                  <p class="suave">{pode.eq ? "5 bandas e corta-graves. Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho." : "5 bandas e corta-graves."}</p>
+                  <p class="suave">{pode.eq ? "5 bandas, corta-graves (HP) e corta-agudos (LP). Arraste um ponto: para os lados muda a frequência, para cima e para baixo muda o ganho. HP e LP vão só para os lados; na ponta, desligam." : "5 bandas, corta-graves (HP) e corta-agudos (LP)."}</p>
                 </section>
               )}
             </div>

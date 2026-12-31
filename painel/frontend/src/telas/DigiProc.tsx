@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
 import { Botao } from "../componentes/Botao";
 import { CurvaCompressor } from "../componentes/CurvaCompressor";
+import { PainelGate } from "../componentes/PainelGate";
 import { ratioDaMesa } from "../dominio/compressor";
 import { ATRASO_CANAL_MAX, atrasoParaMsTexto, compGanhoParaDb, compRatioParaTexto, compThresholdParaDb, dbParaCompThreshold, eqGanhoParaDbTexto, eqQParaTexto, gateThresholdParaDb } from "../dominio/db";
 import { hzDoX, hzDaMesa, hzTexto, valorDeHz, xDaFreq } from "../dominio/eq";
@@ -10,6 +11,11 @@ import { faseTexto, panTexto } from "../dominio/mixer";
 import { definir } from "../estado/comandos";
 import { estadoLido, valorDe } from "../estado/mesa";
 import { FiltroPassa } from "./FiltroPassa";
+import { escalaDeTempo } from "../dominio/gate";
+
+/** Tempos do gate: controle mais fino nos valores curtos. */
+const DECAIMENTO = escalaDeTempo(5, 5000);
+const ESPERA = escalaDeTempo(0, 2000);
 
 const sinal = (db: number, casas = 1): string => `${db > 0 ? "+" : ""}${db.toFixed(casas).replace(".", ",")} dB`.replace("-", "−");
 const msTexto = (v: number): string => `${(v / 10).toFixed(1).replace(".", ",")} ms`;
@@ -59,19 +65,26 @@ function Gate({ lido }: { lido: boolean }) {
         <h2>Gate (porta de ruído)</h2>
         <Interruptor ids={[idDigiProc("gate")]} rotulo="Ligar o gate do DIGI" desabilitado={!lido} />
       </header>
-      <Ajuste
-        id={idDigiProc("gate_threshold")}
-        rotulo="Limiar (threshold)"
-        min={-80}
-        max={0}
-        daMesa={(v) => gateThresholdParaDb(v)}
-        paraMesa={(db) => Math.round(-db)}
-        texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
-        desabilitado={!lido}
+      <PainelGate
+        entrada={25}
+        travado={!lido}
+        ids={{ liga: idDigiProc("gate"), limiar: idDigiProc("gate_threshold"), ataque: idDigiProc("gate_attack"), espera: idDigiProc("gate_hold"), decaimento: idDigiProc("gate_decay") }}
       />
-      <Ajuste id={idDigiProc("gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
-      <Ajuste id={idDigiProc("gate_hold")} rotulo="Espera (hold)" min={0} max={2000} step={10} texto={(v) => `${v} ms`} desabilitado={!lido} />
-      <Ajuste id={idDigiProc("gate_decay")} rotulo="Decaimento (decay)" min={5} max={5000} texto={(v) => `${v} ms`} desabilitado={!lido} />
+      <div class="gate-caixas">
+        <Ajuste
+          id={idDigiProc("gate_threshold")}
+          rotulo="Limiar (threshold)"
+          min={-80}
+          max={0}
+          daMesa={(v) => gateThresholdParaDb(v)}
+          paraMesa={(db) => Math.round(-db)}
+          texto={(v) => `${gateThresholdParaDb(v)} dB`.replace("-", "−")}
+          desabilitado={!lido}
+        />
+        <Ajuste id={idDigiProc("gate_attack")} rotulo="Ataque (attack)" min={0} max={200} texto={(v) => `${v} ms`} desabilitado={!lido} />
+        <Ajuste id={idDigiProc("gate_decay")} rotulo="Decaimento (decay)" {...DECAIMENTO} texto={(v) => `${v} ms`} desabilitado={!lido} />
+        <Ajuste id={idDigiProc("gate_hold")} rotulo="Espera (hold)" {...ESPERA} texto={(v) => `${v} ms`} desabilitado={!lido} />
+      </div>
     </section>
   );
 }

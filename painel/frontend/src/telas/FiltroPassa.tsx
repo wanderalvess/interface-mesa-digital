@@ -36,7 +36,8 @@ export function FiltroPassa({ id, hp, travado, idModo }: { id: number; hp: boole
   const v = valorDe(id).value;
   const ligado = hp ? hpLigado(v) : lpLigado(v);
   const chave = id;
-  if (ligado && v !== undefined) ULTIMA.set(chave, hp ? hpHz(v) : lpHz(v));
+  // Perto da ponta é o caminho de desligar arrastando na curva: não vira a "última frequência usada".
+  if (ligado && v !== undefined && (hp ? hpHz(v) > 25 : lpHz(v) < 18000)) ULTIMA.set(chave, hp ? hpHz(v) : lpHz(v));
   const nome = hp ? "Corta-graves" : "Corta-agudos";
   const valorLigado = (): number => (hp ? hpParaMesa(ULTIMA.get(chave) ?? 100) : lpParaMesa(ULTIMA.get(chave) ?? 8000));
   return (

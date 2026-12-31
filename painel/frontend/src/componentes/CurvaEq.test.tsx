@@ -66,6 +66,67 @@ describe("CurvaEq", () => {
   });
 });
 
+describe("HP e LP na curva", () => {
+  const montar = (hp: number, lp: number) => {
+    medidas(800, 300);
+    const mexeu: Array<[string, number | null]> = [];
+    render(<CurvaEq bandas={BANDAS} hp={hp} lp={lp} ativa="3" aoEscolher={() => {}} aoArrastarFiltro={(f, hz) => mexeu.push([f, hz])} rotulo="EQ" />);
+    return mexeu;
+  };
+  const x = (hz: number) => (Math.log10(hz / 20) / 3) * 800;
+  const svg = () => screen.getByRole("img", { name: "EQ" });
+
+  it("arrastar o HP muda a frequência; encostar fora do centro não muda nada; na ponta desliga", () => {
+    const mexeu = montar(80, 20000);
+    fireEvent.pointerDown(screen.getByRole("button", { name: /HP.*80/ }), { clientX: x(80) - 8, clientY: 145 });
+    expect(mexeu).toEqual([]);
+    fireEvent.pointerMove(svg(), { clientX: x(160) - 8, clientY: 40 });
+    expect(mexeu[0]![0]).toBe("H");
+    expect(mexeu[0]![1]).toBeCloseTo(160, 0);
+    fireEvent.pointerMove(svg(), { clientX: 0, clientY: 40 });
+    expect(mexeu[1]).toEqual(["H", null]);
+    fireEvent.pointerUp(svg());
+    fireEvent.pointerMove(svg(), { clientX: 300, clientY: 40 });
+    expect(mexeu.length).toBe(2);
+  });
+
+  it("desligados, HP e LP esperam nas pontas e podem ser puxados", () => {
+    const mexeu = montar(20, 20000);
+    expect(screen.getByRole("button", { name: /HP.*desligado/ })).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: /LP.*desligado/ }), { clientX: 784, clientY: 145 });
+    fireEvent.pointerMove(svg(), { clientX: x(8000) - 16, clientY: 200 });
+    expect(mexeu[0]![0]).toBe("L");
+    expect(mexeu[0]![1]).toBeCloseTo(8000, -1);
+  });
+
+  it("HP e LP ficam na linha de 0 dB; com o HP colado na banda 1, vale o mais perto do toque", () => {
+    medidas(800, 300);
+    const escolheu: string[] = [];
+    render(<CurvaEq bandas={BANDAS} hp={90} lp={20000} ativa="3" aoEscolher={(b) => escolheu.push(b)} aoArrastar={() => {}} aoArrastarFiltro={() => {}} rotulo="EQ" />);
+    const ys = Array.from(document.querySelectorAll(".eq-ponto-filtro circle")).map((c) => c.getAttribute("cy"));
+    expect(new Set(ys)).toEqual(new Set(["145"]));
+    const banda1 = screen.getByRole("button", { name: "Banda 1" });
+    fireEvent.pointerDown(banda1, { clientX: x(90) - 12, clientY: 145 });
+    fireEvent.pointerDown(banda1, { clientX: x(100) + 5, clientY: 145 });
+    expect(escolheu).toEqual(["H", "1"]);
+  });
+
+  it("na tela do celular nenhum ponto cobre outro, com HP em 80 Hz e LP desligado", () => {
+    medidas(320, 200);
+    render(<CurvaEq bandas={BANDAS} hp={80} lp={20000} ativa="3" aoEscolher={() => {}} aoArrastarFiltro={() => {}} rotulo="EQ" />);
+    const c = Array.from(document.querySelectorAll('.eq-ponto[role="button"] circle:not(.eq-ponto-toque)')).map((e) => Number(e.getAttribute("cx"))).sort((p, q) => p - q);
+    expect(c.length).toBe(7);
+    expect(Math.min(...c.slice(1).map((v, i) => v - c[i]!))).toBeGreaterThanOrEqual(19.9);
+  });
+
+  it("o corte dos graves é uma linha lisa, sem degraus", () => {
+    montar(80, 20000);
+    const ys = document.querySelector(".eq-curva")!.getAttribute("d")!.split(/[ML]/).filter(Boolean).map((p) => p.trim().split(" ").map(Number)).filter(([px]) => px! > x(60) && px! < x(78));
+    const quedas = ys.slice(1).map((p, i) => ys[i]![1]! - p[1]!);
+    expect(Math.max(...quedas) - Math.min(...quedas)).toBeLessThan(0.3);
+  });
+});
+
 describe("EQ em miniatura e luzes G/C", () => {
   it("MiniEq desenha a curva do canal e só põe ponto colorido nas bandas mexidas", () => {
     const { rerender } = render(<MiniEq c={3} />);
