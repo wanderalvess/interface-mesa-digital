@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      setupFiles: ["src/testes/preparo.ts"],
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     },
   };

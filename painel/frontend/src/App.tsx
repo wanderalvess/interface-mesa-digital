@@ -33,6 +33,7 @@ import {
   telasVisiveis,
   TELAS_MENU,
 } from "./estado/roteador";
+import { ligarRetomada } from "./estado/retomada";
 import { ligarVoltar } from "./estado/voltar";
 import { ligarTelaBaixa, ligarTelaCheia, telaBaixa, telaCheia } from "./estado/telaCheia";
 import {
@@ -110,12 +111,14 @@ export function App() {
     const desligarCheia = ligarTelaCheia();
     const desligarBaixa = ligarTelaBaixa();
     const desligarAtalhos = ligarAtalhos();
+    const desligarRetomada = ligarRetomada();
     return () => {
       desligarHash();
       desligarVoltar();
       desligarCheia();
       desligarBaixa();
       desligarAtalhos();
+      desligarRetomada();
     };
   }, []);
 
