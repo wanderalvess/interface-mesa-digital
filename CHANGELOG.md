@@ -5,6 +5,7 @@
 - feat(gate): o gate do canal e do DIGI ganhou gráfico ao vivo no desenho da mesa: limiar "T" para arrastar, som que entra e que sai e aviso de aberto ou fechado. Ainda não conferido na mesa real.
 - feat(eq): no EQ do canal, HP e LP se arrastam na curva, com o dedo ou o mouse; levados até a ponta, desligam. O corte aparece em linha lisa, sem degraus.
 - style(canal): Resumo do canal com o EQ largo em cima e gate, compressor e atraso alinhados embaixo.
+- fix(painel): quando um celular perde o sinal, as telas dos outros aparelhos não ficam mais paradas (eram cerca de 40 segundos; agora, 1).
 - fix(retornos): o volume do envio termina em 0 dB no topo do trilho.
 - fix(mute): as telas mostram o canal calado por um grupo de mute ativo.
 - fix(iphone): com o painel aberto pelo ícone na Tela de Início, o topo não fica mais embaixo do relógio e, com o aparelho deitado, a barra de telas não fica mais atrás do notch.

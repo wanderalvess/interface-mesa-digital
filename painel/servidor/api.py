@@ -156,6 +156,10 @@ def salvar_nomes_canais(nomes: Dict[str, str]) -> None:
         logger.error(f"Erro ao salvar canais.json: {e}")
 
 
+# Só começa a contar quando a fila do aparelho já encheu (vários segundos sem sinal).
+ESPERA_POR_APARELHO = 1.0
+
+
 class GerenciadorWebSockets:
     """Gerencia conexões WebSocket ativas com os navegadores (celulares/tablets)."""
 
@@ -170,6 +174,7 @@ class GerenciadorWebSockets:
         self.token_de: Dict[WebSocket, str] = {}
         # Aparelhos que estão só olhando (seguindo outro operador): não podem mandar comando de escrita.
         self.espelhos: Set[WebSocket] = set()
+        self._fechando: Set[asyncio.Task] = set()
         self._lock = asyncio.Lock()
 
     async def conectar(self, websocket: WebSocket, no_mixer: bool = True, info: Optional[dict] = None, token: Optional[str] = None) -> None:
@@ -231,40 +236,44 @@ class GerenciadorWebSockets:
         else:
             self.ouvintes_mixer.discard(websocket)
 
-    async def broadcast(self, mensagem: dict) -> None:
-        """Envia mensagem JSON para todos os clientes conectados."""
-        if not self.conexoes:
+    async def _entregar(self, alvos: Set[WebSocket], mensagem: dict) -> None:
+        """Envia a todos ao mesmo tempo. Quem não recebe a tempo (celular sem sinal) é desligado: um aparelho não congela os outros."""
+        if not alvos:
             return
         dados_json = json.dumps(mensagem, ensure_ascii=False)
-        desconectados = []
+        envios = {asyncio.create_task(ws.send_text(dados_json)): ws for ws in list(alvos)}
+        await asyncio.wait(envios, timeout=ESPERA_POR_APARELHO)
+        for envio, ws in envios.items():
+            if envio.done() and not envio.cancelled() and envio.exception() is None:
+                continue
+            envio.cancel()
+            for lista in (self.conexoes, self.ouvintes_mixer, self.ouvintes_rta, self.ouvintes_gr):
+                lista.discard(ws)
+            # Fecha sem esperar; o resto do registro sai em `desconectar`, quando a conexão termina de verdade.
+            # Se o sinal voltar, o aparelho reconecta e relê tudo; aberto, ficaria com a tela desatualizada.
+            tarefa = asyncio.create_task(self._fechar_travado(ws))
+            self._fechando.add(tarefa)
+            tarefa.add_done_callback(self._fechando.discard)
+
+    @staticmethod
+    async def _fechar_travado(ws: WebSocket) -> None:
+        try:
+            await ws.close(code=1013, reason="Aparelho sem resposta")
+        except Exception:
+            pass
+
+    async def broadcast(self, mensagem: dict) -> None:
+        """Envia mensagem JSON para todos os clientes conectados."""
         async with self._lock:
-            for ws in list(self.conexoes):
-                try:
-                    await ws.send_text(dados_json)
-                except Exception:
-                    desconectados.append(ws)
-            for ws in desconectados:
-                self.conexoes.discard(ws)
-                self.ouvintes_mixer.discard(ws)
-                self.info_conexoes.pop(ws, None)
+            await self._entregar(self.conexoes, mensagem)
 
     async def broadcast_rta(self, mensagem: dict) -> None:
         """Envia o RTA da mesa só para quem o pediu."""
-        await self._enviar_a_ouvintes(self.ouvintes_rta, mensagem)
+        await self._entregar(self.ouvintes_rta, mensagem)
 
     async def broadcast_gr(self, mensagem: dict) -> None:
         """Envia a redução do gate e do compressor só para quem a pediu."""
-        await self._enviar_a_ouvintes(self.ouvintes_gr, mensagem)
-
-    async def _enviar_a_ouvintes(self, ouvintes: Set[WebSocket], mensagem: dict) -> None:
-        if not ouvintes:
-            return
-        dados_json = json.dumps(mensagem, ensure_ascii=False)
-        for ws in list(ouvintes):
-            try:
-                await ws.send_text(dados_json)
-            except Exception:
-                ouvintes.discard(ws)
+        await self._entregar(self.ouvintes_gr, mensagem)
 
     def outro_mede(self, websocket: WebSocket, canal: int) -> bool:
         """Outro aparelho está medindo este canal agora?"""
@@ -272,19 +281,8 @@ class GerenciadorWebSockets:
 
     async def broadcast_medidores(self, mensagem: dict) -> None:
         """Envia mensagem de medidores apenas para quem estiver com a tela Mixer aberta."""
-        if not self.ouvintes_mixer:
-            return
-        dados_json = json.dumps(mensagem, ensure_ascii=False)
-        desconectados = []
         async with self._lock:
-            for ws in list(self.ouvintes_mixer):
-                try:
-                    await ws.send_text(dados_json)
-                except Exception:
-                    desconectados.append(ws)
-            for ws in desconectados:
-                self.ouvintes_mixer.discard(ws)
-                self.conexoes.discard(ws)
+            await self._entregar(self.ouvintes_mixer, mensagem)
 
 
 # Modelos Pydantic para endpoints REST. Todo texto que vem de fora tem tamanho máximo:

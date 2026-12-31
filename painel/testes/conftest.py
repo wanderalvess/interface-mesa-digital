@@ -50,6 +50,10 @@ def isolar_painel(tmp_path, monkeypatch):
     for u in api_mod.gerenciador_auth.usuarios.values():
         u.pop("provisorio", None)
 
+    # Cada TestClient abre um laço de eventos novo; a trava do gerenciador fica presa ao primeiro que a disputou, e aí os
+    # avisos aos aparelhos se perdiam (falhas intermitentes). No uso real há um servidor só, com um laço só.
+    monkeypatch.setattr(api_mod, "manager", api_mod.GerenciadorWebSockets())
+
     # Cenas em pasta temporária e cena ativa em arquivo temporário.
     pasta = tmp_path / "cenas"
     pasta.mkdir()
