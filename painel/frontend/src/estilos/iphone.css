@@ -1,0 +1,52 @@
+/* iPhone e iPad: a página ocupa a tela inteira (viewport-fit=cover e barra de status transparente), então o conteúdo precisa
+   desviar do relógio, do notch e da barra de início. Nos outros aparelhos env() vale 0 e nada muda. Carregado por último. */
+:root {
+  --seg-topo: env(safe-area-inset-top, 0px);
+  --seg-dir: env(safe-area-inset-right, 0px);
+  --seg-baixo: env(safe-area-inset-bottom, 0px);
+  --seg-esq: env(safe-area-inset-left, 0px);
+}
+
+/* o Safari aumenta as letras sozinho com o aparelho deitado, o que estoura as faixas */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* toques rápidos em − e + não viram zoom de toque duplo */
+button { touch-action: manipulation; }
+
+/* o dedo no fader mexe no fader, sem a página rolar junto; no outro sentido a faixa continua rolando (o Chrome já faz assim sozinho) */
+.fader { touch-action: pan-y; }
+.fader-vertical .fader { touch-action: pan-x; }
+
+/* faixa atrás do relógio: a página rolada não aparece por baixo dele */
+body::before { content: ""; position: fixed; z-index: 59; top: 0; left: 0; right: 0; height: var(--seg-topo); background: var(--bg-nav); pointer-events: none; }
+
+.app, .login { box-sizing: border-box; padding: var(--seg-topo) var(--seg-dir) var(--seg-baixo) var(--seg-esq); }
+.app-barra { padding-bottom: 0; } /* a barra de telas embaixo já tem a própria margem */
+
+.avisos { right: calc(var(--esp-2) + var(--seg-dir)); }
+/* soma a margem ao respiro que cada tamanho de tela já usa (--resp-*, os mesmos valores de base.css e aparelhos.css) */
+.modal-fundo:not(.modal-fundo-cheio), .onb {
+  --resp: var(--esp-4);
+  padding: calc(var(--resp-topo, var(--resp)) + var(--seg-topo)) calc(var(--resp) + var(--seg-dir)) calc(var(--resp) + var(--seg-baixo)) calc(var(--resp) + var(--seg-esq));
+}
+.modal.modal-cheia { padding: var(--seg-topo) var(--seg-dir) 0 var(--seg-esq); }
+
+@media (max-width: 600px) { .modal-fundo:not(.modal-fundo-cheio) { --resp-topo: var(--esp-2); } }
+@media (orientation: landscape) and (max-height: 520px) { .modal-fundo:not(.modal-fundo-cheio) { --resp: 0.4rem; } }
+
+/* deitado: a trilha de telas fica à esquerda, depois do notch */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-barra { padding-left: calc(64px + var(--seg-esq)); padding-bottom: var(--seg-baixo); }
+  .barra-inferior { width: calc(64px + var(--seg-esq)); padding-left: var(--seg-esq); padding-bottom: var(--seg-baixo); }
+  .folha { left: calc(64px + var(--seg-esq)); width: min(24rem, calc(100vw - 64px - var(--seg-esq) - var(--seg-dir))); padding-bottom: calc(var(--esp-4) + var(--seg-baixo)); }
+}
+
+/* iPhone deitado: as margens dos dois lados tiram uns 118 px, e o nome dos grupos de mute não cabe na linha das abas; fica M1 a M4 */
+@supports (-webkit-touch-callout: none) {
+  @media (orientation: landscape) and (max-height: 520px) {
+    .mixer-mutes { flex: none; gap: 0.15rem; }
+    .mixer-mutes .mixer-mute { min-width: 2.1rem; padding: 0 0.2rem; }
+    .mixer-mutes .mixer-mute .mixer-mute-nome { display: none; }
+    .mixer-mutes .mixer-mute .mixer-mute-curto { display: inline; }
+  }
+}

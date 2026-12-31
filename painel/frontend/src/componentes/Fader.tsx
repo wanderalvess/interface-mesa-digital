@@ -77,6 +77,7 @@ export function Fader({ id, tambem, rotulo, max, texto, escala, mascaraPre = fal
           onInput={aoMover}
           onChange={soltou}
           onPointerUp={soltou}
+          onPointerCancel={soltou}
           onBlur={soltou}
           style={{ "--pos": `${posicao / 10}%`, ...(teto === null ? {} : { "--teto": String(teto) }) }}
         />

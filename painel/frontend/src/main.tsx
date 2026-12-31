@@ -27,6 +27,7 @@ import "./estilos/acabamento.css";
 import "./estilos/midia.css";
 import "./estilos/assistente.css";
 import "./estilos/celular-deitado.css";
+import "./estilos/iphone.css";
 
 iniciarTema();
 iniciarInterface();

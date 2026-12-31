@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Não lançado
+
+- fix(iphone): com o painel aberto pelo ícone na Tela de Início, o topo não fica mais embaixo do relógio e, com o aparelho deitado, a barra de telas não fica mais atrás do notch.
+- fix(iphone): ao desbloquear a tela ou voltar de outro aplicativo, o celular reconecta na hora, sem ficar com a tela parada nem esperar até 10 segundos.
+- fix(iphone): arrastar um fader não rola a página junto, toques rápidos em − e + não dão zoom e as letras não aumentam sozinhas com o aparelho deitado.
+
 ## 1.23.1 - 2026-12-30
 
 - fix(mixer): no painel do PC, em telas com menos de 1440 px de largura, o botão "Abrir canal" não fica mais escondido atrás dos grupos de mute (a barra do Mixer passa a ter duas linhas).
