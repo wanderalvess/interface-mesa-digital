@@ -39,6 +39,15 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.23.2",
+    data: "2026-12-30",
+    titulo: "Melhorias no iPhone",
+    itens: [
+      { estado: "disponivel", onde: "pc", texto: "No iPhone, o painel não fica mais embaixo do relógio nem atrás do notch." },
+      { estado: "disponivel", onde: "pc", texto: "Ao desbloquear a tela do celular, o painel reconecta na hora." },
+    ],
+  },
+  {
     versao: "1.23.1",
     data: "2026-12-30",
     titulo: "Letras mais legíveis",
