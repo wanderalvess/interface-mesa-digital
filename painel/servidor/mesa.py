@@ -300,6 +300,9 @@ class ClienteMesa:
         self._ultimo_envio: Dict[int, float] = {}
         self._valor_pendente: Dict[int, int] = {}
         self._tarefas_agendadas: Dict[int, asyncio.Task] = {}
+        # Escritas que a mesa ainda não ecoou.
+        self._a_caminho: Dict[int, int] = {}
+        self._silencios = 0  # quantas vezes o 'Silenciar tudo' foi acionado
         self._lock_envio = asyncio.Lock()
         self._lock_mascara = asyncio.Lock()
         self._mascaras_pendentes: Dict[int, int] = {}
@@ -594,6 +597,7 @@ class ClienteMesa:
                 await self._parar_sidecar()
                 self.medidores.clear()
                 self._tempo_ultima_resposta_medidores = 0.0
+                self._a_caminho.clear()
                 self.conhecidos.clear()
                 if self.conectado:
                     self.conectado = False
@@ -831,6 +835,7 @@ class ClienteMesa:
                         antigo = self.estado.get(pid)
                         primeira_vez = pid not in self.conhecidos
                         self.estado[pid] = valor
+                        self._a_caminho.pop(pid, None)
                         self.conhecidos.add(pid)
                         if antigo != valor or primeira_vez:
                             self._notificar_mudanca(pid, valor)
@@ -1177,6 +1182,7 @@ class ClienteMesa:
         if self._websocket is not None and self.conectado:
             try:
                 quadro = quadro_set(pid, valor, validar=False)
+                self._a_caminho[pid] = valor
                 async with self._lock_envio:
                     await self._websocket.send(quadro)
                 self.total_envios_escrita += 1
@@ -1249,6 +1255,7 @@ class ClienteMesa:
                 for pid in ids
             }
 
+        self._silencios += 1
         for pid in ids:
             await self.definir(pid, MUTE_MUTADO)
 
@@ -1266,6 +1273,13 @@ class ClienteMesa:
         for pid, valor in anteriores.items():
             await self.definir(pid, valor)
         self._mutes_antes_silenciar = None
+
+    def _esperado(self, pid: int, padrao: int = 0) -> int:
+        """O valor que a mesa vai ter: o que ainda está na fila ou a caminho vale mais que o último lido."""
+        for fonte in (self._valor_pendente, self._a_caminho, self.estado):
+            if pid in fonte:
+                return fonte[pid]
+        return padrao
 
     async def alternar_48v(self, canal: int, ligar: bool, confirmacao: bool = False) -> None:
         """Executa a sequência de comutação de Phantom Power (48V) no servidor.
@@ -1296,12 +1310,13 @@ class ClienteMesa:
         id_mute = obter_id(canal, "mute")
         id_48v = obter_id(canal, "48v")
 
-        # 1. Lê o mute atual do canal
-        estava_aberto = (self.estado.get(id_mute) == MUTE_ABERTO)
+        # 1. Lê o mute atual do canal, contando o toque que ainda está a caminho da mesa
+        estava_aberto = (self._esperado(id_mute, MUTE_MUTADO) == MUTE_ABERTO)
 
         self._log(f"Iniciando sequência 48V ({'ligar' if ligar else 'desligar'}) para Canal {canal} (estava_aberto={estava_aberto})")
 
         # 2. Muta o canal por segurança
+        silencios = self._silencios
         await self.definir(id_mute, MUTE_MUTADO)
 
         # 3. Espera 1 segundo
@@ -1323,7 +1338,11 @@ class ClienteMesa:
                 raise MesaDesconectadaError("Mesa desconectou durante a espera de estabilização do 48V. O canal permanece mutado.")
 
         # 6. Reabre o canal só se estava aberto antes
-        if estava_aberto:
+        if estava_aberto and self._silencios != silencios:
+            # 'Silenciar tudo' durante a troca: o canal fica mudo e só o desfazer o reabre
+            if self._mutes_antes_silenciar is not None:
+                self._mutes_antes_silenciar[id_mute] = MUTE_ABERTO
+        elif estava_aberto:
             await self.definir(id_mute, MUTE_ABERTO)
 
         self._log(f"Sequência 48V concluída para Canal {canal}.")
