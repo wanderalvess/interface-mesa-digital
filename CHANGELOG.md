@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Não lançado
+## 1.23.2 - 2026-12-30
 
 - fix(iphone): com o painel aberto pelo ícone na Tela de Início, o topo não fica mais embaixo do relógio e, com o aparelho deitado, a barra de telas não fica mais atrás do notch.
 - fix(iphone): ao desbloquear a tela ou voltar de outro aplicativo, o celular reconecta na hora, sem ficar com a tela parada nem esperar até 10 segundos.
