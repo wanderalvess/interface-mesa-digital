@@ -39,6 +39,18 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.24.0",
+    data: "2026-12-31",
+    titulo: "Gate com gráfico ao vivo e filtros na curva do EQ",
+    itens: [
+      { estado: "conferir", texto: "O gate mostra o som que entra e o que sai, avisa se está aberto ou fechado e o limiar T se arrasta no gráfico." },
+      { estado: "disponivel", texto: "No EQ do canal, HP e LP se arrastam na própria curva." },
+      { estado: "disponivel", texto: "Resumo do canal reorganizado, com o EQ largo em cima." },
+      { estado: "disponivel", texto: "Trocar o 48 V não reabre mais um canal que acabou de ser calado." },
+      { estado: "disponivel", onde: "pc", texto: "Um celular sem sinal não deixa mais paradas as telas dos outros aparelhos." },
+    ],
+  },
+  {
     versao: "1.23.2",
     data: "2026-12-30",
     titulo: "Melhorias no iPhone",

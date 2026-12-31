@@ -57,7 +57,10 @@ export function medidoresNormalizados(medidores: ReadonlyMap<number, number>): M
     const v = medidores.get(0x0028 + n);
     fx[String(n)] = v === undefined ? 0 : normalizarNivel(Math.max(v & 0xff, (v >> 8) & 0xff));
   }
-  return { tipo: "medidores", canais, digi: lr, aux, master, fx };
+  // dB sem o corte de −30 dB da barrinha, para o gate: CH 1 a 24 e, por último, o DIGI (o maior entre L e R).
+  const nivel_db = Array.from({ length: TOTAL_CANAIS }, (_, i) => byteDoCanal(medidores, i + 1) - BYTE_ZERO_DB);
+  nivel_db.push((digi === undefined ? BYTE_SEM_SINAL : Math.max(digi & 0xff, (digi >> 8) & 0xff)) - BYTE_ZERO_DB);
+  return { tipo: "medidores", canais, digi: lr, aux, master, fx, nivel_db };
 }
 
 export interface OpcoesTransporte {

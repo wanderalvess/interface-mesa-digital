@@ -83,7 +83,7 @@ export function FaixaDetalhada({ c }: { c: number }) {
         )}
         <div class="det-botoes">
           {pode.preamp && <Botao48v c={c} desabilitado={travado} />}
-          <BotaoMute ids={[idCanal(c, "mute")]} rotulo={`Mutar canal ${c}`} desabilitado={travado || !pode.volume} />
+          <BotaoMute ids={[idCanal(c, "mute")]} alvo={c} rotulo={`Mutar canal ${c}`} desabilitado={travado || !pode.volume} />
           <BotaoSolo id={idCanal(c, "solo")} rotulo={`Solo do canal ${c}`} desabilitado={travado || !pode.volume} />
         </div>
         {pode.ajustes && (

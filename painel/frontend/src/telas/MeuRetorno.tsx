@@ -109,7 +109,7 @@ export function MeuRetorno() {
               </div>
               {linkado && <ControleBalance id={idBalancePar(par, c)} rotulo={`Balance do CH ${c}`} desabilitado={!pode || !lido} compacto />}
               <div class="faixa-fader">
-                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
               {mexeNosLados && (
                 <div class="faixa-envio-botoes">

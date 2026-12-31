@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { caminhoCurva, dbDoY, freqDoX, xDaFreq, yDoDb, type BandaEq } from "../dominio/eq";
+import { caminhoCurva, dbDoY, freqDoX, hzDoX, hzTexto, xDaFreq, yDoDb, type BandaEq } from "../dominio/eq";
 
 interface Props {
   bandas: BandaEq[];
@@ -10,6 +10,8 @@ interface Props {
   aoEscolher: (banda: string) => void;
   /** Arrastar um ponto: nova frequência (Hz) e ganho (dB). Sem isto os pontos só escolhem a banda. */
   aoArrastar?: (b: number, hz: number, db: number) => void;
+  /** Arrastar o HP ("H") ou o LP ("L") para os lados: nova frequência em Hz, ou null quando ele é levado até a ponta (desligar). */
+  aoArrastarFiltro?: (filtro: Filtro, hz: number | null) => void;
   /** Se a frequência pode mudar ao arrastar (no EQ da saída ela é só de leitura). */
   arrastaFreq?: boolean;
   /** EQ em bypass: curva reta e apagada. */
@@ -18,6 +20,8 @@ interface Props {
   /** Leitura do RTA (opcional): barras fracas atrás da curva, de −100 a 0 dBFS. */
   rta?: { centros: number[]; db: Array<number | null> } | null;
 }
+
+type Filtro = "H" | "L";
 
 const TOPO = 14;
 const MARGEM_BASE = 24;
@@ -32,10 +36,12 @@ export const corDaBanda = (b: number): string => `var(--eq-banda-${((b - 1) % 5)
  * O desenho usa o tamanho REAL do elemento (viewBox = pixels), então os círculos ficam redondos em qualquer tela e a
  * curva usa a altura que sobrar. Eixo: 20 Hz a 20 kHz em escala logarítmica e ±12 dB.
  */
-export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArrastar, arrastaFreq = true, bypass = false, rotulo, rta = null }: Props) {
+export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArrastar, aoArrastarFiltro, arrastaFreq = true, bypass = false, rotulo, rta = null }: Props) {
   const caixa = useRef<SVGSVGElement>(null);
   const [tam, setTam] = useState({ w: 600, h: 200 });
-  const arrasto = useRef<number | null>(null);
+  const arrasto = useRef<number | Filtro | null>(null);
+  /** Distância do dedo à frequência do filtro ao pegar: encostar nele não muda nada, só arrastar. */
+  const pegada = useRef(0);
 
   useEffect(() => {
     const el = caixa.current;
@@ -63,6 +69,12 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
 
   const mover = (e: PointerEvent) => {
     const b = arrasto.current;
+    if (b === "H" || b === "L") {
+      const dedo = posicao(e).x;
+      const hz = hzDoX(dedo - pegada.current, largura);
+      aoArrastarFiltro?.(b, (b === "H" ? dedo <= 4 || hz < 21 : dedo >= largura - 4 || hz > 19000) ? null : hz);
+      return;
+    }
     if (b === null || !aoArrastar) return;
     const banda = bandas.find((x) => x.b === b);
     if (!banda) return;
@@ -73,6 +85,35 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
   };
 
   const zero = yDoDb(0, TOPO, base);
+  /** Em tela estreita as bolinhas encolhem, para não se cobrirem. */
+  const raio = largura < 420 ? 10 : 13;
+  const pontos = bandas.map((b) => ({ b, x: xDaFreq(b.f, largura), y: b.desligada || bypass ? zero : Math.max(TOPO, Math.min(base, yDoDb(b.gDb, TOPO, base))) }));
+  // HP e LP ficam na linha de 0 dB, como no app original da mesa; desligados, esperam nas pontas.
+  const filtros = (["H", "L"] as const)
+    .map((id) => {
+      const hz = id === "H" ? hp : lp;
+      const xReal = xDaFreq(hz, largura);
+      // Colado numa banda, afasta só o bastante para os dois aparecerem.
+      const colado = pontos.find((p) => Math.abs(p.x - xReal) < raio * 2 && Math.abs(p.y - zero) < raio * 2);
+      const x = colado ? colado.x + (xReal < colado.x || (xReal === colado.x && id === "H") ? -2 : 2) * raio : xReal;
+      return { id, hz, ligado: id === "H" ? hp > 20 : lp < 20000, xReal, x: Math.max(raio + 2, Math.min(largura - raio - 2, x)) };
+    })
+    .filter((f) => f.ligado || aoArrastarFiltro);
+
+  /** Pega o ponto mais perto do toque (dois podem estar quase juntos); no empate, fica o que já estava escolhido. */
+  const pegar = (e: PointerEvent, tocado: number | Filtro) => {
+    const p = posicao(e);
+    const perto = [...filtros.map((f) => ({ id: f.id as number | Filtro, x: f.x, y: zero })), ...pontos.map((q) => ({ id: q.b.b as number | Filtro, x: q.x, y: q.y }))]
+      .map((q) => ({ id: q.id, d: Math.hypot(q.x - p.x, q.y - p.y) - (String(q.id) === ativa ? 5 : 0) }))
+      .sort((a, b) => a.d - b.d)[0];
+    const id = perto && perto.d < 26 ? perto.id : tocado;
+    aoEscolher(String(id));
+    const filtro = filtros.find((f) => f.id === id);
+    if (bypass || !(filtro ? aoArrastarFiltro : aoArrastar)) return;
+    arrasto.current = id;
+    if (filtro) pegada.current = p.x - filtro.xReal;
+    caixa.current?.setPointerCapture?.(e.pointerId);
+  };
   const d = bypass ? `M0 ${zero} L${largura} ${zero}` : caminhoCurva(bandas, largura, TOPO, base, hp, lp, Math.max(80, Math.round(largura / 4)));
 
   return (
@@ -84,6 +125,7 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
       aria-label={rotulo}
       onPointerMove={(e) => mover(e as unknown as PointerEvent)}
       onPointerUp={() => (arrasto.current = null)}
+      onPointerCancel={() => (arrasto.current = null)}
       onPointerLeave={() => (arrasto.current = null)}
     >
       {[12, 6, 0, -6, -12].map((db) => (
@@ -135,48 +177,51 @@ export function CurvaEq({ bandas, hp = 20, lp = 20000, ativa, aoEscolher, aoArra
             />
           ))}
       <path d={d} class="eq-curva" />
-      {hp > 20 && (
-        <g class={`eq-ponto eq-ponto-filtro${ativa === "H" ? " ativa" : ""}`} onClick={() => aoEscolher("H")}>
-          <circle cx={xDaFreq(hp, largura)} cy={zero} r={11} />
-          <text x={xDaFreq(hp, largura)} y={zero + 4} text-anchor="middle">
-            HP
-          </text>
-        </g>
-      )}
-      {lp < 20000 && (
-        <g class={`eq-ponto eq-ponto-filtro${ativa === "L" ? " ativa" : ""}`} onClick={() => aoEscolher("L")}>
-          <circle cx={xDaFreq(lp, largura)} cy={zero} r={11} />
-          <text x={xDaFreq(lp, largura)} y={zero + 4} text-anchor="middle">
-            LP
-          </text>
-        </g>
-      )}
-      {bandas.map((b) => {
-        const x = xDaFreq(b.f, largura);
-        const y = b.desligada || bypass ? zero : Math.max(TOPO, Math.min(base, yDoDb(b.gDb, TOPO, base)));
+      {filtros.map((f) => {
+        const nome = f.id === "H" ? "HP" : "LP";
         return (
           <g
-            key={b.b}
-            class={`eq-ponto${ativa === String(b.b) ? " ativa" : ""}${b.desligada ? " desligada" : ""}`}
-            style={{ "--cor-banda": corDaBanda(b.b) }}
+            key={f.id}
+            class={`eq-ponto eq-ponto-filtro${ativa === f.id ? " ativa" : ""}${f.ligado ? "" : " desligada"}`}
             role="button"
-            aria-label={`Banda ${b.b}`}
-            onPointerDown={(e) => {
-              aoEscolher(String(b.b));
-              if (aoArrastar && !bypass) {
-                arrasto.current = b.b;
-                caixa.current?.setPointerCapture?.((e as PointerEvent).pointerId);
-              }
-            }}
+            aria-label={`${f.id === "H" ? "Corta-graves" : "Corta-agudos"} (${nome}): ${f.ligado ? hzTexto(f.hz) : "desligado"}`}
+            onPointerDown={(e) => pegar(e as unknown as PointerEvent, f.id)}
           >
-            <circle class="eq-ponto-toque" cx={x} cy={y} r={19} fill="transparent" stroke="none" />
-            <circle cx={x} cy={y} r={13} />
-            <text x={x} y={y + 4} text-anchor="middle">
-              {b.b}
+            <circle class="eq-ponto-toque" cx={f.x} cy={zero} r={24} fill="transparent" stroke="none" />
+            <circle cx={f.x} cy={zero} r={raio} />
+            <text x={f.x} y={zero + 4} text-anchor="middle">
+              {nome}
             </text>
           </g>
         );
       })}
+      {pontos.map(({ b, x, y }) => (
+        <g
+          key={b.b}
+          class={`eq-ponto${ativa === String(b.b) ? " ativa" : ""}${b.desligada ? " desligada" : ""}`}
+          style={{ "--cor-banda": corDaBanda(b.b) }}
+          role="button"
+          aria-label={`Banda ${b.b}`}
+          onPointerDown={(e) => pegar(e as unknown as PointerEvent, b.b)}
+        >
+          <circle class="eq-ponto-toque" cx={x} cy={y} r={19} fill="transparent" stroke="none" />
+          <circle cx={x} cy={y} r={raio} />
+          <text x={x} y={y + 4} text-anchor="middle">
+            {b.b}
+          </text>
+        </g>
+      ))}
+      {/* O filtro escolhido volta por cima, para não sumir atrás de uma banda colada nele. */}
+      {filtros
+        .filter((f) => f.id === ativa)
+        .map((f) => (
+          <g key={`t${f.id}`} class="eq-ponto eq-ponto-filtro ativa" style={{ pointerEvents: "none" }} aria-hidden="true">
+            <circle cx={f.x} cy={zero} r={raio} />
+            <text x={f.x} y={zero + 4} text-anchor="middle">
+              {f.id === "H" ? "HP" : "LP"}
+            </text>
+          </g>
+        ))}
     </svg>
   );
 }

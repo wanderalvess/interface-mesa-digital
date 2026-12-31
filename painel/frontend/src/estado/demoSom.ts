@@ -2,14 +2,23 @@ import { effect, signal } from "@preact/signals";
 import { idCanal, ID_MASTER } from "../dominio/ids";
 import {
   CANAIS_COM_SOM, COMPASSOS, PASSOS_POR_COMPASSO, PASSOS_TOTAL, PROGRESSAO, SEGUNDOS_POR_PASSO, VOLUME_INICIAL,
-  frequenciaDaNota, ganhoDoCanal, ganhoDoFader, ganhoDoMute, passosDaVoz, posicaoDoMedidor, rmsDe, vozDoCanal, type Voz,
+  frequenciaDaNota, ganhoDoCanal, ganhoDoFader, ganhoDoMute, nivelDbDe, passosDaVoz, posicaoDoMedidor, rmsDe, vozDoCanal, type Voz,
 } from "../dominio/demoSom";
+import { gateThresholdParaDb } from "../dominio/db";
+import { FECHADO_DB, andarGate, portaAberta, type PortaDoGate } from "../dominio/gate";
+import { gruposQueMutam } from "./gruposMute";
 import { publicarMedidores, zerarMedidores } from "./medidores";
 import { modoDemo, valorDe } from "./mesa";
 
 // Demonstração com som: no Modo Demonstração o navegador toca uma música de treino sintetizada,
-// um instrumento por canal. Fader e mute de cada canal (e o mestre) mudam o que se ouve, e os
+// um instrumento por canal. Fader, mute e gate de cada canal (e o mestre) mudam o que se ouve, e os
 // medidores seguem o som que está saindo (depois do fader e do mute). Nada vai para a mesa.
+
+/** Volume do canal na demonstração: fader, mute do canal e grupos de mute ativos. */
+export function ganhoDemoDoCanal(n: number): number {
+  const mute = gruposQueMutam(n).length > 0 ? 0 : valorDe(idCanal(n, "mute")).value;
+  return ganhoDoCanal(valorDe(idCanal(n, "fader")).value, mute, 1);
+}
 
 /** Tocando agora. O controlador ignora os medidores do servidor enquanto isto for verdadeiro. */
 export const somDemoTocando = signal(false);
@@ -19,6 +28,11 @@ interface Canal {
   numero: number;
   voz: Voz;
   entrada: GainNode;
+  /** Escuta o som antes do fader: é por ele que o gate decide. */
+  escuta: AnalyserNode;
+  escutado: number;
+  gate: GainNode;
+  porta: PortaDoGate;
   nivel: GainNode;
   analisador: AnalyserNode;
   amostras: Float32Array<ArrayBuffer>;
@@ -36,6 +50,7 @@ interface Motor {
   proximoPasso: number;
   relogio: ReturnType<typeof setInterval>;
   medidor: ReturnType<typeof setInterval>;
+  gates: ReturnType<typeof setInterval>;
   pararEfeito: () => void;
 }
 
@@ -136,6 +151,34 @@ function agendar(m: Motor): void {
   }
 }
 
+/** O gate olha o som a cada 20 ms; o som sai 25 ms depois, para o começo da batida não ser comido. */
+const INTERVALO_GATE_MS = 20;
+const ATRASO_DO_GATE_S = 0.025;
+const QUEDA_DO_GATE_DB = 1.6;
+
+function andarGates(m: Motor): void {
+  for (const c of m.canais) {
+    c.escuta.getFloatTimeDomainData(c.amostras);
+    c.escutado = Math.max(nivelDbDe(rmsDe(c.amostras)), c.escutado - QUEDA_DO_GATE_DB, FECHADO_DB);
+  }
+  for (const c of m.canais) {
+    const v = (campo: Parameters<typeof idCanal>[1]) => valorDe(idCanal(c.numero, campo)).peek();
+    const lado = v("gate_sidechain") ?? 0;
+    const nivel = lado === 0 ? c.escutado : (m.canais.find((o) => o.numero === lado)?.escutado ?? FECHADO_DB);
+    c.porta =
+      v("gate") === 1
+        ? andarGate(c.porta, nivel, gateThresholdParaDb(v("gate_threshold") ?? 80), { ataque: v("gate_attack") ?? 0, espera: v("gate_hold") ?? 0, decaimento: v("gate_decay") ?? 0 }, INTERVALO_GATE_MS)
+        : portaAberta();
+    c.gate.gain.setTargetAtTime(c.porta.ganhoDb <= FECHADO_DB ? 0 : Math.pow(10, c.porta.ganhoDb / 20), m.ctx.currentTime, 0.003);
+  }
+}
+
+/** Quantos dB o gate da demonstração está cortando neste canal, ou null se a música não está tocando nele. */
+export function gateDaDemo(canal: number): number | null {
+  const c = motor?.canais.find((x) => x.numero === canal);
+  return c ? Math.round(-c.porta.ganhoDb) : null;
+}
+
 function lerMedidores(m: Motor): void {
   const canais: Record<string, number> = {};
   for (const c of m.canais) {
@@ -144,7 +187,8 @@ function lerMedidores(m: Motor): void {
     if (c.mostrado < 0.01) c.mostrado = 0;
     canais[String(c.numero)] = c.mostrado;
   }
-  publicarMedidores({ tipo: "medidores", canais, digi: [0, 0] });
+  const nivel_db = Array.from({ length: 25 }, (_, i) => Math.round(m.canais.find((c) => c.numero === i + 1)?.escutado ?? FECHADO_DB));
+  publicarMedidores({ tipo: "medidores", canais, digi: [0, 0], nivel_db });
 }
 
 function criarMotor(): Motor {
@@ -164,27 +208,35 @@ function criarMotor(): Motor {
     const nivel = ctx.createGain();
     const analisador = ctx.createAnalyser();
     analisador.fftSize = 1024;
-    entrada.connect(nivel);
+    const escuta = ctx.createAnalyser();
+    escuta.fftSize = 1024;
+    entrada.connect(escuta);
+    const atraso = ctx.createDelay(0.1);
+    atraso.delayTime.value = ATRASO_DO_GATE_S;
+    const gate = ctx.createGain();
+    entrada.connect(atraso);
+    atraso.connect(gate);
+    gate.connect(nivel);
     nivel.connect(analisador); // o medidor lê depois do fader e do mute
     nivel.connect(mestre);
-    canais.push({ numero: n, voz, entrada, nivel, analisador, amostras: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)), mostrado: 0 });
+    canais.push({ numero: n, voz, entrada, escuta, escutado: FECHADO_DB, gate, porta: portaAberta(), nivel, analisador, amostras: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)), mostrado: 0 });
   }
 
   const m: Motor = {
     ctx, saida, mestre, canais, ruido: criarRuido(ctx), passo: 0, proximoPasso: ctx.currentTime + 0.1,
     relogio: setInterval(() => agendar(m), 25),
     medidor: setInterval(() => lerMedidores(m), INTERVALO_MEDIDOR_MS),
+    gates: setInterval(() => andarGates(m), INTERVALO_GATE_MS),
     pararEfeito: () => undefined,
   };
 
-  // Fader, mute e mestre vêm dos mesmos signals da tela: mexeu na tela, mudou o som.
+  // Fader, mute, grupos de mute e mestre vêm dos mesmos signals da tela: mexeu na tela, mudou o som.
   m.pararEfeito = effect(() => {
     const faderMestre = valorDe(ID_MASTER.fader_l).value;
     const gMestre = faderMestre === undefined ? 1 : ganhoDoFader(faderMestre);
     m.mestre.gain.setTargetAtTime(gMestre * ganhoDoMute(valorDe(ID_MASTER.mute_l).value), ctx.currentTime, 0.03);
     for (const c of m.canais) {
-      const g = ganhoDoCanal(valorDe(idCanal(c.numero, "fader")).value, valorDe(idCanal(c.numero, "mute")).value, 1);
-      c.nivel.gain.setTargetAtTime(g, ctx.currentTime, 0.03);
+      c.nivel.gain.setTargetAtTime(ganhoDemoDoCanal(c.numero), ctx.currentTime, 0.03);
     }
   });
   return m;
@@ -210,6 +262,7 @@ export function pararSomDemo(): void {
   if (m) {
     clearInterval(m.relogio);
     clearInterval(m.medidor);
+    clearInterval(m.gates);
     m.pararEfeito();
     void m.ctx.close().catch(() => undefined);
   }

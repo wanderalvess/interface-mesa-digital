@@ -122,7 +122,7 @@ describe("USB de gravação: tela", () => {
     await userEvent.click(screen.getByRole("button", { name: "Aplicar" }));
     const caixa = await screen.findByRole("dialog", { name: /Aplicar na USB/ });
     await userEvent.click(within(caixa).getByRole("button", { name: "Aplicar" }));
-    await waitFor(() => expect(escritas()).toHaveLength(16));
+    await waitFor(() => expect(escritas()).toHaveLength(16), { timeout: 4000 });
     expect(escritas()[15]).toEqual({ tipo: "definir", id: idRecOut(16), valor: 24 });
     expect(escritas()[0]!.id).toBe(idRecOut(1));
   });

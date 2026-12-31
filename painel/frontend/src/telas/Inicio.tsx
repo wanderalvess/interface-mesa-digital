@@ -11,6 +11,7 @@ import { definirVarios, valorDeMute } from "../estado/comandos";
 import { canalSelecionado } from "../estado/canal";
 import { abrirAjuda } from "../estado/ajuda";
 import { conexao } from "../estado/controlador";
+import { gruposQueMutam } from "../estado/gruposMute";
 import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, valorDe } from "../estado/mesa";
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
@@ -27,7 +28,8 @@ const ICONES: Record<string, () => JSX.Element> = {
 /** Um canal no mapa do Início: número, nome, se está aberto ou mutado e o nível ao vivo. Tocar abre o canal. */
 function CanalMini({ c, abre }: { c: number; abre: boolean }) {
   const mute = valorDe(idCanal(c, "mute")).value;
-  const estado = mute === undefined ? "sem leitura" : mute === 0 ? "mutado" : "aberto";
+  const calado = mute === 0 || gruposQueMutam(c).length > 0;
+  const estado = mute === undefined ? "sem leitura" : calado ? "mutado" : "aberto";
   const nome = nomeDoCanal(c);
   const dentro = (
     <>
@@ -39,7 +41,7 @@ function CanalMini({ c, abre }: { c: number; abre: boolean }) {
       <Medidor fonte={String(c)} deitado rotulo={`Nível do canal ${c}`} />
     </>
   );
-  const classe = `canal-mini canal-mini-${mute === undefined ? "vazio" : mute === 0 ? "mutado" : "aberto"}`;
+  const classe = `canal-mini canal-mini-${mute === undefined ? "vazio" : calado ? "mutado" : "aberto"}`;
   if (!abre) return <div class={classe}>{dentro}</div>;
   return (
     <button
@@ -59,7 +61,7 @@ function CanalMini({ c, abre }: { c: number; abre: boolean }) {
 /** O que merece um olhar antes e durante o culto: quantos canais estão abertos, solo esquecido e 48 V ligado. */
 function ResumoDaMesa({ canais, podeLimparSolo }: { canais: number[]; podeLimparSolo: number[] }) {
   const lidos = canais.filter((c) => valorDe(idCanal(c, "mute")).value !== undefined);
-  const abertos = lidos.filter((c) => valorDe(idCanal(c, "mute")).value !== 0);
+  const abertos = lidos.filter((c) => valorDe(idCanal(c, "mute")).value !== 0 && gruposQueMutam(c).length === 0);
   const emSolo = canais.filter((c) => soloLigado(valorDe(idCanal(c, "solo")).value));
   const com48v = canais.filter((c) => valorDe(idCanal(c, "48v")).value === 1);
   const nomes = (lista: number[]) => lista.map((c) => nomeDoCanal(c)).join(", ");

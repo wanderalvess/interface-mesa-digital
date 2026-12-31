@@ -1,6 +1,7 @@
 // Os 4 grupos de mute da mesa à mão no Mixer (o DCA não tem mute: quem silencia em grupo é este).
 import { idMuteGroup } from "../dominio/ids";
 import { mostrarAviso } from "../estado/avisos";
+import { grupoMuteLido } from "../estado/gruposMute";
 import { estadoLido, nomeDoGrupo, valorDe } from "../estado/mesa";
 import { alternarGrupoMute, membrosDoGrupoMute } from "./grupoMute";
 
@@ -22,7 +23,7 @@ function BotaoGrupo({ n }: { n: number }) {
       aria-pressed={ativo}
       aria-label={`${nome}: ${ativo ? "ativo (mutado)" : "inativo"}`}
       title={nome}
-      disabled={!estadoLido.value}
+      disabled={!estadoLido.value || (!ativo && !grupoMuteLido(n))}
       onClick={tocar}
     >
       <span class="mixer-mute-nome">{nome}</span>

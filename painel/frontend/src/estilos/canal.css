@@ -82,30 +82,28 @@
   .canal-volume .faixa-fader { justify-content: center; }
 }
 
-/* Resumo do canal: prévia ao vivo de gate, atraso, EQ e compressor; cada bloco abre o editor */
-.canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-@media (min-width: 1100px) { .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.cartao-resumo { display: grid; gap: var(--esp-2); }
-.resumo-abrir { background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: var(--altura-min-toque); }
-.resumo-abrir svg { width: 100%; max-height: 180px; }
-.resumo-numero { display: grid; gap: var(--esp-1); align-content: center; padding: var(--esp-4) 0; }
+/* Resumo do canal: o EQ em cima, largo o bastante para arrastar; embaixo gate, compressor e atraso, com títulos e prévias alinhados */
+.canal-secao.secao-resumo.ativa { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.cartao-resumo { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--esp-2); }
+.cartao-resumo .cartao-cabecalho { min-height: var(--altura-min-toque); margin: 0; align-items: center; }
+.cartao-resumo-eq { grid-column: 1 / -1; }
+.cartao-resumo-eq .curva-eq { height: clamp(170px, 25vh, 300px); }
+.resumo-abrir { display: grid; gap: var(--esp-1); align-content: center; justify-items: center; background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: var(--altura-min-toque); }
+.resumo-abrir .curva-comp { width: 100%; max-width: 100%; height: clamp(130px, 18vh, 230px); margin: 0; }
 .resumo-numero strong { font-family: var(--fonte-mono); font-size: var(--txt-xl); }
-.resumo-eq { cursor: default; }
-.previa-moldura { fill: none; stroke: var(--borda); }
-.previa-ref { stroke: var(--borda); stroke-dasharray: 3 3; }
-.previa-linha { fill: none; stroke: var(--cor-destaque-fg, currentColor); stroke-width: 2; }
-.previa-off .previa-linha { opacity: 0.35; }
-/* Resumo no celular: dois cartões por linha e prévias baixas, para ver tudo sem rolar muito */
+.previa-area { fill: var(--cor-nivel); opacity: 0.2; }
+.previa-linha { fill: none; stroke: var(--cor-nivel); stroke-width: 2.2; stroke-linejoin: round; }
+.previa-off .previa-area { fill: var(--texto-secundario); opacity: 0.14; }
+.previa-off .previa-linha { stroke: var(--texto-secundario); }
+/* No celular: gate e compressor lado a lado, o atraso numa linha só */
 @media (max-width: 899px) {
   .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
   .secao-resumo .cartao-resumo { padding: var(--esp-2); gap: var(--esp-1); }
   .secao-resumo .cartao-cabecalho h2 { font-size: var(--txt-md); }
-  .secao-resumo .resumo-abrir svg { max-height: 96px; }
-  .secao-resumo .resumo-numero { padding: 0.4rem 0; }
+  .resumo-abrir .curva-comp { height: 130px; }
+  .cartao-resumo-atraso { grid-column: 1 / -1; grid-template-rows: auto; grid-template-columns: auto 1fr; align-items: center; }
+  .cartao-resumo-atraso .resumo-numero { display: flex; justify-content: flex-end; align-items: center; gap: var(--esp-2); }
   .secao-resumo .resumo-numero strong { font-size: var(--txt-lg); }
-}
-@media (max-width: 899px) {
-  .secao-resumo .cartao-resumo:has(.resumo-eq) { grid-column: 1 / -1; order: 5; }
 }
 
 /* Linha rótulo + controle da aba Dinâmica (sidechain e detector do firmware 1.0.3) */

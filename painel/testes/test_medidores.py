@@ -385,6 +385,9 @@ def test_api_websocket_transmite_medidores(client):
         assert "digi" in msg_med
         assert msg_med["canais"]["3"] == normalizar_nivel(210)
         assert msg_med["canais"]["4"] == 0.0
+        # dB sem o corte de -30 dB: CH 3 em 210, CH 4 sem sinal, DIGI no maior entre L e R
+        assert len(msg_med["nivel_db"]) == 25
+        assert [msg_med["nivel_db"][i] for i in (2, 3, 24)] == [-42, -71, -52]
         assert msg_med["digi"] == [
             normalizar_nivel(190),
             normalizar_nivel(200),

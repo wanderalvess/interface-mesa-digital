@@ -490,8 +490,8 @@ class TestWebSocketTempoReal:
                 ws1.send_json({"tipo": "renomear_canal", "canal": 12, "nome": "Teclado"})
 
                 # Ambos os clientes recebem o broadcast
-                m1 = ws1.receive_json()
-                m2 = ws2.receive_json()
+                m1 = receber_sem_medidores(ws1)
+                m2 = receber_sem_medidores(ws2)
 
                 assert m1 == {"tipo": "canal_renomeado", "canal": 12, "nome": "Teclado"}
                 assert m2 == {"tipo": "canal_renomeado", "canal": 12, "nome": "Teclado"}

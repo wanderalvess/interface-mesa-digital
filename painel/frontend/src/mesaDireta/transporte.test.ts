@@ -89,6 +89,8 @@ describe("medidores", () => {
     expect(r.tipo).toBe("medidores");
     expect((r.canais as Record<string, number>)["1"]).toBeCloseTo(0.6818, 4);
     expect(Object.keys(r.canais as object)).toHaveLength(24);
+    const db = r.nivel_db as number[];
+    expect([db.length, db[0], db[1], db[2], db[24]]).toEqual([25, 0, -12, -71, -71]);
   });
 
   it("FX: 0x0029 e 0x002A, usa o maior dos dois bytes; sem leitura fica em 0", () => {

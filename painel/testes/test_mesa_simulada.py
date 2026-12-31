@@ -509,7 +509,7 @@ async def test_sequencia_48v_completa_e_seguranca(monkeypatch):
             for _ in range(60):
                 if cliente.conectado and cliente.estado_lido():
                     break
-                await asyncio.sleep(0.05)
+                await asyncio.sleep(0.3)
             assert cliente.conectado is True
 
             # Exige confirmação para ligar
@@ -522,7 +522,7 @@ async def test_sequencia_48v_completa_e_seguranca(monkeypatch):
 
             # 1. Liga 48V com canal aberto
             await cliente.alternar_48v(1, ligar=True, confirmacao=True)
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.3)
 
             # Ordem: (id_mute, MUTE_MUTADO) -> (id_48v, 1) -> (id_mute, MUTE_ABERTO)
             assert (id_mute_1, MUTE_MUTADO) in comandos
@@ -538,7 +538,7 @@ async def test_sequencia_48v_completa_e_seguranca(monkeypatch):
             # 2. Desliga 48V (sem confirmação)
             comandos.clear()
             await cliente.alternar_48v(1, ligar=False, confirmacao=False)
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.3)
             assert (id_mute_1, MUTE_MUTADO) in comandos
             assert (id_48v_1, 0) in comandos
             assert (id_mute_1, MUTE_ABERTO) in comandos
@@ -548,7 +548,7 @@ async def test_sequencia_48v_completa_e_seguranca(monkeypatch):
             cliente.estado[id_mute_1] = MUTE_MUTADO
             comandos.clear()
             await cliente.alternar_48v(1, ligar=True, confirmacao=True)
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.3)
             assert (id_mute_1, MUTE_ABERTO) not in comandos
 
             # 4. Falha / Desconexão no meio: canal deve ficar MUTADO

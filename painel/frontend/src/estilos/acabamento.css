@@ -75,6 +75,8 @@ h1 { letter-spacing: -0.022em; }
 /* ---------- M, S e 48 V: apagados são discretos, ligados acendem ---------- */
 .botao-ms { border-radius: 8px; color: var(--texto-secundario); }
 .botao-mute[aria-pressed="true"], .simples-mute[aria-pressed="true"] { background: var(--cor-perigo); border-color: transparent; color: var(--on-perigo); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 14px -3px var(--cor-perigo); }
+/* calado por um grupo de mute, com o mute próprio aberto: contorno vermelho, não o botão cheio */
+.mudo-pelo-grupo:not([aria-pressed="true"]) { border: 2px solid var(--cor-perigo); color: var(--cor-perigo-suave); }
 .botao-solo[aria-pressed="true"], .botao-ms[aria-pressed="true"]:not(.botao-mute):not(.botao-48v) { background: var(--cor-aviso); border-color: transparent; color: var(--on-aviso); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 14px -3px var(--cor-aviso); }
 /* DCA ligado é o estado normal: verde calmo, não o âmbar de alerta do solo */
 .faixa .botao-ms.botao-dca[aria-pressed="true"] { background: var(--cor-nivel-bg); color: var(--cor-nivel-fg); box-shadow: inset 0 0 0 1px var(--cor-nivel-borda); }

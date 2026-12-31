@@ -47,6 +47,7 @@ import { auxSelecionado as auxAtivo } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { definirSoloAutomatico, definirSoloAux, soloAutomatico } from "../estado/soloAutomatico";
 import { pedidosPendentes } from "../estado/monitor";
+import { mudoPeloGrupo } from "../estado/gruposMute";
 import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
@@ -254,6 +255,7 @@ export function Retornos() {
   const pode = liberados.includes(k);
   const lido = estadoLido.value;
   const mute = valorDe(idAux(k, "mute")).value;
+  const peloGrupo = mudoPeloGrupo(`aux${k}`);
   const solo = valorDe(idAux(k, "solo")).value;
   const soloLigado = solo !== undefined && (solo & 0x7fff) > 0;
   const mascaraLink = valorDe(ID_LINK_MAIN).value;
@@ -319,12 +321,13 @@ export function Retornos() {
           <div class="faixa-aux-acoes">
             <button
               type="button"
-              class="botao botao-alternar botao-alternar-perigo"
+              class={`botao botao-alternar botao-alternar-perigo${peloGrupo ? " mudo-pelo-grupo" : ""}`}
+              title={peloGrupo ? `AUX ${k}${peloGrupo}` : undefined}
               aria-pressed={mute === 0}
               disabled={mute === undefined || !lido || !pode}
               onClick={() => mute !== undefined && auxDaMudanca(k).forEach((a) => definir(idAux(a, "mute"), mute === 0 ? 1 : 0))}
             >
-              {textoMuteAux(mute)}
+              {peloGrupo && mute !== 0 ? "Mudo no grupo" : textoMuteAux(mute)}
             </button>
             <button type="button" class="botao botao-alternar" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => auxDaMudanca(k).forEach((a) => definirSoloAux(a, !soloLigado))}>
               {solo === undefined ? textoSolo(solo) : soloLigado ? "Solo ligado" : "Solo"}
@@ -363,7 +366,7 @@ export function Retornos() {
               </div>
               {linkado && <ControleBalance id={idBalancePar(par, c)} rotulo={`Balance do CH ${c} no par`} desabilitado={!pode || !lido} compacto />}
               <div class="faixa-fader">
-                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+                <Fader id={idEnvioAux(c, k)} rotulo={`Envio do CH ${c} para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
               <div class="faixa-envio-botoes">
                 <BotaoPrePos id={idEnvioAux(c, k)} desabilitado={!pode || !lido} />
@@ -379,7 +382,7 @@ export function Retornos() {
               </div>
               {linkado && <ControleBalance id={idBalancePar(par, 25)} tambem={[idBalancePar(par, 26)]} rotulo="Balance do DIGI no par" desabilitado={!pode || !lido} compacto />}
               <div class="faixa-fader">
-                <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} escala={1300} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
+                <Fader id={idDigiEnvioAux(0, k)} tambem={[idDigiEnvioAux(1, k)]} rotulo={`Envio do DIGI para o AUX ${k}`} max={1200} mascaraPre texto={envioParaDbTexto} vertical desabilitado={!pode || !lido} />
               </div>
               <div class="faixa-envio-botoes">
                 <BotaoPrePos id={idDigiEnvioAux(0, k)} desabilitado={!pode || !lido} />

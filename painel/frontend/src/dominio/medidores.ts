@@ -46,6 +46,25 @@ export function zonaDoNivel(pos: number): Zona {
 /** Posição (0..1) de um nível em dB na escala do medidor. */
 export const posDoDb = (db: number): number => (db - DB_MIN) / (DB_MAX - DB_MIN);
 
+/** Silêncio na escala do gate e do compressor. */
+export const SEM_SOM_DB = -80;
+/** Byte "sem sinal" do medidor da mesa (181) em dB. */
+const SEM_SINAL_DB = -71;
+
+/**
+ * Nível em dB de uma entrada (1..24 = canal, 25 = DIGI) sem o corte de −30 dB da barrinha: o gate trabalha abaixo disso.
+ * Servidor antigo não manda `nivel_db`; aí vale a barrinha, que não enxerga abaixo de −30 dB.
+ */
+export function nivelDbDaEntrada(msg: { [chave: string]: unknown } | null, entrada: number): number {
+  const lista = msg?.nivel_db;
+  if (Array.isArray(lista)) {
+    const v: unknown = lista[entrada - 1];
+    return typeof v === "number" && v > SEM_SINAL_DB ? Math.min(0, v) : SEM_SOM_DB;
+  }
+  const pos = nivelDaFonte(msg, entrada === 25 ? "digi" : String(entrada));
+  return pos <= 0 ? SEM_SOM_DB : Math.min(0, DB_MIN + pos * (DB_MAX - DB_MIN));
+}
+
 export const estourou = (m: EstadoMedidor, agora: number): boolean => agora < m.clipAte;
 
 /** Lê o nível de uma fonte na mensagem "medidores": "1".."24", "aux1".."aux8", "digi" (maior entre L e R), "digi_l", "digi_r". */

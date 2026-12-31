@@ -163,6 +163,10 @@ export class ClienteMesaDireta {
   private reconexao: ReturnType<typeof setTimeout> | null = null;
   private ultimoEnvio = new Map<number, number>();
   private pendente = new Map<number, number>();
+  /** Escritas que a mesa ainda não ecoou. */
+  private aCaminho = new Map<number, number>();
+  /** Quantas vezes o "Silenciar tudo" foi acionado. */
+  private silencios = 0;
   /** Máscaras de DCA/grupo de mute já escritas: cliques rápidos somam sobre elas, sem esperar o eco da mesa. */
   private mascarasPendentes = new Map<number, number>();
   private agendado = new Map<number, ReturnType<typeof setTimeout>>();
@@ -295,6 +299,7 @@ export class ClienteMesaDireta {
     const idsMute = [...canais.mute!, ids.master.mute_l, ids.master.mute_r];
     // Sem leitura real do canal, o "antes" vale como mutado (o mais seguro).
     this.mutesAntesDeSilenciar ??= new Map(idsMute.map((id) => [id, this.conhecidos.has(id) ? (this.estado.get(id) ?? MUTE_MUTADO) : MUTE_MUTADO]));
+    this.silencios++;
     for (const id of idsMute) this.definir(id, MUTE_MUTADO);
   }
 
@@ -317,7 +322,9 @@ export class ClienteMesaDireta {
     if (!this.conectado) throw new MesaDesconectadaError();
     const idMute = canais.mute![canal - 1]!;
     const id48 = canais["48v"]![canal - 1]!;
-    const estavaAberto = this.estado.get(idMute) === MUTE_ABERTO;
+    // Conta o toque no mute que ainda está a caminho da mesa.
+    const estavaAberto = (this.pendente.get(idMute) ?? this.aCaminho.get(idMute) ?? this.estado.get(idMute)) === MUTE_ABERTO;
+    const silencios = this.silencios;
     this.definir(idMute, MUTE_MUTADO);
     await this.esperar(1000);
     if (!this.conectado) throw new MesaDesconectadaError();
@@ -326,7 +333,9 @@ export class ClienteMesaDireta {
       await this.esperar(3000);
       if (!this.conectado) throw new MesaDesconectadaError();
     }
-    if (estavaAberto) this.definir(idMute, MUTE_ABERTO);
+    // "Silenciar tudo" durante a troca: o canal fica mudo e só o desfazer o reabre.
+    if (estavaAberto && this.silencios !== silencios) this.mutesAntesDeSilenciar?.set(idMute, MUTE_ABERTO);
+    else if (estavaAberto) this.definir(idMute, MUTE_ABERTO);
   }
 
   /** Fader que salta mais de 25% sobe em rampa (10 passos em 500 ms), nunca de uma vez. */
@@ -464,6 +473,7 @@ export class ClienteMesaDireta {
   private marcarDesconectado(): void {
     this.cancelarMedicoes();
     this.medidores.clear();
+    this.aCaminho.clear();
     this.conhecidos.clear(); // o que sabíamos pode ter ficado velho
     if (this.conectado) {
       this.conectado = false;
@@ -667,7 +677,9 @@ export class ClienteMesaDireta {
 
   private enviarEscrita(id: number, valor: number): void {
     if (this.firmware === "antigo") return; // última barreira: nada de escrita numa mesa de firmware anterior
-    if (this.socket) this.enviar(this.socket, quadroSet(id, valor, false));
+    if (!this.socket) return;
+    this.aCaminho.set(id, valor);
+    this.enviar(this.socket, quadroSet(id, valor, false));
   }
 
   private iniciarBatimento(sock: SocketMesa): void {
@@ -726,6 +738,7 @@ export class ClienteMesaDireta {
           const antigo = this.estado.get(id);
           const primeira = !this.conhecidos.has(id);
           this.estado.set(id, valor);
+          this.aCaminho.delete(id);
           this.mascarasPendentes.delete(id);
           this.conhecidos.add(id);
           if (antigo !== valor || primeira) this.op.aoMudanca?.(id, valor);

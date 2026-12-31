@@ -12,6 +12,7 @@ Cada teste guarda uma brecha que existia ou uma proteção nova:
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from starlette.testclient import TestClient
@@ -111,8 +112,10 @@ def test_pin_e_senha_nunca_ficam_em_texto_nos_arquivos(tmp_path):
         assert c.post("/api/login", json={"pin": "4821"}).json()["usuario"]["id"] == "operador1"
     usuarios = gerenciador_auth.arq_usuarios.read_text(encoding="utf-8")
     config = gerenciador_auth.arq_config.read_text(encoding="utf-8")
-    assert '"pin"' not in usuarios and "4821" not in usuarios and SENHA not in usuarios
-    assert '"pin"' not in config and PIN_ADMIN not in config
+    # O resumo (sorteado) pode conter "4821" por acaso: procura o PIN como valor inteiro, não como pedaço de um número maior.
+    solto = lambda pin, texto: re.search(rf"(?<![0-9a-f]){pin}(?![0-9a-f])", texto)
+    assert '"pin"' not in usuarios and not solto("4821", usuarios) and SENHA not in usuarios
+    assert '"pin"' not in config and not solto(PIN_ADMIN, config)
     assert json.loads(config)["pin_hash"].startswith("pbkdf2$")
 
 

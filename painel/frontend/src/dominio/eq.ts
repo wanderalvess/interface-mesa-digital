@@ -178,7 +178,7 @@ export function caminhoCurva(bandas: BandaEq[], largura: number, topo: number, b
   let d = "";
   for (let i = 0; i <= passos; i++) {
     const x = (i / passos) * largura;
-    const f = freqDoX(x, largura);
+    const f = hzDoX(x, largura); // sem arredondar: em Hz inteiro o corte dos graves saía em degraus
     const y = Math.max(topo - 6, Math.min(base + 6, yDoDb(ganhoEqEm(f, bandas, hp, lp), topo, base)));
     d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)} `;
   }
