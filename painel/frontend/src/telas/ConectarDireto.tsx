@@ -5,7 +5,8 @@ import { IlustracaoMesa, Marca } from "./Ilustracao";
 import { EscolherPerfil } from "./EscolherPerfil";
 import { LateralMarca } from "./Login";
 import { registrar } from "../mesaDireta/auditoria";
-import { procurarMesa } from "../mesaDireta/procurar";
+import { procurarMesa, type MesaAchada } from "../mesaDireta/procurar";
+import { problemaDeRede } from "../mesaDireta/rede";
 import { escolherPerfil, perfilDaSessao } from "../mesaDireta/perfis";
 import { SeletorTema } from "../componentes/SeletorTema";
 import { estadoWs, iniciarSessao, pararTempoReal, tentativaWs } from "../estado/controlador";
@@ -53,17 +54,22 @@ function verDemonstracao(): void {
 const procurando = signal(false);
 const achado = signal("");
 
-/** Tenta o endereço digitado e os dois em que a mesa costuma estar; se achar, preenche o campo. */
+const descrever = (m: MesaAchada): string => `${m.modelo ? `${m.modelo} em ` : ""}${m.ip}`;
+
+/** Procura na rede em que o celular está; se achar, preenche o campo. */
 async function procurar(): Promise<void> {
   procurando.value = true;
   achado.value = "";
   try {
     const r = await procurarMesa(ipValido(texto.value) ? texto.value : null);
     if (r.length === 0) {
-      achado.value = "Não achei a mesa. Confira se ela está ligada e se este aparelho está no Wi-Fi AXIOS24S (ou no mesmo cabo de rede). Se o endereço dela foi mudado, digite-o acima.";
+      achado.value =
+        problemaDeRede() ??
+        "Não achei a mesa. Confira se ela está ligada e se este aparelho está no Wi-Fi dela (o nome começa com AXIOS) ou no do roteador ligado a ela. Se souber o endereço, digite-o acima.";
     } else {
       texto.value = r[0]!.ip;
-      achado.value = `Achei a mesa em ${r[0]!.ip} (${r[0]!.onde}). Toque em Conectar.`;
+      const outras = r.slice(1).map(descrever).join(", ");
+      achado.value = `Achei a mesa: ${descrever(r[0]!)} (${r[0]!.onde}). Toque em Conectar.${outras ? ` Também respondeu: ${outras}.` : ""}`;
     }
   } finally {
     procurando.value = false;
@@ -75,6 +81,7 @@ export function ConectarDireto() {
   const tentando = estadoWs.value === "conectando" || estadoWs.value === "reconectando";
   const valido = ipValido(texto.value);
   const escolhendo = acaoPendente.value !== null;
+  const semWifi = tentando ? problemaDeRede() : null;
   return (
     <div class="login">
       <LateralMarca direto />
@@ -117,7 +124,11 @@ export function ConectarDireto() {
                   <span class="login-pulsa" aria-hidden="true" />
                   <span>
                     Procurando a mesa em {ipDireto.value}…
-                    {tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Confira se este aparelho está no Wi-Fi da mesa e se o endereço está certo.</small>}
+                    {semWifi ? (
+                      <small>{semWifi}</small>
+                    ) : (
+                      tentativaWs.value > 1 && <small>Tentativa {tentativaWs.value}. Se demorar, toque em Cancelar e em Procurar a mesa: o endereço pode ser outro.</small>
+                    )}
                   </span>
                 </p>
                 {/* key: sem ela o Preact reaproveita este botão como o "Conectar" (type=submit) e o clique que cancela acaba enviando o formulário e reconecta. */}

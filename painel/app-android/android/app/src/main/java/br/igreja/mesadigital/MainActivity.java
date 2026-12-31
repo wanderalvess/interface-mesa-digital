@@ -22,10 +22,12 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
     private PonteSocket ponteSocket;
+    private RedeDaMesa redeDaMesa;
 
     @Override
     public void onDestroy() {
         if (ponteSocket != null) ponteSocket.fecharTodos();
+        if (redeDaMesa != null) redeDaMesa.encerrar();
         super.onDestroy();
     }
 
@@ -44,7 +46,9 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new PonteBarras(), "AndroidBarras");
             getBridge().getWebView().addJavascriptInterface(new PonteArquivos(), "AndroidArquivos");
-            ponteSocket = new PonteSocket(getBridge().getWebView());
+            redeDaMesa = new RedeDaMesa(this, getBridge().getWebView());
+            getBridge().getWebView().addJavascriptInterface(redeDaMesa, "AndroidRede");
+            ponteSocket = new PonteSocket(getBridge().getWebView(), redeDaMesa);
             getBridge().getWebView().addJavascriptInterface(ponteSocket, "AndroidMesaSocket");
             getBridge().getWebView().addJavascriptInterface(new PonteAtualizacao(this, getBridge().getWebView()), "AndroidAtualizacao");
             tratarVoltar(getBridge().getWebView());

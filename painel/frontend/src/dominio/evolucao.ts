@@ -39,6 +39,16 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.24.1",
+    data: "2026-12-31",
+    titulo: "O app acha a mesa sozinho, inclusive a 24 E",
+    itens: [
+      { estado: "conferir", onde: "app", texto: "O app usa sempre o Wi-Fi da mesa, mesmo com os dados móveis ligados." },
+      { estado: "conferir", onde: "app", texto: "Procurar a mesa acha a mesa em qualquer endereço da rede e diz o modelo." },
+      { estado: "conferir", onde: "app", texto: "Em mesa que não é a 24S o app só mostra; o administrador pode liberar depois de uma conferência." },
+    ],
+  },
+  {
     versao: "1.24.0",
     data: "2026-12-31",
     titulo: "Gate com gráfico ao vivo e filtros na curva do EQ",

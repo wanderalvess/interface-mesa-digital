@@ -4,9 +4,11 @@
 // de ouro: NUNCA escrever ao conectar (só ler).
 import type { FamiliaFirmware } from "../api/tipos";
 import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
+import { modeloPeloEndereco, motivoOutroModelo } from "../dominio/modelo";
 import ids from "../api/gerado/ids-protocolo.json";
 import { ID_LINK_MAIN } from "../dominio/ids";
 import { CODIGO_MOTOR_AUSENTE, CODIGO_SEM_CONFIRMACAO } from "./motorDuonn";
+import { temPonteRede, tituloDaPagina } from "./rede";
 import { criarSocketPadrao } from "./socketPadrao";
 import {
   bandasRta,
@@ -61,6 +63,14 @@ export class FirmwareAntigoError extends Error {
   constructor() {
     super(MOTIVO_FIRMWARE_ANTIGO);
     this.name = "FirmwareAntigoError";
+  }
+}
+
+/** Mesa de outro modelo (ou modelo ainda não conferido): o app só olha, igual ao servidor do PC. */
+export class OutroModeloError extends Error {
+  constructor(motivo: string) {
+    super(motivo);
+    this.name = "OutroModeloError";
   }
 }
 
@@ -120,6 +130,10 @@ export interface OpcoesClienteMesa {
   aoGr?: (canal: number | null, gate: number | null, comp: number | null) => void;
   /** `motivo`: por que caiu, quando a mesa disse (ex.: outro aparelho no controle). */
   aoConexao?: (conectado: boolean, motivo?: string | null) => void;
+  /** Lê o modelo na página da mesa. Padrão: pela ponte do Android; sem ela (navegador, demonstração) não confere. */
+  lerModelo?: (ip: string) => Promise<string | null>;
+  /** O modelo acabou de ser conferido (ver `motivoSoLeitura`). */
+  aoModelo?: () => void;
   log?: (msg: string) => void;
   intervaloBatimentoMs?: number;
   intervaloMedidoresMs?: number;
@@ -159,6 +173,10 @@ export class ClienteMesaDireta {
   /** Firmware da mesa desta conexão ("novo" = 1.0.3+, "antigo" = anterior, null = não identificado). */
   firmware: FamiliaFirmware | null = null;
   ultimoCodigoFechamento: number | undefined;
+  private motivoModelo: string | null = null;
+  private conferindoModelo = false;
+  /** O administrador confirmou que pode escrever mesmo assim (vale até desconectar pela tela ou fechar o app). */
+  private modeloLiberado = false;
   private timers: Array<ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>> = [];
   private reconexao: ReturnType<typeof setTimeout> | null = null;
   private ultimoEnvio = new Map<number, number>();
@@ -213,6 +231,7 @@ export class ClienteMesaDireta {
 
   /** Troca o endereço e reconecta já. */
   reconectarEm(ip: string, porta?: number): void {
+    if (ip !== this.ip) this.modeloLiberado = false; // a liberação é daquela mesa
     this.ip = ip;
     if (porta) this.porta = porta;
     if (!this.ativo) return;
@@ -287,10 +306,49 @@ export class ClienteMesaDireta {
     return (this.op.esperar ?? dormir)(ms);
   }
 
-  /** Pode escrever agora? Desconectada ou com firmware anterior ao 1.0.3, recusa (nada é enviado). */
+  /** Pode escrever agora? Desconectada, com firmware anterior ao 1.0.3 ou de outro modelo, recusa (nada é enviado). */
   private checarEscrita(): void {
     if (!this.conectado) throw new MesaDesconectadaError();
     if (this.firmware === "antigo") throw new FirmwareAntigoError();
+    if (this.modeloLiberado) return;
+    if (this.motivoModelo) throw new OutroModeloError(this.motivoModelo);
+    if (this.conferindoModelo) throw new OutroModeloError("Conferindo o modelo da mesa. Espere um instante e tente de novo.");
+  }
+
+  /** Por que o app só olha esta mesa (null = pode escrever). */
+  get motivoSoLeitura(): string | null {
+    if (this.firmware === "antigo") return MOTIVO_FIRMWARE_ANTIGO;
+    return this.modeloLiberado ? null : this.motivoModelo;
+  }
+
+  /**
+   * O administrador quer escrever numa mesa de outro modelo. Só vale se o que ela respondeu cabe no mapa do app: as rotas de
+   * entrada e saída guardam números de canal, os faders vão até 1300 e os mutes são 0 ou 1. Num mapa diferente esses mesmos
+   * números guardam outras coisas (frequências, por exemplo) e a conta não fecha.
+   */
+  liberarModelo(): void {
+    if (!this.conectado) throw new MesaDesconectadaError();
+    if (this.firmware === "antigo") throw new FirmwareAntigoError();
+    const conferir: Array<[number[], number]> = [[ids.roteamento.entrada, 26], [ids.roteamento.saida, 10], [canais.fader!, 1300], [canais.mute!, 1]];
+    for (const [lista, maximo] of conferir) {
+      if (lista.some((id) => !this.conhecidos.has(id))) throw new OutroModeloError("Ainda estou lendo a mesa. Espere alguns segundos e tente de novo.");
+      if (lista.some((id) => this.estado.get(id)! > maximo)) {
+        throw new OutroModeloError("Não liberei: os valores desta mesa não batem com os que o app conhece. Use a página dela no navegador.");
+      }
+    }
+    this.modeloLiberado = true;
+    this.op.aoModelo?.();
+  }
+
+  /** Lê o modelo na página da mesa (duas tentativas). Sem resposta, vale o endereço de fábrica; sem pista, não bloqueia. */
+  private async conferirModelo(ler: (ip: string) => Promise<string | null>, minha: number): Promise<void> {
+    let modelo: string | null = null;
+    for (let i = 0; i < 2 && modelo === null; i++) modelo = await ler(this.ip).catch(() => null);
+    if (minha !== this.geracao) return;
+    this.motivoModelo = motivoOutroModelo(modelo ?? modeloPeloEndereco(this.ip));
+    this.conferindoModelo = false;
+    if (this.motivoModelo) this.log(this.motivoModelo);
+    this.op.aoModelo?.();
   }
 
   /** "Silenciar tudo": muta os 24 canais e o Master, guardando o mute de antes para o "desfazer". */
@@ -424,7 +482,11 @@ export class ClienteMesaDireta {
       this.conectado = true;
       this.motivoDesconexao = null;
       this.espera = this.op.reconexaoInicialMs ?? 1000;
+      const ler = this.op.lerModelo ?? (temPonteRede() && !this.op.criarSocket ? tituloDaPagina : null);
+      this.motivoModelo = null;
+      this.conferindoModelo = ler !== null;
       this.op.aoConexao?.(true);
+      if (ler) void this.conferirModelo(ler, minha);
       // Regra de segurança: nunca escrever ao conectar. Só batimento e leituras.
       this.iniciarBatimento(sock);
       this.iniciarMedidores(sock);
@@ -676,7 +738,8 @@ export class ClienteMesaDireta {
   }
 
   private enviarEscrita(id: number, valor: number): void {
-    if (this.firmware === "antigo") return; // última barreira: nada de escrita numa mesa de firmware anterior
+    // Última barreira: nada de escrita numa mesa de firmware anterior ou de outro modelo.
+    if (this.motivoSoLeitura || (this.conferindoModelo && !this.modeloLiberado)) return;
     if (!this.socket) return;
     this.aCaminho.set(id, valor);
     this.enviar(this.socket, quadroSet(id, valor, false));

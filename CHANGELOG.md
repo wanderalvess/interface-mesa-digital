@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.24.1 - 2026-12-31
+
+- fix(app): o app Android fala com a mesa sempre pelo Wi-Fi. O Wi-Fi da mesa não tem internet, e o Android mandava a conversa pelos dados móveis: a mesa não respondia.
+- fix(app): "Procurar a mesa" acha a mesa em qualquer endereço da rede em que o celular está (Wi-Fi da própria mesa ou roteador), inclusive a AXIOS 24 E (172.14.51.1), e diz o modelo. Só bate na porta: não derruba quem está conectado.
+- feat(app): em mesa de outro modelo que não a 24S o app só mostra, como o painel do PC. O administrador pode liberar, e só se o que a mesa respondeu couber no mapa do app. Na 24 E os números parecem ser os mesmos; falta testar na mesa real.
+- fix(app): sem Wi-Fi no celular, a tela de conexão diz isso em vez de culpar a mesa.
+
 ## 1.24.0 - 2026-12-31
 
 - feat(gate): o gate do canal e do DIGI ganhou gráfico ao vivo no desenho da mesa: limiar "T" para arrastar, som que entra e que sai e aviso de aberto ou fechado. Ainda não conferido na mesa real.

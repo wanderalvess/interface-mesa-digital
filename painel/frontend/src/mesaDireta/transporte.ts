@@ -7,7 +7,6 @@ import { SocketSimulado } from "./simulador";
 import { lerNomes, nomeAux, nomeCanal, nomeGrupo } from "./nomes";
 import { CanalEmMedicaoError, ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
-import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
 import { auditarMensagem } from "./auditoria";
 import { perfilAtivo, usuarioDoPerfil } from "./perfis";
 import { recusaDoPerfil } from "./permissoesComando";
@@ -96,6 +95,14 @@ export class TransporteDireto {
         this.verificarLido();
       },
       aoConexao: (conectado, motivo) => this.aoConexao(conectado, motivo ?? null),
+      aoModelo: () =>
+        this.op.aoMensagem({
+          tipo: "status_conexao",
+          conectado: this.cliente.conectado,
+          estado_lido: this.cliente.estadoLido(),
+          firmware: this.cliente.firmware,
+          so_leitura: this.cliente.motivoSoLeitura,
+        }),
       aoRta: (canal, bandas) => this.op.aoMensagem({ tipo: "rta_mesa", canal, bandas }),
       aoGr: (canal, gate, comp) => this.op.aoMensagem({ tipo: "gr_mesa", canal, gate, comp }),
     };
@@ -251,8 +258,8 @@ export class TransporteDireto {
       estado_lido: this.cliente.estadoLido(),
       ip_mesa: this.cliente.ip,
       firmware: this.cliente.firmware,
-      // Igual ao servidor do PC: firmware anterior ao 1.0.3 deixa o app só olhando.
-      so_leitura: this.cliente.firmware === "antigo" ? MOTIVO_FIRMWARE_ANTIGO : null,
+      // Igual ao servidor do PC: firmware anterior ao 1.0.3 ou outro modelo deixa o app só olhando.
+      so_leitura: this.cliente.motivoSoLeitura,
       estado,
       nomes: lerNomes(),
     });

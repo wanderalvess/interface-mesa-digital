@@ -29,6 +29,7 @@ class PonteSocket {
     }
 
     private final WebView webView;
+    private final RedeDaMesa rede;
     private final ConcurrentHashMap<Integer, Entrada> ativos = new ConcurrentHashMap<>();
     private final OkHttpClient cliente = new OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)
@@ -36,8 +37,9 @@ class PonteSocket {
             .pingInterval(0, TimeUnit.MILLISECONDS)
             .build();
 
-    PonteSocket(WebView webView) {
+    PonteSocket(WebView webView, RedeDaMesa rede) {
         this.webView = webView;
+        this.rede = rede;
     }
 
     @JavascriptInterface
@@ -52,7 +54,8 @@ class PonteSocket {
         ativos.put(id, entrada);
         try {
             Request pedido = new Request.Builder().url("http://" + url.substring("ws://".length())).header("Origin", origem).build();
-            WebSocket ws = cliente.newWebSocket(pedido, new WebSocketListener() {
+            // Pelo Wi-Fi da mesa: na rede padrão, um Wi-Fi sem internet perde para os dados móveis e a mesa não responde.
+            WebSocket ws = rede.clientePara(cliente, pedido.url().host()).newWebSocket(pedido, new WebSocketListener() {
                 @Override
                 public void onOpen(WebSocket w, Response r) {
                     if (ativos.get(id) != entrada) return;
