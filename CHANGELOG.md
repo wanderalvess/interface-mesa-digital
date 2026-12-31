@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Não lançado
+## 1.24.0 - 2026-12-31
 
 - feat(gate): o gate do canal e do DIGI ganhou gráfico ao vivo no desenho da mesa: limiar "T" para arrastar, som que entra e que sai e aviso de aberto ou fechado. Ainda não conferido na mesa real.
 - feat(eq): no EQ do canal, HP e LP se arrastam na curva, com o dedo ou o mouse; levados até a ponta, desligam. O corte aparece em linha lisa, sem degraus.
