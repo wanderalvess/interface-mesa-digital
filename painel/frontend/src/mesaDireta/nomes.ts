@@ -1,4 +1,6 @@
 // Nomes de canais e retornos no modo direto: ficam guardados neste aparelho (a mesa não guarda nomes).
+import type { NomesDoMaster } from "../api/tipos";
+
 const CHAVE = "nomes_mesa_direta";
 
 export type Nomes = Record<string, string>;
@@ -8,7 +10,7 @@ export function lerNomes(): Nomes {
     const bruto = JSON.parse(localStorage.getItem(CHAVE) ?? "{}") as unknown;
     if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
     const limpo: Nomes = {};
-    for (const [k, v] of Object.entries(bruto)) if (typeof v === "string" && /^(\d{1,2}|aux\d|dca\d|mute\d)$/.test(k)) limpo[k] = v.slice(0, 30);
+    for (const [k, v] of Object.entries(bruto)) if (typeof v === "string" && /^(\d{1,2}|aux\d|dca\d|mute\d|master|master_[lr])$/.test(k)) limpo[k] = v.slice(0, 30);
     return limpo;
   } catch {
     return {};
@@ -51,4 +53,17 @@ export function nomeGrupo(tipo: "dca" | "mute", grupo: number, nome: string): { 
   else delete nomes[`${tipo}${grupo}`];
   gravar(nomes);
   return { nomes, nome: limpo };
+}
+
+/** Saída principal e lados L e R, de uma vez. */
+export function nomesMaster(novos: NomesDoMaster): NomesDoMaster {
+  const nomes = lerNomes();
+  const limpos = { master: "", master_l: "", master_r: "" };
+  for (const chave of ["master", "master_l", "master_r"] as const) {
+    limpos[chave] = novos[chave].trim().slice(0, 30);
+    if (limpos[chave]) nomes[chave] = limpos[chave];
+    else delete nomes[chave];
+  }
+  gravar(nomes);
+  return limpos;
 }

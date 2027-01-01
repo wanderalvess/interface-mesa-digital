@@ -28,7 +28,7 @@ import { auxSelecionado, canaisPorTela, canalSelecionado, escolherCanaisPorTela,
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { masterLigado } from "../estado/linkMaster";
-import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, nomeDoGrupo, valorDe } from "../estado/mesa";
+import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, nomeDoGrupo, nomeDoMaster, nomes, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { seguindo } from "../estado/espelho";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
@@ -117,18 +117,20 @@ function FaixaMaster({ grande = false }: { grande?: boolean }) {
   const pode = admin.value || permissoes.value.master === true;
   const travado = !pode || !estadoLido.value;
   const junto = masterLigado();
+  const nome = nomeDoMaster();
+  const ladoComNome = Boolean(nomes.value.master_l || nomes.value.master_r);
   return (
-    <aside class={`faixa faixa-master faixa-master-lr${grande ? " faixa-master-grande" : ""}`} aria-label="Saída Master L/R">
+    <aside class={`faixa faixa-master faixa-master-lr${grande ? " faixa-master-grande" : ""}`} aria-label={`Saída ${nome} L/R`}>
       {podeAbrir("eq_saida") ? (
         <button type="button" class="faixa-cabecalho" aria-label="Abrir o equalizador da saída (EQ Master)" onClick={() => irPara("eq_saida")}>
           <span class="faixa-num">SAÍDA · EQ ›</span>
-          <span class="faixa-nome">Master</span>
+          <span class="faixa-nome" title={nome}>{nome}</span>
           <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
         </button>
       ) : (
         <div class="faixa-cabecalho faixa-cabecalho-fixo">
           <span class="faixa-num">SAÍDA</span>
-          <span class="faixa-nome">Master</span>
+          <span class="faixa-nome" title={nome}>{nome}</span>
           <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
         </div>
       )}
@@ -139,18 +141,19 @@ function FaixaMaster({ grande = false }: { grande?: boolean }) {
           return (
             <div class="master-lado" key={lado}>
               <span class="master-letra">{maiusc}</span>
+              {ladoComNome && <span class="master-nome" title={nomes.value[`master_${lado}`]}>{nomes.value[`master_${lado}`]}</span>}
               <div class="faixa-fader">
                 <Fader
                   id={ID_MASTER[`fader_${lado}`]}
                   tambem={junto ? [ID_MASTER[`fader_${outro}`]] : undefined}
-                  rotulo={`Volume Master ${maiusc}`}
+                  rotulo={`Volume ${nomeDoMaster(lado)}`}
                   max={1300}
                   texto={faderParaDbTexto}
                   vertical
                   desabilitado={travado}
                 />
               </div>
-              <BotaoMute ids={junto ? [ID_MASTER.mute_l, ID_MASTER.mute_r] : [ID_MASTER[`mute_${lado}`]]} rotulo={`Mutar Master ${maiusc}`} desabilitado={travado} />
+              <BotaoMute ids={junto ? [ID_MASTER.mute_l, ID_MASTER.mute_r] : [ID_MASTER[`mute_${lado}`]]} rotulo={`Mutar ${nomeDoMaster(lado)}`} desabilitado={travado} />
             </div>
           );
         })}
@@ -390,7 +393,7 @@ export function Mixer() {
           )}
           {verMaster && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "master"} onClick={() => (banco.value = "master")}>
-              MASTER
+              {nomes.value.master || "MASTER"}
             </button>
           )}
           {podeMaster && (

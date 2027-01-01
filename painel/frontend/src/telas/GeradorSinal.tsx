@@ -22,7 +22,13 @@ import {
   textoVolumeGerador,
 } from "../dominio/gerador";
 import { definir } from "../estado/comandos";
-import { valorDe } from "../estado/mesa";
+import { nomes, valorDe } from "../estado/mesa";
+
+/** "AUX 1"… "Master L": a saída física sempre escrita; o nome dado ao lado do Master vem junto. */
+function rotuloDestino(i: number): string {
+  const nome = i < 8 ? "" : nomes.value[i === 8 ? "master_l" : "master_r"] || nomes.value.master;
+  return nome ? `${ROTULOS_DESTINO_GERADOR[i]} (${nome})` : ROTULOS_DESTINO_GERADOR[i]!;
+}
 
 /**
  * Gerador de sinal da mesa (SIGNAL): ruído branco, ruído rosa ou senoide mandados direto para as saídas escolhidas.
@@ -44,10 +50,10 @@ export function GeradorSinal() {
   );
 
   const ligar = async () => {
-    const nomes = IDS_GERADOR_DESTINO.map((id, i) => (valorDe(id).peek() ? ROTULOS_DESTINO_GERADOR[i] : "")).filter(Boolean).join(", ");
+    const destinosLigados = IDS_GERADOR_DESTINO.map((id, i) => (valorDe(id).peek() ? rotuloDestino(i) : "")).filter(Boolean).join(", ");
     const ok = await confirmar({
       titulo: "Ligar o gerador de sinal?",
-      texto: `Vai sair som em: ${nomes}. Confira se as caixas e os fones estão com volume baixo ou desligados antes de continuar. Comece pelo volume mais baixo e suba aos poucos.`,
+      texto: `Vai sair som em: ${destinosLigados}. Confira se as caixas e os fones estão com volume baixo ou desligados antes de continuar. Comece pelo volume mais baixo e suba aos poucos.`,
       confirmar: "Ligar o som",
       perigo: true,
     });
@@ -92,7 +98,7 @@ export function GeradorSinal() {
               disabled={ligado || destinos[i] === undefined}
               onChange={(e) => definir(id, (e.target as HTMLInputElement).checked ? 1200 : 0)}
             />
-            {ROTULOS_DESTINO_GERADOR[i]}
+            {rotuloDestino(i)}
           </label>
         ))}
       </fieldset>

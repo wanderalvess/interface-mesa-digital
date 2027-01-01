@@ -17,10 +17,12 @@ import { IDS_GEQ_MASTER_ON, ID_LINK_MAIN, idEqMaster, idEqMasterBanda, idGeqMast
 import { textoGanhoComp, textoLigado, textoMs, textoRatio, textoThreshold } from "../dominio/retornos";
 import { api } from "../api/rest";
 import { zerarEqMaster } from "../estado/controlador";
+import { RenomearMaster } from "../componentes/RenomearMaster";
 import { BIT_LINK_MAIN } from "../estado/linkMaster";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
-import { estadoLido, valorDe } from "../estado/mesa";
+import { estadoLido, nomes, valorDe } from "../estado/mesa";
+import { admin } from "../estado/sessao";
 import { modoDireto } from "../estado/modoDireto";
 
 const BANDAS = [1, 2, 3, 4, 5, 6, 7];
@@ -162,6 +164,7 @@ function FiltroEscrita({ hp, travado }: { hp: boolean; travado: boolean }) {
 /** EQ da saída principal: 7 bandas (só o ganho muda daqui), bypass, filtros, GEQ e compressor. Escolha L, R ou L+R (os dois juntos). */
 export function EqSaida() {
   const [mostrarRta, setMostrarRta] = useState(false);
+  const [renomear, setRenomear] = useState(false);
   const rta = useRtaAoFundo(mostrarRta);
   const lido = estadoLido.value;
   const travado = !lido;
@@ -212,14 +215,18 @@ export function EqSaida() {
   return (
     <section class="tela tela-fixa tela-saida" aria-labelledby="titulo-eq-saida">
       <header class="saida-topo">
-        <h1 id="titulo-eq-saida">EQ da saída</h1>
+        <h1 id="titulo-eq-saida">
+          EQ da saída{nomes.value.master && <span class="saida-nome"> · {nomes.value.master}</span>}
+        </h1>
         <div class="abas abas-segmento" role="group" aria-label="Lado da saída">
           {(["lr", "l", "r"] as const).map((x) => (
             <button key={x} type="button" class="aba" aria-pressed={lado.value === x} onClick={() => (lado.value = x)}>
               {x === "lr" ? "L + R" : x.toUpperCase()}
+              {x !== "lr" && nomes.value[`master_${x}`] && <> <span class="saida-lado-nome">{nomes.value[`master_${x}`]}</span></>}
             </button>
           ))}
         </div>
+        {admin.value && <Botao class="saida-renomear" aria-label="Renomear a saída" onClick={() => setRenomear(true)}>Renomear</Botao>}
         <button type="button" class="botao botao-alternar" aria-pressed={eqAtivo} disabled={travado || bypassV === undefined} onClick={alternarBypass}>
           {eqAtivo ? "EQ ativo" : "EQ desligado (bypass)"}
         </button>
@@ -337,6 +344,7 @@ export function EqSaida() {
           </section>
         </div>
       </div>
+      {renomear && <RenomearMaster aoFechar={() => setRenomear(false)} />}
     </section>
   );
 }

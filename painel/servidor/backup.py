@@ -174,10 +174,18 @@ class ItemPresets:
         return gravados
 
 
+# Chaves de canais.json além dos números dos canais: retornos, grupos (DCA e mute) e a saída principal.
+CHAVES_DE_NOMES = frozenset(
+    [f"aux{n}" for n in range(1, NUM_AUX + 1)]
+    + [f"{tipo}{n}" for tipo in ("dca", "mute") for n in range(1, 5)]
+    + ["master", "master_l", "master_r"]
+)
+
+
 class ItemNomes:
     id = "nomes"
-    rotulo = "Nomes de canais e AUX"
-    descricao = "Os nomes que você deu aos canais e aos retornos."
+    rotulo = "Nomes de canais, AUX, grupos e Master"
+    descricao = "Os nomes que você deu aos canais, aos retornos, aos grupos e à saída principal."
 
     def __init__(self, nomes: Callable[[], Dict[str, str]], salvar: Callable[[Dict[str, str]], None]):
         self._nomes = nomes
@@ -187,7 +195,7 @@ class ItemNomes:
     def _chave_valida(k: str) -> bool:
         if k.isdigit():
             return 1 <= int(k) <= TOTAL_CANAIS
-        return k.startswith("aux") and k[3:].isdigit() and 1 <= int(k[3:]) <= NUM_AUX
+        return k in CHAVES_DE_NOMES
 
     def exportar(self) -> Dict[str, str]:
         return dict(self._nomes())
@@ -202,7 +210,7 @@ class ItemNomes:
         if not isinstance(dados, dict):
             return ["nomes: formato inesperado"]
         return [
-            f"nomes: '{k}' não é um canal ou AUX válido"
+            f"nomes: '{k}' não é um canal, AUX, grupo ou saída válido"
             for k, v in dados.items()
             if not isinstance(k, str) or not self._chave_valida(k) or not isinstance(v, str)
         ]

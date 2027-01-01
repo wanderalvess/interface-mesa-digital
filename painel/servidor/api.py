@@ -347,6 +347,13 @@ class ComandoRenomearGrupo(BaseModel):
     nome: str = Field(max_length=200)
 
 
+class ComandoRenomearMaster(BaseModel):
+    """Nomes da saída principal e de cada lado. Vazio volta ao padrão."""
+    master: str = Field(default="", max_length=200)
+    master_l: str = Field(default="", max_length=200)
+    master_r: str = Field(default="", max_length=200)
+
+
 class Comando48V(BaseModel):
     canal: int
     ligar: bool
@@ -1504,6 +1511,24 @@ async def renomear_grupo(cmd: ComandoRenomearGrupo, _token: str = Depends(exigir
 
     await manager.broadcast({"tipo": "grupo_renomeado", "grupo_tipo": cmd.tipo, "grupo": cmd.grupo, "nome": nome_limpo})
     return {"sucesso": True, "grupo_tipo": cmd.tipo, "grupo": cmd.grupo, "nome": nome_limpo}
+
+
+@app.post("/api/master/nome")
+async def renomear_master(cmd: ComandoRenomearMaster, _token: str = Depends(exigir_autenticacao)):
+    """Nomes da saída principal (Master) e dos lados L e R, guardados no painel junto dos nomes de canal. Vazio volta ao padrão."""
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
+        raise _negar_sem_permissao()
+
+    novos = {chave: nome.strip()[:30] for chave, nome in cmd.model_dump().items()}
+    for chave, nome in novos.items():
+        if nome:
+            nomes_canais[chave] = nome
+        else:
+            nomes_canais.pop(chave, None)
+    salvar_nomes_canais(nomes_canais)
+
+    await manager.broadcast({"tipo": "master_renomeado", "nomes": novos})
+    return {"sucesso": True, "nomes": novos}
 
 
 @app.post("/api/canal/48v")

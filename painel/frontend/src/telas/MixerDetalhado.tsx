@@ -9,7 +9,7 @@ import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { idCanal, idEnvioAux } from "../dominio/ids";
 import { ganhoEntradaTexto, panTexto, podeAbrirCanal, podeNoCanalTela } from "../dominio/mixer";
 import { canalSelecionado } from "../estado/canal";
-import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDoCanal, nomeDoMaster, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { Confirma48v, desligar48v } from "./Canal";
@@ -130,11 +130,11 @@ export function FaixaMedidores({ comDigi }: { comDigi: boolean }) {
         <>
           <div class="med-celula">
             <span class="med-num">M L</span>
-            <Medidor fonte="master_l" rotulo="Nível do Master L" />
+            <Medidor fonte="master_l" rotulo={`Nível do ${nomeDoMaster("l")}`} />
           </div>
           <div class="med-celula">
             <span class="med-num">M R</span>
-            <Medidor fonte="master_r" rotulo="Nível do Master R" />
+            <Medidor fonte="master_r" rotulo={`Nível do ${nomeDoMaster("r")}`} />
           </div>
         </>
       )}

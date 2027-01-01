@@ -64,6 +64,12 @@ export function nomeDoGrupo(tipo: "dca" | "mute", grupo: number): string {
   return nomes.value[`${tipo}${grupo}`] || `${tipo === "dca" ? "DCA" : "Mute"} ${grupo}`;
 }
 
+/** Nome da saída principal (o que o administrador escreveu), ou "Master"; com o lado, o nome dele ou "Master L" / "Master R". */
+export function nomeDoMaster(lado?: "l" | "r"): string {
+  const geral = nomes.value.master || "Master";
+  return lado ? nomes.value[`master_${lado}`] || `${geral} ${lado.toUpperCase()}` : geral;
+}
+
 function definirStatus(conectado: boolean, lido: boolean | undefined, motivo?: string | null): void {
   mesaConectada.value = Boolean(conectado);
   if (conectado) motivoMesaFora.value = null;
@@ -120,6 +126,15 @@ export function aplicarMensagemMesa(msg: MensagemServidor): void {
       const chave = `${msg.grupo_tipo}${msg.grupo}`;
       if (msg.nome) novos[chave] = msg.nome;
       else delete novos[chave];
+      nomes.value = novos;
+      break;
+    }
+    case "master_renomeado": {
+      const novos = { ...nomes.value };
+      for (const chave of ["master", "master_l", "master_r"] as const) {
+        if (msg.nomes[chave]) novos[chave] = msg.nomes[chave];
+        else delete novos[chave];
+      }
       nomes.value = novos;
       break;
     }

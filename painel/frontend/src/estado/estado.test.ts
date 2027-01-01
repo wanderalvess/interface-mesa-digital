@@ -12,6 +12,7 @@ import {
   mesaConectada,
   modoDemo,
   nomeDoAux,
+  nomeDoMaster,
   nomeDoCanal,
   nomes,
   resetarMesa,
@@ -90,6 +91,15 @@ describe("mesa", () => {
     expect(nomes.value["2"]).toBeUndefined(); // não confunde com o canal 2
     aplicarMensagemMesa({ tipo: "aux_renomeado", aux: 2, nome: "" });
     expect(nomeDoAux(2)).toBe("AUX 2");
+  });
+
+  it("nome da saída: o lado sem nome usa o da saída; vazio volta a Master", () => {
+    expect([nomeDoMaster(), nomeDoMaster("l"), nomeDoMaster("r")]).toEqual(["Master", "Master L", "Master R"]);
+    aplicarMensagemMesa({ tipo: "master_renomeado", nomes: { master: "Nave", master_l: "", master_r: "Transmissão" } });
+    expect([nomeDoMaster(), nomeDoMaster("l"), nomeDoMaster("r")]).toEqual(["Nave", "Nave L", "Transmissão"]);
+    aplicarMensagemMesa({ tipo: "master_renomeado", nomes: { master: "", master_l: "", master_r: "" } });
+    expect([nomeDoMaster(), nomeDoMaster("r")]).toEqual(["Master", "Master R"]);
+    expect(Object.keys(nomes.value).filter((k) => k.startsWith("master"))).toEqual([]);
   });
 
   it("renomear canal, cena carregada, modo demo", () => {

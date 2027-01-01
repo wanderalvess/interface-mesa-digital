@@ -179,6 +179,8 @@
 .master-lado { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; min-height: 0; gap: var(--esp-1); }
 .master-lado .faixa-fader { flex: 1; min-height: 0; }
 .master-letra { font-weight: 700; font-size: var(--txt-xs); }
+/* nome dado ao lado L ou R: duas linhas sempre reservadas nos dois lados, para os faders ficarem na mesma altura */
+.master-nome { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; height: 2.3em; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; text-align: center; font-size: var(--txt-2xs); line-height: 1.15; color: var(--texto-secundario); }
 
 /* celular deitado: o valor em dB não é cortado pelo medidor, o Master cabe e a cena não aparece duas vezes */
 @media (max-height: 520px) {

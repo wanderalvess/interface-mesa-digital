@@ -968,6 +968,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/master/nome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renomear Master
+         * @description Nomes da saída principal (Master) e dos lados L e R, guardados no painel junto dos nomes de canal. Vazio volta ao padrão.
+         */
+        post: operations["renomear_master_api_master_nome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/comando": {
         parameters: {
             query?: never;
@@ -1903,6 +1923,27 @@ export interface components {
              * @enum {string}
              */
             tipo: "dca" | "mute";
+        };
+        /**
+         * ComandoRenomearMaster
+         * @description Nomes da saída principal e de cada lado. Vazio volta ao padrão.
+         */
+        ComandoRenomearMaster: {
+            /**
+             * Master
+             * @default
+             */
+            master: string;
+            /**
+             * Master L
+             * @default
+             */
+            master_l: string;
+            /**
+             * Master R
+             * @default
+             */
+            master_r: string;
         };
         /** ComandoSalvarCena */
         ComandoSalvarCena: {
@@ -3626,6 +3667,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renomear_master_api_master_nome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComandoRenomearMaster"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

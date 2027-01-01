@@ -177,6 +177,7 @@
 .faixa-master.faixa-master-grande { flex: 0 1 min(420px, 100%); margin-inline: auto; align-self: stretch; }
 .faixa-master-grande .master-par { gap: var(--esp-5); padding-inline: var(--esp-4); }
 .faixa-master-grande .master-letra { font-size: var(--txt-xl); font-weight: 700; }
+.faixa-master-grande .master-nome { -webkit-line-clamp: 1; height: 1.2em; font-size: var(--txt-sm); }
 .faixa-master-grande .fader-valor { font-size: var(--txt-sm); letter-spacing: normal; }
 
 /* visão Detalhada no tablet deitado (1000 a 1279 px): faixas mais enxutas para os 8 canais caberem */
@@ -306,6 +307,7 @@
 @media (min-width: 900px) {
   .mixer-area > .faixa-master { flex: 0 0 132px; }
   .faixas-det-compacta + .faixa-master { flex-basis: 108px; }
+  .faixas-det-compacta + .faixa-master .master-nome { display: block; } /* coluna estreita: duas linhas cheias, sem gastar lugar com reticências */
   .mixer-area > .faixa-master .fader-valor { width: auto; min-width: 100%; justify-content: center; font-size: var(--txt-xs); white-space: nowrap; }
 }
 

@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- feat(saida): dá para dar nome à saída principal (Master) e, se quiser, a cada lado (L e R), em EQ Saída > Renomear (só administrador). O nome aparece no Mixer, no EQ da saída, no Início, nos cortes de microfonia e no gerador de sinal, em todos os aparelhos. Vazio volta a "Master".
+- fix(backup): quem tinha dado nome a um DCA ou grupo de mute não conseguia restaurar os nomes: o painel recusava o arquivo. Agora os nomes de canais, AUX, grupos e Master vão e voltam.
 - feat(mixer): dá para escolher quantos canais ver de cada vez: 4 ou 8 na Detalhada; 4, 8, 12 ou 24 na Geral do PC, no tablet deitado e no celular deitado (no lugar de "Todos" e "Grandes"); 4, 8 ou 12 no tablet em pé; 4 ou 6 no celular em pé. Cada visão guarda a sua escolha no aparelho, e o canal que estava à vista continua na tela. Com 4, os faders e os botões ficam maiores.
 - feat(retornos): a mesma escolha em Retornos e em "Meu retorno": 4, 8, 12 ou 24 canais no PC, 4, 8 ou 12 no tablet e 4 ou 8 no celular. O músico guarda a dele no próprio aparelho, sem mudar a do operador. Com 4, no celular, os canais cabem na tela sem rolar de lado.
 - fix(retornos): no celular pequeno, com o par de AUX linkado, o fader do volume geral subia por cima das abas dos canais; agora tem lugar garantido.

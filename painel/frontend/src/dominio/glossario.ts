@@ -211,7 +211,7 @@ export const GLOSSARIO: GrupoDeTermos[] = [
       {
         termo: "Master",
         tambem: ["principal", "saída principal", "L/R"],
-        explicacao: "O volume geral: tudo o que sai para as caixas da igreja passa por aqui.",
+        explicacao: "O volume geral: tudo o que sai para as caixas da igreja passa por aqui. O administrador pode dar nome à saída e aos lados L e R, em EQ Saída > Renomear.",
       },
       {
         termo: "DIGI e FX",

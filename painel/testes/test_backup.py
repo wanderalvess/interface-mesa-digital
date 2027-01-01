@@ -187,6 +187,23 @@ class TestSeguranca:
         r = c.post("/api/backup/previa", headers=h["admin"], content=buf.getvalue())
         assert r.status_code == 400 and "mais nova" in r.json()["detail"]
 
+    def test_nomes_de_grupos_e_do_master_vao_e_voltam(self, clientes):
+        """Um nome em DCA ou grupo de mute fazia o painel recusar a restauração inteira."""
+        c, h = clientes
+        nomes = {"1": "Voz", "aux8": "Side", "dca1": "Vozes", "mute4": "Banda", "master": "Nave", "master_l": "Caixas", "master_r": "Rua"}
+        arq = _zip(nomes=nomes)
+        r = c.post("/api/backup/restaurar?itens=nomes:substituir", headers=h["admin"], content=arq)
+        assert r.status_code == 200 and api_mod.nomes_canais == nomes
+        for errada in ("dca5", "mute0", "aux9", "master_x"):
+            r = c.post("/api/backup/restaurar?itens=nomes:substituir", headers=h["admin"], content=_zip(nomes={errada: "x"}))
+            assert r.status_code == 400
+        assert api_mod.nomes_canais == nomes
+
+    def test_so_admin_renomeia_o_master(self, clientes):
+        c, h = clientes
+        assert c.post("/api/master/nome", headers=h["oper"], json={"master": "Nave"}).status_code == 403
+        assert c.post("/api/master/nome", headers=h["admin"], json={"master": "Nave"}).status_code == 200
+
     def test_um_item_invalido_impede_todos(self, clientes):
         c, h = clientes
         arq = _zip(cenas={"Boa": _cena("Boa")}, nomes={"99": "fora da faixa"})
