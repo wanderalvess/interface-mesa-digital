@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## Não lançado
+
+- style(telas): revisão dos encaixes no PC, no tablet e no celular, em pé e deitado: Mixer, Retornos, Canal, EQ, DIGI e FX, Grupos, Cenas, Mídia, Medição, Início e Login. Textos cortados, peças sobrepostas e botões sozinhos na linha foram corrigidos.
+- change(canal): no celular e no tablet em pé, o volume do canal fica deitado, com a largura da tela de curso, e sobra mais altura para as seções.
+- change(mixer): "Detalhada" e "Geral" ficam no alto, junto das ações. Na Geral do PC os nomes dos canais aparecem em até duas linhas e a aba DCA some, porque os 4 DCA já estão na tela.
+- change(mixer): o voluntário, na visão Detalhada, tem os botões M e S grandes, no lugar do espaço vazio.
+- change(grupos): nomes dos canais em até duas linhas ("Guitarra Limpa" em vez de "Guitarra Li…").
+- fix(demo): os medidores da demonstração andam. Antes ficavam quase sempre em "Sem sinal".
+- fix(solo): o Solo ligado é âmbar também em Canal e Retornos (estava verde, a cor de ligado e de sinal).
+- fix(mixer): na visão Geral do PC não ficam mais duas abas acesas ao mesmo tempo.
+- fix(medicao): os gráficos ficam nítidos em qualquer tela e as letras não encolhem no celular.
+- fix(login): com o celular deitado, o teclado do PIN aparece inteiro.
+- fix(tela-cheia): no notebook, Sistema e Ajuda voltam a aparecer no menu.
+
 ## 1.24.0 - 2026-12-31
 
 - feat(gate): o gate do canal e do DIGI ganhou gráfico ao vivo no desenho da mesa: limiar "T" para arrastar, som que entra e que sai e aviso de aberto ou fechado. Ainda não conferido na mesa real.

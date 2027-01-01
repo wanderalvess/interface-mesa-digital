@@ -21,7 +21,8 @@
 .midia-fonte-botao:disabled { cursor: not-allowed; opacity: 0.55; }
 
 /* ---------- corpo: painel da fonte + som da mídia ---------- */
-.midia-corpo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--esp-3); align-items: start; }
+.midia-corpo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--esp-3); align-items: stretch; }
+.midia-corpo > .cartao { align-content: start; }
 .midia-corpo-unico { grid-template-columns: minmax(0, 1fr); }
 .midia-dica { margin: 0; font-size: var(--txt-sm); line-height: 1.4; }
 
@@ -52,6 +53,10 @@
 @media (max-width: 699px) {
   .midia-fontes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .midia-corpo { grid-template-columns: minmax(0, 1fr); }
+  /* ▲ e ▼ lado a lado: antes a quebra de linha separava as duas setas */
+  .midia-secundarios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .midia-secundarios .botao { grid-column: span 2; min-width: 0; padding-inline: var(--esp-2); }
+  .midia-secundarios .midia-seta { grid-column: span 1; }
 }
 
 /* celular deitado: tudo numa tela, sem rolar */

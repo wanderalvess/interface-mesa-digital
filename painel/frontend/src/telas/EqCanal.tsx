@@ -145,17 +145,15 @@ export function EqCanal() {
 
   return (
     <section class="tela tela-larga" aria-labelledby="titulo-eq-canal">
-      <header class="tela-cabecalho linha">
-        <div>
-          <Botao variante="fantasma" onClick={() => irPara("canal")}>
-            ‹ Canal
-          </Botao>
-          <span class="suave"> EQUALIZADOR DO CANAL {c}</span>
-          <h1 id="titulo-eq-canal">
-            CH {c} · {nomeDoCanal(c)}
-          </h1>
-        </div>
-        <div class="linha">
+      <header class="eq-topo">
+        <Botao variante="fantasma" onClick={() => irPara("canal")}>
+          ‹ Canal
+        </Botao>
+        <h1 id="titulo-eq-canal">
+          <span class="suave">EQ · {nomeDoCanal(c) !== `CH ${c}` && `CH ${c} · `}</span>
+          {nomeDoCanal(c)}
+        </h1>
+        <div class="eq-topo-acoes">
           <button
             type="button"
             class="botao botao-alternar"
@@ -243,7 +241,7 @@ export function EqCanal() {
               aria-selected={ativa === String(n)}
               onClick={() => (bandaAtiva.value = String(n))}
             >
-              <span class="eq-banda-palavra">Banda </span>{n}
+              <span class="so-leitor">Banda </span>{n}
             </button>
           ))}
         </div>

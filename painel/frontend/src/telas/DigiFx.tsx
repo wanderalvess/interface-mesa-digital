@@ -86,11 +86,11 @@ function FaixaRetorno({
         />
         {medidor && <Medidor fonte={medidor} rotulo={`Nível do ${titulo}`} />}
       </div>
+      <div class="det-nome det-nome-fixo">
+        <small>{detalhe}</small>
+        <strong>{titulo}</strong>
+      </div>
       <div class="det-meio">
-        <div class="det-nome det-nome-fixo">
-          <small>{detalhe}</small>
-          <strong>{titulo}</strong>
-        </div>
         <BotaoMute ids={idsMute} alvo={alvoMute} rotulo={rotuloMute} />
         {aoAbrirEfeito && (
           <Botao onClick={aoAbrirEfeito} aria-label={`${textoAcao} do ${titulo}`}>
@@ -111,7 +111,10 @@ function FaixaRetorno({
                 key={a}
                 class={`det-envio${i === 0 ? " det-envio-grupo" : ""}`}
               >
-                <span class="det-envio-nome">{a}</span>
+                <span class="det-envio-nome">
+                  <span class="det-envio-aux">AUX </span>
+                  {a}
+                </span>
                 <Fader
                   id={e.id}
                   tambem={e.tambem}

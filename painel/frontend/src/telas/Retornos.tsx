@@ -302,8 +302,10 @@ export function Retornos() {
           </div>
         )}
         {!modoDireto.value && (admin.value || permissoes.value.master === true) && (
-          <button type="button" class={`botao botao-musicos${pedidosPendentes.value > 0 ? " botao-musicos-pedindo" : ""}`} onClick={() => setMusicos(true)}>
-            Músicos no celular
+          <button type="button" class={`botao botao-musicos${pedidosPendentes.value > 0 ? " botao-musicos-pedindo" : ""}`} title="Músicos no celular: quem pode mexer no próprio retorno" onClick={() => setMusicos(true)}>
+            <span>
+              Músicos<span class="so-largo"> no celular</span>
+            </span>
             {pedidosPendentes.value > 0 && <span class="chip-numero">{pedidosPendentes.value}</span>}
           </button>
         )}
@@ -329,7 +331,7 @@ export function Retornos() {
             >
               {peloGrupo && mute !== 0 ? "Mudo no grupo" : textoMuteAux(mute)}
             </button>
-            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => auxDaMudanca(k).forEach((a) => definirSoloAux(a, !soloLigado))}>
+            <button type="button" class="botao botao-alternar botao-alternar-solo" aria-pressed={soloLigado} disabled={solo === undefined || !lido || !pode} onClick={() => auxDaMudanca(k).forEach((a) => definirSoloAux(a, !soloLigado))}>
               {solo === undefined ? textoSolo(solo) : soloLigado ? "Solo ligado" : "Solo"}
             </button>
             <label class="solo-automatico" title="Ao escolher um retorno, o solo dele liga sozinho, para ouvir no fone o que você está montando.">

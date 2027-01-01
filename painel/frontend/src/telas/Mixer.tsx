@@ -171,7 +171,7 @@ function FaixaAux({ k }: { k: number }) {
         }}
       >
         <span class="faixa-num">AUX {k}</span>
-        <span class="faixa-nome">{nomeDoAux(k)}</span>
+        <span class="faixa-nome">{nomeDoAux(k) === `AUX ${k}` ? "Retorno" : nomeDoAux(k)}</span>
         <span class="faixa-dinamica">
           <MiniGeq k={k} />
           <LedCompAux k={k} />
@@ -254,6 +254,7 @@ export function Mixer() {
   const todosLargos = !detalhada && tam >= 24;
   let atual = banco.value;
   if ((atual === "dca" || atual === "digi") && !podeMaster) atual = "b0";
+  if (atual === "dca" && todosLargos) atual = "b0"; // os 4 DCA já estão na grade dos 24 canais
   if (atual === "master" && !verMaster) atual = "b0";
   if (atual === "aux" && auxPermitidos(perms, eAdmin).length === 0) atual = "b0";
   const indice = /^b(\d+)$/.exec(atual) ? Number(atual.slice(1)) : -1;
@@ -312,6 +313,16 @@ export function Mixer() {
         {somenteLeitura.value && <span class="etiqueta">{seguindo.value ? "Só olhando: você está seguindo outro aparelho" : "Só leitura: seu perfil não mexe na mesa"}</span>}
         {visiveis.length > 0 && <ResumoCanal />}
         <span class="mixer-topo-acoes">
+          {largura >= LARGURA_DETALHADA && !baixa && (
+            <span class="abas abas-segmento" role="group" aria-label="Visão do mixer">
+              <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
+                Detalhada
+              </button>
+              <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
+                Geral
+              </button>
+            </span>
+          )}
           {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
           {visiveis.length > 0 && podeCriarVisao() && !baixa && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
           {!somenteLeitura.value && <BotaoLimparSolo canais={visiveis.filter((c) => eAdmin || podeNoCanal(perms, c))} desabilitado={!estadoLido.value} />}
@@ -334,7 +345,7 @@ export function Mixer() {
       {(!todos || auxs.length > 0 || verMaster || visoes.value.length > 0) && (
         <div class="abas" role="tablist" aria-label="Grupo de canais">
           {todosLargos && (
-            <button type="button" role="tab" class="aba" aria-selected={!emAux && !visaoSel} onClick={() => (banco.value = "b0")}>
+            <button type="button" role="tab" class="aba" aria-selected={todos} onClick={() => (banco.value = "b0")}>
               Canais 1–24
             </button>
           )}
@@ -363,7 +374,7 @@ export function Mixer() {
               DIGI
             </button>
           )}
-          {podeMaster && (
+          {podeMaster && !todosLargos && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => (banco.value = "dca")}>
               DCA
             </button>
@@ -381,20 +392,10 @@ export function Mixer() {
           </button>
         </div>
       )}
-      {largura >= LARGURA_DETALHADA && !baixa && (
-        <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
-          <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
-            Detalhada
-          </button>
-          <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
-            Geral
-          </button>
-        </div>
-      )}
       </div>
 
       <div class="mixer-area">
-        <div class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>
+        <div class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${emAux ? " faixas-aux" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>
           {mostrados.map((c) => (detalhada ? <FaixaDetalhada key={c} c={c} /> : <FaixaCanal key={c} c={c} />))}
           {emMaster && <FaixaMaster grande />}
           {emDigi && <FaixaDigi />}

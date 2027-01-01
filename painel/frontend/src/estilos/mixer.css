@@ -10,6 +10,8 @@
 .mixer-area { display: flex; gap: var(--esp-2); align-items: stretch; min-width: 0; min-height: 0; }
 .faixas { display: flex; gap: 0.4rem; flex: 1; min-width: 0; overflow-x: auto; padding-bottom: var(--esp-1); }
 .faixas-todas { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); overflow: visible; }
+/* sem DCA (perfil sem o Master): 12 e 12, em vez de 14 em cima e 10 embaixo */
+.faixas-todas:not(:has(> .faixa-dca-1)) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 /* 12 canais por fileira; os 4 DCA ficam nas duas colunas da direita (antes sobrava uma coluna e o CH 13 subia para a 1ª fileira) */
 .faixas-todas .faixa-dca-1 { grid-column: 13; grid-row: 1; }
 .faixas-todas .faixa-dca-2 { grid-column: 14; grid-row: 1; }
@@ -40,7 +42,8 @@
 .faixa-fader { display: flex; justify-content: center; align-items: stretch; gap: 0.3rem; min-height: 0; }
 .faixa-fader .fader-bloco { height: 100%; min-height: 0; }
 .faixa-fader .fader-vertical .fader-trilho { flex: 1; min-height: 60px; }
-.faixa-fader .medidor { height: 100%; }
+/* o valor em dB fica em cima, centrado no fader: o medidor começa abaixo dele, senão cobre o "B" de "dB" */
+.faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
 .faixa-fader .medidor-trilha { flex: 1; }
 .faixa-fader .fader-vertical .fader { height: 100%; }
 .faixa-botoes { display: flex; gap: var(--esp-1); justify-content: center; }
@@ -58,9 +61,6 @@
   .faixa { min-width: 0; padding: 0.3rem 0.1rem; }
   .faixa-master { flex: 0 0 76px; }
   .faixa-fader { gap: 0.15rem; }
-  /* o valor em dB fica no topo, centrado no fader: o medidor começa abaixo dele, senão corta o "dB" */
-  .faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
-  .faixa-master .fader-valor { font-size: var(--txt-2xs); letter-spacing: -0.02em; }
   .faixa-fader .fader-vertical .fader { width: 28px; }
   .faixa .fader-valor { font-size: var(--txt-2xs); }
   .botao-ms { min-width: 28px; padding: 0; }
@@ -95,6 +95,14 @@
 }
 
 /* ---------- mixer detalhado (como a mesa): 8 canais, cada um com ganho, 48 V, M, S, pan e todos os envios ---------- */
+/* 8 AUX no celular em pé: duas fileiras de 4. Numa fileira só cada AUX ficava com 39 px, com o nome cortado e a alça para fora. */
+@media (max-width: 699px) and (min-height: 700px) {
+  .tela-mixer .faixas-aux { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .tela-mixer .faixas-aux .faixa-fader .fader-vertical .fader-trilho { min-height: 70px; }
+}
+/* uma faixa só (aba DIGI): no meio, como o MASTER, em vez de encostada num vazio */
+.faixas > .faixa-digi:only-child { margin-inline: auto; flex: 0 1 200px; }
+
 .faixas-det { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 0.4rem; overflow: visible; }
 .faixa-det { display: grid; grid-template-columns: 52px minmax(86px, 1fr) minmax(118px, 1.35fr); gap: 0.4rem; min-height: 0; min-width: 0; padding: 0.4rem; background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
 .det-fader { display: flex; align-items: stretch; justify-content: center; gap: var(--esp-1); min-height: 0; }
@@ -111,6 +119,11 @@
 .det-nome strong { font-size: var(--txt-sm); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .det-botoes { display: flex; gap: var(--esp-1); }
 .det-botoes .botao-ms { flex: 1; min-width: 0; padding: 0; }
+/* perfil que só tem volume, mute e solo (voluntário): sem a coluna vazia dos envios, e M e S grandes ocupando o cartão */
+.faixa-det:has(> .det-envios:empty) { grid-template-columns: 52px minmax(0, 1fr); }
+.faixa-det > .det-envios:empty { display: none; }
+.faixa-det:has(> .det-envios:empty) .det-botoes:last-child { flex: 1; flex-direction: column; gap: var(--esp-2); min-height: 0; }
+.faixa-det:has(> .det-envios:empty) .det-botoes:last-child .botao-ms { width: 100%; max-height: 5.5rem; font-size: var(--txt-lg); }
 .botao-48v[aria-pressed="true"] { background: var(--cor-perigo-bg); border-color: var(--cor-perigo-borda); color: var(--cor-perigo-suave); }
 .ajuste-mini .ajuste { gap: 0; }
 .ajuste-mini .ajuste-topo { font-size: var(--txt-2xs); color: var(--texto-secundario); }
@@ -168,7 +181,6 @@
 
 /* celular deitado: o valor em dB não é cortado pelo medidor, o Master cabe e a cena não aparece duas vezes */
 @media (max-height: 520px) {
-  .faixa-fader .medidor { height: calc(100% - 1.3rem); margin-top: 1.3rem; }
   .faixa-master .fader-valor { font-size: var(--txt-2xs); letter-spacing: -0.02em; }
   .faixa-master { flex-basis: 76px; }
   .app-cheia .tela-mixer > .mixer-topo .etiqueta { display: none; }
@@ -201,10 +213,10 @@
   .app:not(.app-cheia) > .conteudo { padding-block: 0.3rem; }
   .app:not(.app-cheia) .tela-mixer .mixer-topo .botao, .app:not(.app-cheia) .tela-mixer .aba { min-height: 38px; }
 }
-/* A linha única (abas + mutes + Detalhada/Geral + ações) só cabe a partir de ~1440 px: abaixo disso o "Abrir canal" ficava por
-   baixo do "+ Visão", e a barra volta a quebrar em duas linhas. A segunda coluna reserva o "Abrir canal" e as ações; com nomes
-   longos nos grupos, quem encolhe são os botões de mute. */
-@media (min-width: 1440px) {
+/* A linha única (abas + mutes + Detalhada/Geral + canal escolhido + ações) só cabe a partir de ~1700 px. Em 1440 px o nome do
+   canal virava "C…" e as abas quebravam; abaixo de 1700 px são duas linhas: o canal e as ações em cima, as abas embaixo.
+   Com nomes longos nos grupos, quem encolhe são os botões de mute. */
+@media (min-width: 1700px) {
   .app:not(.app-cheia) .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(25rem, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem var(--esp-2); }
   .app:not(.app-cheia) .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; }
   .app:not(.app-cheia) .tela-mixer > .mixer-linha-abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
@@ -220,10 +232,11 @@
 .app-barra { --alt-mixer-trilha: 34px; }
 @media (orientation: landscape) and (max-height: 520px) { .app-barra { --alt-mixer: var(--alt-mixer-trilha); } }
 .app .tela-mixer .mixer-linha-abas .abas .aba,
+.app .tela-mixer .mixer-topo .abas-segmento .aba,
 .app .tela-mixer .mixer-topo .botao { box-sizing: border-box; min-height: var(--alt-mixer); height: var(--alt-mixer); padding-block: 0; display: inline-flex; align-items: center; justify-content: center; }
 
 /* monitor grande: sobra largura na linha única, então os detalhes do canal escolhido (ganho, pan, 48 V) voltam */
-@media (min-width: 1600px) { .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: inline; } }
+@media (min-width: 2200px) { .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: inline; } }
 /* A cena já aparece na barra de cima em tela larga; no Mixer ela só aparece quando a barra não mostra (tablet em pé). */
 @media (min-width: 900px) { .mixer-topo .etiqueta-cena { display: none; } }
 
@@ -271,6 +284,10 @@
 .gerador-acoes { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
 
 /* Faixa de DCA na grade de 24 canais: ON/OFF e S dividem a mesma largura do M e S; "OFF" só cabe com letra menor e um pouco mais de espaço */
+/* PC com altura: os nomes dos 24 canais em até duas linhas (a 2ª fica reservada em todos, para os faders continuarem alinhados) */
+@media (min-width: 1280px) and (min-height: 800px) {
+  .tela-mixer .faixas-todas .faixa .faixa-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; height: 2.3em; }
+}
 .tela-mixer .faixas-todas .faixa .faixa-botoes .botao-ms.botao-dca { font-size: var(--txt-xs); padding-inline: 0; }
 .tela-mixer .faixas-todas .faixa[class*="faixa-dca-"] .faixa-botoes { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 
@@ -278,9 +295,20 @@
 .mixer-mutes { display: flex; flex: 0 1 auto; gap: var(--esp-1); min-width: 0; margin-left: auto; }
 .mixer-mutes + .abas-segmento { margin-left: 0; }
 .mixer-mutes .mixer-mute { min-width: 0; max-width: 8rem; min-height: 36px; padding: 0 0.6rem; font-size: var(--txt-xs); }
-.mixer-mutes .mixer-mute span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mixer-mutes .mixer-mute span { min-width: 0; overflow: hidden; }
+/* nome do grupo em até duas linhas dentro do botão (numa linha só, "Banda inteira" encostava no botão vizinho) */
+.mixer-mutes .mixer-mute .mixer-mute-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; white-space: normal; line-height: 1.1; text-align: center; }
 .mixer-mutes .mixer-mute .mixer-mute-curto { display: none; }
 .app .tela-mixer .mixer-linha-abas .mixer-mute { min-height: var(--alt-mixer); height: var(--alt-mixer); }
+/* celular em pé e tablet pequeno: os quatro grupos ocupam a linha inteira, em partes iguais (encostados à direita sobrava um buraco) */
+@media (max-width: 899px) and (orientation: portrait) {
+  .mixer-linha-abas > .mixer-mutes { flex: 1 1 100%; margin-left: 0; }
+  .mixer-mutes .mixer-mute { flex: 1 1 0; max-width: none; }
+}
+/* celular deitado: grupos mais justos, para a última aba (DIGI) não ser cortada */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mixer-mutes .mixer-mute { max-width: 5rem; padding-inline: 0.35rem; overflow: hidden; }
+}
 /* celular pequeno deitado: o nome não cabe ao lado das abas e do Silenciar tudo; ficam M1 a M4 (o nome segue no título e no leitor de tela) */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
   .mixer-mutes { flex: none; gap: 0.15rem; }

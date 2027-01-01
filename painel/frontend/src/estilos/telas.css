@@ -5,6 +5,7 @@
 .tela-cabecalho { display: grid; gap: 0.2rem; }
 .tela-cabecalho.linha { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; }
 .tela-cabecalho p { margin: 0; }
+.tela > p { margin: 0; }
 .vazio { padding: 1.25rem; text-align: center; color: var(--texto-secundario); background: var(--bg-card); border: 1px dashed var(--borda-suave); border-radius: var(--raio-card); }
 
 .cartao-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; }
@@ -27,6 +28,9 @@
 
 /* ---------- abas ---------- */
 .abas { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+/* quatro opções (DCA 1 a 4, Mute 1 a 4): sempre numa fileira, em partes iguais */
+.abas-quatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.abas-quatro .aba { min-width: 0; padding-inline: var(--esp-1); }
 .aba { min-height: var(--altura-min-toque); padding: 0 var(--esp-4); font-weight: 600; line-height: 1.2; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-suave); font: inherit; cursor: pointer; }
 .aba[aria-selected="true"], .aba[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); }
 .aba:disabled { color: var(--desab-texto); background: var(--desab-bg); cursor: not-allowed; }
@@ -75,6 +79,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .faixa-previa { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; padding: 0.6rem var(--esp-4); background: var(--cor-aviso-bg); border-bottom: 1px solid var(--cor-aviso-borda); color: var(--cor-aviso-texto); }
 
 /* ---------- Cenas ---------- */
+.lista-cenas:empty { display: none; }
 .lista-cenas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
 .cena { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
 .cena-ativa { border-color: var(--cor-destaque-borda); }
@@ -90,7 +95,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 /* ---------- faders ---------- */
 .fader-bloco { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; }
 .fader-bloco .fader { flex: 1; min-width: 0; }
-.fader-valor { min-width: 5.5em; text-align: right; font-family: var(--fonte-mono); font-size: var(--txt-sm); }
+.fader-valor { min-width: 5em; text-align: right; font-size: var(--txt-sm); font-variant-numeric: tabular-nums; }
 .fader { -webkit-appearance: none; appearance: none; height: 36px; background: transparent; margin: 0; cursor: pointer; --pos: 0%; }
 .fader::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--cor-destaque) var(--pos), var(--trilha-fader) var(--pos)); }
 .fader::-moz-range-track { height: 6px; border-radius: 3px; background: var(--trilha-fader); }
@@ -122,7 +127,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .leituras { display: grid; gap: 0.4rem; margin: var(--esp-3) 0; }
 .leitura { display: flex; justify-content: space-between; gap: var(--esp-4); }
 .leitura dt { color: var(--texto-secundario); }
-.leitura dd { margin: 0; font-family: var(--fonte-mono); }
+.leitura dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 /* ---------- DIGI/FX e Mídia ---------- */
 .linha-fader { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: var(--esp-2); }
@@ -131,7 +136,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .botao-pre-pos:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (orientation: landscape) and (max-height: 520px) { .botao-pre-pos { min-height: 32px; } }
 .transporte { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
-.cronometro { font-family: var(--fonte-mono); font-size: 2.5rem; text-align: center; padding: var(--esp-2); }
+.cronometro { font-variant-numeric: tabular-nums; font-size: 2.5rem; text-align: center; padding: var(--esp-2); }
 
 /* ---------- Presets do canal ---------- */
 .presets-resumo { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--esp-1); color: var(--texto-suave); font-size: var(--txt-sm); }
@@ -251,6 +256,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .gate-caixas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
 .gate-caixas > * { min-width: 0; margin: 0; padding: 0.6rem 0.7rem; border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); background: var(--bg-card-hover); }
 .gate-caixas .ajuste-topo { flex-direction: column; gap: 0; white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 520px) { .gate-caixas .ajuste-topo { white-space: normal; } }
 .gate-caixas .ajuste-valor { font-size: var(--txt-md, 1rem); font-weight: 700; }
 /* No celular em pé o gráfico cabe inteiro abaixo do cabeçalho fixo do canal. */
 @media (max-width: 600px) { .gate-curva { height: 236px; } }
@@ -306,6 +312,7 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .evolucao-filtro { margin-bottom: var(--esp-3); width: max-content; max-width: 100%; }
 .evolucao-filtro .aba { white-space: nowrap; }
 .linha-firmware { margin: var(--esp-1) 0 0; }
+.cartao-status .linha-firmware { margin: 0; }
 
 /* Ajuda: glossário */
 .cartao .glossario { display: grid; grid-template-columns: 1fr; gap: var(--esp-3); margin: 0; }
@@ -322,6 +329,8 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .inicio { gap: var(--esp-4); }
 .inicio-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; }
 .inicio-topo h1 { margin: 0; font-size: var(--txt-xl); }
+/* no PC e no tablet o estado da mesa já está na barra de cima: repetido aqui, só ocupava espaço */
+.app:not(.app-barra) .inicio-topo .selo { display: none; }
 .inicio .inicio-agora { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--esp-3); }
 .inicio-bloco { gap: 0.3rem; padding: var(--esp-4); align-content: start; }
 .inicio-rotulo { color: var(--texto-secundario); font-size: var(--txt-sm); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
@@ -340,26 +349,28 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .inicio-link-ajuda { color: var(--cor-destaque-fg); text-decoration: underline; text-underline-offset: 3px; min-height: var(--altura-min-toque); display: inline-flex; align-items: center; }
 @media (max-width: 599px) {
   .inicio-principais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inicio-principais > li:only-child { grid-column: 1 / -1; }
   .inicio-grande { min-height: 7rem; padding: 0.85rem; }
   .inicio-grande small { display: none; }
 }
-@media (min-width: 640px) { .inicio-principais { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .inicio-principais { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); } }
 
 /* Tablet em pé: o topo cabe numa linha só (antes o Sair caía para uma segunda linha). O nome do painel e a cena encurtam com reticências. */
 @media (max-width: 899px) {
   .topo { flex-wrap: nowrap; gap: var(--esp-2); }
   .topo-marca { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .topo-cena { flex: 0 1 auto; min-width: 0; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topo-cena { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 /* Tablet em pé: os indicadores (conexão, demonstração, som) não quebram em duas linhas; o nome do painel, que só repete o Início, sai para dar lugar a eles */
 @media (max-width: 899px) {
   .topo .selo, .topo .som-demo, .topo .chip-pedidos, .topo .topo-cena { white-space: nowrap; }
   .topo-marca { display: none; }
-  .topo { justify-content: flex-end; }
+  /* a conexão fica à esquerda, no lugar do nome; as ações, à direita */
+  .topo > :nth-child(2) { margin-right: auto; }
 }
 
 /* ---------- Início: painel da mesa (resumo com alertas e mapa dos canais ao vivo) ---------- */
-.inicio .inicio-agora { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.inicio .inicio-agora { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 .inicio-checagem { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
 .inicio-checagem li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0.6rem; font-weight: 500; }
 .inicio-checagem i { width: 9px; height: 9px; border-radius: 50%; background: var(--texto-secundario); transform: translateY(-1px); }
@@ -377,7 +388,9 @@ button.canal-mini:hover { background: var(--bg-card-hover); transform: translate
 .canal-mini-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--texto-secundario); }
 .canal-mini-aberto .canal-mini-ponto { background: var(--cor-nivel-fg); box-shadow: 0 0 8px var(--cor-nivel); }
 .canal-mini-mutado .canal-mini-ponto { background: var(--cor-perigo); }
-.canal-mini-nome { font-size: var(--txt-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* até duas linhas de nome; o medidor fica alinhado embaixo em todos */
+.canal-mini-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; align-self: start; font-size: var(--txt-sm); font-weight: 600; line-height: 1.15; }
+.canal-mini { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
 .canal-mini-mutado .canal-mini-nome { color: var(--texto-secundario); }
 .canal-mini .medidor-deitado .medidor-trilha { height: 4px; min-height: 0; }
 .canal-mini .medidor-clip { display: none; }

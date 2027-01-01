@@ -66,12 +66,16 @@ from painel.servidor import atualizador
 from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
+    BYTE_SATURADO,
+    BYTE_SEM_SINAL,
+    BYTE_ZERO_DB,
     FIRMWARE_ANTIGO,
     COMANDOS_MEDIA,
     ID_MASTER_FADER_L,
     ID_MASTER_MUTE_L,
     ID_MASTER_MUTE_R,
     ID_MASTER_FADER_R,
+    ID_MEDIDOR_MASTER,
     NUM_AUX,
     NUM_DCAS,
     NUM_MUTE_GROUPS,
@@ -423,6 +427,17 @@ def niveis_demo(t: float) -> Dict[int, int]:
     return {c: max(0, min(240, v)) for c, v in n.items()}
 
 
+def byte_do_nivel_demo(valor: float) -> int:
+    """Converte o nível da demonstração (0..240) no byte do medidor da mesa.
+
+    O byte da mesa é dB + 252 e até 181 conta como "sem sinal". Antes o nível de 0 a 240 ia direto
+    como byte: quase tudo ficava abaixo do piso e os medidores da demonstração pareciam quebrados.
+    Aqui 0 vira −34 dB (barra vazia), 190 (batida forte) fica perto de −2 dB e 240 em +6 dB.
+    """
+    db = -34.0 + 40.0 * max(0.0, min(240.0, float(valor))) / 240.0
+    return max(BYTE_SEM_SINAL, min(BYTE_SATURADO - 1, int(round(BYTE_ZERO_DB + db))))
+
+
 class GerenciadorModoDemo:
     """Gerencia a ativação do Modo Demonstração com simulador embutido."""
 
@@ -500,18 +515,28 @@ class GerenciadorModoDemo:
         self.simulador.estado[ID_MASTER_MUTE_L] = 1
         self.simulador.estado[ID_MASTER_MUTE_R] = 1
 
+    def _aplicar_niveis(self, niveis: Dict[int, int]) -> None:
+        """Escreve os níveis nos medidores da mesa virtual: canais, DIGI e Master (soma dos canais que não estão mutados)."""
+        sim = self.simulador
+        if sim is None:
+            return
+        for canal, valor in niveis.items():
+            sim.definir_nivel_canal(canal, byte_do_nivel_demo(valor))
+        media = byte_do_nivel_demo(sum(niveis.values()) / max(1, len(niveis)))
+        sim.definir_nivel_digi(media, media)
+        abertos = [v for c, v in niveis.items() if sim.estado.get(obter_id(c, "mute"), 1) != 0]
+        # A soma de vários canais fica um pouco acima do mais alto deles.
+        mestre = byte_do_nivel_demo(max(abertos) + 20) if abertos else BYTE_SEM_SINAL
+        sim.definir_medidor_bruto(ID_MEDIDOR_MASTER, (mestre << 8) | mestre)
+
     async def _loop_animacao_medidores(self) -> None:
-        import math
         t = 0.0
         try:
             while self.ativo and self.simulador:
                 await asyncio.sleep(0.1)
                 t += 0.1
                 niveis = niveis_demo(t)
-                for canal, valor in niveis.items():
-                    self.simulador.definir_nivel_canal(canal, valor)
-                vm = min(230, max(40, int(sum(niveis.values()) / max(1, len(niveis)))))
-                self.simulador.definir_nivel_digi(vm, vm)
+                self._aplicar_niveis(niveis)
         except asyncio.CancelledError:
             pass
         except Exception as e:

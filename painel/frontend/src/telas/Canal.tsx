@@ -10,6 +10,7 @@ import { ratioDaMesa } from "../dominio/compressor";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
+import { useLargura } from "../componentes/useLargura";
 import { MedidorReducao, usePedirReducao } from "../componentes/MedidorReducao";
 import { Modal } from "../componentes/Modal";
 import { SoVer } from "../componentes/SoVer";
@@ -468,12 +469,12 @@ function Grupos({ c, pode }: { c: number; pode: PodeNoCanal }) {
     <section class="cartao">
       <h2>Grupos</h2>
       {pode.master && (
-        <div class="abas" role="group" aria-label="DCA deste canal">
+        <div class="abas abas-quatro" role="group" aria-label="DCA deste canal">
           {[1, 2, 3, 4].map((k) => chip("dca", k))}
         </div>
       )}
       {pode.muteGroups && (
-        <div class="abas" role="group" aria-label="Grupos de mute deste canal">
+        <div class="abas abas-quatro" role="group" aria-label="Grupos de mute deste canal">
           {[1, 2, 3, 4].map((k) => chip("mg", k))}
         </div>
       )}
@@ -551,6 +552,10 @@ export function Canal() {
   // Aba vazia não aparece (o voluntário não tem grupos nem cópia).
   if (pode.master || pode.muteGroups || podeCopiar || disponiveis.length === 0) disponiveis.push("grupos");
   const ativa: Secao = disponiveis.includes(secaoCanal.value) ? secaoCanal.value : (disponiveis[0] as Secao);
+  // Celular e tablet em pé: fader deitado, com a largura da tela de curso. Com a tela deitada o fader fica em pé, ao lado das seções.
+  const largura = useLargura();
+  // (Abaixo de 560 px é sempre celular em pé, mesmo quando o teclado do aparelho encurta a tela.)
+  const deitado = largura < 560 || (largura < 900 && window.innerHeight > largura);
   const secao = (id: Secao) => `canal-secao secao-${id}${ativa === id ? " ativa" : ""}`;
 
   return (
@@ -560,7 +565,7 @@ export function Canal() {
           ‹ Mixer
         </Botao>
         <h1 id="titulo-canal">
-          <MarcaDoCanal c={c} tamanho={22} /> <span class="suave">CH {c} · </span>
+          <MarcaDoCanal c={c} tamanho={22} /> {nomeDoCanal(c) !== `CH ${c}` && <span class="suave">CH {c} · </span>}
           {nomeDoCanal(c)}
         </h1>
         {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
@@ -570,16 +575,16 @@ export function Canal() {
       </header>
 
       <div class="canal-fixo">
-        <section class="cartao canal-volume" aria-label="Faixa do canal">
+        <section class={`cartao canal-volume${deitado ? " canal-volume-deitado" : ""}`} aria-label="Faixa do canal">
           <div class="faixa-fader">
-            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} idMute={idCanal(c, "mute")} />
-            <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
+            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical={!deitado} desabilitado={!pode.volume || !lido} idMute={idCanal(c, "mute")} />
+            <Medidor fonte={String(c)} deitado={deitado} comTexto rotulo={`Nível do canal ${c}`} />
           </div>
           <div class="linha">
             <button type="button" class={`botao botao-alternar botao-alternar-perigo${peloGrupo ? " mudo-pelo-grupo" : ""}`} title={peloGrupo ? `Canal ${c}${peloGrupo}` : undefined} aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
               {mute === 0 ? "Mutado" : peloGrupo ? "Mudo no grupo" : "Mutar"}
             </button>
-            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), valorDoSolo(solo, !soloLigado(solo)))}>
+            <button type="button" class="botao botao-alternar botao-alternar-solo" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), valorDoSolo(solo, !soloLigado(solo)))}>
               Solo
             </button>
           </div>

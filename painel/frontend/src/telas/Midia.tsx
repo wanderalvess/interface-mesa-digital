@@ -129,10 +129,10 @@ function PainelPlayer({ desabilitado }: { desabilitado: boolean }) {
         <Botao disabled={desabilitado} onClick={() => comando("nav_voltar")}>
           ‹ Subir pasta
         </Botao>
-        <Botao disabled={desabilitado} aria-label="Página acima" onClick={() => comando("nav_pgup")}>
+        <Botao class="midia-seta" disabled={desabilitado} aria-label="Página acima" onClick={() => comando("nav_pgup")}>
           ▲
         </Botao>
-        <Botao disabled={desabilitado} aria-label="Página abaixo" onClick={() => comando("nav_pgdn")}>
+        <Botao class="midia-seta" disabled={desabilitado} aria-label="Página abaixo" onClick={() => comando("nav_pgdn")}>
           ▼
         </Botao>
         <Botao aria-label="Atualizar lista de arquivos" disabled={desabilitado} onClick={() => comando("refresh")}>

@@ -3,6 +3,7 @@ import { api } from "../api/rest";
 import type { DispositivosMedicao, LeituraRta, ResultadoAlinhamento, ResultadoSweep } from "../api/tipos";
 import { Botao } from "../componentes/Botao";
 import { mensagemDe } from "../componentes/useCarga";
+import { useLargura } from "../componentes/useLargura";
 import { mostrarAviso } from "../estado/avisos";
 import { modoDireto } from "../estado/modoDireto";
 import { CapturaMicrofone } from "../estado/microfone";
@@ -33,8 +34,15 @@ const M: Margem = { l: 36, r: 8, t: 8, b: 20 };
 function preparar(canvas: HTMLCanvasElement | null) {
   const ctx = canvas?.getContext?.("2d");
   if (!canvas || !ctx) return null;
-  const w = canvas.width;
-  const h = canvas.height;
+  // Desenha no tamanho em que o gráfico aparece (e na densidade da tela): esticar um desenho de 800×220 deixava tudo borrado.
+  const w = canvas.clientWidth || canvas.width;
+  const h = canvas.clientHeight || canvas.height;
+  const escala = Math.min(3, window.devicePixelRatio || 1);
+  const pw = Math.round(w * escala);
+  const ph = Math.round(h * escala);
+  if (canvas.width !== pw) canvas.width = pw;
+  if (canvas.height !== ph) canvas.height = ph;
+  ctx.setTransform?.(pw / w, 0, 0, ph / h, 0, 0);
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = cor("--bg-card", "#15181E");
   ctx.fillRect(0, 0, w, h);
@@ -44,7 +52,7 @@ function preparar(canvas: HTMLCanvasElement | null) {
 export const xLog = (f: number, w: number, m: Margem = M): number => m.l + (Math.log(f / 20) / Math.log(20000 / 20)) * (w - m.l - m.r);
 
 function eixoY(ctx: CanvasRenderingContext2D, w: number, h: number, yMin: number, yMax: number, passo: number) {
-  ctx.font = "11px sans-serif";
+  ctx.font = '12px "Inter", system-ui, sans-serif';
   ctx.lineWidth = 1;
   ctx.strokeStyle = cor("--borda-suave", "#252A33");
   ctx.fillStyle = cor("--texto-secundario", "#858D98");
@@ -55,20 +63,21 @@ function eixoY(ctx: CanvasRenderingContext2D, w: number, h: number, yMin: number
     ctx.moveTo(M.l, y);
     ctx.lineTo(w - M.r, y);
     ctx.stroke();
-    ctx.fillText(String(v), M.l - 4, y + 4);
+    ctx.fillText(String(v).replace("-", "−"), M.l - 6, y + 4);
   }
 }
 
 function eixoFreq(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.textAlign = "center";
-  for (const f of [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]) {
+  [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f, i) => {
     const x = xLog(f, w);
     ctx.beginPath();
     ctx.moveTo(x, M.t);
     ctx.lineTo(x, h - M.b);
     ctx.stroke();
-    ctx.fillText(f >= 1000 ? `${f / 1000}k` : String(f), x, h - M.b + 14);
-  }
+    // gráfico estreito (celular): um rótulo sim, um não, para não encostarem
+    if (w >= 420 || i % 2 === 1) ctx.fillText(f >= 1000 ? `${f / 1000}k` : String(f).replace(".", ","), x, h - M.b + 14);
+  });
 }
 
 function desenharRta(canvas: HTMLCanvasElement | null, d: LeituraRta) {
@@ -182,9 +191,10 @@ export function Medicao() {
     };
   }, []);
 
+  const largura = useLargura();
   useEffect(() => {
     if (!rtaLigado) desenharEixosRta(canvasRta.current);
-  }, [rtaLigado]);
+  }, [rtaLigado, largura]);
 
   useEffect(() => {
     if (!rtaLigado) return;
@@ -232,9 +242,14 @@ export function Medicao() {
     if (!resultado) return;
     // O resultado fica abaixo da dobra: leva o olho até ele quando a medição termina.
     secaoResultado.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [resultado]);
+
+  // Redesenha também quando a janela muda de tamanho.
+  useEffect(() => {
+    if (!resultado) return;
     desenharLinha(canvasResp.current, resultado.resposta.freq, resultado.resposta.db, -30, 30, 10, "freq");
     desenharLinha(canvasIr.current, [], resultado.envelope_db, -80, 0, 20, "tempo", resultado.envelope_ms);
-  }, [resultado]);
+  }, [resultado, largura]);
 
   const dispositivo = (v: string): number | null => (v === "" ? null : Number(v));
 
@@ -368,6 +383,7 @@ export function Medicao() {
       {!modoDireto.value && (
       <section class="cartao">
         <h2>1. Entrada e saída de áudio</h2>
+        <div class="medicao-audio">
         <label class="campo-rotulo">
           Entrada (microfone){" "}
           <select class="seletor" value={entrada} onChange={(e) => setEntrada((e.target as HTMLSelectElement).value)}>
@@ -382,6 +398,7 @@ export function Medicao() {
             {opcoes(disp?.saidas)}
           </select>
         </label>
+        </div>
         <label class="capacidade">
           <input
             type="checkbox"

@@ -65,7 +65,7 @@
 .ajuda-grupo-itens > p { margin: 0; }
 
 /* item que abre e fecha embaixo: parece cartão, com a seta à direita */
-.ajuda-item { padding: 0; overflow: hidden; scroll-margin-top: 4rem; }
+.ajuda-item { padding: 0; gap: 0; overflow: hidden; scroll-margin-top: 4rem; }
 .ajuda-item > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); min-height: 52px; padding: 0.6rem var(--esp-4); cursor: pointer; list-style: none; }
 .ajuda-item > summary::-webkit-details-marker { display: none; }
 .ajuda-item > summary::after { content: "›"; flex: none; color: var(--texto-secundario); font-size: var(--txt-lg); line-height: 1; transition: transform 0.15s; }

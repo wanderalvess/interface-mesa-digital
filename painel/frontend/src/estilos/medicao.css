@@ -17,7 +17,10 @@
 /* Medição: uma coluna, cada cartão na largura toda (o RTA antes ficava na metade esquerda por causa da grade com posições fixas). */
 .tela-medicao { display: flex; flex-direction: column; align-content: start; gap: var(--esp-3); }
 .tela-medicao > .cartao { width: 100%; }
-.tela-medicao .grafico { width: 100%; height: auto; aspect-ratio: 800 / 220; }
+.tela-medicao .grafico { width: 100%; height: clamp(180px, 34vh, 340px); }
+/* as duas listas de áudio lado a lado quando há largura */
+.medicao-audio { display: grid; gap: var(--esp-2) var(--esp-3); }
+@media (min-width: 700px) { .medicao-audio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tela-medicao .cartao-cabecalho { align-items: center; }
 
 /* ---------- corte contra microfonia ---------- */
