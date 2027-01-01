@@ -17,6 +17,11 @@
 .botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: var(--esp-2); white-space: nowrap; }
 /* nome comprido de retorno não ocupa a linha toda nem empurra os outros para baixo */
 .tela-retornos > .barra-fixa .aba { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* PC: numa linha só; o nome só encurta quando os 8 juntos não cabem */
+@media (min-width: 1151px) {
+  .tela-retornos > .barra-fixa > .abas:first-of-type { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+  .tela-retornos > .barra-fixa > .abas:first-of-type .aba { flex: 0 1 auto; min-width: 0; max-width: 16rem; }
+}
 .botao.botao-musicos-pedindo { background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); box-shadow: inset 0 0 0 1px var(--cor-aviso-borda); }
 .monitor-pessoal.cartao { padding: 0; border: 0; background: none; box-shadow: none; }
 @media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
