@@ -35,14 +35,14 @@ export function escolherVisaoMixer(v: VisaoMixer): void {
   }
 }
 
-/** Quantos canais ver por vez no Mixer, em cada visão. Vazio = a quantidade de fábrica. Fica guardado neste aparelho. */
+/** Quantos canais ver por vez no Mixer (em cada visão), em Retornos e em Meu retorno. Vazio = a quantidade de fábrica. Fica guardado neste aparelho. */
 type PorTela = Partial<Record<LugarDasFaixas, number>>;
 const CHAVE_POR_TELA = "mixer_por_tela";
 function lerPorTela(): PorTela {
   const r: PorTela = {};
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE_POR_TELA) ?? "{}") as Record<string, unknown> | null;
-    for (const lugar of ["detalhada", "geral", "deitado"] as const) {
+    for (const lugar of ["detalhada", "geral", "deitado", "retornos", "meu_retorno"] as const) {
       const n = salvo?.[lugar];
       if (typeof n === "number") r[lugar] = n;
     }

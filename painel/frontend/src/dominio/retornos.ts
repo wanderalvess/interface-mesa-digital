@@ -6,18 +6,13 @@ export const TOTAL_AUX = 8;
 export const CANAIS = 24;
 export const SOLO_LIGADO = 1200;
 
-export type Banco = "1" | "2" | "3" | "todos";
-export const BANCOS: ReadonlyArray<{ id: Banco; rotulo: string }> = [
-  { id: "1", rotulo: "1–8" },
-  { id: "2", rotulo: "9–16" },
-  { id: "3", rotulo: "17–24" },
-  { id: "todos", rotulo: "Todos" },
-];
-
-/** Canais do banco escolhido. */
-export function canaisDoBanco(banco: Banco): number[] {
-  const [de, ate] = banco === "1" ? [1, 8] : banco === "2" ? [9, 16] : banco === "3" ? [17, 24] : [1, CANAIS];
-  return Array.from({ length: ate - de + 1 }, (_, i) => de + i);
+/**
+ * Quantos canais a pessoa pode ver por vez nos retornos. A coluna do volume geral fica ao lado das faixas, por isso cabem
+ * menos que no Mixer: no celular (em pé ou deitado), 4 ou 8; no tablet, até 12; no PC, até os 24.
+ */
+export function opcoesDoRetorno(largura: number, celular: boolean): number[] {
+  if (largura >= 1151) return [4, 8, 12, 24];
+  return celular || largura < 700 ? [4, 8] : [4, 8, 12];
 }
 
 /** AUX que o perfil pode ajustar (admin: todos). */

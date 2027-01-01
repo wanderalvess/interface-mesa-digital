@@ -1,10 +1,11 @@
-import { signal } from "@preact/signals";
-import { useState } from "preact/hooks";
+import { signal, useSignal } from "@preact/signals";
+import { AbasDeCanais } from "../componentes/AbasDeCanais";
 import { Fader } from "../componentes/Fader";
-import { useLargura } from "../componentes/useLargura";
+import { QuantosCanais } from "../componentes/QuantosCanais";
+import { useCanaisDoRetorno } from "../componentes/useCanaisDoRetorno";
 import { envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { ID_LINK_MAIN, idAux, idBalancePar, idEnvioAux, idPanPar, parDoAux } from "../dominio/ids";
-import { BANCOS, auxPermitidos, canaisDoBanco, nomeDoPar, parLinkado, textoMuteAux, textoSolo, type Banco } from "../dominio/retornos";
+import { auxPermitidos, nomeDoPar, parLinkado, textoMuteAux, textoSolo } from "../dominio/retornos";
 import { BotaoTirarEnvio } from "../componentes/BotaoTirarEnvio";
 import { ControleBalance } from "../componentes/ControleBalance";
 import { definirSoloAux } from "../estado/soloAutomatico";
@@ -16,11 +17,11 @@ const meuAux = signal(1);
 
 /**
  * O músico mexe só no próprio retorno: o volume geral à esquerda e um fader em pé por instrumento, lado a lado
- * (mesmo desenho da tela Retornos). Em tela estreita, de 8 em 8 canais.
+ * (mesmo desenho da tela Retornos). Quantos ver de cada vez é escolha do músico e fica guardada no aparelho dele.
  */
 export function MeuRetorno() {
-  const [banco, setBanco] = useState<Banco>("1");
-  const largura = useLargura();
+  const faixas = useCanaisDoRetorno("meu_retorno", useSignal(1));
+  const canais = faixas.canais;
   const liberados = auxPermitidos(permissoes.value, admin.value);
   const k = liberados.includes(meuAux.value) ? meuAux.value : (liberados[0] ?? 1);
   const lido = estadoLido.value;
@@ -33,8 +34,6 @@ export function MeuRetorno() {
   // Tirar um instrumento vale para os dois lados do par: só para quem pode mexer nos dois.
   const lados = linkado ? [k, k % 2 === 1 ? k + 1 : k - 1] : [k];
   const mexeNosLados = lados.every((a) => liberados.includes(a));
-  const todos = largura >= 1151;
-  const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco);
 
   return (
     <section class="tela tela-fixa meu-retorno" aria-labelledby="titulo-meu-retorno">
@@ -58,15 +57,8 @@ export function MeuRetorno() {
             </select>
           </label>
         )}
-        {!todos && (
-          <div class="abas" role="tablist" aria-label="Grupos de instrumentos">
-            {BANCOS.filter((b) => b.id !== "todos").map((b) => (
-              <button key={b.id} type="button" role="tab" class="aba" aria-selected={banco === b.id} onClick={() => setBanco(b.id)}>
-                {b.rotulo}
-              </button>
-            ))}
-          </div>
-        )}
+        <AbasDeCanais rotulo="Grupos de instrumentos" bancos={faixas.bancos} indice={faixas.indice} aoEscolher={faixas.escolherBanco} />
+        <QuantosCanais opcoes={faixas.opcoes} atual={faixas.tam} aoEscolher={faixas.escolherQuantos} />
       </header>
 
       {!pode && <p class="vazio">Seu perfil não tem retornos liberados.</p>}
@@ -100,7 +92,7 @@ export function MeuRetorno() {
           </div>
         </aside>
 
-        <ul class="faixas faixas-envios" style={{ "--n": canais.length }} aria-label="Volumes dos instrumentos no retorno">
+        <ul ref={faixas.refFaixas} class="faixas faixas-envios" data-quantos={faixas.tam} style={{ "--n": canais.length }} aria-label="Volumes dos instrumentos no retorno">
           {canais.map((c) => (
             <li key={`${k}-${c}`} class={`faixa faixa-envio${linkado ? " faixa-envio-par" : ""}`}>
               <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>

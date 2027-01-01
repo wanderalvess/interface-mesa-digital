@@ -1,8 +1,8 @@
 import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
 import { renomearAux } from "../estado/controlador";
+import { AbasDeCanais } from "../componentes/AbasDeCanais";
 import { Botao } from "../componentes/Botao";
-import { useLargura } from "../componentes/useLargura";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { mensagemDe } from "../componentes/useCarga";
 import { mostrarAviso } from "../estado/avisos";
@@ -11,17 +11,18 @@ import { BotaoTirarEnvio } from "../componentes/BotaoTirarEnvio";
 import { ControleBalance } from "../componentes/ControleBalance";
 import { Fader } from "../componentes/Fader";
 import { Modal } from "../componentes/Modal";
+import { QuantosCanais } from "../componentes/QuantosCanais";
+import { useCanaisDoRetorno } from "../componentes/useCanaisDoRetorno";
 import { compThresholdParaDb, dbParaCompThreshold, envioParaDbTexto, faderParaDbTexto } from "../dominio/db";
 import { Ajuste } from "../componentes/Ajuste";
 import { Geq } from "../componentes/Geq";
 import { MiniGeq } from "../componentes/MiniGeq";
 import { ID_LINK_MAIN, idAux, idBalancePar, idDigiEnvioAux, idEnvioAux, idGeqAux, idGeqAuxOn, idPanPar, parDoAux } from "../dominio/ids";
 import {
-  BANCOS,
   auxPermitidos,
-  canaisDoBanco,
   nomeDoPar,
   ATRASO_AUX_MAX,
+  CANAIS,
   CEILING_MAX,
   ceilingDb,
   detectorRms,
@@ -41,9 +42,8 @@ import {
   textoRatio,
   textoSolo,
   textoThreshold,
-  type Banco,
 } from "../dominio/retornos";
-import { auxSelecionado as auxAtivo } from "../estado/canal";
+import { auxSelecionado as auxAtivo, canaisPorTela } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { definirSoloAutomatico, definirSoloAux, soloAutomatico } from "../estado/soloAutomatico";
 import { pedidosPendentes } from "../estado/monitor";
@@ -54,12 +54,14 @@ import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
 import { PeqAux } from "./PeqAux";
 
-const banco = signal<Banco>("1");
+/** Primeiro canal do grupo aberto. */
+const guia = signal(1);
 
-/** Só para os testes: volta à escolha inicial (AUX 1, banco 1–8). */
+/** Só para os testes: volta à escolha inicial (AUX 1, canal 1, quantidade de fábrica). */
 export function reiniciarTelaRetornos(): void {
   auxAtivo.value = 1;
-  banco.value = "1";
+  guia.value = 1;
+  canaisPorTela.value = {};
 }
 
 /** Os AUX que a mudança vale: com o par linkado, o app oficial grava os dois lados juntos. */
@@ -248,7 +250,7 @@ export function Retornos() {
   const [geqAberto, setGeqAberto] = useState(false);
   const [renomeando, setRenomeando] = useState(false);
   const [musicos, setMusicos] = useState(false);
-  const largura = useLargura();
+  const faixas = useCanaisDoRetorno("retornos", guia);
   const liberados = auxPermitidos(permissoes.value, admin.value);
   // Se o AUX escolhido não é permitido para este perfil, vai para o primeiro liberado.
   const k = liberados.includes(auxAtivo.value) ? auxAtivo.value : (liberados[0] ?? 1);
@@ -274,9 +276,11 @@ export function Retornos() {
     lados.forEach((a) => definirSoloAux(a, true));
     return () => lados.forEach((a) => definirSoloAux(a, false));
   }, [soloAuto, lido, pode, k, linkado]);
-  // tela larga: faders de todos os canais numa fileira (como a mesa e o AX Control); estreita: bancos de 8
-  const todos = largura >= 1151;
-  const canais = todos ? canaisDoBanco("todos") : canaisDoBanco(banco.value);
+  // De fábrica, a tela larga mostra todos os canais numa fileira (como a mesa e o AX Control) e a estreita, 8; a pessoa pode mudar.
+  const canais = faixas.canais;
+  const abasDeCanais = <AbasDeCanais rotulo="Bancos de canais para envio" bancos={faixas.bancos} indice={faixas.indice} aoEscolher={faixas.escolherBanco} />;
+  // No PC as abas dos canais ficam na segunda linha, só quando existem: a quantidade não sai do lugar ao ser trocada.
+  const largo = faixas.opcoes.includes(CANAIS);
 
   return (
     <section class="tela tela-fixa tela-retornos" aria-labelledby="titulo-retornos">
@@ -292,15 +296,8 @@ export function Retornos() {
             </button>
           ))}
         </div>
-        {!todos && (
-          <div class="abas" role="tablist" aria-label="Bancos de canais para envio">
-            {BANCOS.filter((b) => b.id !== "todos").map((b) => (
-              <button key={b.id} type="button" role="tab" class="aba" aria-selected={banco.value === b.id} onClick={() => (banco.value = b.id)}>
-                {b.rotulo}
-              </button>
-            ))}
-          </div>
-        )}
+        {!largo && abasDeCanais}
+        <QuantosCanais opcoes={faixas.opcoes} atual={faixas.tam} aoEscolher={faixas.escolherQuantos} />
         {!modoDireto.value && (admin.value || permissoes.value.master === true) && (
           <button type="button" class={`botao botao-musicos${pedidosPendentes.value > 0 ? " botao-musicos-pedindo" : ""}`} title="Músicos no celular: quem pode mexer no próprio retorno" onClick={() => setMusicos(true)}>
             <span>
@@ -309,6 +306,7 @@ export function Retornos() {
             {pedidosPendentes.value > 0 && <span class="chip-numero">{pedidosPendentes.value}</span>}
           </button>
         )}
+        {largo && abasDeCanais}
       </header>
 
       <div class="retornos-fixo">
@@ -359,7 +357,7 @@ export function Retornos() {
           </div>
         </aside>
 
-        <ul class="faixas faixas-envios" style={{ "--n": canais.length + 1 }} aria-label={`Envios dos canais para o AUX ${k}`}>
+        <ul ref={faixas.refFaixas} class="faixas faixas-envios" data-quantos={faixas.tam} style={{ "--n": canais.length + 1 }} aria-label={`Envios dos canais para o AUX ${k}`}>
           {canais.map((c) => (
             <li key={`${k}-${c}`} class={`faixa faixa-envio${linkado ? " faixa-envio-par" : ""}`}>
               <div class="faixa-cabecalho faixa-cabecalho-fixo" title={nomeDoCanal(c)}>

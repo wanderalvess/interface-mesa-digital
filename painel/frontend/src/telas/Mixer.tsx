@@ -17,10 +17,11 @@ import { Medidor } from "../componentes/Medidor";
 import { MutesDoMixer } from "../componentes/MutesDoMixer";
 import { LedsDinamica, MiniEq } from "../componentes/MiniEq";
 import { LedCompAux, MiniGeq } from "../componentes/MiniGeq";
+import { QuantosCanais } from "../componentes/QuantosCanais";
 import { auxPermitidos } from "../dominio/retornos";
 import { faderParaDbTexto } from "../dominio/db";
 import { ID_MASTER, idAux, idCanal, idDca, idDigiFader, idDigiMute } from "../dominio/ids";
-import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, opcoesPorTela, panTexto, podeAbrirCanal, podeNoCanalTela, quantosPorTela, rotuloBanco, tamanhoBanco, type LugarDasFaixas } from "../dominio/mixer";
+import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, opcoesPorTela, panTexto, podeAbrirCanal, podeNoCanalTela, quantosPorTela, rotuloBanco, tamanhoBanco, type LugarNoMixer } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
 import { registrarMixer } from "../estado/atalhos";
 import { auxSelecionado, canaisPorTela, canalSelecionado, escolherCanaisPorTela, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
@@ -252,7 +253,7 @@ export function Mixer() {
   const deFabrica = detalhada ? 8 : baixa && largura >= 700 && visaoMixer.value === "geral" ? 24 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
   // quantos canais por vez: a pessoa escolhe (4, 8, 12 ou 24, conforme o que cabe) e a escolha vale para esta visão neste aparelho
-  const lugar: LugarDasFaixas = detalhada ? "detalhada" : baixa && largura >= 700 ? "deitado" : "geral";
+  const lugar: LugarNoMixer = detalhada ? "detalhada" : baixa && largura >= 700 ? "deitado" : "geral";
   const opcoes = opcoesPorTela(lugar, largura, visiveis.length);
   const tam = quantosPorTela(canaisPorTela.value[lugar], deFabrica, opcoes);
   const bancos = bancosDeCanais(visiveis, tam);
@@ -279,18 +280,7 @@ export function Mixer() {
     banco.value = `b${n >= 24 ? 0 : Math.max(0, Math.floor(visiveis.indexOf(guia) / n))}`;
     escolherCanaisPorTela(lugar, n);
   };
-  const seletorDeQuantos = opcoes.length > 1 && (
-    <span class="abas-segmento mixer-quantos" role="group" aria-label="Canais por tela" title="Quantos canais ver de cada vez">
-      <span class="mixer-quantos-rotulo" aria-hidden="true">
-        Canais
-      </span>
-      {opcoes.map((n) => (
-        <button key={n} type="button" class="aba" aria-pressed={n === tam && !visaoSel} aria-label={`${n} canais por tela`} onClick={() => escolherQuantos(n)}>
-          {n}
-        </button>
-      ))}
-    </span>
-  );
+  const seletorDeQuantos = <QuantosCanais opcoes={opcoes} atual={visaoSel ? undefined : tam} aoEscolher={escolherQuantos} />;
 
   // celular em pé: ao lado do "Silenciar tudo"; deitado (ou sem esse botão), na linha das abas, para não gastar outra linha
   const quantosNoTopo = !baixa || (largura < 700 && podeSilenciar);

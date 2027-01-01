@@ -3,6 +3,10 @@
 ## Não lançado
 
 - feat(mixer): dá para escolher quantos canais ver de cada vez: 4 ou 8 na Detalhada; 4, 8, 12 ou 24 na Geral do PC, no tablet deitado e no celular deitado (no lugar de "Todos" e "Grandes"); 4, 8 ou 12 no tablet em pé; 4 ou 6 no celular em pé. Cada visão guarda a sua escolha no aparelho, e o canal que estava à vista continua na tela. Com 4, os faders e os botões ficam maiores.
+- feat(retornos): a mesma escolha em Retornos e em "Meu retorno": 4, 8, 12 ou 24 canais no PC, 4, 8 ou 12 no tablet e 4 ou 8 no celular. O músico guarda a dele no próprio aparelho, sem mudar a do operador. Com 4, no celular, os canais cabem na tela sem rolar de lado.
+- fix(retornos): no celular pequeno, com o par de AUX linkado, o fader do volume geral subia por cima das abas dos canais; agora tem lugar garantido.
+- fix(retornos): no celular, trocar de grupo abre no primeiro canal dele (o "17–24" abria no canal 21).
+- fix(retornos): no notebook, com os 24 canais, os valores em dB não encostam mais uns nos outros.
 - style(telas): revisão dos encaixes no PC, no tablet e no celular, em pé e deitado: Mixer, Retornos, Canal, EQ, DIGI e FX, Grupos, Cenas, Mídia, Medição, Início e Login. Textos cortados, peças sobrepostas e botões sozinhos na linha foram corrigidos.
 - change(canal): no celular e no tablet em pé, o volume do canal fica deitado, com a largura da tela de curso, e sobra mais altura para as seções.
 - change(mixer): "Detalhada" e "Geral" ficam no alto, junto das ações. Na Geral do PC, com os 24 canais, os nomes aparecem em até duas linhas e a aba DCA some, porque os 4 DCA já estão na tela.

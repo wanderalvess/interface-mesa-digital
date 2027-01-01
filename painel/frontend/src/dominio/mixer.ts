@@ -11,13 +11,14 @@ export function tamanhoBanco(largura: number): number {
 }
 
 /** Onde a escolha de "quantos canais ver" vale; cada lugar guarda a sua (quem quer 4 na Detalhada pode querer 24 na Geral). */
-export type LugarDasFaixas = "detalhada" | "geral" | "deitado";
+export type LugarNoMixer = "detalhada" | "geral" | "deitado";
+export type LugarDasFaixas = LugarNoMixer | "retornos" | "meu_retorno";
 
 /**
  * Quantidades que a pessoa pode escolher: só as que deixam a faixa com largura de toque nesta tela e as que fazem diferença
  * para os canais que ela vê (quem só tem 3 canais não escolhe nada).
  */
-export function opcoesPorTela(lugar: LugarDasFaixas, largura: number, visiveis: number): number[] {
+export function opcoesPorTela(lugar: LugarNoMixer, largura: number, visiveis: number): number[] {
   const cabem = lugar === "detalhada" ? [4, 8] : largura < 700 ? [4, 6] : lugar === "deitado" || largura >= 1000 ? [4, 8, 12, 24] : [4, 8, 12];
   const bastam = cabem.findIndex((n) => n >= visiveis);
   return bastam < 0 ? cabem : cabem.slice(0, bastam + 1);

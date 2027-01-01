@@ -319,10 +319,10 @@
 }
 
 /* ---------- quantos canais ver de cada vez (4, 6, 8, 12 ou 24) ---------- */
-.app .tela-mixer .mixer-quantos { display: inline-flex; flex: none; width: auto; align-items: center; margin-left: 0; }
-.mixer-quantos-rotulo { padding-inline: var(--esp-3) var(--esp-1); font-size: var(--txt-xs); color: var(--texto-secundario); white-space: nowrap; }
-.app .tela-mixer .mixer-quantos .aba { box-sizing: border-box; flex: none; min-width: 44px; height: var(--alt-mixer); min-height: var(--alt-mixer); padding: 0 var(--esp-2); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
-.app .tela-mixer .mixer-linha-abas > .mixer-quantos .mixer-quantos-rotulo { display: none; }
+.app :is(.tela-mixer, .tela-retornos, .meu-retorno) .quantos-canais { display: inline-flex; flex: none; width: auto; align-items: center; margin-left: 0; }
+.quantos-canais-rotulo { padding-inline: var(--esp-3) var(--esp-1); font-size: var(--txt-xs); color: var(--texto-secundario); white-space: nowrap; }
+.app :is(.tela-mixer, .tela-retornos, .meu-retorno) .quantos-canais .aba { box-sizing: border-box; flex: none; min-width: 44px; height: var(--alt-mixer); min-height: var(--alt-mixer); padding: 0 var(--esp-2); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.app .tela-mixer .mixer-linha-abas > .quantos-canais .quantos-canais-rotulo { display: none; }
 /* a aba aberta não para embaixo do esmaecido da ponta */
 .tela-mixer .mixer-linha-abas > .abas .aba { scroll-margin-inline: 30px; }
 
@@ -370,19 +370,19 @@
 }
 /* celular em pé sem "Silenciar tudo" (voluntário): a quantidade fica na ponta da fileira de abas, que rola */
 @media (max-width: 699px) {
-  .app .tela-mixer > .mixer-linha-abas:has(> .mixer-quantos) { flex-wrap: nowrap; }
-  .app .tela-mixer > .mixer-linha-abas:has(> .mixer-quantos) > .abas { flex: 1 1 0; min-width: 0; }
+  .app .tela-mixer > .mixer-linha-abas:has(> .quantos-canais) { flex-wrap: nowrap; }
+  .app .tela-mixer > .mixer-linha-abas:has(> .quantos-canais) > .abas { flex: 1 1 0; min-width: 0; }
   /* com "Limpar solo" na fileira, o "Silenciar tudo" (emergência) saía da tela: os botões apertam e, se ainda faltar, quebram a linha */
   .app .tela-mixer .mixer-topo-acoes { flex-wrap: wrap; min-width: 0; }
   .app .tela-mixer .mixer-topo-acoes > .botao { min-width: 0; padding-inline: var(--esp-2); white-space: nowrap; }
-  .app .tela-mixer .mixer-topo-acoes:has(> .botao ~ .botao) .mixer-quantos-rotulo { display: none; }
+  .app .tela-mixer .mixer-topo-acoes:has(> .botao ~ .botao) .quantos-canais-rotulo { display: none; }
 }
 .tela-mixer .resumo-detalhe { white-space: nowrap; }
 /* notebook: ganho, pan e 48 V do canal escolhido quebravam em duas linhas; eles já aparecem na faixa e na tela do canal */
 @media (max-width: 1399px) { .app .tela-mixer .resumo-detalhe { display: none; } }
 /* celular deitado: tudo numa linha; as abas rolam, os grupos de mute e a quantidade ficam inteiros */
 @media (orientation: landscape) and (max-height: 520px) {
-  .app .tela-mixer .mixer-quantos .aba { min-width: 32px; padding-inline: var(--esp-1); font-size: var(--txt-xs); }
+  .app .tela-mixer .quantos-canais .aba { min-width: 32px; padding-inline: var(--esp-1); font-size: var(--txt-xs); }
   .app.app-barra .tela-mixer > .mixer-linha-abas > .abas[role="tablist"] { flex: 1 1 0; min-width: 0; overflow-x: auto; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
   .app.app-barra .tela-mixer > .mixer-linha-abas > .abas[role="tablist"] .aba { flex: none; }
   .app .tela-mixer .mixer-linha-abas > .mixer-mutes { flex: none; }
