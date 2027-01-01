@@ -151,8 +151,9 @@
 .det-envio, .ajuste-mini { --trilha-fader: var(--borda-controle); }
 .det-envio-nome { font-variant-numeric: tabular-nums; }
 
-/* tela cheia: abas de grupos de canais e barra de ações na mesma linha (como o topo do app original), só em tela larga */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+/* tela cheia: abas de grupos de canais e barra de ações na mesma linha (como o topo do app original), só onde cabem as dez abas de
+   "4 canais por vez": em 1440 px elas passavam por cima do Detalhada/Geral. Abaixo disso, duas linhas, como fora da tela cheia. */
+@media (min-width: 2200px), (orientation: landscape) and (max-height: 520px) {
   .app-cheia .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem var(--esp-2); }
   .app-cheia .tela-mixer > .mixer-linha-abas > .abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
   .app-cheia .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; }
@@ -213,10 +214,10 @@
   .app:not(.app-cheia) > .conteudo { padding-block: 0.3rem; }
   .app:not(.app-cheia) .tela-mixer .mixer-topo .botao, .app:not(.app-cheia) .tela-mixer .aba { min-height: 38px; }
 }
-/* A linha única (abas + mutes + Detalhada/Geral + canal escolhido + ações) só cabe a partir de ~1700 px. Em 1440 px o nome do
-   canal virava "C…" e as abas quebravam; abaixo de 1700 px são duas linhas: o canal e as ações em cima, as abas embaixo.
+/* A linha única (abas + mutes + Detalhada/Geral + quantidade + canal escolhido + ações) só cabe a partir de ~2600 px: com 4 canais por
+   vez são dez abas, e em 1920 px o nome do canal virava "C…". Abaixo disso são duas linhas: o canal e as ações em cima, as abas embaixo.
    Com nomes longos nos grupos, quem encolhe são os botões de mute. */
-@media (min-width: 1700px) {
+@media (min-width: 2600px) {
   .app:not(.app-cheia) .tela-mixer { display: grid; grid-template-columns: minmax(0, auto) minmax(25rem, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem var(--esp-2); }
   .app:not(.app-cheia) .tela-mixer > .mixer-topo { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; }
   .app:not(.app-cheia) .tela-mixer > .mixer-linha-abas { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
@@ -236,7 +237,7 @@
 .app .tela-mixer .mixer-topo .botao { box-sizing: border-box; min-height: var(--alt-mixer); height: var(--alt-mixer); padding-block: 0; display: inline-flex; align-items: center; justify-content: center; }
 
 /* monitor grande: sobra largura na linha única, então os detalhes do canal escolhido (ganho, pan, 48 V) voltam */
-@media (min-width: 2200px) { .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: inline; } }
+@media (min-width: 2600px) { .app:not(.app-cheia) .tela-mixer .resumo-detalhe { display: inline; } }
 /* A cena já aparece na barra de cima em tela larga; no Mixer ela só aparece quando a barra não mostra (tablet em pé). */
 @media (min-width: 900px) { .mixer-topo .etiqueta-cena { display: none; } }
 
@@ -315,4 +316,78 @@
   .mixer-mutes .mixer-mute { min-width: 2.1rem; padding: 0 0.2rem; font-size: var(--txt-xs); }
   .mixer-mutes .mixer-mute .mixer-mute-nome { display: none; }
   .mixer-mutes .mixer-mute .mixer-mute-curto { display: inline; }
+}
+
+/* ---------- quantos canais ver de cada vez (4, 6, 8, 12 ou 24) ---------- */
+.app .tela-mixer .mixer-quantos { display: inline-flex; flex: none; width: auto; align-items: center; margin-left: 0; }
+.mixer-quantos-rotulo { padding-inline: var(--esp-3) var(--esp-1); font-size: var(--txt-xs); color: var(--texto-secundario); white-space: nowrap; }
+.app .tela-mixer .mixer-quantos .aba { box-sizing: border-box; flex: none; min-width: 44px; height: var(--alt-mixer); min-height: var(--alt-mixer); padding: 0 var(--esp-2); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.app .tela-mixer .mixer-linha-abas > .mixer-quantos .mixer-quantos-rotulo { display: none; }
+/* a aba aberta não para embaixo do esmaecido da ponta */
+.tela-mixer .mixer-linha-abas > .abas .aba { scroll-margin-inline: 30px; }
+
+/* até 4 canais na Geral: cada um com 1/4 da largura (também no último grupo, que pode ter menos), para nada mudar de tamanho */
+.app .tela-mixer .faixas-poucas:not(.faixas-det) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.app .tela-mixer .faixas-poucas:not(.faixas-det) > .faixa { min-width: 0; max-width: none; }
+@media (min-width: 700px) {
+  .app .tela-mixer .faixas-poucas:not(.faixas-det) .faixa-botoes > .botao-ms { flex: 1 1 0; }
+  .app .tela-mixer .faixas-poucas:not(.faixas-det) .faixa-nome { font-size: var(--txt-md); }
+}
+
+/* até 4 canais na Detalhada: uma fileira só, com o dobro do curso no fader, M e S grandes e envios fáceis de pegar */
+.app .tela-mixer .faixas-det.faixas-poucas { grid-template-rows: minmax(0, 1fr); }
+.app .tela-mixer .faixas-poucas > .faixa-det:not(:has(> .det-envios:empty)) { grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1.25fr); }
+.faixas-poucas .det-meio { justify-content: space-between; }
+.faixas-poucas .det-nome strong { font-size: var(--txt-md); }
+.faixas-poucas > .faixa-det:not(:has(> .det-envios:empty)) .det-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--altura-min-toque), 1fr); flex: 0 1 5rem; min-height: 0; }
+/* o 48 V fica baixo, numa linha só dele, longe do M: é o que não se quer tocar sem querer */
+.faixas-poucas > .faixa-det .det-botoes:has(> .botao-48v) { grid-template-rows: 36px minmax(var(--altura-min-toque), 1fr); gap: var(--esp-2) var(--esp-1); flex-basis: 8.5rem; }
+.faixas-poucas .det-botoes .botao-48v { grid-column: 1 / -1; min-height: 0; }
+.faixas-poucas > .faixa-det:has(> .det-envios:empty) .det-botoes:last-child .botao-ms { max-height: 9rem; }
+.faixas-poucas .det-botoes .botao-ms { font-size: var(--txt-md); }
+.faixas-poucas .det-meio > .det-dinamica { flex: 0 1 7rem; }
+.faixas-poucas .ajuste-mini .fader { height: 26px; }
+.faixas-poucas .ajuste-mini .fader-trilho, .faixas-poucas .det-envio .fader-trilho { --thumb: 18px; }
+.faixas-poucas .ajuste-mini .fader::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6.5px; }
+.faixas-poucas .det-envio .fader { height: 24px; }
+.faixas-poucas .det-envio .fader::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; }
+
+/* 12 por vez: nome em até duas linhas (a 2ª reservada em todos, para os faders continuarem alinhados) */
+@media (min-width: 700px) and (min-height: 521px) {
+  .app .tela-mixer .faixas[data-quantos="12"] .faixa-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; height: 2.3em; font-size: var(--txt-xs); }
+  .app .tela-mixer .faixas[data-quantos="12"] > .faixa { min-width: 0; padding-inline: 0.2rem; }
+}
+/* tablet: com 4 por vez são dez abas; mais justas, cabem numa linha (a DCA caía sozinha para baixo) */
+@media (min-width: 700px) and (max-width: 1279px) and (min-height: 521px) {
+  .app .tela-mixer .mixer-linha-abas > .abas:has(> :nth-child(9)) { gap: var(--esp-1); }
+  .app .tela-mixer .mixer-linha-abas > .abas:has(> :nth-child(9)) .aba { padding-inline: 0.5rem; }
+}
+/* tablet deitado com os 24: sem a miniatura do EQ e o ganho, que deixavam o fader com um dedo de curso */
+@media (min-width: 1000px) and (max-width: 1279px) and (min-height: 521px) {
+  .app .tela-mixer .faixas-todas .faixa { min-width: 0; padding-inline: 0.2rem; }
+  .app .tela-mixer .faixas-todas :is(.faixa-ajustes, .faixa-dinamica, .faixa-info) { display: none; }
+  .app .tela-mixer .faixas-todas .faixa .faixa-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; height: 2.3em; font-size: var(--txt-2xs); }
+}
+/* celular em pé sem "Silenciar tudo" (voluntário): a quantidade fica na ponta da fileira de abas, que rola */
+@media (max-width: 699px) {
+  .app .tela-mixer > .mixer-linha-abas:has(> .mixer-quantos) { flex-wrap: nowrap; }
+  .app .tela-mixer > .mixer-linha-abas:has(> .mixer-quantos) > .abas { flex: 1 1 0; min-width: 0; }
+  /* com "Limpar solo" na fileira, o "Silenciar tudo" (emergência) saía da tela: os botões apertam e, se ainda faltar, quebram a linha */
+  .app .tela-mixer .mixer-topo-acoes { flex-wrap: wrap; min-width: 0; }
+  .app .tela-mixer .mixer-topo-acoes > .botao { min-width: 0; padding-inline: var(--esp-2); white-space: nowrap; }
+  .app .tela-mixer .mixer-topo-acoes:has(> .botao ~ .botao) .mixer-quantos-rotulo { display: none; }
+}
+.tela-mixer .resumo-detalhe { white-space: nowrap; }
+/* notebook: ganho, pan e 48 V do canal escolhido quebravam em duas linhas; eles já aparecem na faixa e na tela do canal */
+@media (max-width: 1399px) { .app .tela-mixer .resumo-detalhe { display: none; } }
+/* celular deitado: tudo numa linha; as abas rolam, os grupos de mute e a quantidade ficam inteiros */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app .tela-mixer .mixer-quantos .aba { min-width: 32px; padding-inline: var(--esp-1); font-size: var(--txt-xs); }
+  .app.app-barra .tela-mixer > .mixer-linha-abas > .abas[role="tablist"] { flex: 1 1 0; min-width: 0; overflow-x: auto; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+  .app.app-barra .tela-mixer > .mixer-linha-abas > .abas[role="tablist"] .aba { flex: none; }
+  .app .tela-mixer .mixer-linha-abas > .mixer-mutes { flex: none; }
+  .app .tela-mixer .mixer-linha-abas .mixer-mute { flex: none; max-width: 4rem; padding-inline: 0.3rem; }
+  .app .tela-mixer .faixas[data-quantos="12"] > .faixa { min-width: 0; padding-inline: 0.15rem; }
+  .app .tela-mixer .faixas[data-quantos="12"] .faixa-ajustes { display: none; }
+  .app .tela-mixer .faixas[data-quantos="12"] .faixa-nome { font-size: var(--txt-2xs); }
 }

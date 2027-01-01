@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bandaDesligada, caminhoCurva, dbDoY, dbParaGanho, freqComBit, freqDoX, ganhoEqEm, geqTextoDb, hzDaMesa, hzTexto, valorDeHz, xDaFreq, yDoDb } from "./eq";
 import { atualizarMedidor, estourou, medidorVazio, nivelDaFonte, nivelTexto } from "./medidores";
-import { bancosDeCanais, canaisVisiveis, faseTexto, panTexto, permissaoDoCampo, podeAbrirCanal, podeNoCanalTela, rotuloBanco, tamanhoBanco } from "./mixer";
+import { bancosDeCanais, canaisVisiveis, faseTexto, opcoesPorTela, panTexto, permissaoDoCampo, podeAbrirCanal, podeNoCanalTela, quantosPorTela, rotuloBanco, tamanhoBanco } from "./mixer";
 import { permissoesPadraoDoPapel } from "./perfis";
 
 const P = permissoesPadraoDoPapel;
@@ -107,6 +107,23 @@ describe("mixer", () => {
     expect(tamanhoBanco(768)).toBe(8); // tablet em pé
     expect(tamanhoBanco(699)).toBe(6);
     expect(tamanhoBanco(400)).toBe(6);
+  });
+
+  it("quantos canais a pessoa pode escolher: só o que cabe na tela e faz diferença", () => {
+    expect(opcoesPorTela("detalhada", 1440, 24)).toEqual([4, 8]);
+    expect(opcoesPorTela("geral", 1440, 24)).toEqual([4, 8, 12, 24]);
+    expect(opcoesPorTela("geral", 820, 24)).toEqual([4, 8, 12]); // tablet em pé
+    expect(opcoesPorTela("geral", 390, 24)).toEqual([4, 6]); // celular em pé
+    expect(opcoesPorTela("deitado", 844, 24)).toEqual([4, 8, 12, 24]);
+    expect(opcoesPorTela("geral", 1440, 6)).toEqual([4, 8]); // 6 canais liberados: 8 já mostra todos
+    expect(opcoesPorTela("geral", 1440, 3)).toEqual([4]); // nada a escolher
+  });
+
+  it("quantidade que vale: a escolhida se couber; senão a de fábrica, sem passar da maior opção", () => {
+    expect(quantosPorTela(4, 24, [4, 8, 12, 24])).toBe(4);
+    expect(quantosPorTela(undefined, 24, [4, 8, 12, 24])).toBe(24);
+    expect(quantosPorTela(24, 6, [4, 6])).toBe(6); // escolheu 24 no PC e abriu no celular
+    expect(quantosPorTela(undefined, 24, [4, 8])).toBe(8);
   });
 
   it("canais visíveis por perfil: leitura vê todos (só olhar), músico nenhum", () => {

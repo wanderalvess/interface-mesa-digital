@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import type { AjustesCanal } from "../api/tipos";
 import type { Escrita } from "../dominio/ajustesCanal";
-import type { CampoCopiar } from "../dominio/mixer";
+import type { CampoCopiar, LugarDasFaixas } from "../dominio/mixer";
 
 /** Canal escolhido no mixer (abre na tela do canal e no EQ do canal). */
 export const canalSelecionado = signal(1);
@@ -30,6 +30,32 @@ export function escolherVisaoMixer(v: VisaoMixer): void {
   visaoMixer.value = v;
   try {
     localStorage.setItem(CHAVE_VISAO, v);
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
+/** Quantos canais ver por vez no Mixer, em cada visão. Vazio = a quantidade de fábrica. Fica guardado neste aparelho. */
+type PorTela = Partial<Record<LugarDasFaixas, number>>;
+const CHAVE_POR_TELA = "mixer_por_tela";
+function lerPorTela(): PorTela {
+  const r: PorTela = {};
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_POR_TELA) ?? "{}") as Record<string, unknown> | null;
+    for (const lugar of ["detalhada", "geral", "deitado"] as const) {
+      const n = salvo?.[lugar];
+      if (typeof n === "number") r[lugar] = n;
+    }
+  } catch {
+    /* sem armazenamento ou valor estragado: a quantidade de fábrica */
+  }
+  return r;
+}
+export const canaisPorTela = signal<PorTela>(lerPorTela());
+export function escolherCanaisPorTela(lugar: LugarDasFaixas, quantos: number): void {
+  canaisPorTela.value = { ...canaisPorTela.value, [lugar]: quantos };
+  try {
+    localStorage.setItem(CHAVE_POR_TELA, JSON.stringify(canaisPorTela.value));
   } catch {
     /* sem armazenamento */
   }
