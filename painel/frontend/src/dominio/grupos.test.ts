@@ -33,9 +33,8 @@ describe("grupos", () => {
   });
 
   it("a confirmação lista os canais que serão mutados", () => {
-    const t = textoAtivarMuteGroup(2, [1, 5], (c) => (c === 1 ? "Voz" : `CH ${c}`));
-    expect(t).toContain("Voz (CH 1)");
-    expect(t).toContain("CH 5 (CH 5)");
+    const t = textoAtivarMuteGroup(2, [1, 5], (c) => (c === 1 ? "Voz" : ""));
+    expect(t).toBe("Isto muta agora: CH 1 (Voz), CH 5."); // sem nome: só o número, sem repetir
     expect(textoAtivarMuteGroup(2, [], () => "")).toMatch(/não tem canais/);
   });
 });

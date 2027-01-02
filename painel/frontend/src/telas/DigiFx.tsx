@@ -17,7 +17,7 @@ import {
 import { TOTAL_AUX } from "../dominio/retornos";
 import { definirVarios, valorDeMute } from "../estado/comandos";
 import { mudoPeloGrupo } from "../estado/gruposMute";
-import { estadoLido, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDado, rotuloDoAux, valorDe } from "../estado/mesa";
 
 /** Mute da mesa é invertido (0 = mutado). Vários IDs (DIGI L e R) mudam juntos. */
 function BotaoMute({ ids, alvo, rotulo }: { ids: number[]; alvo: string; rotulo: string }) {
@@ -72,6 +72,7 @@ function FaixaRetorno({
   textoAcao = "Efeito e EQ",
 }: FaixaProps) {
   const lido = estadoLido.value;
+  const comNomes = [1, 2, 3, 4, 5, 6, 7, 8].some((k) => nomeDado(`aux${k}`));
   return (
     <section class="faixa-det faixa-digifx" aria-label={titulo}>
       <div class="det-fader">
@@ -100,7 +101,7 @@ function FaixaRetorno({
       </div>
       {envio ? (
         <div
-          class="det-envios"
+          class={`det-envios${comNomes ? " det-envios-com-nome" : ""}`}
           role="group"
           aria-label={`Envios do ${titulo} para os AUX`}
         >
@@ -110,10 +111,12 @@ function FaixaRetorno({
               <div
                 key={a}
                 class={`det-envio${i === 0 ? " det-envio-grupo" : ""}`}
+                title={nomeDado(`aux${a}`) ? rotuloDoAux(a) : undefined}
               >
                 <span class="det-envio-nome">
                   <span class="det-envio-aux">AUX </span>
                   {a}
+                  {nomeDado(`aux${a}`) && <small class="det-envio-dado">{nomeDado(`aux${a}`)}</small>}
                 </span>
                 <Fader
                   id={e.id}

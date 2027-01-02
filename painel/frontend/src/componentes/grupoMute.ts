@@ -3,7 +3,7 @@ import { canaisDoGrupo, itensDoGrupo, textoAtivarMuteGroup } from "../dominio/gr
 import { idMuteGroup } from "../dominio/ids";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
-import { nomeDoCanal, nomeDoGrupo, valorDe } from "../estado/mesa";
+import { nomeDado, nomeDoGrupo, rotuloComNome, valorDe } from "../estado/mesa";
 import { confirmar } from "./Confirmacao";
 
 /** Canais e extras (DIGI, FX, AUX) do grupo, lidos da mesa. */
@@ -28,7 +28,7 @@ export async function alternarGrupoMute(n: number): Promise<void> {
   const { canais, extras } = membrosDoGrupoMute(n);
   const ok = await confirmar({
     titulo: `Ativar grupo de mute ${comNome}?`,
-    texto: textoAtivarMuteGroup(n, canais, nomeDoCanal, extras.map((i) => i.rotulo)),
+    texto: textoAtivarMuteGroup(n, canais, (c) => nomeDado(String(c)), extras.map((i) => rotuloComNome(i.rotulo, i.chave))),
     confirmar: "Ativar e mutar",
     perigo: true,
   });

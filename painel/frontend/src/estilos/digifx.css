@@ -32,6 +32,24 @@
   .faixa-digifx .det-envio-aux, .faixa-digifx .det-envio .fader-valor { display: none; }
 }
 
+/* Com nome nos retornos: o nome fica embaixo de "AUX 1"; no celular em pé, em cima do fader, que ganha a largura toda */
+.faixa-digifx .det-envios-com-nome .det-envio { grid-template-columns: 5.6em minmax(0, 1fr); }
+.faixa-digifx .det-envios-com-nome .det-envio-nome { min-width: 0; line-height: 1.2; }
+.faixa-digifx .det-envio-dado { display: block; }
+@media (min-width: 1280px) { .faixa-digifx .det-envios-com-nome .det-envio { grid-template-columns: 8.5em minmax(0, 1fr); } }
+/* tablet deitado: três faixas estreitas e linhas altas, então o nome também vai em cima do fader */
+@media (min-width: 900px) and (max-width: 1279px) and (min-height: 521px) {
+  .faixa-digifx .det-envios-com-nome .det-envio { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
+  .faixa-digifx .det-envios-com-nome .det-envio-nome { display: flex; gap: var(--esp-1); }
+  .faixa-digifx .det-envios-com-nome .det-envio-aux { white-space: pre; margin-inline-end: calc(-1 * var(--esp-1)); }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  .digifx-fixo:has(.det-envios-com-nome) { grid-auto-rows: minmax(292px, 1fr); }
+  .faixa-digifx .det-envios-com-nome { grid-template-rows: repeat(4, minmax(42px, 1fr)); }
+  .faixa-digifx .det-envios-com-nome .det-envio { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
+  .faixa-digifx .det-envios-com-nome .det-envio-nome { display: flex; gap: var(--esp-1); }
+}
+
 /* Celular deitado: DIGI, FX1 e FX2 lado a lado, sem rolagem. */
 @media (orientation: landscape) and (max-height: 520px) {
   .digifx-fixo { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; min-height: 0; }
@@ -46,6 +64,13 @@
   .faixa-digifx .det-envio { grid-template-columns: 1em minmax(0, 1fr); }
   .faixa-digifx .det-envio-aux, .faixa-digifx .det-envio .fader-valor { display: none; }
   .faixa-digifx .det-sem-envios { font-size: var(--txt-2xs); min-width: 0; overflow-wrap: anywhere; }
+  .faixa-digifx .det-envios-com-nome .det-envio { grid-template-columns: 5em minmax(0, 1fr); gap: var(--esp-1); }
+  .faixa-digifx .det-envios-com-nome .det-envio-nome { display: flex; gap: var(--esp-1); font-size: var(--txt-2xs); }
+}
+/* tela bem curta e estreita: o nome tiraria metade do curso do fader, então fica só o número */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 799px) {
+  .faixa-digifx .det-envios-com-nome .det-envio { grid-template-columns: 1em minmax(0, 1fr); }
+  .faixa-digifx .det-envio-dado { display: none; }
 }
 
 /* Janela "Gate, comp e EQ" do DIGI: tudo cabe sem rolar em 1366x768 (compressor e EQ em duas colunas). */

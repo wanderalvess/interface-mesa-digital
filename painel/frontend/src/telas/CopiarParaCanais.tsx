@@ -1,3 +1,4 @@
+import { NumeroDoCanal } from "../componentes/NumeroDoCanal";
 import { signal } from "@preact/signals";
 import { useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
@@ -6,7 +7,7 @@ import { PARTES_COPIA, planejarCopia, type Escrita, type ParteCopia } from "../d
 import { canaisVisiveis, podeNoCanalTela } from "../dominio/mixer";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
-import { lerValor, nomeDoCanal } from "../estado/mesa";
+import { lerValor, nomeDoCanal, rotuloDoCanal } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 
 /** Última cópia feita, para o Desfazer. Um nível, como nos presets. */
@@ -35,14 +36,15 @@ export function CopiarParaCanais({ origem, aoFechar }: { origem: number; aoFecha
     if (plano.length === 0) return;
     for (const e of plano) definir(e.id, e.valor);
     ultimaCopia.value = { de: origem, escritas: plano };
-    mostrarAviso(`Copiado do CH ${origem} para ${destinos.length} ${destinos.length === 1 ? "canal" : "canais"}. Dá para desfazer.`, "sucesso", 4000);
+    mostrarAviso(`Copiado do ${rotuloDoCanal(origem)} para ${destinos.length} ${destinos.length === 1 ? "canal" : "canais"}. Dá para desfazer.`, "sucesso", 4000);
     aoFechar();
   };
 
   return (
     <Modal
       aberto
-      titulo={`Copiar do CH ${origem} para outros canais`}
+      larga
+      titulo={`Copiar do ${rotuloDoCanal(origem)} para outros canais`}
       aoFechar={aoFechar}
       acoes={
         <>
@@ -83,7 +85,7 @@ export function CopiarParaCanais({ origem, aoFechar }: { origem: number; aoFecha
         <div class="protecao-grade">
           {destinosPossiveis.map((c) => (
             <button key={c} type="button" class="botao botao-alternar protecao-canal" aria-pressed={destinos.includes(c)} aria-label={`Canal ${c} ${nomeDoCanal(c)}`} onClick={() => setDestinos(alternar(destinos, c))}>
-              {c}
+              <NumeroDoCanal c={c} />
             </button>
           ))}
         </div>

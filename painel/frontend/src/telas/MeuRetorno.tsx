@@ -10,7 +10,7 @@ import { BotaoTirarEnvio } from "../componentes/BotaoTirarEnvio";
 import { ControleBalance } from "../componentes/ControleBalance";
 import { definirSoloAux } from "../estado/soloAutomatico";
 import { definir } from "../estado/comandos";
-import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDado, nomeDadoDoPar, nomeDoCanal, rotuloDoAux, valorDe } from "../estado/mesa";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 
 const meuAux = signal(1);
@@ -32,6 +32,7 @@ export function MeuRetorno() {
   const par = parDoAux(k);
   const linkado = parLinkado(valorDe(ID_LINK_MAIN).value, par);
   // Tirar um instrumento vale para os dois lados do par: só para quem pode mexer nos dois.
+  const meuNome = linkado ? nomeDadoDoPar(par) : nomeDado(`aux${k}`);
   const lados = linkado ? [k, k % 2 === 1 ? k + 1 : k - 1] : [k];
   const mexeNosLados = lados.every((a) => liberados.includes(a));
 
@@ -39,7 +40,9 @@ export function MeuRetorno() {
     <section class="tela tela-fixa meu-retorno" aria-labelledby="titulo-meu-retorno">
       <header class="barra-fixa barra-meu-retorno">
         <div>
-          <h1 id="titulo-meu-retorno">{linkado ? `${nomeDoPar(par)} ⇄` : `AUX ${k}`}</h1>
+          <h1 id="titulo-meu-retorno">{linkado ? `${nomeDoPar(par)} ⇄` : `AUX ${k}`}
+            {meuNome && <span class="meu-retorno-nome"> · {meuNome}</span>}
+          </h1>
           <span class="suave">
             {linkado ? "Retorno estéreo: cada instrumento tem volume e lado (balance). " : ""}O que você ouve no seu retorno. O som da igreja não muda.
             {pode && !mexeNosLados ? " Para tirar um instrumento dos dois lados, peça ao operador." : ""}
@@ -51,7 +54,7 @@ export function MeuRetorno() {
             <select class="seletor" value={k} aria-label="Escolher retorno" onChange={(e) => (meuAux.value = Number((e.target as HTMLSelectElement).value))}>
               {liberados.map((n) => (
                 <option key={n} value={n}>
-                  AUX {n}
+                  {rotuloDoAux(n)}
                 </option>
               ))}
             </select>

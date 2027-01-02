@@ -1,3 +1,4 @@
+import { RotuloComNome } from "../componentes/RotuloComNome";
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
@@ -8,7 +9,7 @@ import { ID_MEDIA_MODO, idDigiFader, idDigiMute } from "../dominio/ids";
 import { INDICE_MODO, MODOS, formatarCronometro, modoDoValor, type ModoMidia } from "../dominio/media";
 import { definir, definirVarios, valorDeMute } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
-import { estadoLido, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDado, valorDe } from "../estado/mesa";
 import { midia, modoLocal, passouUmSegundoGravando } from "../estado/midia";
 import { irPara, podeAbrir } from "../estado/roteador";
 
@@ -203,9 +204,9 @@ function PainelCoax() {
       </header>
       <p>Entrada RCA traseira. A reprodução é controlada direto pelo aparelho ligado no cabo coaxial.</p>
       <div class="medidores-par" aria-label="Nível da entrada coaxial">
-        <span>CH 23 (L)</span>
+        <RotuloComNome rotulo="CH 23 (L)" nome={nomeDado("23")} />
         <Medidor fonte="23" deitado comTexto rotulo="Nível CH 23" />
-        <span>CH 24 (R)</span>
+        <RotuloComNome rotulo="CH 24 (R)" nome={nomeDado("24")} />
         <Medidor fonte="24" deitado comTexto rotulo="Nível CH 24" />
       </div>
     </section>

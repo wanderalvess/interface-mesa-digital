@@ -1,5 +1,6 @@
 import { signal } from "@preact/signals";
 import type { MsgGrMesa } from "../api/tipos";
+import { rotuloDoCanal } from "./mesa";
 
 /**
  * Medidor de redução de ganho do gate e do compressor. A mesa mede só o canal selecionado nela, então medir grava esse
@@ -33,5 +34,5 @@ export function aoReceberReducao(msg: MsgGrMesa): void {
 
 /** A mesa mede um canal por vez: explica por que este não pode ser medido agora. */
 export function textoMesaOcupada(canal: number): string {
-  return `A mesa está medindo ${canal === 0 ? "outro canal" : canal === 25 ? "o DIGI" : `o CH ${canal}`} em outro aparelho. Ela mede um canal por vez.`;
+  return `A mesa está medindo ${canal === 0 ? "outro canal" : canal === 25 ? "o DIGI" : `o ${rotuloDoCanal(canal)}`} em outro aparelho. Ela mede um canal por vez.`;
 }

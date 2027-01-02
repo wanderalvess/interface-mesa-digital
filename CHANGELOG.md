@@ -2,6 +2,11 @@
 
 ## Não lançado
 
+- feat(nomes): os nomes dados aos canais, AUX, DCA, grupos de mute e Master aparecem em todo lugar onde só saía o número, no formato "AUX 1 (Bateria)": envios do canal, da Detalhada e de DIGI e FX, medidores da Detalhada, Grupos, Meu retorno, Músicos no celular, gerador de sinal, Fone e solo, Roteamento, USB, usuários e perfis, proteção de canais, visões, cópia para vários canais, cenas, confirmações e avisos. Sem nome, continua só o número. Na Detalhada com 8 canais em tela comum e no DIGI e FX do celular pequeno deitado, o envio fica só com o número, por falta de espaço.
+- feat(registro): o Registro de alterações também traz os nomes, diz o lado da saída ("Master L (Caixas) mutado") e chama os pares de retorno de "AUX 1 e AUX 2".
+- fix(mcp): a consulta do retorno pelo assistente de IA respondia sempre sem canais; agora lê os envios de verdade e traz os nomes.
+- fix(mute): a confirmação do grupo de mute repetia o canal sem nome ("CH 1 (CH 1)").
+- fix(topo): no computador de 1280 a 1600 px, o aviso de músico pedindo retorno não empurra mais o "Sair" para uma segunda linha.
 - feat(saida): dá para dar nome à saída principal (Master) e, se quiser, a cada lado (L e R), em EQ Saída > Renomear (só administrador). O nome aparece no Mixer, no EQ da saída, no Início, nos cortes de microfonia e no gerador de sinal, em todos os aparelhos. Vazio volta a "Master".
 - fix(backup): quem tinha dado nome a um DCA ou grupo de mute não conseguia restaurar os nomes: o painel recusava o arquivo. Agora os nomes de canais, AUX, grupos e Master vão e voltam.
 - feat(mixer): dá para escolher quantos canais ver de cada vez: 4 ou 8 na Detalhada; 4, 8, 12 ou 24 na Geral do PC, no tablet deitado e no celular deitado (no lugar de "Todos" e "Grandes"); 4, 8 ou 12 no tablet em pé; 4 ou 6 no celular em pé. Cada visão guarda a sua escolha no aparelho, e o canal que estava à vista continua na tela. Com 4, os faders e os botões ficam maiores.

@@ -6,7 +6,7 @@ import { geqDoCanal, geqLivre, gravarGanhoNoPar, lerGanhoDoPar, nomeDoGeq } from
 import { IDS_GEQ_INSERT_CANAL, idGeqInsertBanda, idsGeqInsertBanco } from "../dominio/ids";
 import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
-import { valorDe } from "../estado/mesa";
+import { rotuloDoCanal, valorDe } from "../estado/mesa";
 
 /** Banda `b` do GEQ `g` na escala do componente Geq (500 = 0,0 dB): a mesa guarda dois ganhos por ID, em décimos de dB com sinal. */
 function fonteDaBanda(g: number, b: number): FonteBanda {
@@ -48,7 +48,7 @@ export function GeqInsertCanal({ c, travado }: { c: number; travado: boolean }) 
   };
 
   const outroUsa = (g: number) => ocupados[g] !== undefined && ocupados[g] !== 0 && ocupados[g] !== c;
-  const usados = [0, 1].filter(outroUsa).map((g) => `GEQ ${nomeDoGeq(g)}: CH ${ocupados[g]}`).join(" · ");
+  const usados = [0, 1].filter(outroUsa).map((g) => `GEQ ${nomeDoGeq(g)}: ${rotuloDoCanal(ocupados[g]!)}`).join(" · ");
 
   return (
     <section class="cartao" aria-labelledby="t-geq-insert">

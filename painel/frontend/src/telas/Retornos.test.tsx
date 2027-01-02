@@ -394,7 +394,7 @@ describe("Retornos: fase, modo, atraso e limiter do AUX (firmware 1.0.3)", () =>
   it("com o par linkado, a fase e o modo valem para os dois AUX (como o app oficial)", async () => {
     valorDe(ID_LINK_MAIN).value = 1; // AUX1&2
     await abrir();
-    expect(screen.getByText(/AUX 1 e 2 estão linkados/)).toBeTruthy();
+    expect(screen.getByText(/AUX 1 & 2 estão linkados/)).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Fase invertida: não" }));
     expect(escritas()).toEqual(expect.arrayContaining([{ tipo: "definir", id: idAux(1, "fase"), valor: 0 }, { tipo: "definir", id: idAux(2, "fase"), valor: 0 }]));
   });

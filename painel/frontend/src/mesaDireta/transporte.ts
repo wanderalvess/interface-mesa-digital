@@ -128,7 +128,7 @@ export class TransporteDireto {
   /** Manda um comando à mesa e anota no registro de alterações. Devolve false se não deu (mesa fora ou comando que o modo direto não faz). */
   enviar(msg: MensagemCliente): boolean {
     const ok = this.enviarSemRegistro(msg);
-    if (ok) auditarMensagem(msg, perfilAtivo.peek().nome, Boolean(this.op.demo));
+    if (ok) auditarMensagem(msg, perfilAtivo.peek().nome, Boolean(this.op.demo), lerNomes());
     return ok !== false;
   }
 

@@ -143,7 +143,21 @@
 .faixa-medidores { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: clamp(48px, 9vh, 96px); padding: var(--esp-1); background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); }
 .med-celula { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .med-num { font-size: var(--txt-2xs); color: var(--texto-suave); line-height: 1; }
-.med-selecionada .med-num { color: var(--texto-principal); font-weight: 700; }
+/* "AUX 1 Bateria" numa linha só: a altura é dos medidores. Em tela estreita fica só o número (o nome está na faixa de cima e no toque longo). */
+.med-celula .rotulo-nome { display: flex; align-items: baseline; justify-content: center; gap: var(--esp-1); max-width: 100%; line-height: 1; }
+.med-celula .rotulo-nome-mesa { flex: none; font-size: var(--txt-2xs); color: var(--texto-suave); }
+.med-celula .rotulo-nome-dado { font-size: var(--txt-2xs); line-height: 1.15; color: var(--texto-principal); }
+@media (max-width: 999px) { .med-celula .rotulo-nome-dado { display: none; } }
+/* Envio da faixa Detalhada: com 8 canais não há lugar para o nome (a legenda é a faixa de medidores, embaixo); com 4, ele fica em cima do fader */
+.det-envio-dado { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--txt-2xs); font-weight: 500; color: var(--texto-principal); }
+.faixas-poucas .det-envios-com-nome .det-envio { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
+.faixas-poucas .det-envios-com-nome .det-envio-nome { display: flex; align-items: baseline; gap: var(--esp-1); min-width: 0; line-height: 1.15; text-align: left; }
+.faixas-poucas .det-envio-dado { display: block; }
+@media (min-width: 1700px) {
+  .faixas-det:not(.faixas-poucas) .det-envios-com-nome .det-envio { grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--esp-1); }
+  .faixas-det:not(.faixas-poucas) .det-envios-com-nome .det-envio-nome { display: flex; gap: var(--esp-1); min-width: 0; text-align: left; }
+  .faixas-det:not(.faixas-poucas) .det-envio-dado { display: block; }
+}
 .med-celula .medidor { height: 100%; }
 .med-celula .medidor-trilha { width: 8px; height: 100%; min-height: 10px; flex: 1; }
 .med-celula .medidor-clip { display: none; }

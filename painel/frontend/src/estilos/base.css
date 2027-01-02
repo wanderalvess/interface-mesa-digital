@@ -302,6 +302,8 @@ input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outlin
 /* celular deitado: pouca altura, mantém o compacto (o desenho pede 44 px nos demais) */
 @media (orientation: landscape) and (max-height: 520px) { .app-cheia .botao, .app-cheia .aba { min-height: 38px; } }
 @media (max-width: 1279px) { .botao-tela-cheia-texto { display: none; } }
+/* com o aviso de músico no topo, o "Sair" caía para outra linha: o botão fica só com o ícone (o nome segue no título e no leitor de tela) */
+@media (max-width: 1599px) { .topo:has(.chip-pedidos) .botao-tela-cheia-texto { display: none; } }
 /* Tablet: o topo cabe numa linha só, também com o aviso de demonstração e a música ligados. Quem encolhe é o nome do painel e a cena. */
 @media (min-width: 900px) and (max-width: 1279px) {
   .topo { flex-wrap: nowrap; gap: var(--esp-2); padding-inline: var(--esp-3); }
@@ -347,13 +349,24 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .menu-compacto-extras { display: none; }
 
 /* Canais protegidos nas cenas */
-/* 24 canais em fileiras completas: 12, 8 ou 6 por linha */
+/* Número da mesa e, embaixo, o nome dado pela pessoa (RotuloComNome) */
+.rotulo-nome { display: grid; min-width: 0; line-height: 1.2; }
+.rotulo-nome-dado { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--txt-xs); font-weight: 500; color: var(--texto-secundario); }
+button[aria-pressed="true"] .rotulo-nome-dado { color: inherit; }
+/* 24 canais em fileiras completas: 12, 8 ou 6 por linha (4 no celular quando há nomes, para o nome caber) */
 .protecao-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35rem; }
-.protecao-canal { display: flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0; padding-inline: 0; font-variant-numeric: tabular-nums; }
+.protecao-canal { display: grid; align-content: center; justify-items: center; gap: 0.1rem; min-width: 0; padding: 0.15rem 0.3rem; font-variant-numeric: tabular-nums; }
+.protecao-canal .canal-grupo-nome { white-space: normal; text-align: center; }
+.protecao-num { display: flex; align-items: center; gap: 0.3rem; }
 .protecao-canal svg { flex: none; }
 .protecao-canal[aria-pressed="false"] svg { opacity: 0.55; }
 @media (max-width: 999px) { .protecao-grade { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
-@media (max-width: 599px) { .protecao-grade { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 599px) {
+  .protecao-grade { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .protecao-grade:has(.canal-grupo-nome) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* na janela (até 940 px) 12 por fileira não deixavam o nome caber */
+@media (min-width: 600px) { .modal .protecao-grade { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 
 /* Copiar para vários canais */
 .copia-grupo { border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: var(--esp-2) var(--esp-3); margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }

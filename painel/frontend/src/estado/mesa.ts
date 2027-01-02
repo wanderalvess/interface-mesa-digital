@@ -1,5 +1,7 @@
 import { firmwareMesa } from "./firmware";
 import { motivoSoLeitura } from "./modoSeguro";
+import { nomeEm, rotuloEm } from "../dominio/nomes";
+import { nomeDoPar } from "../dominio/retornos";
 import { batch, signal, type Signal } from "@preact/signals";
 import type { Cena, MensagemServidor } from "../api/tipos";
 
@@ -68,6 +70,40 @@ export function nomeDoGrupo(tipo: "dca" | "mute", grupo: number): string {
 export function nomeDoMaster(lado?: "l" | "r"): string {
   const geral = nomes.value.master || "Master";
   return lado ? nomes.value[`master_${lado}`] || `${geral} ${lado.toUpperCase()}` : geral;
+}
+
+/** Só o nome que a pessoa deu, ou "". Chaves: "3" (canal), "aux1", "dca1", "mute1", "master", "master_l", "master_r". */
+export const nomeDado = (chave: string): string => nomeEm(nomes.value, chave);
+/** O que a mesa chama + o nome dado: "AUX 1 (Bateria)". Sem nome, só "AUX 1". */
+export const rotuloComNome = (rotulo: string, chave: string): string => rotuloEm(nomes.value, rotulo, chave);
+
+/** "CH 3 (Tom 1)"; 25 é o DIGI, como nas listas da mesa. */
+export const rotuloDoCanal = (c: number): string => (c === 25 ? "DIGI" : rotuloComNome(`CH ${c}`, String(c)));
+/** "AUX 1 (Bateria)". */
+export const rotuloDoAux = (k: number): string => rotuloComNome(`AUX ${k}`, `aux${k}`);
+/** "DCA 1 (Bateria)", "Grupo de mute 1 (Banda inteira)". */
+export const rotuloDoGrupo = (tipo: "dca" | "mute", k: number): string => rotuloComNome(`${tipo === "dca" ? "DCA" : "Grupo de mute"} ${k}`, `${tipo}${k}`);
+/** Para listas que já dizem "canais" ou "AUX": "3 (Tom 1)". */
+export const canalNaLista = (c: number): string => rotuloComNome(String(c), String(c));
+export const auxNaLista = (k: number): string => rotuloComNome(String(k), `aux${k}`);
+
+/** O nome dado ao lado da saída; sem ele, o nome dado à saída inteira; sem os dois, "". */
+export const nomeDadoDoLado = (lado: "l" | "r"): string => nomeDado(`master_${lado}`) || nomeDado("master");
+/** "Master L (Caixas)". */
+export function rotuloDoLado(lado: "l" | "r"): string {
+  const nome = nomeDadoDoLado(lado);
+  return `Master ${lado.toUpperCase()}${nome ? ` (${nome})` : ""}`;
+}
+
+/** Nomes dos dois retornos de um par: "Bateria / Baixista"; um nome só se forem iguais ou só um tiver; "" se nenhum. */
+export function nomeDadoDoPar(par: number): string {
+  const dados = [nomeDado(`aux${2 * par - 1}`), nomeDado(`aux${2 * par}`)].filter(Boolean);
+  return [...new Set(dados)].join(" / ");
+}
+/** "AUX 1 & 2 (Bateria / Baixista)". */
+export function rotuloDoPar(par: number): string {
+  const nome = nomeDadoDoPar(par);
+  return nome ? `${nomeDoPar(par)} (${nome})` : nomeDoPar(par);
 }
 
 function definirStatus(conectado: boolean, lido: boolean | undefined, motivo?: string | null): void {

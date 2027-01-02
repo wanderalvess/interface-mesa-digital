@@ -144,7 +144,7 @@ class ClienteAPIMesaMCP:
         master_mutado = (estado_map.get(str(ID_MASTER_MUTE_L), 1) == 0)
         canais.append({
             "canal": "master",
-            "nome": "Master L/R",
+            "nome": f"Master L/R ({nomes_map['master']})" if nomes_map.get("master") else "Master L/R",
             "fader_db": fader_para_db(val_master),
             "fader_pct": round(fader_para_porcentagem(val_master)),
             "fader_porcento": round(fader_para_porcentagem(val_master)),
@@ -296,7 +296,8 @@ class ClienteAPIMesaMCP:
         if not (1 <= aux <= NUM_AUX):
             raise ValueError(f"Auxiliar AUX {aux} inválido (1..{NUM_AUX}).")
         estado_resp = await self._requisicao("GET", "/estado")
-        valores = estado_resp.get("valores", {})
+        valores = estado_resp.get("estado", {})
+        nomes_map = estado_resp.get("nomes", {})
 
         id_master = BASE_AUX_MASTER_FADER + (aux - 1) * PASSO_AUX_MASTER
         id_mute = 1678 + (aux - 1) * PASSO_AUX_MASTER
@@ -311,12 +312,14 @@ class ClienteAPIMesaMCP:
             if val > 0:
                 envios.append({
                     "canal": ch,
+                    "nome": nomes_map.get(str(ch), f"Canal {ch}"),
                     "db": fader_para_db(val),
                     "porcentagem": fader_para_porcentagem(val),
                 })
 
         return {
             "aux": aux,
+            "nome": nomes_map.get(f"aux{aux}") or f"AUX {aux}",
             "master_db": fader_para_db(val_master),
             "master_mutado": (val_mute == MUTE_MUTADO),
             "canais_ativos": envios,

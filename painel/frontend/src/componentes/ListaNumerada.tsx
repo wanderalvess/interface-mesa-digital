@@ -9,6 +9,8 @@ interface Props {
   total: number;
   /** "Canal" → botões "Canal 3" para leitor de tela. */
   rotuloItem: string;
+  /** Nome dado ao item ("" = sem nome): aparece embaixo do número. */
+  nomeDe?: (n: number) => string;
   valor: Lista | undefined;
   aoMudar: (v: Lista) => void;
 }
@@ -19,9 +21,10 @@ function modoDe(v: Lista | undefined): Modo {
 }
 
 /** Escolhe "todos", "nenhum" ou "só alguns" de uma lista numerada (canais 1–24, retornos 1–8). */
-export function ListaNumerada({ titulo, total, rotuloItem, valor, aoMudar }: Props) {
+export function ListaNumerada({ titulo, total, rotuloItem, nomeDe = () => "", valor, aoMudar }: Props) {
   const [modo, setModo] = useState<Modo>(modoDe(valor));
   const marcados = listaParaMarcados(valor, total);
+  const numeros = Array.from({ length: total }, (_, i) => i + 1);
 
   const trocarModo = (novo: Modo) => {
     setModo(novo);
@@ -47,17 +50,19 @@ export function ListaNumerada({ titulo, total, rotuloItem, valor, aoMudar }: Pro
         </select>
       </label>
       {modo === "alguns" && (
-        <div class="grade-numeros" role="group" aria-label={titulo}>
-          {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
+        <div class={`grade-numeros${numeros.some(nomeDe) ? " grade-numeros-nomes" : ""}`} role="group" aria-label={titulo}>
+          {numeros.map((n) => (
             <button
               key={n}
               type="button"
               class="numero"
               aria-pressed={marcados.includes(n)}
-              aria-label={`${rotuloItem} ${n}`}
+              aria-label={`${rotuloItem} ${n}${nomeDe(n) ? ` ${nomeDe(n)}` : ""}`}
+              title={nomeDe(n) || undefined}
               onClick={() => alternar(n)}
             >
               {n}
+              {nomeDe(n) && <span class="canal-grupo-nome">{nomeDe(n)}</span>}
             </button>
           ))}
         </div>

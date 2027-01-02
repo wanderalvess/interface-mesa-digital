@@ -83,9 +83,9 @@ export function podeUsarMuteGroups(perms: Permissoes, admin: boolean): boolean {
   return admin || perms.mute_groups === true;
 }
 
-/** Texto da confirmação ao ativar um grupo de mute (ele muta todos os canais do grupo). */
+/** Texto da confirmação ao ativar um grupo de mute (ele muta todos os canais do grupo). `nomeDe` devolve "" para canal sem nome. */
 export function textoAtivarMuteGroup(grupo: number, canais: number[], nomeDe: (c: number) => string, extras: string[] = []): string {
   if (canais.length === 0 && extras.length === 0) return `O grupo de mute ${grupo} não tem canais. Nada será mutado.`;
-  const lista = [...canais.map((c) => `${nomeDe(c)} (CH ${c})`), ...extras];
+  const lista = [...canais.map((c) => (nomeDe(c) ? `CH ${c} (${nomeDe(c)})` : `CH ${c}`)), ...extras];
   return `Isto muta agora: ${lista.join(", ")}.`;
 }

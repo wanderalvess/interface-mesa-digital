@@ -67,10 +67,10 @@ export function repetidos(s: Sentido, lido: (id: number) => number | undefined):
   return [...vistos].filter(([, n]) => n > 1).map(([v]) => v);
 }
 
-/** Texto curto de uma troca, para confirmar e para o registro. */
-export function resumoDaTroca(s: Sentido, posicao: number, valor: number): string {
-  if (s === "entrada") return valor === 0 ? `CH${posicao} sem entrada` : `CH${posicao} passa a vir do conector ${valor}`;
-  return valor === 0 ? `Saída física ${posicao} sem sinal` : `Saída física ${posicao} passa a levar o AUX ${valor}`;
+/** Texto curto de uma troca, para confirmar e para o registro. `canal` e `aux` dão o rótulo com o nome da pessoa. */
+export function resumoDaTroca(s: Sentido, posicao: number, valor: number, canal = (c: number): string => `CH ${c}`, aux = (k: number): string => `AUX ${k}`): string {
+  if (s === "entrada") return valor === 0 ? `${canal(posicao)} sem entrada` : `${canal(posicao)} passa a vir do conector ${valor}`;
+  return valor === 0 ? `Saída física ${posicao} sem sinal` : `Saída física ${posicao} passa a levar o ${aux(valor)}`;
 }
 
 export const PALAVRA_DE_TRAVA = "SIM";

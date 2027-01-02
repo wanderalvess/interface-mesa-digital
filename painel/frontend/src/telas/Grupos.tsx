@@ -12,7 +12,7 @@ import { mostrarAviso } from "../estado/avisos";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { grupoMuteLido } from "../estado/gruposMute";
-import { estadoLido, nomeDoCanal, nomeDoGrupo, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDado, nomeDoCanal, nomeDoGrupo, rotuloComNome, rotuloDoGrupo, valorDe } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 
 type Tipo = "dca" | "mg";
@@ -24,7 +24,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
   const alta = valorDe(idAlta).value;
   const marcados = canaisDoGrupo(baixa, alta);
   const extras = tipo === "mg" ? membrosDoGrupoMute(k).extras : [];
-  const nome = tipo === "dca" ? `DCA ${k}` : `Grupo de mute ${k}`;
+  const nome = rotuloDoGrupo(tipo === "dca" ? "dca" : "mute", k);
   // Sem a lista atual do grupo, um toque se perderia (a mesa recusa mudar o que ainda não foi lido).
   const lido = estadoLido.value && baixa !== undefined && alta !== undefined;
   const titulo = nomeDoGrupo(tipo === "dca" ? "dca" : "mute", k);
@@ -70,7 +70,7 @@ function GradeCanais({ tipo, k }: { tipo: Tipo; k: number }) {
         {Array.from({ length: CANAIS }, (_, i) => i + 1).map((c) => (
           <button key={c} type="button" class="canal-grupo" aria-pressed={marcados.includes(c)} disabled={!lido} title={nomeDoCanal(c)} onClick={() => alternar(c)}>
             CH {c}
-            {nomeDoCanal(c) !== `CH ${c}` && <span class="canal-grupo-nome">{nomeDoCanal(c)}</span>}
+            {nomeDado(String(c)) && <span class="canal-grupo-nome">{nomeDoCanal(c)}</span>}
           </button>
         ))}
       </div>
@@ -140,7 +140,9 @@ function FaixaGrupoMute({ n, editando, aoEditar }: { n: number; editando: boolea
     <li class={`faixa faixa-grupo${editando ? " faixa-selecionada" : ""}`}>
       <div class="faixa-cabecalho faixa-cabecalho-fixo">
         <h2 class="faixa-titulo" aria-label={`Grupo de mute ${n}`}>{nomeDoGrupo("mute", n)}</h2>
-        <span class="faixa-num">{grupoMuteLido(n) ? resumoDoGrupo(canais, extras) : "lendo…"}</span>
+        <span class="faixa-num" title={extras.map((i) => rotuloComNome(i.rotulo, i.chave)).join(", ") || undefined}>
+          {grupoMuteLido(n) ? resumoDoGrupo(canais, extras) : "lendo…"}
+        </span>
       </div>
       <p class="suave faixa-grupo-texto">Silencia juntos os canais do grupo.</p>
       <div class="faixa-grupo-acoes">
@@ -183,8 +185,9 @@ function GradeExtras({ k }: { k: number }) {
       </header>
       <div class="grade-canais" role="group" aria-label={`DIGI, FX e AUX do grupo de mute ${k}`}>
         {ITENS_MUTE_EXTRA.map((i) => (
-          <button key={i.chave} type="button" class="canal-grupo" aria-pressed={itemNoGrupo(i, alta, aux)} disabled={!lido} onClick={() => alternar(i.chave)}>
+          <button key={i.chave} type="button" class="canal-grupo" aria-pressed={itemNoGrupo(i, alta, aux)} disabled={!lido} title={nomeDado(i.chave) || undefined} onClick={() => alternar(i.chave)}>
             {i.rotulo}
+            {nomeDado(i.chave) && <span class="canal-grupo-nome">{nomeDado(i.chave)}</span>}
           </button>
         ))}
       </div>

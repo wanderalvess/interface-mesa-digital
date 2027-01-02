@@ -52,14 +52,14 @@ export function permissoesPadraoDoPapel(papel: string): Permissoes {
   return base ? (JSON.parse(JSON.stringify(base)) as Permissoes) : {};
 }
 
-const textoLista = (v: Lista | undefined): string => (v === "*" ? "todos" : Array.isArray(v) ? (v.length ? v.join(", ") : "nenhum") : "—");
+const textoLista = (v: Lista | undefined, item: (n: number) => string): string => (v === "*" ? "todos" : Array.isArray(v) ? (v.length ? v.map((n) => item(Number(n))).join(", ") : "nenhum") : "—");
 const temLista = (v: Lista | undefined): boolean => v === "*" || (Array.isArray(v) && v.length > 0);
 
-/** O que o perfil pode fazer, linha a linha: [texto, pode?, nota]. */
-export function descreverPermissoes(p: Permissoes): Array<[string, boolean, string]> {
+/** O que o perfil pode fazer, linha a linha: [texto, pode?, nota]. `canal` e `aux` dão "3 (Tom 1)". */
+export function descreverPermissoes(p: Permissoes, canal: (c: number) => string = String, aux: (k: number) => string = String): Array<[string, boolean, string]> {
   return [
-    ["Volume e mute dos canais", temLista(p.canais), `canais: ${textoLista(p.canais)}`],
-    ["Retornos (AUX)", temLista(p.retornos), `retornos: ${textoLista(p.retornos)}`],
+    ["Volume e mute dos canais", temLista(p.canais), `canais: ${textoLista(p.canais, canal)}`],
+    ["Retornos (AUX)", temLista(p.retornos), `retornos: ${textoLista(p.retornos, aux)}`],
     ["Master (volume geral)", p.master === true, ""],
     ["EQ do canal", p.equalizador === true, ""],
     ["Compressor e gate", p.dinamica === true, ""],
@@ -73,14 +73,14 @@ export function descreverPermissoes(p: Permissoes): Array<[string, boolean, stri
 }
 
 /** Resumo de uma linha para a lista de usuários. Sem colchetes e sem lista vazia. */
-export function resumoPermissoes(papel: string, p: Permissoes): string {
+export function resumoPermissoes(papel: string, p: Permissoes, canal: (c: number) => string = String, aux: (k: number) => string = String): string {
   if (papel === "admin" || p.admin) return "Acesso irrestrito a todos os recursos";
   const partes: string[] = [];
   if (p.master) partes.push("Master");
   if (p.canais === "*") partes.push("Canais 1-24");
-  else if (Array.isArray(p.canais) && p.canais.length) partes.push(`Canais ${p.canais.join(", ")}`);
+  else if (Array.isArray(p.canais) && p.canais.length) partes.push(`Canais ${p.canais.map((c) => canal(Number(c))).join(", ")}`);
   if (p.retornos === "*") partes.push("Todos os retornos");
-  else if (Array.isArray(p.retornos) && p.retornos.length) partes.push(`AUX ${p.retornos.join(", ")}`);
+  else if (Array.isArray(p.retornos) && p.retornos.length) partes.push(`AUX ${p.retornos.map((k) => aux(Number(k))).join(", ")}`);
   if (p.equalizador) partes.push("EQ");
   if (p.dinamica) partes.push("Dinâmica");
   if (p.mute_groups) partes.push("Grupos de mute");

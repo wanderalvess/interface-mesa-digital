@@ -17,18 +17,14 @@ import {
   MODOS_GERADOR,
   podeLigarGerador,
   posicaoDaFrequencia,
-  ROTULOS_DESTINO_GERADOR,
   textoFrequenciaGerador,
   textoVolumeGerador,
 } from "../dominio/gerador";
 import { definir } from "../estado/comandos";
-import { nomes, valorDe } from "../estado/mesa";
+import { rotuloDoAux, rotuloDoLado, valorDe } from "../estado/mesa";
 
-/** "AUX 1"… "Master L": a saída física sempre escrita; o nome dado ao lado do Master vem junto. */
-function rotuloDestino(i: number): string {
-  const nome = i < 8 ? "" : nomes.value[i === 8 ? "master_l" : "master_r"] || nomes.value.master;
-  return nome ? `${ROTULOS_DESTINO_GERADOR[i]} (${nome})` : ROTULOS_DESTINO_GERADOR[i]!;
-}
+/** "AUX 1 (Bateria)"… "Master L (Caixas)": a saída física sempre escrita, com o nome dado junto. */
+const rotuloDestino = (i: number): string => (i < 8 ? rotuloDoAux(i + 1) : rotuloDoLado(i === 8 ? "l" : "r"));
 
 /**
  * Gerador de sinal da mesa (SIGNAL): ruído branco, ruído rosa ou senoide mandados direto para as saídas escolhidas.

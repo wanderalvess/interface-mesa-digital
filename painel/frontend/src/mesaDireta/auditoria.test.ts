@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { idCanal, idMuteGroup } from "../dominio/ids";
+import { ID_MASTER, idCanal, idMuteGroup } from "../dominio/ids";
 import { auditarMensagem, descreverAlteracao, LIMITE_REGISTROS, registrar, registros, reiniciarAuditoria, limparRegistros } from "./auditoria";
 
 beforeEach(() => reiniciarAuditoria());
@@ -38,6 +38,19 @@ describe("registro", () => {
     registrar("CH 2 volume", "João", "b", 1600);
     registrar("CH 2 volume", "João", "b", 9000);
     expect(registros.value).toHaveLength(4);
+  });
+
+  it("com nomes dados, anota o número e o nome (canal, AUX, DCA, grupo de mute e Master)", () => {
+    const nomes = { "3": "Tom 1", "4": "Canal 4", aux2: "Baixista", dca1: "Bateria", mute2: "Banda", master: "Nave" };
+    expect(descreverAlteracao(idCanal(3, "mute"), 0, nomes)?.texto).toBe("CH 3 (Tom 1) mutado");
+    expect(descreverAlteracao(idCanal(4, "mute"), 0, nomes)?.texto).toBe("CH 4 mutado"); // "Canal 4" é o nome de fábrica
+    expect(descreverAlteracao(idCanal(3, "aux2"), 900, nomes)?.texto).toBe("CH 3 (Tom 1) envio para AUX 2 (Baixista)");
+    expect(descreverAlteracao(ID_MASTER.fader_l, 1200, nomes)?.texto).toBe("Master L (Nave) volume 0,0 dB");
+    expect(descreverAlteracao(ID_MASTER.mute_r, 0, { ...nomes, master_r: "Transmissão" })?.texto).toBe("Master R (Transmissão) mutado");
+    expect(descreverAlteracao(ID_MASTER.mute_r, 0)?.texto).toBe("Master R mutado");
+    auditarMensagem({ tipo: "dca_alternar_canal", dca: 1, canal: 3 }, "Maria", false, nomes);
+    auditarMensagem({ tipo: "mute_group_limpar", grupo: 2 }, "Maria", false, nomes);
+    expect(registros.value.map((r) => r.acao)).toEqual(["DCA 1 (Bateria): CH 3 (Tom 1) adicionado/retirado", "Grupo de mute 2 (Banda) esvaziado"]);
   });
 
   it("guarda só os últimos 500 registros", () => {

@@ -64,6 +64,9 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .usuario-acoes .botao { min-height: 36px; padding: 0 0.7rem; font-size: var(--txt-sm); }
 .lista-numerada { display: grid; gap: var(--esp-2); }
 .grade-numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 0.3rem; }
+/* Com nomes: caixas mais largas, com o nome embaixo do número */
+.grade-numeros-nomes { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
+.grade-numeros-nomes .numero { min-width: 0; min-height: var(--altura-min-toque); padding: 0.15rem 0.3rem; }
 .numero { min-height: 40px; border: 1px solid var(--borda-controle); border-radius: var(--raio-btn); background: var(--bg-card); color: var(--texto-suave); font: inherit; cursor: pointer; }
 .numero[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--on-destaque); font-weight: 600; }
 .capacidades { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -147,8 +150,12 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
 .monitor-codigo strong { font-family: var(--fonte-mono); font-size: var(--txt-2xl); letter-spacing: 0.3em; color: var(--cor-destaque-fg); }
 .monitor-pessoal h3 { font-size: var(--txt-md); margin-top: var(--esp-2); }
 .monitor-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
+.monitor-linha > * { min-width: 0; }
+.monitor-linha .seletor { max-width: 100%; min-width: 0; }
 .monitor-linha { display: grid; gap: 0.4rem; padding: 0.6rem var(--esp-3); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
 @media (min-width: 760px) { .monitor-linha { grid-template-columns: 1fr auto; align-items: center; } }
+/* na janela estreita, o nome do retorno precisa da largura toda: quem pediu em cima, os botões embaixo */
+.modal:not(.modal-larga) .monitor-linha { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- Procurar a mesa na rede ---------- */
 .procura-mesa { display: grid; gap: var(--esp-2); padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borda-suave); }
@@ -361,6 +368,12 @@ a.item-menu:hover, button.item-menu:hover { background: var(--bg-card-hover); }
   .topo-marca { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topo-cena { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* Com o aviso de músico pedindo retorno, o mesmo no computador comum (1280 a 1599 px) */
+@media (max-width: 1599px) {
+  .topo:has(.chip-pedidos) { flex-wrap: nowrap; }
+  .topo:has(.chip-pedidos) > * { white-space: nowrap; }
+  .topo:has(.chip-pedidos) :is(.topo-marca, .topo-cena) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
 /* Tablet em pé: os indicadores (conexão, demonstração, som) não quebram em duas linhas; o nome do painel, que só repete o Início, sai para dar lugar a eles */
 @media (max-width: 899px) {
   .topo .selo, .topo .som-demo, .topo .chip-pedidos, .topo .topo-cena { white-space: nowrap; }
@@ -428,6 +441,7 @@ button.inicio-link-ajuda { background: none; border: 0; padding: 0; font: inheri
 .rota-linha { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2, var(--esp-2)); padding: 0.4rem 0.6rem; border: 1px solid var(--borda-suave); border-radius: var(--raio-md, 0.5rem); }
 .rota-mudou { border-color: var(--cor-nivel-borda); background: var(--cor-nivel-bg); }
 .rota-dono { min-width: 5.5rem; font-weight: 600; }
+.rota-dono:has(.rotulo-nome-dado) { flex: 0 1 7.5rem; }
 .rota-trava { display: grid; gap: var(--esp-2, var(--esp-2)); padding: var(--esp-3, var(--esp-3)); border: 1px solid var(--borda-suave); border-radius: var(--raio-md, 0.5rem); }
 .rota-trava-campo { display: grid; gap: var(--esp-1); }
 .notas-tecnicas { margin-top: var(--esp-4); border-top: 1px solid var(--borda-suave); padding-top: var(--esp-3); }
@@ -437,6 +451,7 @@ button.inicio-link-ajuda { background: none; border: 0; padding: 0; font: inheri
 .usb-grade-rolagem { overflow-x: auto; margin-top: var(--esp-3, var(--esp-3)); }
 .usb-grade { border-collapse: collapse; font-size: var(--txt-xs); }
 .usb-grade th, .usb-grade td { padding: 0.15rem 0.2rem; text-align: center; border: 1px solid var(--borda-suave); }
+.usb-grade tbody .rotulo-nome { width: max-content; max-width: 6.5rem; }
 .usb-grade tbody th { text-align: left; white-space: nowrap; padding: 0.15rem var(--esp-2); }
 .usb-mudou th, .usb-mudou td { background: var(--cor-nivel-bg); }
 .usb-celula { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--borda-suave); background: transparent; cursor: pointer; }

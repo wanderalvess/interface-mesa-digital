@@ -308,7 +308,11 @@ export interface Contexto {
   /** Valor atual da mesa, ou `undefined` se ainda não foi lido. */
   ler: (id: number) => number | undefined;
   protegidos: readonly number[];
+  /** Nome dado pela pessoa ("aux1", "3", "dca1"), ou "": os avisos saem com número e nome. */
+  nome?: (chave: string) => string;
 }
+/** "AUX 1 (Bateria)", ou só "AUX 1" se ninguém deu nome. */
+const comNome = (ctx: Contexto, rotulo: string, chave: string): string => (ctx.nome?.(chave) ? `${rotulo} (${ctx.nome(chave)})` : rotulo);
 export interface GrupoDaCena {
   numero: number;
   familia: Familia;
@@ -337,8 +341,8 @@ function ajustesDoPreset(id: string): AjustesCanal {
 }
 export const temPreset = (f: Fonte): boolean => f.preset !== NEUTRO;
 
-const lista = (canais: readonly number[]): string => (canais.length <= 1 ? canais.join("") : `${canais.slice(0, -1).join(", ")} e ${canais[canais.length - 1]}`);
-export const textoCanais = (canais: readonly number[]): string => `${canais.length === 1 ? "canal" : "canais"} ${lista(canais)}`;
+const lista = (canais: readonly (number | string)[]): string => (canais.length <= 1 ? canais.join("") : `${canais.slice(0, -1).join(", ")} e ${canais[canais.length - 1]}`);
+export const textoCanais = (canais: readonly number[], canal: (c: number) => string = String): string => `${canais.length === 1 ? "canal" : "canais"} ${lista(canais.map(canal))}`;
 
 /** Monta a cena. Lança erro se houver canal repetido ou inválido: uma cena assim não pode ser salva. */
 export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
@@ -362,7 +366,7 @@ export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
   const protegidosNoPalco = canais.filter((c) => presos.has(c)).sort((a, b) => a - b);
   if (protegidosNoPalco.length) avisos.push(`O cadeado está ligado (${textoCanais(protegidosNoPalco)}): ao carregar, a cena não muda ${protegidosNoPalco.length === 1 ? "esse canal, nem deixa ele mudo" : "esses canais, nem deixa eles mudos"}.`);
   const protegidosFora = [...presos].filter((c) => !canais.includes(c)).sort((a, b) => a - b);
-  if (protegidosFora.length) avisos.push(`O cadeado está ligado (${textoCanais(protegidosFora)}): ao carregar, ${protegidosFora.length === 1 ? "esse canal fica como estiver" : "esses canais ficam como estiverem"}, mesmo se abertos.`);
+  if (protegidosFora.length) avisos.push(`O cadeado está ligado (${textoCanais(protegidosFora, (c) => comNome(ctx, String(c), String(c)))}): ao carregar, ${protegidosFora.length === 1 ? "esse canal fica como estiver" : "esses canais ficam como estiverem"}, mesmo se abertos.`);
 
   // Retornos: só o envio de quem está no palco. Volume e mute do AUX não entram.
   const destinos = retornosDe(r);
@@ -371,7 +375,7 @@ export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
     const aux = i + 1;
     if (!d) return;
     if (eSubgrupo(ctx.ler(idAux(aux, "modo_saida")))) {
-      avisos.push(`O AUX ${aux} está como subgrupo, não como retorno: ficou de fora da cena.`);
+      avisos.push(`O ${comNome(ctx, `AUX ${aux}`, `aux${aux}`)} está como subgrupo, não como retorno: ficou de fora da cena.`);
       return;
     }
     for (const f of fs) por(idEnvioAux(f.canal, aux), nivelNoRetorno(d, f));
@@ -381,7 +385,7 @@ export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
     if (parLinkado(ctx.ler(ID_LINK_MAIN), par) && destinos[2 * par - 2] !== destinos[2 * par - 1]) avisos.push(`${nomeDoPar(par)} estão ligados em estéreo na mesa: use a mesma escolha nos dois.`);
   }
   const auxMudos = retornos.map((x) => x.aux).filter((k) => ctx.ler(idAux(k, "mute")) === MUTADO);
-  if (auxMudos.length) avisos.push(`${auxMudos.length === 1 ? "Retorno mudo" : "Retornos mudos"} agora: AUX ${lista(auxMudos)}. A cena não abre retorno.`);
+  if (auxMudos.length) avisos.push(`${auxMudos.length === 1 ? "Retorno mudo" : "Retornos mudos"} agora: AUX ${lista(auxMudos.map((k) => comNome(ctx, String(k), `aux${k}`)))}. A cena não abre retorno.`);
 
   // Grupos. Canal protegido mantém o que tem: nem entra nem sai de grupo.
   const grupos: GrupoDaCena[] = [];
@@ -401,7 +405,7 @@ export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
       // O DCA também pode ter mídia, efeitos, retornos ou um canal protegido, que continuam tocando: mudar o volume dele mudaria o som.
       const outros = dcaBaixa === undefined || dcaAlta === undefined || (dcaAlta & ~MASCARA_CH17_24) !== 0;
       if (outros || membrosDca.some((c) => presos.has(c))) {
-        avisos.push(`O DCA ${k} já controla mais coisas além destes canais: ficou de fora da cena.`);
+        avisos.push(`O ${comNome(ctx, `DCA ${k}`, `dca${k}`)} já controla mais coisas além destes canais: ficou de fora da cena.`);
       } else {
         const m = mascaras(novos);
         por(idDca(k, "mask_baixa"), m.baixa);
@@ -413,7 +417,7 @@ export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
     }
     if (familia && novos.length && r.usarMute) {
       if (muteBaixa === undefined || muteAlta === undefined) {
-        avisos.push(`O grupo de mute ${k} ainda não foi lido da mesa: ficou de fora da cena.`);
+        avisos.push(`O grupo de mute ${comNome(ctx, String(k), `mute${k}`)} ainda não foi lido da mesa: ficou de fora da cena.`);
       } else {
         const m = mascaras([...novos, ...membrosMute.filter((c) => presos.has(c))]);
         por(idMuteGroup(k, "mask_baixa"), m.baixa);
@@ -426,10 +430,10 @@ export function gerarCena(r: Respostas, ctx: Contexto): CenaDoAssistente {
 
     // O que já estava na mesa e pode confundir quem for abrir os canais.
     const depoisMute = mute ? novos : membrosMute.filter((c) => canais.includes(c));
-    if (ctx.ler(idMuteGroup(k, "ativar")) === 1 && depoisMute.length) avisos.push(`O grupo de mute ${k} está ativado agora: desative em Grupos para ouvir ${depoisMute.length === 1 ? "o canal" : "os canais"} dele.`);
+    if (ctx.ler(idMuteGroup(k, "ativar")) === 1 && depoisMute.length) avisos.push(`O grupo de mute ${comNome(ctx, String(k), `mute${k}`)} está ativado agora: desative em Grupos para ouvir ${depoisMute.length === 1 ? "o canal" : "os canais"} dele.`);
     if (!dca && ctx.ler(idDca(k, "liga")) === 1) {
       const presas = membrosDca.filter((c) => canais.includes(c));
-      if (presas.length) avisos.push(`O DCA ${k} continua como está e já controla ${presas.length === 1 ? "o" : "os"} ${textoCanais(presas)}.`);
+      if (presas.length) avisos.push(`O ${comNome(ctx, `DCA ${k}`, `dca${k}`)} continua como está e já controla ${presas.length === 1 ? "o" : "os"} ${textoCanais(presas)}.`);
     }
   }
 

@@ -30,7 +30,7 @@ import { LP_DESLIGADO, hpHz, lpParaMesa } from "../dominio/filtros";
 import { FiltroPassa, ModoFiltro } from "./FiltroPassa";
 import { GeqInsertCanal } from "./GeqInsertCanal";
 import { PresetsCanal } from "./PresetsCanal";
-import { estadoLido, nomeDoCanal, valorDe } from "../estado/mesa";
+import { canalNaLista, estadoLido, nomeDado, nomeDoCanal, rotuloDoCanal, valorDe } from "../estado/mesa";
 import { irPara } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 
@@ -130,7 +130,7 @@ export function EqCanal() {
 
   const zerar = async () => {
     const ok = await confirmar({
-      titulo: `Zerar os ganhos do EQ do canal ${c}?`,
+      titulo: `Zerar os ganhos do EQ do canal ${canalNaLista(c)}?`,
       texto:
         "As 5 bandas voltam para 0,0 dB. Frequências e larguras continuam iguais.",
       confirmar: "Zerar ganhos",
@@ -140,7 +140,7 @@ export function EqCanal() {
     BANDAS.forEach(
       (n) => (valorDe(idEqCanal(c, "ganho", n)).value = EQ_GANHO_ZERO),
     );
-    mostrarAviso(`Ganhos do EQ do canal ${c} zerados.`, "sucesso", 2000);
+    mostrarAviso(`Ganhos do EQ do canal ${canalNaLista(c)} zerados.`, "sucesso", 2000);
   };
 
   return (
@@ -150,7 +150,7 @@ export function EqCanal() {
           ‹ Canal
         </Botao>
         <h1 id="titulo-eq-canal">
-          <span class="suave">EQ · {nomeDoCanal(c) !== `CH ${c}` && `CH ${c} · `}</span>
+          <span class="suave">EQ · {nomeDado(String(c)) && `CH ${c} · `}</span>
           {nomeDoCanal(c)}
         </h1>
         <div class="eq-topo-acoes">
@@ -330,7 +330,7 @@ export function EqCanal() {
       <GeqInsertCanal c={c} travado={travado || !podeNoCanalTela(permissoes.value, admin.value, c).master} />
 
       {temPresets && presetsAbertos && (
-        <Modal aberto larga titulo={`Presets do CH ${c} · ${nomeDoCanal(c)}`} aoFechar={fecharPresets}>
+        <Modal aberto larga titulo={`Presets do ${rotuloDoCanal(c)}`} aoFechar={fecharPresets}>
           <PresetsCanal key={c} c={c} />
         </Modal>
       )}

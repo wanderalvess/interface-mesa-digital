@@ -132,6 +132,17 @@ async def test_mcp_falha_se_api_estiver_offline():
 
 
 @pytest.mark.asyncio
+async def test_mcp_retorno_le_os_envios_e_os_nomes(monkeypatch):
+    """A consulta do retorno lê o estado real (antes vinha sempre vazia) e traz os nomes dados."""
+    monkeypatch.setattr(api_mod, "nomes_canais", {"3": "Tom 1", "aux2": "Baixista", "master": "Nave"})
+    api_mod.mesa_cliente.estado[obter_id(3, "aux2")] = 1100
+    info = json.loads(await consultar_retorno_aux(2))
+    assert info["nome"] == "Baixista"
+    assert [(e["canal"], e["nome"], e["db"]) for e in info["canais_ativos"]] == [(3, "Tom 1", -10.0)]
+    assert "Master L/R (Nave)" in await consultar_canais()
+
+
+@pytest.mark.asyncio
 async def test_mcp_status_e_consulta_canais_reais():
     """Valida leitura real do status e dos canais diretamente via API."""
     status_raw = await obter_status_mesa()

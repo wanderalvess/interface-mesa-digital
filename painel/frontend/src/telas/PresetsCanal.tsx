@@ -10,7 +10,7 @@ import { mensagemDe, useCarga } from "../componentes/useCarga";
 import { agruparPorCategoria, combinaComBusca, lerArquivo, mesclarAjustes, nomeDoArquivo, paraArquivo, PARTES_DO_PRESET, resumoPreset, type ParteDoPreset } from "../dominio/presets";
 import { mostrarAviso } from "../estado/avisos";
 import { guardarDesfazerPreset, presetsParaDesfazer } from "../estado/canal";
-import { estadoLido } from "../estado/mesa";
+import { estadoLido, rotuloDoCanal } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { presetsLocal } from "../estado/presetsLocal";
 
@@ -33,7 +33,7 @@ function SalvarComoPreset({ c, aoFechar, aoSalvar }: { c: number; aoFechar: () =
     setErro("");
     try {
       const { ajustes } = await fonte().ajustesDoCanal(c);
-      const r = await fonte().salvarPreset({ nome: nome.trim(), categoria: categoria.trim() || "Meus", descricao: `Salvo a partir do CH ${c}.`, ajustes });
+      const r = await fonte().salvarPreset({ nome: nome.trim(), categoria: categoria.trim() || "Meus", descricao: `Salvo a partir do ${rotuloDoCanal(c)}.`, ajustes });
       mostrarAviso(`Preset "${r.preset.nome}" salvo.`, "sucesso");
       aoSalvar(r.preset);
     } catch (e) {
@@ -46,7 +46,7 @@ function SalvarComoPreset({ c, aoFechar, aoSalvar }: { c: number; aoFechar: () =
   return (
     <Modal
       aberto
-      titulo={`Salvar o CH ${c} como preset`}
+      titulo={`Salvar o ${rotuloDoCanal(c)} como preset`}
       aoFechar={aoFechar}
       acoes={
         <>
@@ -100,7 +100,7 @@ export function PresetsCanal({ c }: { c: number }) {
   const aplicar = async (alvo: Preset) => {
     const oque = parte === "eq" ? "o EQ" : parte === "dinamica" ? "o gate e o compressor" : "o EQ, o gate e o compressor";
     const ok = await confirmar({
-      titulo: `Aplicar "${alvo.nome}" no CH ${c}?`,
+      titulo: `Aplicar "${alvo.nome}" no ${rotuloDoCanal(c)}?`,
       texto: `Troca agora ${oque} deste canal. Volume, ganho e 48 V não mudam. Dá para desfazer logo em seguida.`,
       confirmar: "Aplicar",
     });
@@ -111,7 +111,7 @@ export function PresetsCanal({ c }: { c: number }) {
       const ajustes = parte === "tudo" ? alvo.ajustes : mesclarAjustes((await fonte().ajustesDoCanal(c)).ajustes, alvo.ajustes, parte);
       const r = await fonte().aplicarAjustes(c, ajustes);
       guardarDesfazerPreset(c, { nome: alvo.nome, anterior: r.anterior });
-      mostrarAviso(`Preset "${alvo.nome}" aplicado no CH ${c}.`, "sucesso");
+      mostrarAviso(`Preset "${alvo.nome}" aplicado no ${rotuloDoCanal(c)}.`, "sucesso");
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível aplicar o preset."), "erro", 6000);
     } finally {
@@ -124,7 +124,7 @@ export function PresetsCanal({ c }: { c: number }) {
     setAplicando(true);
     try {
       await fonte().aplicarAjustes(c, desfazer.anterior);
-      mostrarAviso(`CH ${c} voltou ao que era antes de "${desfazer.nome}".`, "sucesso");
+      mostrarAviso(`${rotuloDoCanal(c)} voltou ao que era antes de "${desfazer.nome}".`, "sucesso");
       guardarDesfazerPreset(c, null);
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível desfazer."), "erro", 6000);
@@ -238,7 +238,7 @@ export function PresetsCanal({ c }: { c: number }) {
             {desfazer.anterior ? (
               <>
                 <span>
-                  "{desfazer.nome}" aplicado no CH {c}.
+                  "{desfazer.nome}" aplicado no {rotuloDoCanal(c)}.
                 </span>
                 <Botao ocupado={aplicando} onClick={() => void voltar()}>
                   Desfazer

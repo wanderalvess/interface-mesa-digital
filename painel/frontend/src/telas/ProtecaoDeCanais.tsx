@@ -1,3 +1,4 @@
+import { NumeroDoCanal } from "../componentes/NumeroDoCanal";
 import { IconeCadeado, IconeCadeadoAberto } from "../componentes/Icones";
 import { mensagemDe } from "../componentes/useCarga";
 import { alternarProtegido } from "../dominio/protecao";
@@ -42,8 +43,7 @@ export function ProtecaoDeCanais({ protegidos, aoMudar }: { protegidos: number[]
               disabled={!eAdmin}
               onClick={() => void alternar(c)}
             >
-              {preso ? <IconeCadeado tamanho={16} /> : <IconeCadeadoAberto tamanho={16} />}
-              <span>{c}</span>
+              <NumeroDoCanal c={c}>{preso ? <IconeCadeado tamanho={16} /> : <IconeCadeadoAberto tamanho={16} />}</NumeroDoCanal>
             </button>
           );
         })}

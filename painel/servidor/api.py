@@ -609,7 +609,7 @@ def _auditar(token: Optional[str], acao: str, chave: Optional[str] = None) -> No
 
 
 def _auditar_parametro(token: Optional[str], pid: int, valor: int) -> None:
-    _auditar(token, auditoria_mod.descrever_parametro(pid, valor), f"p{pid}")
+    _auditar(token, auditoria_mod.descrever_parametro(pid, valor, nomes_canais), f"p{pid}")
 
 
 def _auditar_tentativa(ip: str) -> None:
@@ -740,6 +740,16 @@ def _ws_negado(token: str, tipo: Any, msg: dict) -> Optional[str]:
     return None
 
 
+def _rotulo_canal(c: int) -> str:
+    """"CH 3 (Tom 1)", para o registro de alterações."""
+    return auditoria_mod.com_nome(f"CH {c}", str(c), nomes_canais)
+
+
+def _rotulo_grupo(tipo: str, k: int) -> str:
+    """"DCA 1 (Bateria)" ou "Grupo de mute 1 (Banda)", para o registro de alterações."""
+    return auditoria_mod.com_nome(f"{'DCA' if tipo == 'dca' else 'Grupo de mute'} {k}", f"{tipo}{k}", nomes_canais)
+
+
 def _ws_descricao(tipo: Any, msg: dict) -> Optional[str]:
     """Texto para o registro de alterações (None = comando que não muda nada ou é anotado no próprio ramo)."""
     canal, dca, grupo = _inteiro(msg.get("canal")), _inteiro(msg.get("dca")), _inteiro(msg.get("grupo"))
@@ -749,23 +759,23 @@ def _ws_descricao(tipo: Any, msg: dict) -> Optional[str]:
     if tipo == "desmutar_tudo":
         return "Desmutar tudo"
     if tipo == "48v" and canal:
-        return f"CH {canal} 48 V {'ligado' if msg.get('ligar') else 'desligado'}"
+        return f"{_rotulo_canal(canal)} 48 V {'ligado' if msg.get('ligar') else 'desligado'}"
     if tipo == "eq_zerar_ganhos":
         return "EQ da saída: ganhos zerados"
     if tipo == "eq_canal_zerar_ganhos" and canal:
-        return f"CH {canal} EQ: ganhos zerados"
+        return f"{_rotulo_canal(canal)} EQ: ganhos zerados"
     if tipo == "dca_alternar_canal" and dca and canal:
-        return f"DCA {dca}: CH {canal} adicionado/retirado"
+        return f"{_rotulo_grupo('dca', dca)}: {_rotulo_canal(canal)} adicionado/retirado"
     if tipo == "dca_limpar" and dca:
-        return f"DCA {dca} esvaziado"
+        return f"{_rotulo_grupo('dca', dca)} esvaziado"
     if tipo == "dca_liga" and dca:
-        return f"DCA {dca} {'ligado' if msg.get('ligado', True) else 'desligado'}"
+        return f"{_rotulo_grupo('dca', dca)} {'ligado' if msg.get('ligado', True) else 'desligado'}"
     if tipo == "mute_group_alternar_canal" and grupo and canal:
-        return f"Grupo de mute {grupo}: CH {canal} adicionado/retirado"
+        return f"{_rotulo_grupo('mute', grupo)}: {_rotulo_canal(canal)} adicionado/retirado"
     if tipo == "mute_group_ativar" and grupo:
-        return f"Grupo de mute {grupo} {'ativado' if msg.get('ativo', True) else 'desativado'}"
+        return f"{_rotulo_grupo('mute', grupo)} {'ativado' if msg.get('ativo', True) else 'desativado'}"
     if tipo == "mute_group_limpar" and grupo:
-        return f"Grupo de mute {grupo} esvaziado"
+        return f"{_rotulo_grupo('mute', grupo)} esvaziado"
     if tipo == "carregar_cena" and nome:
         return f'Cena "{nome}" carregada'
     if tipo == "salvar_cena" and nome:
@@ -1555,7 +1565,7 @@ async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticac
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    _auditar(_token, f"CH {cmd.canal} 48 V {'ligado' if cmd.ligar else 'desligado'}")
+    _auditar(_token, f"{_rotulo_canal(cmd.canal)} 48 V {'ligado' if cmd.ligar else 'desligado'}")
     return {"sucesso": True, "canal": cmd.canal, "ligar": cmd.ligar}
 
 
@@ -1946,7 +1956,7 @@ async def aplicar_ajustes_canal(canal: int, cmd: ComandoAjustesCanal, _token: st
             status_code=503,
             detail=f"A mesa caiu no meio: {escritos} de {len(pares)} ajustes foram aplicados. {e}",
         )
-    _auditar(_token, f"CH {canal} preset ou cópia aplicada ({escritos} valores)")
+    _auditar(_token, f"{_rotulo_canal(canal)} preset ou cópia aplicada ({escritos} valores)")
     return {"sucesso": True, "canal": canal, "escritos": escritos, "anterior": anterior}
 
 

@@ -7,7 +7,6 @@ export const MODOS_GERADOR = [
   { valor: 3, rotulo: "Senoide" },
 ] as const;
 
-export const ROTULOS_DESTINO_GERADOR = ["AUX 1", "AUX 2", "AUX 3", "AUX 4", "AUX 5", "AUX 6", "AUX 7", "AUX 8", "Master L", "Master R"];
 
 /** Volume da mesa → dB (mesma escala dos faders: 1200 = 0 dB). 0 = silêncio. */
 export const dbDoVolumeGerador = (v: number): number | null => (v <= 0 ? null : (v - 1200) / 10);

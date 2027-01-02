@@ -24,6 +24,7 @@ import type { Permissoes } from "../../dominio/permissoes";
 import { somenteDigitos } from "../../dominio/pin";
 import { mostrarAviso } from "../../estado/avisos";
 import { usuario as logado } from "../../estado/sessao";
+import { nomeDado, canalNaLista, auxNaLista } from "../../estado/mesa";
 
 type Editor = { modo: "criar" } | { modo: "editar"; usuario: UsuarioLista };
 
@@ -122,8 +123,8 @@ function EditorUsuario({ editor, aoFechar, aoSalvar }: { editor: Editor; aoFecha
             {!PAPEIS_ESCOLHA.includes(papel as (typeof PAPEIS_ESCOLHA)[number]) && <option value={papel}>{rotuloPapel(papel)}</option>}
           </select>
         </label>
-        <ListaNumerada key={`c-${papel}`} titulo="Canais:" total={TOTAL_CANAIS} rotuloItem="Canal" valor={perms.canais} aoMudar={(v) => setPerms({ ...perms, canais: v })} />
-        <ListaNumerada key={`r-${papel}`} titulo="Retornos (AUX):" total={TOTAL_AUX} rotuloItem="Retorno" valor={perms.retornos} aoMudar={(v) => setPerms({ ...perms, retornos: v })} />
+        <ListaNumerada key={`c-${papel}`} titulo="Canais:" total={TOTAL_CANAIS} rotuloItem="Canal" nomeDe={(n) => nomeDado(String(n))} valor={perms.canais} aoMudar={(v) => setPerms({ ...perms, canais: v })} />
+        <ListaNumerada key={`r-${papel}`} titulo="Retornos (AUX):" total={TOTAL_AUX} rotuloItem="Retorno" nomeDe={(n) => nomeDado(`aux${n}`)} valor={perms.retornos} aoMudar={(v) => setPerms({ ...perms, retornos: v })} />
         <div class="capacidades">
           {CAPACIDADES.map(([k, rotulo]) => (
             <label key={k} class="capacidade">
@@ -253,7 +254,7 @@ export function ModalUsuarios({ aoFechar }: { aoFechar: () => void }) {
                 <div>
                   <strong>{u.nome || u.id}</strong> <span class="suave">@{u.id}</span> <span class="chip-papel">{rotuloPapel(u.papel)}</span>
                 </div>
-                <small>{resumoPermissoes(u.papel, u.permissoes ?? {})}</small>
+                <small>{resumoPermissoes(u.papel, u.permissoes ?? {}, canalNaLista, auxNaLista)}</small>
               </div>
               <div class="usuario-acoes">
                 <Botao aria-label={`Editar ${u.nome || u.id}`} onClick={() => setEditor({ modo: "editar", usuario: u })}>

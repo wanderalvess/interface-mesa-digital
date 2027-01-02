@@ -48,7 +48,7 @@ import { definir } from "../estado/comandos";
 import { definirSoloAutomatico, definirSoloAux, soloAutomatico } from "../estado/soloAutomatico";
 import { pedidosPendentes } from "../estado/monitor";
 import { mudoPeloGrupo } from "../estado/gruposMute";
-import { estadoLido, nomeDoAux, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
+import { estadoLido, nomeDado, nomeDadoDoPar, nomeDoAux, nomeDoCanal, nomes, rotuloDoAux, rotuloDoPar, valorDe } from "../estado/mesa";
 import { modoDireto } from "../estado/modoDireto";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
 import { MonitorPessoal } from "./MonitorPessoal";
@@ -83,7 +83,7 @@ function SaidaAux({ k }: { k: number }) {
   return (
     <section class="cartao" aria-labelledby={`t-saida-aux-${k}`}>
       <h3 id={`t-saida-aux-${k}`}>Saída do retorno</h3>
-      {auxDaMudanca(k).length > 1 && <p class="suave">AUX {2 * parDoAux(k) - 1} e {2 * parDoAux(k)} estão linkados: a mudança vale para os dois.</p>}
+      {auxDaMudanca(k).length > 1 && <p class="suave">{rotuloDoPar(parDoAux(k))} estão linkados: a mudança vale para os dois.</p>}
       <div class="linha">
         <button
           type="button"
@@ -157,7 +157,7 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
   const lido = estadoLido.value;
   const travado = !lido || somenteLeitura.value;
   return (
-    <Modal aberto larga titulo={`Compressor e saída do AUX ${k}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
+    <Modal aberto larga titulo={`Compressor e saída do ${rotuloDoAux(k)}`} aoFechar={aoFechar} acoes={<Botao onClick={aoFechar}>Fechar</Botao>}>
       <SaidaAux k={k} />
       <h3>Compressor do retorno</h3>
       <button
@@ -193,7 +193,7 @@ function AjustesAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
 /** GEQ do retorno em tela cheia: 15 bandas com espaço para o dedo (no celular em pé, uma linha por banda). */
 function GeqAux({ k, aoFechar }: { k: number; aoFechar: () => void }) {
   return (
-    <Modal aberto cheia titulo={`EQ gráfico · ${nomeDoAux(k)}`} aoFechar={aoFechar} acoes={<Botao variante="primario" onClick={aoFechar}>Fechar</Botao>}>
+    <Modal aberto cheia titulo={`EQ gráfico · ${rotuloDoAux(k)}`} aoFechar={aoFechar} acoes={<Botao variante="primario" onClick={aoFechar}>Fechar</Botao>}>
       <Geq
         telaCheia
         titulo={`EQ gráfico do ${nomeDoAux(k)}`}
@@ -267,7 +267,7 @@ export function Retornos() {
   // Tirar um canal do retorno vale para os dois lados do par: só para quem pode mexer nos dois.
   const lados = [k, ...auxDaMudanca(k).filter((a) => a !== k)];
   const podeTirar = pode && !somenteLeitura.value && lados.every((a) => liberados.includes(a));
-  const destino = linkado ? nomeDoPar(par) : nomeDoAux(k);
+  const destino = linkado ? rotuloDoPar(par) : rotuloDoAux(k);
   const soloAuto = soloAutomatico.value;
   // Solo automático: o solo do retorno escolhido liga sozinho e, ao trocar de retorno ou sair da tela, desliga.
   useEffect(() => {
@@ -290,7 +290,7 @@ export function Retornos() {
         </h1>
         <div class="abas" role="tablist" aria-label="Escolher retorno">
           {liberados.map((n) => (
-            <button key={n} type="button" role="tab" class="aba" aria-selected={n === k} onClick={() => (auxAtivo.value = n)}>
+            <button key={n} type="button" role="tab" class="aba" aria-selected={n === k} title={nomeDado(`aux${n}`) ? rotuloDoAux(n) : undefined} onClick={() => (auxAtivo.value = n)}>
               {nomeDoAux(n)}
               {parLinkado(mascaraLink, parDoAux(n)) && <span aria-label=", linkado"> ⇄</span>}
             </button>
@@ -312,7 +312,7 @@ export function Retornos() {
       <div class="retornos-fixo">
         <aside class="faixa faixa-aux" aria-label={`Volume geral do AUX ${k}`}>
           <div class="faixa-cabecalho faixa-cabecalho-fixo">
-            <span class="faixa-num">RETORNO</span>
+            <span class="faixa-num">{nomeDado(`aux${k}`) ? `AUX ${k}` : "RETORNO"}</span>
             <span class="faixa-nome">{nomeDoAux(k)}</span>
           </div>
           <div class="faixa-fader">
@@ -322,7 +322,7 @@ export function Retornos() {
             <button
               type="button"
               class={`botao botao-alternar botao-alternar-perigo${peloGrupo ? " mudo-pelo-grupo" : ""}`}
-              title={peloGrupo ? `AUX ${k}${peloGrupo}` : undefined}
+              title={peloGrupo ? `${rotuloDoAux(k)}${peloGrupo}` : undefined}
               aria-pressed={mute === 0}
               disabled={mute === undefined || !lido || !pode}
               onClick={() => mute !== undefined && auxDaMudanca(k).forEach((a) => definir(idAux(a, "mute"), mute === 0 ? 1 : 0))}
@@ -338,11 +338,11 @@ export function Retornos() {
             </label>
             {linkado ? (
               <div class="par-linkado" role="group" aria-label={`Par linkado ${nomeDoPar(par)}`}>
-                <strong>{nomeDoPar(par)}</strong>
+                <strong title={nomeDadoDoPar(par) || undefined}>{nomeDoPar(par)}</strong>
                 <ControleBalance id={idPanPar(par)} rotulo="PAN do par" desabilitado={!pode || !lido} compacto />
               </div>
             ) : (
-              <span class="suave par-sem-link" title={`Sem link: ${nomeDoPar(par)} são retornos separados. Para linkar, use o app da mesa: o link copia o AUX da esquerda para o da direita.`}>
+              <span class="suave par-sem-link" title={`Sem link: ${rotuloDoPar(par)} são retornos separados. Para linkar, use o app da mesa: o link copia o AUX da esquerda para o da direita.`}>
                 Sem link
               </span>
             )}

@@ -9,6 +9,7 @@ import { CAPACIDADES, TEXTO_PERFIL, TOTAL_AUX, TOTAL_CANAIS, descreverPermissoes
 import type { Permissoes } from "../../dominio/permissoes";
 import { irPara, telaInicial } from "../../estado/roteador";
 import { verComoPerfil } from "../../estado/sessao";
+import { nomeDado, canalNaLista, auxNaLista } from "../../estado/mesa";
 
 function EditorPerfil({ papel, inicial, aoRestaurar }: { papel: string; inicial: Permissoes; aoRestaurar: () => void }) {
   const [perms, setPerms] = useState<Permissoes>(inicial);
@@ -47,8 +48,8 @@ function EditorPerfil({ papel, inicial, aoRestaurar }: { papel: string; inicial:
   return (
     <div class="formulario">
       <p class="suave">Marque o que este perfil pode fazer. O que ficar desmarcado nem aparece na tela da pessoa.</p>
-      <ListaNumerada titulo="Canais:" total={TOTAL_CANAIS} rotuloItem="Canal" valor={perms.canais} aoMudar={(v) => setPerms({ ...perms, canais: v })} />
-      <ListaNumerada titulo="Retornos (AUX):" total={TOTAL_AUX} rotuloItem="Retorno" valor={perms.retornos} aoMudar={(v) => setPerms({ ...perms, retornos: v })} />
+      <ListaNumerada titulo="Canais:" total={TOTAL_CANAIS} rotuloItem="Canal" nomeDe={(n) => nomeDado(String(n))} valor={perms.canais} aoMudar={(v) => setPerms({ ...perms, canais: v })} />
+      <ListaNumerada titulo="Retornos (AUX):" total={TOTAL_AUX} rotuloItem="Retorno" nomeDe={(n) => nomeDado(`aux${n}`)} valor={perms.retornos} aoMudar={(v) => setPerms({ ...perms, retornos: v })} />
       <div class="capacidades">
         {CAPACIDADES.map(([k, rotulo]) => (
           <label key={k} class="capacidade">
@@ -103,7 +104,7 @@ export function ModalPerfis({ aoFechar }: { aoFechar: () => void }) {
               </header>
               {papel === "admin" ? (
                 <ul class="perfil-permissoes">
-                  {descreverPermissoes(perms).map(([rot, pode, nota]) => (
+                  {descreverPermissoes(perms, canalNaLista, auxNaLista).map(([rot, pode, nota]) => (
                     <li key={rot} class={pode ? "pode" : "nao-pode"}>
                       {pode ? "Pode" : "Não pode"}: {rot}
                       {nota && pode ? ` (${nota})` : ""}

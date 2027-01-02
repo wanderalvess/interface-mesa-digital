@@ -130,8 +130,12 @@
 .fone-modo .abas-segmento .aba[aria-checked="true"] .suave { color: inherit; }
 .fone-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: var(--esp-2); margin: var(--esp-2) 0 var(--esp-4); }
 .fone-fonte { display: grid; gap: var(--esp-1); justify-items: center; min-height: 52px; padding: var(--esp-1); }
-.fone-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
-.fone-fonte[aria-pressed="true"] .fone-rotulo { color: inherit; }
+.fone-fonte .rotulo-nome { max-width: 100%; justify-items: center; }
+.fone-fonte .rotulo-nome-dado { max-width: 100%; }
+.fone-fonte .rotulo-nome-mesa { font-size: var(--txt-xs); color: var(--texto-secundario); }
+.fone-fonte[aria-pressed="true"] .rotulo-nome-mesa { color: inherit; }
+.fone-grade:has(.rotulo-nome-dado) { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+@media (max-width: 599px) { .fone-grade:has(.rotulo-nome-dado) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Ajuda > Atalhos de teclado */
 .tecla { display: inline-grid; place-items: center; min-width: 1.9rem; padding: 0.15rem 0.45rem; border: 1px solid var(--borda-controle); border-bottom-width: 2px; border-radius: 6px; background: var(--bg-principal); color: var(--texto-principal); font: inherit; font-size: var(--txt-sm); font-weight: 700; }
