@@ -70,11 +70,13 @@ a { color: var(--cor-destaque-fg); }
 .botao-perigo { background: var(--cor-perigo); border-color: var(--cor-perigo); color: var(--on-perigo); }
 .botao-perigo:hover:not(:disabled) { background: var(--cor-perigo); filter: brightness(1.1); }
 .botao-fantasma { background: transparent; border-color: transparent; color: var(--texto-suave); }
+/* quem não troca de cena vê só o nome dela, sem cara de botão apagado */
+.topo .topo-cena:disabled { background: transparent; border-color: transparent; box-shadow: none; color: var(--texto-secundario); opacity: 1; cursor: default; }
 .botao:disabled, .botao-primario:disabled, .botao-perigo:disabled { background: var(--desab-bg); border-color: var(--borda-suave); color: var(--desab-texto); cursor: not-allowed; filter: none; }
 .botao-ocupado { opacity: 0.7; cursor: progress; }
 
 /* caixa de marcar: a de fábrica tem 13 px, pequena demais para o dedo (o texto ao lado também marca) */
-input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--cor-destaque); }
+input[type="checkbox"] { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--cor-destaque); }
 
 /* ---------- campo de texto ---------- */
 .campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
@@ -240,11 +242,13 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: va
   cursor: pointer;
 }
 .menu-item[aria-current="page"] { color: var(--texto-principal); border-bottom-color: var(--cor-destaque); font-weight: 600; }
-.conteudo { padding: var(--esp-4); display: grid; gap: var(--esp-4); align-content: start; }
+.conteudo { padding: var(--esp-3); display: grid; gap: var(--esp-4); align-content: start; }
 .cartao { background: var(--bg-card); border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: var(--esp-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+/* o espaço entre os itens é o gap do cartão: a margem do parágrafo somava e deixava sobra no fim */
+.cartao > p { margin: 0; }
 .cartao dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-1) var(--esp-4); margin: 0; }
 .cartao dt { color: var(--texto-secundario); }
-.cartao dd { margin: 0; font-family: var(--fonte-mono); }
+.cartao dd { margin: 0; font-variant-numeric: tabular-nums; }
 .linha { display: flex; flex-wrap: wrap; gap: var(--esp-2); align-items: center; }
 .entrada-provisoria { max-width: 360px; margin: 3rem auto; display: grid; gap: var(--esp-4); padding: 0 var(--esp-4); }
 select.seletor, input.entrada-texto {
@@ -288,12 +292,25 @@ input.entrada-texto:focus-visible { outline: 2px solid var(--borda-foco); outlin
 .barra-cheia { display: flex; align-items: center; gap: var(--esp-2); background: var(--bg-nav); border-bottom: 1px solid var(--borda-suave); padding-right: var(--esp-2); }
 .barra-cheia .menu { flex: 1; min-width: 0; border-bottom: 0; padding: 0.15rem var(--esp-2); background: transparent; }
 .barra-cheia-acoes { flex: none; display: flex; align-items: center; gap: var(--esp-2); }
+/* tela cheia no notebook: o menu divide a linha com o resto; mais justo, as doze telas cabem (Sistema e Ajuda sumiam) */
+@media (max-width: 1599px) { .barra-cheia .menu .menu-item { padding-inline: 0.5rem; } .barra-cheia .so-largo { display: none; } }
 .app-cheia > .conteudo { padding: 0.3rem 0.4rem; }
-.app-cheia .tela-mixer > .mixer-topo .resumo-canal { display: none; }
+/* celular: as telas que rolam tinham margem de 6 px e as fixas de 12 px */
+.app-cheia.app-barra:not(.app-fixo) > .conteudo { padding: var(--esp-2) var(--esp-3) var(--esp-3); }
+@media (max-width: 899px), (min-width: 2200px), (max-height: 520px) { .app-cheia .tela-mixer > .mixer-topo .resumo-canal { display: none; } }
 .app-cheia .botao, .app-cheia .aba { min-height: 44px; }
 /* celular deitado: pouca altura, mantém o compacto (o desenho pede 44 px nos demais) */
 @media (orientation: landscape) and (max-height: 520px) { .app-cheia .botao, .app-cheia .aba { min-height: 38px; } }
-@media (max-width: 899px) { .botao-tela-cheia-texto { display: none; } }
+@media (max-width: 1279px) { .botao-tela-cheia-texto { display: none; } }
+/* com o aviso de músico no topo, o "Sair" caía para outra linha: o botão fica só com o ícone (o nome segue no título e no leitor de tela) */
+@media (max-width: 1599px) { .topo:has(.chip-pedidos) .botao-tela-cheia-texto { display: none; } }
+/* Tablet: o topo cabe numa linha só, também com o aviso de demonstração e a música ligados. Quem encolhe é o nome do painel e a cena. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .topo { flex-wrap: nowrap; gap: var(--esp-2); padding-inline: var(--esp-3); }
+  .topo > * { flex: none; }
+  .topo > .topo-marca, .topo > .topo-cena { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topo .botao, .topo .tema-botao { padding-inline: var(--esp-2); }
+}
 @media (max-width: 899px) { .barra-cheia-acoes .etiqueta { display: none; } .barra-cheia { gap: var(--esp-1); } .barra-cheia-acoes { gap: var(--esp-1); } }
 
 /* menu de telas do celular na tela cheia: botão com a tela atual + lista (sem rolagem lateral) */
@@ -332,8 +349,24 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 .menu-compacto-extras { display: none; }
 
 /* Canais protegidos nas cenas */
-.protecao-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: 0.35rem; }
-.protecao-canal { justify-content: center; }
+/* Número da mesa e, embaixo, o nome dado pela pessoa (RotuloComNome) */
+.rotulo-nome { display: grid; min-width: 0; line-height: 1.2; }
+.rotulo-nome-dado { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--txt-xs); font-weight: 500; color: var(--texto-secundario); }
+button[aria-pressed="true"] .rotulo-nome-dado { color: inherit; }
+/* 24 canais em fileiras completas: 12, 8 ou 6 por linha (4 no celular quando há nomes, para o nome caber) */
+.protecao-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35rem; }
+.protecao-canal { display: grid; align-content: center; justify-items: center; gap: 0.1rem; min-width: 0; padding: 0.15rem 0.3rem; font-variant-numeric: tabular-nums; }
+.protecao-canal .canal-grupo-nome { white-space: normal; text-align: center; }
+.protecao-num { display: flex; align-items: center; gap: 0.3rem; }
+.protecao-canal svg { flex: none; }
+.protecao-canal[aria-pressed="false"] svg { opacity: 0.55; }
+@media (max-width: 999px) { .protecao-grade { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (max-width: 599px) {
+  .protecao-grade { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .protecao-grade:has(.canal-grupo-nome) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* na janela (até 940 px) 12 por fileira não deixavam o nome caber */
+@media (min-width: 600px) { .modal .protecao-grade { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 
 /* Copiar para vários canais */
 .copia-grupo { border: 1px solid var(--borda-suave); border-radius: var(--raio-card); padding: var(--esp-2) var(--esp-3); margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }
@@ -390,3 +423,7 @@ button.selo-botao:hover { background: var(--bg-card-hover); }
 }
 /* parte do rótulo que só aparece quando há largura */
 @media (max-width: 599px) { .so-largo { display: none; } }
+@media (max-width: 899px) {
+  .topo .so-largo { display: none; }
+  .menu .menu-item { padding-inline: 0.45rem; }
+}

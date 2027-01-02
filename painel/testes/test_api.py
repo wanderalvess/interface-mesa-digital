@@ -77,6 +77,16 @@ class TestEndpointsRest:
         assert client.post("/api/grupo/nome", json={"tipo": "dca", "grupo": 5, "nome": "x"}).status_code == 400
         assert client.post("/api/grupo/nome", json={"tipo": "aux", "grupo": 1, "nome": "x"}).status_code == 422
 
+    def test_renomear_master_e_lados(self, client):
+        r = client.post("/api/master/nome", json={"master": "  Nave  ", "master_r": "Transmissão"})
+        assert r.json() == {"sucesso": True, "nomes": {"master": "Nave", "master_l": "", "master_r": "Transmissão"}}
+        nomes = client.get("/api/canais").json()
+        assert nomes["master"] == "Nave" and nomes["master_r"] == "Transmissão" and "master_l" not in nomes
+        # até 30 letras; vazio apaga e volta ao padrão
+        assert client.post("/api/master/nome", json={"master_l": "x" * 50}).json()["nomes"]["master_l"] == "x" * 30
+        assert client.post("/api/master/nome", json={}).status_code == 200
+        assert not [k for k in client.get("/api/canais").json() if k.startswith("master")]
+
     def test_renomear_aux_invalido(self, client):
         assert client.post("/api/aux/nome", json={"aux": 0, "nome": "x"}).status_code == 400
         assert client.post("/api/aux/nome", json={"aux": 9, "nome": "x"}).status_code == 400

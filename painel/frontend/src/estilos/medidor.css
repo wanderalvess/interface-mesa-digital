@@ -14,7 +14,7 @@
 .medidor-pico { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--texto-principal); opacity: 0; }
 .medidor-clip { display: block; width: 8px; height: 6px; border-radius: 1px; background: var(--trilha-fader); }
 .medidor-estourou { background: var(--cor-perigo); }
-.medidor-texto { font-family: var(--fonte-mono); font-size: var(--txt-xs); color: var(--texto-secundario); white-space: nowrap; }
+.medidor-texto { font-size: var(--txt-xs); color: var(--texto-secundario); white-space: nowrap; }
 .medidor-deitado { flex-direction: row; width: 100%; }
 .medidor-deitado .medidor-trilha { width: auto; flex: 1; height: 8px; }
 .medidor-deitado .medidor-barra { transform-origin: left; transform: scaleX(0); }

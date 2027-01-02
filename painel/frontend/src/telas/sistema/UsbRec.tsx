@@ -1,17 +1,22 @@
+import { RotuloComNome } from "../../componentes/RotuloComNome";
 import { useState } from "preact/hooks";
 import { Botao } from "../../componentes/Botao";
 import { confirmar } from "../../componentes/Confirmacao";
 import { Modal } from "../../componentes/Modal";
+import { FONTE_REC_L, FONTE_REC_R } from "../../dominio/ids";
 import { palavraLiberada } from "../../dominio/roteamento";
 import { type Rascunho, type TabelaUsb, atalhoMix, diferentesDaFabrica, ehMix, nomeFonte, padraoUsb, pendentes, planejarAplicar, planejarPadrao, rascunhoDe, totalFontes, trilhas, trocar } from "../../dominio/usb";
 import { mostrarAviso } from "../../estado/avisos";
 import { definir } from "../../estado/comandos";
-import { estadoLido, valorDe } from "../../estado/mesa";
+import { estadoLido, nomeDado, nomeDadoDoLado, valorDe } from "../../estado/mesa";
 import { admin, somenteLeitura } from "../../estado/sessao";
 
 const PAUSA_MS = 40;
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const lido = (id: number): number | undefined => valorDe(id).value;
+
+/** Nome dado ao canal ou ao lado da saída que esta fonte leva ("" se não tem). */
+const nomeDaFonte = (f: number): string => (f === FONTE_REC_L ? nomeDadoDoLado("l") : f === FONTE_REC_R ? nomeDadoDoLado("r") : nomeDado(String(f)));
 
 /**
  * USB de gravação (SYSTEM > RECORD da mesa). Só o administrador.
@@ -141,7 +146,7 @@ export function ModalUsbRec({ aoFechar }: { aoFechar: () => void }) {
             <tr>
               <th scope="col">{tabela === "in" ? "Trilha" : "Retorno"}</th>
               {fontes.map((f) => (
-                <th key={f} scope="col">
+                <th key={f} scope="col" title={nomeDaFonte(f) || undefined}>
                   {tabela === "in" ? nomeFonte(f) : f}
                 </th>
               ))}
@@ -152,7 +157,9 @@ export function ModalUsbRec({ aoFechar }: { aoFechar: () => void }) {
               const mudou = pend.includes(n);
               return (
                 <tr key={n} class={mudou ? "usb-mudou" : undefined}>
-                  <th scope="row">REC{n}</th>
+                  <th scope="row">
+                    <RotuloComNome rotulo={`REC${n}`} nome={nomeDaFonte(rascunho[n - 1]!)} />
+                  </th>
                   {fontes.map((f) => {
                     const marcado = rascunho[n - 1] === f;
                     return (
@@ -161,7 +168,7 @@ export function ModalUsbRec({ aoFechar }: { aoFechar: () => void }) {
                           type="button"
                           class={`usb-celula${marcado ? " usb-celula-on" : ""}`}
                           aria-pressed={marcado}
-                          aria-label={tabela === "in" ? `REC${n} grava ${nomeFonte(f)}` : `Retorno REC${n} entra no CH${f}`}
+                          aria-label={(tabela === "in" ? `REC${n} grava ${nomeFonte(f)}` : `Retorno REC${n} entra no CH${f}`) + (nomeDaFonte(f) ? ` (${nomeDaFonte(f)})` : "")}
                           disabled={!editavel}
                           onClick={() => guardar(trocar(tabela, rascunho, n, f))}
                         />

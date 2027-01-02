@@ -4,7 +4,11 @@
 .abas-canais { flex-wrap: nowrap; overflow-x: auto; flex: 1; min-width: 0; }
 .abas-canais-linha { display: flex; align-items: center; gap: 0.4rem; }
 .botao.botao-seta { min-width: 44px; padding: 0; font-size: var(--txt-xl); line-height: 1; color: var(--texto-principal); }
-.abas-canais .aba { min-width: 44px; padding: 0 var(--esp-2); }
+.abas-canais .aba { flex: 1 0 auto; min-width: 44px; padding: 0 var(--esp-2); }
+/* com mouse os números podem ser mais estreitos: os 24 cabem sem rolar na maioria das telas */
+@media (hover: hover) and (pointer: fine) and (min-width: 1280px) { .abas-canais { gap: var(--esp-1); } .abas-canais .aba { min-width: 34px; padding: 0 var(--esp-1); } }
+/* quando não cabem, a ponta esmaece em vez de cortar um número ao meio: avisa que a fileira rola */
+.abas-canais { padding-inline-end: 1rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
 .canal-colunas { display: grid; gap: var(--esp-4); grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 900px) { .canal-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .canal-coluna { display: grid; gap: var(--esp-4); align-content: start; }
@@ -14,9 +18,11 @@
   .canal-volume { position: sticky; top: 0.5rem; z-index: 2; }
 }
 .canal-volume .faixa-fader .fader-vertical .fader { height: 260px; }
-.ajuste { display: grid; gap: 0.15rem; }
-.ajuste-topo { display: flex; justify-content: space-between; gap: var(--esp-2); font-size: var(--txt-sm); }
-.ajuste-valor { font-family: var(--fonte-mono); }
+/* minmax(0, 1fr): o input range tem largura mínima própria e alargava a coluna, cortando o valor à direita (GAIN e PAN) */
+.ajuste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; min-width: 0; }
+.ajuste .fader { min-width: 0; width: 100%; }
+.ajuste-topo { display: flex; justify-content: space-between; gap: var(--esp-2); min-width: 0; font-size: var(--txt-sm); }
+.ajuste-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .linha-passos { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .linha-passos .botao { min-width: 48px; padding: 0 var(--esp-2); }
 /* celular em pé: o rótulo vai para a linha de cima, senão o "+1" caía sozinho na linha de baixo */
@@ -32,11 +38,21 @@
 
 /* ---------- canal: faixa fixa à esquerda e seções em abas (padrão do AX Control), sem rolagem da página ---------- */
 .barra-canal { gap: var(--esp-2) var(--esp-3); }
-.barra-canal h1 { margin: 0; font-size: var(--txt-lg); }
+.barra-canal h1 { min-width: 0; max-width: 22rem; margin: 0; font-size: var(--txt-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-canal > .botao { flex: none; }
+/* celular: voltar, nome (encurta com reticências) e Renomear na mesma linha; os canais embaixo */
+@media (max-width: 699px) and (orientation: portrait) {
+  .barra-canal h1 { flex: 1 1 0; max-width: none; }
+  .barra-canal > .botao { padding-inline: var(--esp-3); }
+  .barra-canal-abas { flex-basis: 100%; }
+}
 .barra-canal-abas { flex: 1 1 320px; min-width: 0; }
 .canal-fixo { flex: 1; min-height: 360px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--esp-3); }
 .canal-fixo > .canal-volume { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; min-height: 0; }
-.canal-volume .faixa-fader { align-items: stretch; min-height: 0; }
+.canal-volume .faixa-fader { align-items: stretch; gap: var(--esp-2); min-height: 0; }
+/* Mutar e Solo dividem a largura do cartão */
+.canal-volume .linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.canal-volume .linha .botao { min-width: 0; padding-inline: var(--esp-1); }
 .canal-volume .faixa-fader .fader-vertical .fader { height: 100%; }
 .canal-volume .medidor-trilha { height: 100%; }
 .canal-secoes { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; min-height: 0; }
@@ -46,6 +62,8 @@
 .canal-secao.ativa { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
 .secao-envios .cartao { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap: var(--esp-5); }
 .secao-envios .cartao > h2 { grid-column: 1 / -1; }
+/* tela larga: sempre aos pares (AUX 1 e 2, MAIN L e R, FX 1 e 2), com faders compridos */
+@media (min-width: 900px) and (min-height: 521px) { .secao-envios .cartao { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--esp-6); } }
 .secao-eq.ativa { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 899px) {
   .canal-fixo { grid-template-columns: minmax(0, 1fr); grid-template-rows: 190px minmax(0, 1fr); }
@@ -90,11 +108,21 @@
 .cartao-resumo-eq .curva-eq { height: clamp(170px, 25vh, 300px); }
 .resumo-abrir { display: grid; gap: var(--esp-1); align-content: center; justify-items: center; background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: center; min-height: var(--altura-min-toque); }
 .resumo-abrir .curva-comp { width: 100%; max-width: 100%; height: clamp(130px, 18vh, 230px); margin: 0; }
-.resumo-numero strong { font-family: var(--fonte-mono); font-size: var(--txt-xl); }
+.resumo-numero strong { font-variant-numeric: tabular-nums; font-size: var(--txt-xl); }
 .previa-area { fill: var(--cor-nivel); opacity: 0.2; }
 .previa-linha { fill: none; stroke: var(--cor-nivel); stroke-width: 2.2; stroke-linejoin: round; }
 .previa-off .previa-area { fill: var(--texto-secundario); opacity: 0.14; }
 .previa-off .previa-linha { stroke: var(--texto-secundario); }
+/* PC e tablet: o resumo ocupa a altura que houver, sem sobra embaixo no PC nem cartão cortado no tablet */
+@media (min-width: 900px) and (min-height: 521px) {
+  .canal-secao.secao-resumo.ativa { height: 100%; min-height: 420px; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .secao-resumo > .so-ver { grid-row: auto; }
+  .canal-secao.secao-resumo.ativa:has(> .so-ver) { grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1fr); }
+  .secao-resumo .cartao-resumo { min-height: 0; padding-block: var(--esp-3); }
+  .cartao-resumo-eq .curva-eq { height: 100%; min-height: 0; }
+  .secao-resumo .resumo-abrir { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  .secao-resumo .resumo-abrir .curva-comp { flex: 1 1 0; min-height: 0; height: auto; }
+}
 /* No celular: gate e compressor lado a lado, o atraso numa linha só */
 @media (max-width: 899px) {
   .canal-secao.secao-resumo.ativa { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
@@ -120,6 +148,7 @@
 /* presets: "Só gate e compressor" não cabia na coluna; as opções quebram para a linha de baixo */
 .abas.abas-segmento.preset-partes { display: flex; flex-wrap: wrap; justify-self: stretch; }
 .preset-partes .aba { flex: 1 1 auto; }
+@media (max-width: 520px) { .abas-segmento.preset-partes .aba { flex: 1 1 auto; padding-inline: var(--esp-2); } }
 
 /* Perfil que vê sem mexer (Voluntário no EQ, no gate e no compressor) */
 .so-ver { grid-column: 1 / -1; margin: 0; padding: var(--esp-2) var(--esp-3); background: var(--sup-controle); border: 1px solid var(--borda-suave); border-radius: var(--raio-btn); }
@@ -137,6 +166,21 @@
 .reducao-linha > .botao { flex: none; min-width: 6rem; }
 .reducao-trilha { height: 8px; border-radius: var(--raio-pill); background: var(--trilha-fader); overflow: hidden; }
 .reducao-trilha > span { display: block; height: 100%; background: var(--cor-eq-curva); transform-origin: left; }
+
+/* Celular e tablet em pé: o fader do canal fica deitado, com a largura da tela de curso, e o medidor embaixo, ao lado de Mutar e Solo.
+   Em pé ele tinha um palmo de curso e a leitura em dB encostava na borda do cartão. Sobra mais altura para as seções. */
+.canal-fixo:has(> .canal-volume-deitado) { grid-template-rows: auto minmax(0, 1fr); }
+.canal-fixo > .canal-volume.canal-volume-deitado { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) var(--esp-3); }
+@media (min-width: 700px) {
+  .canal-fixo > .canal-volume.canal-volume-deitado { grid-template-columns: minmax(0, 1fr) 19rem; grid-template-rows: auto; align-items: center; column-gap: var(--esp-5); }
+  .canal-volume-deitado .linha { flex-direction: row; gap: var(--esp-2); }
+  .canal-volume-deitado .linha .botao { min-width: 0; min-height: 56px; font-size: var(--txt-md); }
+}
+.canal-volume-deitado .faixa-fader { flex-direction: column; gap: var(--esp-1); }
+.canal-volume-deitado .faixa-fader .fader-bloco { height: auto; }
+.canal-volume-deitado .faixa-fader .medidor { height: auto; margin-top: 0; }
+.canal-volume-deitado .medidor-trilha { height: 8px; min-height: 0; }
+.canal-volume-deitado .medidor-clip { width: 6px; height: 8px; }
 
 /* Celular: com a aba Presets são sete; abas um pouco mais justas para não ocupar mais uma linha */
 @media (max-width: 599px) { .canal-secoes > .abas .aba { padding-inline: 0.7rem; } }

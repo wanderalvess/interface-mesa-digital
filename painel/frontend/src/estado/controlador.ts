@@ -1,6 +1,6 @@
 import { computed, effect, signal } from "@preact/signals";
 import { registrarNaoAutorizado, api } from "../api/rest";
-import type { MensagemCliente, MensagemServidor } from "../api/tipos";
+import type { MensagemCliente, MensagemServidor, NomesDoMaster } from "../api/tipos";
 import { tokenAtual } from "../api/token";
 import { ClienteWs, type EstadoWs } from "../api/ws";
 import { estadoDeConexao } from "../dominio/conexao";
@@ -223,6 +223,13 @@ export async function renomearGrupo(tipo: "dca" | "mute", grupo: number, nome: s
   if (cliente instanceof TransporteDireto) return cliente.renomearGrupo(tipo, grupo, nome);
   if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
   await api.renomearGrupo(tipo, grupo, nome);
+}
+
+/** Dá nome à saída principal e a cada lado: no servidor do PC ou, no modo direto, neste aparelho. */
+export async function renomearMaster(novos: NomesDoMaster): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.renomearMaster(novos);
+  if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
+  await api.renomearMaster(novos);
 }
 
 /** A conexão está aberta agora? (Para não mostrar na tela um valor que não vai chegar à mesa.) */

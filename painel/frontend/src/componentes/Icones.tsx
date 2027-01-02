@@ -36,6 +36,13 @@ export const IconeCadeado = (p: Props) => (
   </Base>
 );
 
+export const IconeCadeadoAberto = (p: Props) => (
+  <Base {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 7.6-1.8" />
+  </Base>
+);
+
 export const IconeOlho = (p: Props) => (
   <Base {...p}>
     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

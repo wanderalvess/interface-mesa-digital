@@ -1,5 +1,31 @@
 # Histórico de versões
 
+## Não lançado
+
+- feat(nomes): os nomes dados aos canais, AUX, DCA, grupos de mute e Master aparecem em todo lugar onde só saía o número, no formato "AUX 1 (Bateria)": envios do canal, da Detalhada e de DIGI e FX, medidores da Detalhada, Grupos, Meu retorno, Músicos no celular, gerador de sinal, Fone e solo, Roteamento, USB, usuários e perfis, proteção de canais, visões, cópia para vários canais, cenas, confirmações e avisos. Sem nome, continua só o número. Na Detalhada com 8 canais em tela comum e no DIGI e FX do celular pequeno deitado, o envio fica só com o número, por falta de espaço.
+- feat(registro): o Registro de alterações também traz os nomes, diz o lado da saída ("Master L (Caixas) mutado") e chama os pares de retorno de "AUX 1 e AUX 2".
+- fix(mcp): a consulta do retorno pelo assistente de IA respondia sempre sem canais; agora lê os envios de verdade e traz os nomes.
+- fix(mute): a confirmação do grupo de mute repetia o canal sem nome ("CH 1 (CH 1)").
+- fix(topo): no computador de 1280 a 1600 px, o aviso de músico pedindo retorno não empurra mais o "Sair" para uma segunda linha.
+- feat(saida): dá para dar nome à saída principal (Master) e, se quiser, a cada lado (L e R), em EQ Saída > Renomear (só administrador). O nome aparece no Mixer, no EQ da saída, no Início, nos cortes de microfonia e no gerador de sinal, em todos os aparelhos. Vazio volta a "Master".
+- fix(backup): quem tinha dado nome a um DCA ou grupo de mute não conseguia restaurar os nomes: o painel recusava o arquivo. Agora os nomes de canais, AUX, grupos e Master vão e voltam.
+- feat(mixer): dá para escolher quantos canais ver de cada vez: 4 ou 8 na Detalhada; 4, 8, 12 ou 24 na Geral do PC, no tablet deitado e no celular deitado (no lugar de "Todos" e "Grandes"); 4, 8 ou 12 no tablet em pé; 4 ou 6 no celular em pé. Cada visão guarda a sua escolha no aparelho, e o canal que estava à vista continua na tela. Com 4, os faders e os botões ficam maiores.
+- feat(retornos): a mesma escolha em Retornos e em "Meu retorno": 4, 8, 12 ou 24 canais no PC, 4, 8 ou 12 no tablet e 4 ou 8 no celular. O músico guarda a dele no próprio aparelho, sem mudar a do operador. Com 4, no celular, os canais cabem na tela sem rolar de lado.
+- fix(retornos): no celular pequeno, com o par de AUX linkado, o fader do volume geral subia por cima das abas dos canais; agora tem lugar garantido.
+- fix(retornos): no celular, trocar de grupo abre no primeiro canal dele (o "17–24" abria no canal 21).
+- fix(retornos): no notebook, com os 24 canais, os valores em dB não encostam mais uns nos outros.
+- style(telas): revisão dos encaixes no PC, no tablet e no celular, em pé e deitado: Mixer, Retornos, Canal, EQ, DIGI e FX, Grupos, Cenas, Mídia, Medição, Início e Login. Textos cortados, peças sobrepostas e botões sozinhos na linha foram corrigidos.
+- change(canal): no celular e no tablet em pé, o volume do canal fica deitado, com a largura da tela de curso, e sobra mais altura para as seções.
+- change(mixer): "Detalhada" e "Geral" ficam no alto, junto das ações. Na Geral do PC, com os 24 canais, os nomes aparecem em até duas linhas e a aba DCA some, porque os 4 DCA já estão na tela.
+- change(mixer): o voluntário, na visão Detalhada, tem os botões M e S grandes, no lugar do espaço vazio.
+- change(grupos): nomes dos canais em até duas linhas ("Guitarra Limpa" em vez de "Guitarra Li…").
+- fix(demo): os medidores da demonstração andam. Antes ficavam quase sempre em "Sem sinal".
+- fix(solo): o Solo ligado é âmbar também em Canal e Retornos (estava verde, a cor de ligado e de sinal).
+- fix(mixer): na visão Geral do PC não ficam mais duas abas acesas ao mesmo tempo.
+- fix(medicao): os gráficos ficam nítidos em qualquer tela e as letras não encolhem no celular.
+- fix(login): com o celular deitado, o teclado do PIN aparece inteiro.
+- fix(tela-cheia): no notebook, Sistema e Ajuda voltam a aparecer no menu.
+
 ## 1.24.0 - 2026-12-31
 
 - feat(gate): o gate do canal e do DIGI ganhou gráfico ao vivo no desenho da mesa: limiar "T" para arrastar, som que entra e que sai e aviso de aberto ou fechado. Ainda não conferido na mesa real.

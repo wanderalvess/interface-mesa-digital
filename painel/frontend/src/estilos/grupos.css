@@ -4,12 +4,32 @@
 .grupos-fixo { flex: 1; min-height: 320px; display: grid; grid-template-columns: minmax(320px, 46%) minmax(0, 1fr); gap: var(--esp-3); align-items: stretch; }
 .faixas-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-height: 0; }
 .faixa-grupo { grid-template-rows: auto minmax(0, 1fr) auto; }
-.faixa-titulo { margin: 0; font-size: var(--txt-md); text-align: center; }
+/* a leitura em dB é mais larga que o trilho: centralizada nele, e não empurrada para a direita */
+.faixa-grupo .faixa-fader .fader-valor { width: max-content; align-self: center; justify-self: center; }
+.faixa-titulo { margin: 0; font-size: var(--txt-md); line-height: 1.2; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 599px) { .faixa-titulo { font-size: var(--txt-sm); } }
+/* um nome de duas linhas não desce o fader só daquela faixa: cabeçalho, fader e botões alinhados nas quatro */
+@supports (grid-template-rows: subgrid) {
+  .faixas-grupos { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .faixas-grupos > .faixa-grupo { grid-row: 1 / -1; grid-template-rows: subgrid; }
+}
 .faixa-grupo-acoes { display: grid; gap: 0.3rem; }
 .faixa-grupo-acoes .botao { min-height: 44px; padding: 0 0.3rem; }
 .faixa-grupo-texto { margin: 0; font-size: var(--txt-xs); text-align: center; align-self: center; }
 .grupos-fixo > .cartao { align-content: start; overflow: auto; min-height: 0; }
-.grupos-fixo .grade-canais { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+/* número de colunas que divide os 24 canais em fileiras completas, sem buraco no fim */
+.grupos-fixo .grade-canais { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: minmax(56px, auto); }
+@media (min-width: 900px) and (max-width: 1279px) { .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 699px) and (orientation: portrait) {
+  .grupos-fixo .grade-canais { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tela-grupos > .barra-fixa > .abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; }
+  .tela-grupos > .barra-fixa > .abas .aba { min-width: 0; padding-inline: var(--esp-1); }
+}
+/* título e contagem à esquerda, Renomear à direita, na mesma linha */
+.grupos-fixo > .cartao > .cartao-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--esp-3); }
+.grupos-fixo > .cartao > .cartao-cabecalho > h2 { margin: 0; overflow-wrap: anywhere; }
+.grupos-fixo > .cartao > .cartao-cabecalho > .suave { grid-column: 1; font-size: var(--txt-sm); }
+.grupos-fixo > .cartao > .cartao-cabecalho > .botao { grid-column: 2; grid-row: 1 / span 2; }
 @media (max-width: 899px) { .grupos-fixo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto; } }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -24,7 +44,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .grupos-fixo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; }
-  .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--esp-1); }
+  .grupos-fixo .grade-canais { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: auto; gap: var(--esp-1); }
   .grupos-fixo .canal-grupo { min-height: 34px; font-size: var(--txt-xs); padding: 0; }
 }
 
@@ -33,4 +53,6 @@
 
 /* nome que a pessoa deu ao canal, embaixo do número */
 .canal-grupo { min-width: 0; padding: 0.15rem 0.3rem; }
-.canal-grupo-nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--txt-xs); font-weight: 500; opacity: 0.85; }
+/* até duas linhas: "Guitarra Li…" e "Ministra A…" não diziam qual era o canal */
+.canal-grupo-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; font-size: var(--txt-xs); font-weight: 500; opacity: 0.85; }
+@media (orientation: landscape) and (max-height: 520px) { .canal-grupo-nome { -webkit-line-clamp: 1; } }

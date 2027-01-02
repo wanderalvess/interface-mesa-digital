@@ -13,7 +13,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Mapping, Optional
 
 from painel.servidor.auth import _gravar_json_atomico
 from painel.servidor.protocolo import obter_parametro
@@ -37,27 +37,48 @@ def _db_texto(valor: int) -> str:
     return f"{sinal}{abs(db):.1f} dB".replace(".", ",")
 
 
-def _nome_do_alvo(canal: Any) -> str:
+def com_nome(rotulo: str, chave: str, nomes: Optional[Mapping[str, str]] = None) -> str:
+    """"AUX 1 (Bateria)": o que a mesa chama e o nome dado. Sem nome, ou só com o de fábrica ("Canal 3"), fica "AUX 1"."""
+    nome = str((nomes or {}).get(chave) or "").strip()
+    if not nome or nome.lower() in (rotulo.lower(), f"canal {chave}"):
+        return rotulo
+    return f"{rotulo} ({nome})"
+
+
+def _lado_da_saida(lado: str, nomes: Optional[Mapping[str, str]] = None) -> str:
+    """"Master L (Caixas)"; o lado sem nome próprio usa o nome da saída inteira, como nas telas."""
+    chave = f"master_{lado}" if str((nomes or {}).get(f"master_{lado}") or "").strip() else "master"
+    return com_nome(f"Master {lado.upper()}", chave, nomes)
+
+
+def _nome_do_alvo(canal: Any, nomes: Optional[Mapping[str, str]] = None) -> str:
     if isinstance(canal, int):
-        return f"CH {canal}"
+        return com_nome(f"CH {canal}", str(canal), nomes)
     c = str(canal)
-    if c in ("master", "main_l", "main_r", "master_l", "master_r"):
-        return "Master"
+    if c in ("main_l", "main_r", "master_l", "master_r"):
+        return _lado_da_saida(c[-1], nomes)
+    if c == "master":
+        return com_nome("Master", "master", nomes)
+    if c.startswith("auxpar"):
+        a, b = 2 * int(c[6:]) - 1, 2 * int(c[6:])
+        return f"{com_nome(f'AUX {a}', f'aux{a}', nomes)} e {com_nome(f'AUX {b}', f'aux{b}', nomes)}"
     if c.startswith("auxm"):
-        return f"AUX {c[4:]}"
+        return com_nome(f"AUX {c[4:]}", f"aux{c[4:]}", nomes)
     if c.startswith("dca"):
-        return f"DCA {c[3:]}"
+        return com_nome(f"DCA {c[3:]}", c, nomes)
     if c.startswith("mg"):
-        return f"Grupo de mute {c[2:]}"
+        return com_nome(f"Grupo de mute {c[2:]}", f"mute{c[2:]}", nomes)
     return c.upper()
 
 
-def descrever_parametro(pid: int, valor: int) -> str:
-    """Texto da alteração de um parâmetro: "CH 3 volume −10,0 dB", "CH 3 mutado"..."""
+def descrever_parametro(pid: int, valor: int, nomes: Optional[Mapping[str, str]] = None) -> str:
+    """Texto da alteração de um parâmetro: "CH 3 (Tom 1) volume −10,0 dB", "CH 3 mutado"... `nomes` = nomes dados na hora."""
     p = obter_parametro(pid)
     if p is None:
         return f"parâmetro 0x{pid:04X}"
-    alvo, t = _nome_do_alvo(p.canal), p.tipo
+    alvo, t = _nome_do_alvo(p.canal, nomes), p.tipo
+    if p.canal == "master" and p.nome.endswith(("_FADER_L", "_FADER_R", "_MUTE_L", "_MUTE_R")):
+        alvo = _lado_da_saida(p.nome[-1].lower(), nomes)
     if t in ("fader", "fader_l", "fader_r", "master_fader"):
         return f"{alvo} volume {_db_texto(valor)}"
     if t in ("mute", "mute_l", "mute_r"):
@@ -67,7 +88,7 @@ def descrever_parametro(pid: int, valor: int) -> str:
     if t == "48v":
         return f"{alvo} 48 V {'ligado' if valor else 'desligado'}"
     if t.startswith("aux") and t[3:].isdigit():
-        return f"{alvo} envio para AUX {t[3:]} {_db_texto(valor)}"
+        return f"{alvo} envio para {com_nome(f'AUX {t[3:]}', t, nomes)} {_db_texto(valor)}"
     return f"{alvo} ajuste de {t.replace('_', ' ')}"
 
 

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ids from "../api/gerado/ids-protocolo.json";
 import type { MensagemServidor } from "../api/tipos";
 import type { SocketMesa } from "./cliente";
+import { lerNomes } from "./nomes";
 import { calcularCrc, decodificarQuadro, paraHex, TIPO_ESCRITA, TIPO_MUDANCA } from "./quadros";
 import { nivelDaFonte } from "../dominio/medidores";
 import { byteDoAux, byteDoCanal, medidoresNormalizados, normalizarNivel, TransporteDireto } from "./transporte";
@@ -243,6 +244,10 @@ describe("transporte direto", () => {
     t.renomearAux(2, "Guitarra");
     expect(msgs).toContainEqual({ tipo: "aux_renomeado", aux: 2, nome: "Guitarra" });
     t.renomearAux(2, "");
+    t.renomearMaster({ master: " Nave ", master_l: "", master_r: "Rua" });
+    expect(msgs).toContainEqual({ tipo: "master_renomeado", nomes: { master: "Nave", master_l: "", master_r: "Rua" } });
+    expect(lerNomes()).toEqual({ "3": "Voz", "4": "Canal 4", master: "Nave", master_r: "Rua" }); // guardado e lido de volta
+    t.renomearMaster({ master: "", master_l: "", master_r: "" });
     expect(JSON.parse(localStorage.getItem("nomes_mesa_direta")!)).toEqual({ "3": "Voz", "4": "Canal 4" });
     t.parar();
     msgs = [];

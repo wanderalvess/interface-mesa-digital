@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from painel.servidor import api as api_mod
 from painel.servidor import auditoria as A
 from painel.servidor.api import app, gerenciador_auth
-from painel.servidor.protocolo import obter_id
+from painel.servidor.protocolo import obter_id, obter_id_dca
 
 SENHA = "senha-de-teste-123"
 
@@ -18,8 +18,25 @@ class TestDescricao:
         assert A.descrever_parametro(obter_id(3, "mute"), 0) == "CH 3 mutado"
         assert A.descrever_parametro(obter_id(3, "mute"), 1) == "CH 3 aberto"
         assert A.descrever_parametro(obter_id(3, "aux2"), 1200 | 0x8000) == "CH 3 envio para AUX 2 0,0 dB"
-        assert A.descrever_parametro(obter_id("master", "mute_l"), 0) == "Master mutado"
+        assert A.descrever_parametro(obter_id("master", "mute_l"), 0) == "Master L mutado"
         assert A.descrever_parametro(0xFFFF, 1).startswith("parâmetro 0x")
+
+    def test_textos_com_os_nomes_dados(self):
+        nomes = {"3": "Tom 1", "4": "Canal 4", "aux2": "Baixista", "dca1": "Bateria", "mute2": "Banda", "master": "Nave"}
+        assert A.descrever_parametro(obter_id(3, "mute"), 0, nomes) == "CH 3 (Tom 1) mutado"
+        assert A.descrever_parametro(obter_id(4, "mute"), 0, nomes) == "CH 4 mutado"  # "Canal 4" é o nome de fábrica
+        assert A.descrever_parametro(obter_id(3, "aux2"), 1200, nomes) == "CH 3 (Tom 1) envio para AUX 2 (Baixista) 0,0 dB"
+        assert A.descrever_parametro(1785, 1200, nomes) == "AUX 2 (Baixista) volume 0,0 dB"
+        assert A.descrever_parametro(obter_id_dca(1, "fader"), 1200, nomes) == "DCA 1 (Bateria) volume 0,0 dB"
+        assert A.descrever_parametro(obter_id("master", "mute_l"), 0, nomes) == "Master L (Nave) mutado"  # lado sem nome usa o da saída
+        assert A.descrever_parametro(obter_id("master", "mute_r"), 0, {**nomes, "master_r": "Transmissão"}) == "Master R (Transmissão) mutado"
+        assert A.descrever_parametro(3100, 5, nomes) == "AUX 1 e AUX 2 (Baixista) ajuste de balance envio"  # par de retornos
+
+    def test_comandos_com_os_nomes_dados(self, monkeypatch):
+        monkeypatch.setattr(api_mod, "nomes_canais", {"3": "Tom 1", "dca1": "Bateria", "mute2": "Banda"})
+        assert api_mod._ws_descricao("dca_alternar_canal", {"dca": 1, "canal": 3}) == "DCA 1 (Bateria): CH 3 (Tom 1) adicionado/retirado"
+        assert api_mod._ws_descricao("mute_group_ativar", {"grupo": 2, "ativo": True}) == "Grupo de mute 2 (Banda) ativado"
+        assert api_mod._ws_descricao("48v", {"canal": 5, "ligar": False}) == "CH 5 48 V desligado"
 
 
 class TestGerenciador:

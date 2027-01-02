@@ -2,26 +2,41 @@
 
 /* ---------- retornos: AUX escolhido + faders de envio de todos os canais numa fileira (padrão da mesa e do AX Control) ---------- */
 .retornos-fixo { flex: 1; min-height: 320px; display: flex; gap: var(--esp-2); min-width: 0; }
-.faixa-aux { flex: 0 0 132px; background: var(--bg-card-hover); }
-.faixa-aux-acoes { display: grid; gap: 0.3rem; justify-items: stretch; }
+.faixa-aux { flex: 0 0 132px; grid-template-columns: minmax(0, 1fr); background: var(--bg-card-hover); }
+/* minmax(0, 1fr): sem isto a palavra mais comprida ("Compressor") alargava a coluna e os botões passavam da borda do cartão */
+.faixa-aux-acoes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; justify-items: stretch; min-width: 0; }
 .faixa-aux-acoes .botao { min-height: 44px; padding: 0 0.4rem; font-size: var(--txt-sm); }
 .faixas-envios { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0.3rem; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: visible; }
-.faixa-envio { grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; padding: 0.3rem 0.15rem; }
+.faixa-envio { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 0.3rem 0.15rem; }
+.faixa-envio > *, .faixa-envio .fader-bloco { min-width: 0; }
 .faixa-envio .faixa-cabecalho { min-height: 36px; padding: 0.1rem; }
 .faixa-envio .faixa-nome { font-size: var(--txt-2xs); }
 .faixa-envio .fader-valor { font-size: var(--txt-2xs); min-width: 0; }
 .faixa-envio .botao-pre-pos { align-self: center; justify-self: center; }
 /* botão que abre a lista de músicos; fica à direita e chama a atenção quando alguém está pedindo para entrar */
-.botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: var(--esp-2); }
+.botao-musicos { margin-left: auto; display: inline-flex; align-items: center; gap: var(--esp-2); white-space: nowrap; }
+/* nome comprido de retorno não ocupa a linha toda nem empurra os outros para baixo */
+.tela-retornos > .barra-fixa .aba { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* PC: numa linha só; o nome só encurta quando os 8 juntos não cabem */
+@media (min-width: 1151px) {
+  .tela-retornos > .barra-fixa > .abas:first-of-type { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+  .tela-retornos > .barra-fixa > .abas:first-of-type .aba { flex: 0 1 auto; min-width: 0; max-width: 16rem; }
+}
 .botao.botao-musicos-pedindo { background: var(--cor-aviso-bg); color: var(--cor-aviso-texto); box-shadow: inset 0 0 0 1px var(--cor-aviso-borda); }
 .monitor-pessoal.cartao { padding: 0; border: 0; background: none; box-shadow: none; }
 @media (max-width: 899px) { .faixa-aux { flex-basis: 96px; } }
+/* Tablet e notebook baixo: os botões empilhados embaixo deixavam o fader do retorno com um palmo de curso; agora ficam ao lado dele */
+@media (min-width: 900px) and (max-width: 1150px), (min-width: 900px) and (min-height: 521px) and (max-height: 800px) {
+  .tela-retornos .faixa-aux { flex-basis: 212px; grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: var(--esp-2); }
+  .tela-retornos .faixa-aux > .faixa-cabecalho { grid-column: 1 / -1; }
+  .tela-retornos .faixa-aux > .faixa-aux-acoes { align-content: start; overflow-y: auto; }
+}
 /* faixas estreitas: só o número do canal (o nome fica no balão); com folga, número e nome */
 .faixas-envios { container-type: inline-size; }
 @container (max-width: 1300px) {
   /* nome renomeado na vertical (não some): cabe em faixa estreita e continua legível */
-  .faixa-envio .faixa-nome { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 72px; max-width: none; font-size: var(--txt-2xs); line-height: 1.1; }
-  .faixa-envio .faixa-cabecalho { min-height: 96px; align-content: start; justify-items: center; }
+  .faixa-envio .faixa-nome { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 88px; max-width: none; font-size: var(--txt-2xs); line-height: 1.1; }
+  .faixa-envio .faixa-cabecalho { min-height: 110px; align-content: start; justify-items: center; }
 }
 
 .barra-meu-retorno { justify-content: space-between; }
@@ -35,9 +50,24 @@
   .retornos-fixo { min-height: 230px; }
 }
 
+/* Tablet: os 8 retornos sempre numa linha só, em partes iguais (o AUX 8 caía sozinho para a linha de baixo) */
+@media (min-width: 700px) and (max-width: 1150px) and (min-height: 521px) {
+  .tela-retornos > .barra-fixa > .abas:first-of-type { flex: 1 1 100%; flex-wrap: nowrap; }
+  .tela-retornos > .barra-fixa > .abas:first-of-type .aba { flex: 1 1 0; min-width: 0; padding-inline: var(--esp-2); }
+}
+/* Celular deitado: retornos, bancos e "Músicos" na mesma linha sem cortar; quem encurta são os nomes dos retornos */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tela-retornos > .barra-fixa > .abas:first-of-type { flex: 1 1 0; min-width: 0; }
+  .tela-retornos > .barra-fixa > .abas:first-of-type .aba { flex: 1 1 auto; min-width: 0; max-width: 5.6rem; padding-inline: 0.3rem; }
+  .botao-musicos { flex: none; }
+  .botao-musicos .so-largo { display: none; }
+}
+
 /* Retornos em pé: cada linha de abas rola de lado em vez de quebrar em várias linhas */
 @media (max-width: 699px) {
-  .tela-retornos > .barra-fixa { flex-direction: column; align-items: stretch; gap: 0.3rem; }
+  /* 1ª linha: os retornos; 2ª linha: os bancos de canais e o botão dos músicos */
+  .tela-retornos > .barra-fixa { gap: 0.3rem; }
+  .tela-retornos > .barra-fixa > .abas:first-of-type { flex: 1 1 100%; }
   .tela-retornos > .barra-fixa .abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .tela-retornos > .barra-fixa .abas::-webkit-scrollbar { display: none; }
   .tela-retornos > .barra-fixa .aba { flex: none; }
@@ -75,7 +105,7 @@
     display: flex; gap: 0.35rem; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
     scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--esp-1);
   }
-  .faixa-envio { flex: 0 0 4.1rem; min-width: 4.1rem; scroll-snap-align: start; padding: 0.3rem 0.2rem; }
+  .faixa-envio { flex: 1 0 4.1rem; min-width: 4.1rem; scroll-snap-align: start; padding: 0.3rem 0.2rem; }
   .faixa-envio .faixa-cabecalho { min-height: 96px; }
   .faixa-envio .faixa-num { white-space: nowrap; }
 }
@@ -91,18 +121,27 @@
 .faixa-envio-par { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .balance { display: grid; gap: var(--esp-1); min-width: 0; position: relative; } /* position: o rótulo só-leitor (absolute) fica preso aqui; solto, ele escapava da rolagem das faixas e alargava a página inteira no celular */
 .balance-rotulo { font-size: var(--txt-xs); color: var(--texto-secundario); }
-.balance input[type="range"] { width: 100%; min-width: 0; min-height: var(--altura-min-toque); accent-color: var(--cor-destaque); }
-.balance-valor { font-family: var(--fonte-mono); font-size: var(--txt-xs); text-align: center; color: var(--texto-suave); }
+.balance input[type="range"] { width: 100%; min-width: 0; margin-inline: 0; min-height: var(--altura-min-toque); accent-color: var(--cor-destaque); }
+.balance-valor { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: var(--txt-xs); text-align: center; color: var(--texto-suave); }
 .balance-compacto .balance-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .faixa-aux-acoes .balance-compacto .balance-rotulo { position: static; width: auto; height: auto; clip: auto; }
 .par-linkado { display: grid; gap: var(--esp-1); padding: var(--esp-2); border-radius: var(--raio-md); background: var(--cor-destaque-bg); border: 1px solid var(--cor-destaque-borda); color: var(--cor-destaque-fg); }
 .par-linkado strong { font-size: var(--txt-xs); }
 .par-sem-link { font-size: var(--txt-xs); text-align: center; }
-.solo-automatico { display: flex; align-items: center; gap: var(--esp-1); font-size: var(--txt-xs); color: var(--texto-suave); cursor: pointer; min-height: var(--altura-min-toque); }
+.solo-automatico { display: flex; align-items: center; gap: var(--esp-1); font-size: var(--txt-xs); color: var(--texto-suave); cursor: pointer; min-height: var(--altura-min-toque); line-height: 1.15; }
+.solo-automatico input { flex: none; }
+.solo-automatico span { min-width: 0; }
+@media (max-width: 899px) {
+  .solo-automatico { gap: 3px; font-size: var(--txt-2xs); }
+  .solo-automatico input { width: 18px; height: 18px; }
+}
+@media (min-width: 700px) and (max-width: 899px) { .tela-retornos .faixa-aux { flex-basis: 108px; } }
+/* celular deitado (botões em duas colunas): estes dois ocupam a linha inteira */
+@media (orientation: landscape) and (max-height: 520px) { .faixa-aux-acoes > :is(.solo-automatico, .par-sem-link, .par-linkado) { grid-column: 1 / -1; } }
 
 /* Botão do GEQ do retorno: o nome e a miniatura da curva, para ver de longe se tem EQ e abrir o editor grande. */
-.botao-geq-aux { display: inline-flex; flex-direction: column; align-items: stretch; gap: var(--esp-1); padding-block: 0.4rem; }
-.botao-geq-aux .mini-geq { width: 100%; height: 22px; }
+.faixa-aux-acoes .botao.botao-geq-aux { display: inline-flex; flex-direction: column; align-items: stretch; gap: var(--esp-1); padding-block: 0.4rem; }
+.botao-geq-aux .mini-eq { flex: none; width: 100%; height: 22px; min-height: 0; }
 /* Coluna do retorno é estreita: os nomes dos botões quebram em duas linhas em vez de serem cortados. */
 .faixa-aux-acoes .botao { white-space: normal; line-height: 1.2; text-align: center; }
 
@@ -112,7 +151,7 @@
 /* nas 25 faixas do tablet a coluna tem menos de 44 px: o botão usa a largura da faixa, sem passar por cima da vizinha */
 .faixa-envio .faixa-envio-botoes > button { width: 100%; min-width: 0; padding-inline: 0; font-size: var(--txt-2xs); }
 .botao-tirar-envio { display: grid; align-content: center; justify-items: center; gap: 1px; min-height: 44px; padding-block: 0; border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); background: transparent; color: var(--texto-suave); font: inherit; font-size: var(--txt-xs); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
-.botao-tirar-envio small { font-family: var(--fonte-mono); font-size: var(--txt-2xs); font-weight: 500; letter-spacing: -0.03em; color: inherit; }
+.botao-tirar-envio small { font-variant-numeric: tabular-nums; font-size: var(--txt-2xs); font-weight: 500; letter-spacing: -0.03em; color: inherit; }
 .botao-tirar-envio:disabled { opacity: 0.45; cursor: not-allowed; }
 .botao-tirar-envio.botao-repor-envio { background: var(--texto-principal); border-color: var(--texto-principal); color: var(--bg-principal); }
 .faixa-envio:has(.botao-repor-envio) :is(.faixa-fader, .faixa-cabecalho, .balance) { opacity: 0.45; }
@@ -136,4 +175,106 @@
 }
 
 /* tablet: com os 24 canais lado a lado, "CH 20" quebrava em duas linhas */
-@media (min-width: 900px) and (max-width: 1399px) { .tela-retornos .faixa-envio .faixa-num { white-space: nowrap; font-size: var(--txt-2xs); letter-spacing: -0.03em; } }
+@media (min-width: 900px) and (max-width: 1399px) { .tela-retornos .faixa-envio { padding-inline: 1px; } .tela-retornos .faixa-envio .faixa-envio-botoes > button { letter-spacing: -0.04em; } :is(.tela-retornos, .meu-retorno) .faixa-envio .faixa-num { white-space: nowrap; font-size: var(--txt-2xs); letter-spacing: -0.03em; } }
+
+/* ---------- quantos canais ver de cada vez: 4, 8, 12 ou 24 (a peça é a mesma do Mixer) ---------- */
+.app :is(.tela-retornos, .meu-retorno) .quantos-canais { margin-left: auto; align-items: stretch; }
+.app :is(.tela-retornos, .meu-retorno) .quantos-canais .aba { height: auto; min-height: calc(var(--altura-min-toque) - 2px); } /* 2px: a borda do grupo; fica na altura das abas vizinhas */
+.app :is(.tela-retornos, .meu-retorno) .quantos-canais-rotulo { align-self: center; }
+.tela-retornos .quantos-canais + .botao-musicos { margin-left: 0; }
+.app :is(.tela-retornos, .meu-retorno) .abas-de-canais .aba { scroll-margin-inline: 24px; }
+/* PC: a quantidade fica na linha dos retornos; as abas dos canais, quando existem, na segunda linha */
+@media (min-width: 1151px) { .tela-retornos > .barra-fixa > .abas-de-canais { flex: 1 1 100%; } }
+/* notebook: sem o rótulo, para os nomes dos retornos não encurtarem */
+@media (min-width: 1151px) and (max-width: 1399px) { .tela-retornos :is(.quantos-canais-rotulo, .botao-musicos .so-largo) { display: none; } }
+/* tablet em pé: com 4 por vez são seis abas; sem os textos de apoio, tudo cabe numa linha */
+@media (min-width: 700px) and (max-width: 899px) {
+  .tela-retornos .botao-musicos .so-largo, .app .meu-retorno .quantos-canais-rotulo { display: none; }
+  .app .meu-retorno .abas-de-canais .aba { padding-inline: 0.6rem; }
+}
+/* Meu retorno: o texto do alto cede a largura; as abas e a quantidade não descem de linha */
+.barra-meu-retorno > div:first-child { flex: 1 1 14rem; min-width: 0; }
+.barra-meu-retorno > .abas-de-canais { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; }
+.barra-meu-retorno > .quantos-canais { margin-left: 0; }
+
+/* 4 ou 12 por vez: faixas iguais que enchem a largura; nada fica escondido do lado */
+.app .faixas-envios:is([data-quantos="4"], [data-quantos="12"]) > .faixa-envio { flex: 1 1 0; min-width: 0; max-width: none; }
+/* havendo largura, o nome volta a ficar deitado, em até duas linhas (a 2ª reservada em todos, para os faders alinharem) */
+@container (min-width: 400px) {
+  .faixas-envios[data-quantos="4"] :is(.faixa-nome, .fader-valor) { font-size: var(--txt-sm); }
+  .faixas-envios[data-quantos="4"] .faixa-envio-botoes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 7rem); }
+}
+@container (min-width: 600px) { .app .faixas-envios[data-quantos="4"] .faixa-nome { font-size: var(--txt-md); } }
+@container (min-width: 400px) {
+  .app .faixas-envios[data-quantos="4"] .faixa-nome { writing-mode: horizontal-tb; transform: none; max-height: none; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; height: 2.3em; }
+  .app .faixas-envios[data-quantos="4"] .faixa-cabecalho { min-height: 0; }
+}
+@container (min-width: 700px) {
+  .app .faixas-envios[data-quantos="8"] .faixa-nome { writing-mode: horizontal-tb; transform: none; max-height: none; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; height: 2.3em; }
+  .app .faixas-envios[data-quantos="8"] .faixa-cabecalho { min-height: 0; }
+}
+@container (min-width: 1010px) {
+  .app .faixas-envios[data-quantos="12"] .faixa-nome { writing-mode: horizontal-tb; transform: none; max-height: none; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; height: 2.3em; }
+  .app .faixas-envios[data-quantos="12"] .faixa-cabecalho { min-height: 0; }
+  .app .faixas-envios:is([data-quantos="8"], [data-quantos="12"]) .faixa-nome { font-size: var(--txt-xs); }
+  .app .faixas-envios[data-quantos="8"] .faixa-nome { font-size: var(--txt-sm); }
+  .app .faixas-envios:is([data-quantos="8"], [data-quantos="12"]) .fader-valor { font-size: var(--txt-xs); }
+}
+/* faixa mais estreita que "−10,0 dB": o número em cima e "dB" embaixo; numa linha só, um valor encostava no do vizinho */
+@container (max-width: 1240px) {
+  .app .faixas-envios[data-quantos="24"] .balance-valor { font-size: var(--txt-2xs); letter-spacing: -0.03em; }
+  .app .faixas-envios[data-quantos="24"] .fader-valor { display: block; text-align: center; white-space: normal; word-spacing: 100vw; line-height: 1.1; height: 2.2em; }
+}
+@container (max-width: 299px) {
+  .app .faixas-envios[data-quantos="4"]:has(> :nth-child(5)) .fader-valor { display: block; text-align: center; white-space: normal; word-spacing: 100vw; line-height: 1.1; height: 2.2em; }
+}
+@container (min-width: 1241px) and (max-width: 1400px) { .app .faixas-envios[data-quantos="24"] .fader-valor { letter-spacing: -0.03em; } }
+@media (max-width: 899px) {
+  .app .faixas-envios[data-quantos="12"] .fader-valor { font-size: var(--txt-2xs); letter-spacing: -0.04em; }
+}
+/* nome comprido na vertical não empurra o fader para baixo do dos vizinhos */
+@media (max-width: 899px) and (min-height: 521px) { .faixas-envios .faixa-envio .faixa-cabecalho { min-height: 106px; } }
+/* celular pequeno em pé: as três abas de 8 cabem ao lado da quantidade e do "Músicos" */
+@media (max-width: 379px) {
+  .app .tela-retornos .quantos-canais .aba { min-width: 38px; }
+  .tela-retornos .botao-musicos { padding-inline: var(--esp-2); }
+}
+
+/* celular em pé: as abas dos canais rolam; a quantidade e o "Músicos" ficam parados na ponta */
+@media (max-width: 699px) {
+  .app :is(.tela-retornos, .meu-retorno) .quantos-canais-rotulo { display: none; }
+  .app .tela-retornos > .barra-fixa > .abas-de-canais { flex: 1 1 0; }
+  .barra-meu-retorno > div:first-child { flex: 1 1 100%; }
+  .barra-meu-retorno > .abas-de-canais { flex: 1 1 0; overflow-x: auto; scrollbar-width: none; }
+  .barra-meu-retorno > .abas-de-canais::-webkit-scrollbar { display: none; }
+  .barra-meu-retorno > .abas-de-canais .aba { flex: none; }
+  .app :is(.tela-retornos, .meu-retorno) .abas-de-canais:has(> :nth-child(4)) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+  .app .tela-retornos .abas-de-canais .aba { padding-inline: 0.4rem; }
+  .app .tela-retornos .abas-de-canais { gap: var(--esp-1); }
+  .app .meu-retorno .abas-de-canais .aba { padding-inline: 0.7rem; }
+  .faixas-envios[data-quantos="4"] { gap: var(--esp-1); }
+}
+/* celular deitado: tudo numa linha; as abas dos canais têm largura fixa e rolam, para os retornos não mudarem de tamanho */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app :is(.tela-retornos, .meu-retorno) .quantos-canais { margin-left: 0; }
+  .app :is(.tela-retornos, .meu-retorno) .quantos-canais-rotulo { display: none; }
+  .app :is(.tela-retornos, .meu-retorno) .quantos-canais .aba { min-width: 32px; min-height: 34px; padding-inline: var(--esp-1); }
+  /* os 8 retornos continuam à vista e com o nome: "AUX 5" nunca vira "AU…"; quem encurta é o nome comprido */
+  .app .tela-retornos > .barra-fixa > .abas:first-of-type { gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
+  .app .tela-retornos > .barra-fixa > .abas:first-of-type .aba { flex: 1 0 auto; min-width: 2.7rem; max-width: 4.4rem; padding-inline: 0.25rem; font-size: var(--txt-2xs); }
+  .app .tela-retornos .faixas-envios[data-quantos="4"] .botao-pre-pos { letter-spacing: -0.04em; }
+  .app .tela-retornos > .barra-fixa > .abas-de-canais { flex: 0 0 8.4rem; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
+  .app .tela-retornos > .barra-fixa > .abas-de-canais .aba { flex: none; padding-inline: 0.35rem; }
+  .app .tela-retornos > .barra-fixa > .abas-de-canais:has(> :nth-child(4)) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+}
+
+/* celular pequeno deitado: os 8 retornos não cabem; a fileira rola e a ponta esmaece para mostrar que tem mais */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 800px) {
+  .app .tela-retornos > .barra-fixa > .abas:first-of-type { padding-inline-end: 18px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
+}
+/* celular e tablet em pé: com o par linkado os botões ocupavam a coluna toda e o fader do volume geral subia por cima das abas
+   dos canais. O fader tem altura garantida e, se faltar espaço, quem rola são os botões. */
+@media (max-width: 899px) and (min-height: 521px) {
+  .retornos-fixo > .faixa-aux { grid-template-rows: auto minmax(9rem, 1fr) minmax(0, auto); min-height: 0; }
+  .retornos-fixo > .faixa-aux > .faixa-aux-acoes { min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+}

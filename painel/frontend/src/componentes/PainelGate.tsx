@@ -4,7 +4,7 @@ import { FECHADO_DB, andarGate, depoisDoGate, pontosDoGate, portaAberta } from "
 import { nivelDbDaEntrada } from "../dominio/medidores";
 import { definir } from "../estado/comandos";
 import { assinarMedidores } from "../estado/medidores";
-import { valorDe } from "../estado/mesa";
+import { rotuloDoCanal, valorDe } from "../estado/mesa";
 import { medindoReducao, reducao } from "../estado/reducaoGanho";
 import { useTamanho } from "./useTamanho";
 
@@ -149,7 +149,7 @@ export function PainelGate({ entrada, ids, travado }: Props) {
       <div class="gate-topo">
         <span class="gate-estado" data-estado={situacao}>{TEXTO[situacao]}</span>
         <span class="gate-nivel">
-          {fonte === entrada ? "Som" : `Escutando ${nomeDaEntrada(fonte)}`} <output ref={numero}>—</output>
+          {fonte === entrada ? "Som" : `Escutando ${rotuloDoCanal(fonte)}`} <output ref={numero}>—</output>
         </span>
       </div>
       <svg ref={caixa} class="gate-curva" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Gate ${ligado ? "ligado" : "desligado"}: corta o som abaixo de ${db(limiar)}.`}>

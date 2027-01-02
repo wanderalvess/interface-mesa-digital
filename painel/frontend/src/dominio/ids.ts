@@ -64,18 +64,20 @@ export const ID_LIMPAR_SOLO: number = ids.solo_global.limpar;
 export interface FonteFone {
   grupo: "canais" | "retornos" | "efeitos" | "principal";
   rotulo: string;
+  /** Chave do nome dado pela pessoa ("3", "aux1", "master_l"); sem ela, a fonte não recebe nome. */
+  chave?: string;
   /** IDs de solo que levam o bit 15 da fonte (o primeiro é o que se lê). */
   ids: number[];
 }
 export function fontesFone(): FonteFone[] {
   const f = ids.phones;
   return [
-    ...f.canais.map((par, i) => ({ grupo: "canais" as const, rotulo: `CH ${i + 1}`, ids: par })),
-    ...f.aux.map((par, i) => ({ grupo: "retornos" as const, rotulo: `AUX ${i + 1}`, ids: par })),
+    ...f.canais.map((par, i) => ({ grupo: "canais" as const, rotulo: `CH ${i + 1}`, chave: String(i + 1), ids: par })),
+    ...f.aux.map((par, i) => ({ grupo: "retornos" as const, rotulo: `AUX ${i + 1}`, chave: `aux${i + 1}`, ids: par })),
     ...f.fx.map((par, i) => ({ grupo: "efeitos" as const, rotulo: `FX ${i + 1}`, ids: par })),
     ...f.digi.map((par) => ({ grupo: "efeitos" as const, rotulo: "DIGI", ids: par })),
-    { grupo: "principal" as const, rotulo: "MAIN L", ids: f.main[0]! },
-    { grupo: "principal" as const, rotulo: "MAIN R", ids: f.main[1]! },
+    { grupo: "principal" as const, rotulo: "MAIN L", chave: "master_l", ids: f.main[0]! },
+    { grupo: "principal" as const, rotulo: "MAIN R", chave: "master_r", ids: f.main[1]! },
   ];
 }
 

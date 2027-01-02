@@ -66,12 +66,16 @@ from painel.servidor import atualizador
 from painel.servidor.versao import VERSAO
 from painel.servidor.simulador import SimuladorMesa
 from painel.servidor.protocolo import (
+    BYTE_SATURADO,
+    BYTE_SEM_SINAL,
+    BYTE_ZERO_DB,
     FIRMWARE_ANTIGO,
     COMANDOS_MEDIA,
     ID_MASTER_FADER_L,
     ID_MASTER_MUTE_L,
     ID_MASTER_MUTE_R,
     ID_MASTER_FADER_R,
+    ID_MEDIDOR_MASTER,
     NUM_AUX,
     NUM_DCAS,
     NUM_MUTE_GROUPS,
@@ -343,6 +347,13 @@ class ComandoRenomearGrupo(BaseModel):
     nome: str = Field(max_length=200)
 
 
+class ComandoRenomearMaster(BaseModel):
+    """Nomes da saída principal e de cada lado. Vazio volta ao padrão."""
+    master: str = Field(default="", max_length=200)
+    master_l: str = Field(default="", max_length=200)
+    master_r: str = Field(default="", max_length=200)
+
+
 class Comando48V(BaseModel):
     canal: int
     ligar: bool
@@ -423,6 +434,17 @@ def niveis_demo(t: float) -> Dict[int, int]:
     return {c: max(0, min(240, v)) for c, v in n.items()}
 
 
+def byte_do_nivel_demo(valor: float) -> int:
+    """Converte o nível da demonstração (0..240) no byte do medidor da mesa.
+
+    O byte da mesa é dB + 252 e até 181 conta como "sem sinal". Antes o nível de 0 a 240 ia direto
+    como byte: quase tudo ficava abaixo do piso e os medidores da demonstração pareciam quebrados.
+    Aqui 0 vira −34 dB (barra vazia), 190 (batida forte) fica perto de −2 dB e 240 em +6 dB.
+    """
+    db = -34.0 + 40.0 * max(0.0, min(240.0, float(valor))) / 240.0
+    return max(BYTE_SEM_SINAL, min(BYTE_SATURADO - 1, int(round(BYTE_ZERO_DB + db))))
+
+
 class GerenciadorModoDemo:
     """Gerencia a ativação do Modo Demonstração com simulador embutido."""
 
@@ -500,18 +522,28 @@ class GerenciadorModoDemo:
         self.simulador.estado[ID_MASTER_MUTE_L] = 1
         self.simulador.estado[ID_MASTER_MUTE_R] = 1
 
+    def _aplicar_niveis(self, niveis: Dict[int, int]) -> None:
+        """Escreve os níveis nos medidores da mesa virtual: canais, DIGI e Master (soma dos canais que não estão mutados)."""
+        sim = self.simulador
+        if sim is None:
+            return
+        for canal, valor in niveis.items():
+            sim.definir_nivel_canal(canal, byte_do_nivel_demo(valor))
+        media = byte_do_nivel_demo(sum(niveis.values()) / max(1, len(niveis)))
+        sim.definir_nivel_digi(media, media)
+        abertos = [v for c, v in niveis.items() if sim.estado.get(obter_id(c, "mute"), 1) != 0]
+        # A soma de vários canais fica um pouco acima do mais alto deles.
+        mestre = byte_do_nivel_demo(max(abertos) + 20) if abertos else BYTE_SEM_SINAL
+        sim.definir_medidor_bruto(ID_MEDIDOR_MASTER, (mestre << 8) | mestre)
+
     async def _loop_animacao_medidores(self) -> None:
-        import math
         t = 0.0
         try:
             while self.ativo and self.simulador:
                 await asyncio.sleep(0.1)
                 t += 0.1
                 niveis = niveis_demo(t)
-                for canal, valor in niveis.items():
-                    self.simulador.definir_nivel_canal(canal, valor)
-                vm = min(230, max(40, int(sum(niveis.values()) / max(1, len(niveis)))))
-                self.simulador.definir_nivel_digi(vm, vm)
+                self._aplicar_niveis(niveis)
         except asyncio.CancelledError:
             pass
         except Exception as e:
@@ -577,7 +609,7 @@ def _auditar(token: Optional[str], acao: str, chave: Optional[str] = None) -> No
 
 
 def _auditar_parametro(token: Optional[str], pid: int, valor: int) -> None:
-    _auditar(token, auditoria_mod.descrever_parametro(pid, valor), f"p{pid}")
+    _auditar(token, auditoria_mod.descrever_parametro(pid, valor, nomes_canais), f"p{pid}")
 
 
 def _auditar_tentativa(ip: str) -> None:
@@ -708,6 +740,16 @@ def _ws_negado(token: str, tipo: Any, msg: dict) -> Optional[str]:
     return None
 
 
+def _rotulo_canal(c: int) -> str:
+    """"CH 3 (Tom 1)", para o registro de alterações."""
+    return auditoria_mod.com_nome(f"CH {c}", str(c), nomes_canais)
+
+
+def _rotulo_grupo(tipo: str, k: int) -> str:
+    """"DCA 1 (Bateria)" ou "Grupo de mute 1 (Banda)", para o registro de alterações."""
+    return auditoria_mod.com_nome(f"{'DCA' if tipo == 'dca' else 'Grupo de mute'} {k}", f"{tipo}{k}", nomes_canais)
+
+
 def _ws_descricao(tipo: Any, msg: dict) -> Optional[str]:
     """Texto para o registro de alterações (None = comando que não muda nada ou é anotado no próprio ramo)."""
     canal, dca, grupo = _inteiro(msg.get("canal")), _inteiro(msg.get("dca")), _inteiro(msg.get("grupo"))
@@ -717,23 +759,23 @@ def _ws_descricao(tipo: Any, msg: dict) -> Optional[str]:
     if tipo == "desmutar_tudo":
         return "Desmutar tudo"
     if tipo == "48v" and canal:
-        return f"CH {canal} 48 V {'ligado' if msg.get('ligar') else 'desligado'}"
+        return f"{_rotulo_canal(canal)} 48 V {'ligado' if msg.get('ligar') else 'desligado'}"
     if tipo == "eq_zerar_ganhos":
         return "EQ da saída: ganhos zerados"
     if tipo == "eq_canal_zerar_ganhos" and canal:
-        return f"CH {canal} EQ: ganhos zerados"
+        return f"{_rotulo_canal(canal)} EQ: ganhos zerados"
     if tipo == "dca_alternar_canal" and dca and canal:
-        return f"DCA {dca}: CH {canal} adicionado/retirado"
+        return f"{_rotulo_grupo('dca', dca)}: {_rotulo_canal(canal)} adicionado/retirado"
     if tipo == "dca_limpar" and dca:
-        return f"DCA {dca} esvaziado"
+        return f"{_rotulo_grupo('dca', dca)} esvaziado"
     if tipo == "dca_liga" and dca:
-        return f"DCA {dca} {'ligado' if msg.get('ligado', True) else 'desligado'}"
+        return f"{_rotulo_grupo('dca', dca)} {'ligado' if msg.get('ligado', True) else 'desligado'}"
     if tipo == "mute_group_alternar_canal" and grupo and canal:
-        return f"Grupo de mute {grupo}: CH {canal} adicionado/retirado"
+        return f"{_rotulo_grupo('mute', grupo)}: {_rotulo_canal(canal)} adicionado/retirado"
     if tipo == "mute_group_ativar" and grupo:
-        return f"Grupo de mute {grupo} {'ativado' if msg.get('ativo', True) else 'desativado'}"
+        return f"{_rotulo_grupo('mute', grupo)} {'ativado' if msg.get('ativo', True) else 'desativado'}"
     if tipo == "mute_group_limpar" and grupo:
-        return f"Grupo de mute {grupo} esvaziado"
+        return f"{_rotulo_grupo('mute', grupo)} esvaziado"
     if tipo == "carregar_cena" and nome:
         return f'Cena "{nome}" carregada'
     if tipo == "salvar_cena" and nome:
@@ -1481,6 +1523,24 @@ async def renomear_grupo(cmd: ComandoRenomearGrupo, _token: str = Depends(exigir
     return {"sucesso": True, "grupo_tipo": cmd.tipo, "grupo": cmd.grupo, "nome": nome_limpo}
 
 
+@app.post("/api/master/nome")
+async def renomear_master(cmd: ComandoRenomearMaster, _token: str = Depends(exigir_autenticacao)):
+    """Nomes da saída principal (Master) e dos lados L e R, guardados no painel junto dos nomes de canal. Vazio volta ao padrão."""
+    if not gerenciador_auth.verificar_permissao(_token, "admin"):
+        raise _negar_sem_permissao()
+
+    novos = {chave: nome.strip()[:30] for chave, nome in cmd.model_dump().items()}
+    for chave, nome in novos.items():
+        if nome:
+            nomes_canais[chave] = nome
+        else:
+            nomes_canais.pop(chave, None)
+    salvar_nomes_canais(nomes_canais)
+
+    await manager.broadcast({"tipo": "master_renomeado", "nomes": novos})
+    return {"sucesso": True, "nomes": novos}
+
+
 @app.post("/api/canal/48v")
 async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticacao)):
     """Executa a sequência segura de acionamento ou desligamento do 48V no canal."""
@@ -1505,7 +1565,7 @@ async def controlar_48v(cmd: Comando48V, _token: str = Depends(exigir_autenticac
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    _auditar(_token, f"CH {cmd.canal} 48 V {'ligado' if cmd.ligar else 'desligado'}")
+    _auditar(_token, f"{_rotulo_canal(cmd.canal)} 48 V {'ligado' if cmd.ligar else 'desligado'}")
     return {"sucesso": True, "canal": cmd.canal, "ligar": cmd.ligar}
 
 
@@ -1896,7 +1956,7 @@ async def aplicar_ajustes_canal(canal: int, cmd: ComandoAjustesCanal, _token: st
             status_code=503,
             detail=f"A mesa caiu no meio: {escritos} de {len(pares)} ajustes foram aplicados. {e}",
         )
-    _auditar(_token, f"CH {canal} preset ou cópia aplicada ({escritos} valores)")
+    _auditar(_token, f"{_rotulo_canal(canal)} preset ou cópia aplicada ({escritos} valores)")
     return {"sucesso": True, "canal": canal, "escritos": escritos, "anterior": anterior}
 
 

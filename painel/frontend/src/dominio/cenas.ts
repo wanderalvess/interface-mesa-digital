@@ -24,8 +24,9 @@ export function canais48vDoErro(status: number, corpo: unknown): number[] | null
   return lista.map(Number);
 }
 
-export function textoAviso48v(canais: number[]): string {
-  return `Esta cena liga o 48 V nos canais ${canais.join(", ")}. Só confirme se TODOS são microfones condensador; microfone dinâmico ou de fita pode ser danificado.`;
+/** `canal` dá "3 (Tom 1)": numa trava de segurança o nome mostra na hora se é um condensador. */
+export function textoAviso48v(canais: number[], canal: (c: number) => string = String): string {
+  return `Esta cena liga o 48 V nos canais ${canais.map(canal).join(", ")}. Só confirme se TODOS são microfones condensador; microfone dinâmico ou de fita pode ser danificado.`;
 }
 
 /** Cena lida de um arquivo .json exportado por um painel. Devolve null se o arquivo não é uma cena. */

@@ -7,7 +7,7 @@ vi.mock("../estado/controlador", () => ({ enviar: (mensagem: unknown) => enviarF
 
 import { ConfirmacaoRaiz } from "../componentes/Confirmacao";
 import { idDca, idMuteGroup } from "../dominio/ids";
-import { estadoLido, lerValor, valorDe } from "../estado/mesa";
+import { estadoLido, lerValor, nomes, valorDe } from "../estado/mesa";
 import { limparEstado, logarComo, mesaLida } from "../testes/util";
 import { Grupos } from "./Grupos";
 
@@ -64,11 +64,12 @@ describe("Grupos de mute", () => {
   it("ativar pede confirmação própria e só muta depois do sim", async () => {
     valorDe(idMuteGroup(1, "ativar")).value = 0;
     valorDe(idMuteGroup(1, "mask_baixa")).value = 0b11;
+    nomes.value = { "1": "Bumbo" };
     await abrirMute();
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "Grupo 1: inativo" }));
     const dialogo = await screen.findByRole("dialog", { name: "Ativar grupo de mute 1?" });
-    expect(within(dialogo).getByText(/CH 1 \(CH 1\), CH 2 \(CH 2\)/)).toBeTruthy();
+    expect(within(dialogo).getByText(/CH 1 \(Bumbo\), CH 2\./)).toBeTruthy();
     expect(enviarFalso).not.toHaveBeenCalledWith(expect.objectContaining({ tipo: "definir" }));
 
     await u.click(within(dialogo).getByRole("button", { name: "Cancelar" }));

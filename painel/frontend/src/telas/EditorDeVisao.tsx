@@ -1,3 +1,4 @@
+import { NumeroDoCanal } from "../componentes/NumeroDoCanal";
 import { useState } from "preact/hooks";
 import { Botao } from "../componentes/Botao";
 import { CampoTexto } from "../componentes/CampoTexto";
@@ -14,6 +15,7 @@ export function EditorDeVisao({ visao, canaisLiberados, aoFechar, aoSalvar }: { 
   return (
     <Modal
       aberto
+      larga
       titulo={visao ? `Editar a visão "${visao.nome}"` : "Nova visão do mixer"}
       aoFechar={aoFechar}
       acoes={
@@ -45,8 +47,7 @@ export function EditorDeVisao({ visao, canaisLiberados, aoFechar, aoSalvar }: { 
           const pos = canais.indexOf(c);
           return (
             <button key={c} type="button" class="botao botao-alternar protecao-canal" aria-pressed={pos >= 0} aria-label={`Canal ${c} ${nomeDoCanal(c)}`} onClick={() => setCanais(alternarCanal(canais, c))}>
-              {c}
-              {pos >= 0 && <small class="visao-pos"> · {pos + 1}º</small>}
+              <NumeroDoCanal c={c}>{pos >= 0 && <small class="visao-pos"> · {pos + 1}º</small>}</NumeroDoCanal>
             </button>
           );
         })}

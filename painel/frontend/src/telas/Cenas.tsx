@@ -13,7 +13,7 @@ import { abrirAssistente, assistenteAberto, respostas } from "../estado/assisten
 import { fecharAviso, mostrarAviso } from "../estado/avisos";
 import { fonteCenas } from "../estado/cenasLocal";
 import { modoDireto } from "../estado/modoDireto";
-import { cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
+import { canalNaLista, cenaAtiva, cenas, estadoLido, mesaConectada } from "../estado/mesa";
 import { admin, permissoes } from "../estado/sessao";
 import { AssistenteCena } from "./AssistenteCena";
 import { Macros } from "./Macros";
@@ -84,7 +84,7 @@ function Confirma48v({ cena, canais, aoFechar, aoCarregar }: { cena: string; can
       <p>
         Cena <strong>{cena}</strong>.
       </p>
-      <p>{textoAviso48v(canais)}</p>
+      <p>{textoAviso48v(canais, canalNaLista)}</p>
       <label class="capacidade">
         <input type="checkbox" checked={ok} onChange={(e) => setOk((e.target as HTMLInputElement).checked)} />
         <span>Confirmo que são condensador</span>
@@ -326,7 +326,7 @@ export function Cenas() {
           <p>{modoDireto.value ? "Leva alguns segundos: primeiro mudam os mutes e os ajustes, depois os faders sobem aos poucos." : "Os faders sobem em cerca de 3 s e o resto muda na hora."} Confira se o palco está pronto.</p>
           {protegidos.length > 0 && (
             <p>
-              <strong>{protegidos.length === 1 ? "1 canal protegido fica" : `${protegidos.length} canais protegidos ficam`} como {protegidos.length === 1 ? "está" : "estão"}:</strong> {protegidos.join(", ")}.
+              <strong>{protegidos.length === 1 ? "1 canal protegido fica" : `${protegidos.length} canais protegidos ficam`} como {protegidos.length === 1 ? "está" : "estão"}:</strong> {protegidos.map(canalNaLista).join(", ")}.
             </p>
           )}
         </Modal>

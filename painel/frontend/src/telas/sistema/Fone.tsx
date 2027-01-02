@@ -1,9 +1,10 @@
+import { RotuloComNome } from "../../componentes/RotuloComNome";
 import { Botao } from "../../componentes/Botao";
 import { Modal } from "../../componentes/Modal";
 import { foneEmPre, modoDoValor, soloDaFonteLigado, valorDoModo, type ModoSolo } from "../../dominio/fone";
 import { ID_LIMPAR_SOLO, ID_MODO_SOLO, fontesFone, type FonteFone } from "../../dominio/ids";
 import { definir, definirPrePos } from "../../estado/comandos";
-import { estadoLido, valorDe } from "../../estado/mesa";
+import { estadoLido, nomeDado, nomeDadoDoLado, valorDe } from "../../estado/mesa";
 import { somenteLeitura } from "../../estado/sessao";
 
 const GRUPOS: Array<{ id: FonteFone["grupo"]; titulo: string }> = [
@@ -18,6 +19,10 @@ const emPre = (f: FonteFone): boolean | undefined => {
   const v = valorDe(f.ids[0]!).value;
   return v === undefined ? undefined : foneEmPre(v);
 };
+
+/** O nome dado à fonte ("" se não tem). O lado da saída sem nome usa o da saída inteira. */
+const nomeDaFonte = (f: FonteFone): string => (f.chave === "master_l" ? nomeDadoDoLado("l") : f.chave === "master_r" ? nomeDadoDoLado("r") : f.chave ? nomeDado(f.chave) : "");
+const rotuloDaFonte = (f: FonteFone): string => (nomeDaFonte(f) ? `${f.rotulo} (${nomeDaFonte(f)})` : f.rotulo);
 
 function definirFonteFone(f: FonteFone, pre: boolean): void {
   for (const id of f.ids) definirPrePos(id, pre);
@@ -59,7 +64,7 @@ export function ModalFone({ aoFechar }: { aoFechar: () => void }) {
             Limpar todos os solos
           </Botao>
           <span class="suave" role="status">
-            {ligados.length === 0 ? "Nenhum solo ligado." : `Solo ligado: ${ligados.map((f) => f.rotulo).join(", ")}.`}
+            {ligados.length === 0 ? "Nenhum solo ligado." : `Solo ligado: ${ligados.map(rotuloDaFonte).join(", ")}.`}
           </span>
         </div>
         <p class="suave">Limpar não mexe no PRE/POST do fone.</p>
@@ -95,11 +100,11 @@ export function ModalFone({ aoFechar }: { aoFechar: () => void }) {
                       type="button"
                       class="botao botao-alternar fone-fonte"
                       aria-pressed={pre === true}
-                      aria-label={`${f.rotulo}: ${pre === undefined ? "sem leitura" : pre ? "PRE" : "POST"}`}
+                      aria-label={`${rotuloDaFonte(f)}: ${pre === undefined ? "sem leitura" : pre ? "PRE" : "POST"}`}
                       disabled={travado || pre === undefined}
                       onClick={() => definirFonteFone(f, !pre)}
                     >
-                      <span class="fone-rotulo">{f.rotulo}</span>
+                      <RotuloComNome rotulo={f.rotulo} nome={nomeDaFonte(f)} />
                       <strong>{pre === undefined ? "—" : pre ? "PRE" : "POST"}</strong>
                     </button>
                   );

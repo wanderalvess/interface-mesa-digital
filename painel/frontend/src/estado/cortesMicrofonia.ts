@@ -6,14 +6,14 @@ import { EQ_GANHO_ZERO, GEQ_BANDAS } from "../dominio/eq";
 import { IDS_GEQ_MASTER_ON, idGeqAux, idGeqAuxOn, idGeqMaster } from "../dominio/ids";
 import { definir } from "./comandos";
 import { conexaoAberta } from "./controlador";
-import { estadoLido, ipMesa, lerValor, modoDemo, nomeDoAux, valorDe } from "./mesa";
+import { estadoLido, ipMesa, lerValor, modoDemo, nomeDoAux, nomes, valorDe } from "./mesa";
 import { demoDireto, ipDireto, modoDireto } from "./modoDireto";
 import { usuario } from "./sessao";
 
 /** Onde a microfonia acontece: a saída principal (L e R) ou um AUX de 1 a 8. */
 export type DestinoCorte = "principal" | number;
 
-export const nomeDoDestino = (d: DestinoCorte): string => (d === "principal" ? "Saída principal" : nomeDoAux(d));
+export const nomeDoDestino = (d: DestinoCorte): string => (d === "principal" ? nomes.value.master || "Saída principal" : nomeDoAux(d));
 
 interface LadoGeq {
   /** "L" e "R" na saída principal; vazio nos AUX, que têm um lado só. */

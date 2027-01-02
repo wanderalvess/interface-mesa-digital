@@ -10,6 +10,26 @@ export function tamanhoBanco(largura: number): number {
   return 6;
 }
 
+/** Onde a escolha de "quantos canais ver" vale; cada lugar guarda a sua (quem quer 4 na Detalhada pode querer 24 na Geral). */
+export type LugarNoMixer = "detalhada" | "geral" | "deitado";
+export type LugarDasFaixas = LugarNoMixer | "retornos" | "meu_retorno";
+
+/**
+ * Quantidades que a pessoa pode escolher: só as que deixam a faixa com largura de toque nesta tela e as que fazem diferença
+ * para os canais que ela vê (quem só tem 3 canais não escolhe nada).
+ */
+export function opcoesPorTela(lugar: LugarNoMixer, largura: number, visiveis: number): number[] {
+  const cabem = lugar === "detalhada" ? [4, 8] : largura < 700 ? [4, 6] : lugar === "deitado" || largura >= 1000 ? [4, 8, 12, 24] : [4, 8, 12];
+  const bastam = cabem.findIndex((n) => n >= visiveis);
+  return bastam < 0 ? cabem : cabem.slice(0, bastam + 1);
+}
+
+/** A quantidade que vale: a escolhida, se couber aqui; senão a de fábrica (nunca mais que a maior opção). */
+export function quantosPorTela(escolhida: number | undefined, deFabrica: number, opcoes: number[]): number {
+  if (escolhida !== undefined && opcoes.includes(escolhida)) return escolhida;
+  return Math.min(deFabrica, opcoes[opcoes.length - 1] ?? deFabrica);
+}
+
 /** Canais que aparecem no mixer: admin e "leitura" (só olha) veem todos; os outros, os liberados. */
 export function canaisVisiveis(perms: Permissoes, admin: boolean): number[] {
   const todos = Array.from({ length: CANAIS }, (_, i) => i + 1);

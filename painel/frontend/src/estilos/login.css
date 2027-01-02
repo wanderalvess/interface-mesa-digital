@@ -186,7 +186,7 @@
 @media (orientation: landscape) and (max-height: 520px) { .nota-controle { align-items: center; padding: 0.4rem 0.6rem; font-size: var(--txt-xs); } .nota-controle svg { margin-top: 0; } }
 
 /* Tablet em pé: uma coluna só, com o formulário maior (antes dividia a tela e o formulário ficava com ~400 px) */
-@media (min-width: 600px) and (max-width: 999px) {
+@media (min-width: 600px) and (max-width: 999px) and (min-height: 521px) {
   .login-caixa { width: min(100%, 30rem); gap: 1.1rem; }
   .login-caixa h1 { font-size: var(--txt-2xl); }
   .login-marca-celular { font-size: var(--txt-lg); }

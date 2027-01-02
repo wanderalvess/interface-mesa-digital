@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   auxPermitidos,
-  canaisDoBanco,
+  opcoesDoRetorno,
   retornoDeitadoPadrao,
   textoGanhoComp,
   textoLigado,
@@ -12,11 +12,11 @@ import {
 } from "./retornos";
 
 describe("retornos", () => {
-  it("bancos de canais", () => {
-    expect(canaisDoBanco("1")).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(canaisDoBanco("2")[0]).toBe(9);
-    expect(canaisDoBanco("3").at(-1)).toBe(24);
-    expect(canaisDoBanco("todos")).toHaveLength(24);
+  it("quantos canais dá para ver por vez: só o que cabe ao lado do volume geral", () => {
+    expect(opcoesDoRetorno(1440, false)).toEqual([4, 8, 12, 24]);
+    expect(opcoesDoRetorno(1024, false)).toEqual([4, 8, 12]); // tablet
+    expect(opcoesDoRetorno(390, true)).toEqual([4, 8]); // celular em pé
+    expect(opcoesDoRetorno(844, true)).toEqual([4, 8]); // celular deitado
   });
 
   it("o músico só enxerga o próprio AUX; admin vê os 8; sem retornos não vê nenhum", () => {

@@ -12,7 +12,7 @@ import { canalSelecionado } from "../estado/canal";
 import { abrirAjuda } from "../estado/ajuda";
 import { conexao } from "../estado/controlador";
 import { gruposQueMutam } from "../estado/gruposMute";
-import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, valorDe } from "../estado/mesa";
+import { cenaAtiva, estadoLido, ipMesa, nomeDoCanal, nomeDoMaster, valorDe } from "../estado/mesa";
 import { pedidosPendentes } from "../estado/monitor";
 import { irPara, telasVisiveis } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura, usuario } from "../estado/sessao";
@@ -116,7 +116,7 @@ export function Inicio() {
 
       <section class="inicio-agora" aria-label="Agora na mesa">
         <div class={`inicio-bloco inicio-master inicio-master-${master}`}>
-          <span class="inicio-rotulo">Saída principal (Master)</span>
+          <span class="inicio-rotulo">Saída principal ({nomeDoMaster()})</span>
           <strong class="inicio-valor">{textoMaster}</strong>
           {podeMutarMaster && (
             <Botao class="inicio-botao-grande" variante={master === "mutado" ? "primario" : undefined} onClick={() => definirVarios([ID_MASTER.mute_l, ID_MASTER.mute_r], valorDeMute(master !== "mutado"))}>

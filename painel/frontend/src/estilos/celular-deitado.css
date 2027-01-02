@@ -68,6 +68,14 @@
   .login-caixa > .login-campos { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin-top: 0; gap: var(--esp-2); }
   .login-caixa > .nota-controle { grid-column: 1; font-size: var(--txt-2xs); line-height: 1.3; padding: 0.4rem 0.55rem; }
   .login-caixa > .nota-controle svg { display: none; }
+  /* PIN: teclado inteiro à direita, o resto à esquerda. Antes as teclas de 7 a 0 ficavam fora da tela */
+  .login-caixa > .login-pin { display: contents; }
+  .login-caixa > .login-pin > * { grid-column: 1; }
+  .login-caixa > .login-pin > .pin-teclado { grid-column: 2; grid-row: 1 / span 8; align-self: center; gap: 0.4rem; }
+  .login-pin .pin-tecla { min-height: 50px; }
+  .login-pin .pin-pontos { padding: 0; }
+  .login-pin .login-dica { margin: 0; }
+  .login-caixa > .login-alternativas { grid-column: 1 / -1; }
   .login-caixa > .link { grid-column: 2; grid-row: 4; justify-self: center; min-height: 36px; }
 }
 

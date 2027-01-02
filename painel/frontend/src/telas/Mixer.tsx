@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { canaisDaVisao } from "../dominio/visoes";
 import { podeCriarVisao, visoes } from "../estado/visoes";
 import { EditorDeVisao } from "./EditorDeVisao";
@@ -17,17 +17,18 @@ import { Medidor } from "../componentes/Medidor";
 import { MutesDoMixer } from "../componentes/MutesDoMixer";
 import { LedsDinamica, MiniEq } from "../componentes/MiniEq";
 import { LedCompAux, MiniGeq } from "../componentes/MiniGeq";
+import { QuantosCanais } from "../componentes/QuantosCanais";
 import { auxPermitidos } from "../dominio/retornos";
 import { faderParaDbTexto } from "../dominio/db";
 import { ID_MASTER, idAux, idCanal, idDca, idDigiFader, idDigiMute } from "../dominio/ids";
-import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, panTexto, podeAbrirCanal, podeNoCanalTela, rotuloBanco, tamanhoBanco } from "../dominio/mixer";
+import { bancosDeCanais, canaisVisiveis, ganhoEntradaTexto, opcoesPorTela, panTexto, podeAbrirCanal, podeNoCanalTela, quantosPorTela, rotuloBanco, tamanhoBanco, type LugarNoMixer } from "../dominio/mixer";
 import { podeNoCanal } from "../dominio/permissoes";
 import { registrarMixer } from "../estado/atalhos";
-import { auxSelecionado, canalSelecionado, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
+import { auxSelecionado, canaisPorTela, canalSelecionado, escolherCanaisPorTela, escolherVisaoMixer, silenciouTudo, visaoMixer } from "../estado/canal";
 import { definir } from "../estado/comandos";
 import { enviar } from "../estado/controlador";
 import { masterLigado } from "../estado/linkMaster";
-import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, nomeDoGrupo, valorDe } from "../estado/mesa";
+import { cenaAtiva, estadoLido, nomeDoAux, nomeDoCanal, nomeDoGrupo, nomeDoMaster, nomes, valorDe } from "../estado/mesa";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { seguindo } from "../estado/espelho";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
@@ -41,9 +42,10 @@ const LARGURA_MASTER_AO_LADO = 1280;
 
 const banco = signal("b0");
 
-/** Só para os testes: volta ao primeiro grupo de canais. */
+/** Só para os testes: volta ao primeiro grupo de canais e à quantidade de fábrica. */
 export function reiniciarMixer(): void {
   banco.value = "b0";
+  canaisPorTela.value = {};
 }
 
 function FaixaCanal({ c }: { c: number }) {
@@ -115,18 +117,20 @@ function FaixaMaster({ grande = false }: { grande?: boolean }) {
   const pode = admin.value || permissoes.value.master === true;
   const travado = !pode || !estadoLido.value;
   const junto = masterLigado();
+  const nome = nomeDoMaster();
+  const ladoComNome = Boolean(nomes.value.master_l || nomes.value.master_r);
   return (
-    <aside class={`faixa faixa-master faixa-master-lr${grande ? " faixa-master-grande" : ""}`} aria-label="Saída Master L/R">
+    <aside class={`faixa faixa-master faixa-master-lr${grande ? " faixa-master-grande" : ""}`} aria-label={`Saída ${nome} L/R`}>
       {podeAbrir("eq_saida") ? (
         <button type="button" class="faixa-cabecalho" aria-label="Abrir o equalizador da saída (EQ Master)" onClick={() => irPara("eq_saida")}>
           <span class="faixa-num">SAÍDA · EQ ›</span>
-          <span class="faixa-nome">Master</span>
+          <span class="faixa-nome" title={nome}>{nome}</span>
           <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
         </button>
       ) : (
         <div class="faixa-cabecalho faixa-cabecalho-fixo">
           <span class="faixa-num">SAÍDA</span>
-          <span class="faixa-nome">Master</span>
+          <span class="faixa-nome" title={nome}>{nome}</span>
           <span class="faixa-info" title="LINK L&R da mesa: com ele ligado, L e R andam juntos">{junto ? "L&R ligados" : "L e R soltos"}</span>
         </div>
       )}
@@ -137,18 +141,19 @@ function FaixaMaster({ grande = false }: { grande?: boolean }) {
           return (
             <div class="master-lado" key={lado}>
               <span class="master-letra">{maiusc}</span>
+              {ladoComNome && <span class="master-nome" title={nomes.value[`master_${lado}`]}>{nomes.value[`master_${lado}`]}</span>}
               <div class="faixa-fader">
                 <Fader
                   id={ID_MASTER[`fader_${lado}`]}
                   tambem={junto ? [ID_MASTER[`fader_${outro}`]] : undefined}
-                  rotulo={`Volume Master ${maiusc}`}
+                  rotulo={`Volume ${nomeDoMaster(lado)}`}
                   max={1300}
                   texto={faderParaDbTexto}
                   vertical
                   desabilitado={travado}
                 />
               </div>
-              <BotaoMute ids={junto ? [ID_MASTER.mute_l, ID_MASTER.mute_r] : [ID_MASTER[`mute_${lado}`]]} rotulo={`Mutar Master ${maiusc}`} desabilitado={travado} />
+              <BotaoMute ids={junto ? [ID_MASTER.mute_l, ID_MASTER.mute_r] : [ID_MASTER[`mute_${lado}`]]} rotulo={`Mutar ${nomeDoMaster(lado)}`} desabilitado={travado} />
             </div>
           );
         })}
@@ -171,7 +176,7 @@ function FaixaAux({ k }: { k: number }) {
         }}
       >
         <span class="faixa-num">AUX {k}</span>
-        <span class="faixa-nome">{nomeDoAux(k)}</span>
+        <span class="faixa-nome">{nomeDoAux(k) === `AUX ${k}` ? "Retorno" : nomeDoAux(k)}</span>
         <span class="faixa-dinamica">
           <MiniGeq k={k} />
           <LedCompAux k={k} />
@@ -248,12 +253,17 @@ export function Mixer() {
   const verMaster = podeVerMaster && !masterAoLado;
   const podeSilenciar = eAdmin || perms.mute_groups === true;
   // celular deitado: os 24 canais de uma vez (2 fileiras de 12), pequenos mas tudo à vista, como o app original da mesa
-  const tam = detalhada ? 8 : baixa && largura >= 700 && visaoMixer.value === "geral" ? 24 : tamanhoBanco(largura);
+  const deFabrica = detalhada ? 8 : baixa && largura >= 700 && visaoMixer.value === "geral" ? 24 : tamanhoBanco(largura);
   const visiveis = canaisVisiveis(perms, eAdmin);
+  // quantos canais por vez: a pessoa escolhe (4, 8, 12 ou 24, conforme o que cabe) e a escolha vale para esta visão neste aparelho
+  const lugar: LugarNoMixer = detalhada ? "detalhada" : baixa && largura >= 700 ? "deitado" : "geral";
+  const opcoes = opcoesPorTela(lugar, largura, visiveis.length);
+  const tam = quantosPorTela(canaisPorTela.value[lugar], deFabrica, opcoes);
   const bancos = bancosDeCanais(visiveis, tam);
   const todosLargos = !detalhada && tam >= 24;
   let atual = banco.value;
   if ((atual === "dca" || atual === "digi") && !podeMaster) atual = "b0";
+  if (atual === "dca" && todosLargos) atual = "b0"; // os 4 DCA já estão na grade dos 24 canais
   if (atual === "master" && !verMaster) atual = "b0";
   if (atual === "aux" && auxPermitidos(perms, eAdmin).length === 0) atual = "b0";
   const indice = /^b(\d+)$/.exec(atual) ? Number(atual.slice(1)) : -1;
@@ -266,6 +276,23 @@ export function Mixer() {
   const emMaster = atual === "master" && verMaster;
   const todos = todosLargos && !emAux && !emDigi && !emMaster && !visaoSel;
   const mostrados = visaoSel ? canaisDaVisao(visaoSel, visiveis) : todos ? visiveis : atual === "dca" || atual === "aux" || atual === "digi" || atual === "master" ? [] : (bancos[Number(atual.slice(1))] ?? []);
+
+  /** Troca a quantidade sem perder o lugar: continua à vista o canal escolhido ou, se ele não estava na tela, o primeiro dela. */
+  const escolherQuantos = (n: number) => {
+    const guia = mostrados.includes(canalSelecionado.value) || mostrados.length === 0 ? canalSelecionado.value : (mostrados[0] as number);
+    banco.value = `b${n >= 24 ? 0 : Math.max(0, Math.floor(visiveis.indexOf(guia) / n))}`;
+    escolherCanaisPorTela(lugar, n);
+  };
+  const seletorDeQuantos = <QuantosCanais opcoes={opcoes} atual={visaoSel ? undefined : tam} aoEscolher={escolherQuantos} />;
+
+  // celular em pé: ao lado do "Silenciar tudo"; deitado (ou sem esse botão), na linha das abas, para não gastar outra linha
+  const quantosNoTopo = !baixa || (largura < 700 && podeSilenciar);
+
+  // A fileira de abas rola no celular: a aba aberta (trocada pela quantidade ou pelo teclado) vem para a parte visível.
+  const refAbas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    refAbas.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [atual, tam]);
 
   // Atalhos de teclado: diz o que está à vista e como trocar de banco, na ordem das abas. (Na grade de 24 os DCA já estão na tela.)
   useLayoutEffect(() => {
@@ -312,6 +339,17 @@ export function Mixer() {
         {somenteLeitura.value && <span class="etiqueta">{seguindo.value ? "Só olhando: você está seguindo outro aparelho" : "Só leitura: seu perfil não mexe na mesa"}</span>}
         {visiveis.length > 0 && <ResumoCanal />}
         <span class="mixer-topo-acoes">
+          {largura >= LARGURA_DETALHADA && !baixa && (
+            <span class="abas abas-segmento" role="group" aria-label="Visão do mixer">
+              <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
+                Detalhada
+              </button>
+              <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
+                Geral
+              </button>
+            </span>
+          )}
+          {quantosNoTopo && seletorDeQuantos}
           {visaoSel && <Botao onClick={() => setEditorVisao("editar")}>Editar visão</Botao>}
           {visiveis.length > 0 && podeCriarVisao() && !baixa && <Botao onClick={() => setEditorVisao("nova")}>+ Visão</Botao>}
           {!somenteLeitura.value && <BotaoLimparSolo canais={visiveis.filter((c) => eAdmin || podeNoCanal(perms, c))} desabilitado={!estadoLido.value} />}
@@ -332,9 +370,9 @@ export function Mixer() {
 
       <div class="mixer-linha-abas">
       {(!todos || auxs.length > 0 || verMaster || visoes.value.length > 0) && (
-        <div class="abas" role="tablist" aria-label="Grupo de canais">
+        <div class="abas" role="tablist" aria-label="Grupo de canais" ref={refAbas}>
           {todosLargos && (
-            <button type="button" role="tab" class="aba" aria-selected={!emAux && !visaoSel} onClick={() => (banco.value = "b0")}>
+            <button type="button" role="tab" class="aba" aria-selected={todos} onClick={() => (banco.value = "b0")}>
               Canais 1–24
             </button>
           )}
@@ -355,7 +393,7 @@ export function Mixer() {
           )}
           {verMaster && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "master"} onClick={() => (banco.value = "master")}>
-              MASTER
+              {nomes.value.master || "MASTER"}
             </button>
           )}
           {podeMaster && (
@@ -363,7 +401,7 @@ export function Mixer() {
               DIGI
             </button>
           )}
-          {podeMaster && (
+          {podeMaster && !todosLargos && (
             <button type="button" role="tab" class="aba" aria-selected={atual === "dca"} onClick={() => (banco.value = "dca")}>
               DCA
             </button>
@@ -371,30 +409,11 @@ export function Mixer() {
         </div>
       )}
       {podeSilenciar && !somenteLeitura.value && <MutesDoMixer />}
-      {baixa && largura >= 700 && (
-        <div class="abas abas-segmento" role="group" aria-label="Tamanho dos canais">
-          <button type="button" class="aba" aria-pressed={visaoMixer.value === "geral"} onClick={() => escolherVisaoMixer("geral")}>
-            Todos
-          </button>
-          <button type="button" class="aba" aria-pressed={visaoMixer.value !== "geral"} onClick={() => escolherVisaoMixer("detalhada")}>
-            Grandes
-          </button>
-        </div>
-      )}
-      {largura >= LARGURA_DETALHADA && !baixa && (
-        <div class="abas abas-segmento" role="group" aria-label="Visão do mixer">
-          <button type="button" class="aba" aria-pressed={detalhada} onClick={() => escolherVisaoMixer("detalhada")}>
-            Detalhada
-          </button>
-          <button type="button" class="aba" aria-pressed={!detalhada} onClick={() => escolherVisaoMixer("geral")}>
-            Geral
-          </button>
-        </div>
-      )}
+      {!quantosNoTopo && seletorDeQuantos}
       </div>
 
       <div class="mixer-area">
-        <div class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>
+        <div data-quantos={tam} class={`faixas${detalhada && largura < LARGURA_MASTER_AO_LADO ? " faixas-det-compacta" : ""}${todos ? " faixas-todas" : ""}${emAux ? " faixas-aux" : ""}${!emAux && mostrados.length > 0 && mostrados.length <= 4 ? " faixas-poucas" : ""}${detalhada && atual !== "dca" && !emAux && !emDigi && !emMaster ? " faixas-det" : ""}`} ref={refFaixas}>
           {mostrados.map((c) => (detalhada ? <FaixaDetalhada key={c} c={c} /> : <FaixaCanal key={c} c={c} />))}
           {emMaster && <FaixaMaster grande />}
           {emDigi && <FaixaDigi />}

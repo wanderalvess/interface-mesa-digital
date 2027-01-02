@@ -2,9 +2,9 @@
 // front as MESMAS mensagens que o servidor mandaria (estado_inicial, mudanca, status_conexao, estado_lido,
 // medidores). Assim as telas não sabem a diferença.
 import type { EstadoWs } from "../api/ws";
-import type { MensagemCliente, MensagemServidor, MsgMedidores, ValoresMesa } from "../api/tipos";
+import type { MensagemCliente, MensagemServidor, MsgMedidores, NomesDoMaster, ValoresMesa } from "../api/tipos";
 import { SocketSimulado } from "./simulador";
-import { lerNomes, nomeAux, nomeCanal, nomeGrupo } from "./nomes";
+import { lerNomes, nomeAux, nomeCanal, nomeGrupo, nomesMaster } from "./nomes";
 import { CanalEmMedicaoError, ClienteMesaDireta, type OpcoesClienteMesa } from "./cliente";
 import { comandoDeMidiaValido } from "./quadros";
 import { MOTIVO_FIRMWARE_ANTIGO } from "../dominio/firmware";
@@ -128,7 +128,7 @@ export class TransporteDireto {
   /** Manda um comando à mesa e anota no registro de alterações. Devolve false se não deu (mesa fora ou comando que o modo direto não faz). */
   enviar(msg: MensagemCliente): boolean {
     const ok = this.enviarSemRegistro(msg);
-    if (ok) auditarMensagem(msg, perfilAtivo.peek().nome, Boolean(this.op.demo));
+    if (ok) auditarMensagem(msg, perfilAtivo.peek().nome, Boolean(this.op.demo), lerNomes());
     return ok !== false;
   }
 
@@ -219,6 +219,11 @@ export class TransporteDireto {
   renomearGrupo(tipo: "dca" | "mute", grupo: number, nome: string): void {
     const r = nomeGrupo(tipo, grupo, nome);
     this.op.aoMensagem({ tipo: "grupo_renomeado", grupo_tipo: tipo, grupo, nome: r.nome });
+  }
+
+  /** Dá nome à saída principal e a cada lado neste aparelho; vazio volta ao nome padrão. */
+  renomearMaster(novos: NomesDoMaster): void {
+    this.op.aoMensagem({ tipo: "master_renomeado", nomes: nomesMaster(novos) });
   }
 
   private mudarEstado(novo: EstadoWs): void {

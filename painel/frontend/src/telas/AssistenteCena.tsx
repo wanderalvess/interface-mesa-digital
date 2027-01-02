@@ -35,7 +35,7 @@ import { assistenteAberto, esquecerRespostas, guardarRespostas, respostas } from
 import { mostrarAviso } from "../estado/avisos";
 import { fonteCenas } from "../estado/cenasLocal";
 import { enviar } from "../estado/controlador";
-import { estadoLido, lerValor, mesaConectada, nomeDoAux } from "../estado/mesa";
+import { estadoLido, lerValor, mesaConectada, nomeDado, nomes, rotuloDoAux } from "../estado/mesa";
 import { admin } from "../estado/sessao";
 import { salvarVisualDoCanal } from "../estado/visualCanais";
 
@@ -117,7 +117,7 @@ function PassoCanais({ r, mudar, protegidos }: { r: Respostas; mudar: Mudar; pro
                 return (
                   <option key={c} value={String(c)}>
                     CH {c}
-                    {dono && dono.chave !== f.chave ? ` (${dono.nome})` : ""}
+                    {dono ? (dono.chave !== f.chave ? ` (${dono.nome})` : "") : nomeDado(String(c)) && ` · hoje: ${nomeDado(String(c))}`}
                     {protegidos.includes(c) ? " (cadeado)" : ""}
                   </option>
                 );
@@ -152,7 +152,7 @@ function PassoRetornos({ r, mudar }: { r: Respostas; mudar: Mudar }) {
           <label key={i} class="assistente-campo">
             <span>
               <strong>AUX {i + 1}</strong>
-              {nomeDoAux(i + 1) !== `AUX ${i + 1}` && <small class="suave">{nomeDoAux(i + 1)}</small>}
+              {nomeDado(`aux${i + 1}`) && <small class="suave">{nomeDado(`aux${i + 1}`)}</small>}
             </span>
             <select class="seletor" aria-label={`Quem usa o AUX ${i + 1}`} value={d} onChange={(e) => mudar({ ...r, retornos: destinos.map((x, j) => (j === i ? valorDoSelect(e) : x)) })}>
               <option value="">Não mexer</option>
@@ -274,7 +274,7 @@ function PassoResumo({ r, mudar, cena }: { r: Respostas; mudar: Mudar; cena: Cen
         <ul>
           {cena.retornos.map((x) => (
             <li key={x.aux}>
-              Retorno {nomeDoAux(x.aux)}: {x.rotulo}, começando baixo.
+              {rotuloDoAux(x.aux)}: {x.rotulo}, começando baixo.
             </li>
           ))}
           {cena.grupos.map((g) => (
@@ -316,7 +316,7 @@ export function AssistenteCena({ protegidos, aoSalvar }: { protegidos: number[];
   const total = totalDeFontes(r.quantidades);
   const passo = total === 0 ? 0 : r.passo;
   const ultimo = PASSOS.length - 1;
-  const cena = useMemo(() => (passo === ultimo ? gerarCena(r, { ler: lerValor, protegidos }) : null), [r, passo, protegidos, conectada, lido]);
+  const cena = useMemo(() => (passo === ultimo ? gerarCena(r, { ler: lerValor, protegidos, nome: nomeDado }) : null), [r, passo, protegidos, conectada, lido, nomes.value]);
   const motivo = motivoMesaNaoPronta("salvar", conectada, lido);
 
   const irAoPasso = (p: number) => {
@@ -339,7 +339,7 @@ export function AssistenteCena({ protegidos, aoSalvar }: { protegidos: number[];
     setOcupado(true);
     try {
       // Gera de novo na hora de salvar: a mesa pode ter mudado enquanto a pessoa lia o resumo.
-      const pronta = gerarCena(r, { ler: lerValor, protegidos });
+      const pronta = gerarCena(r, { ler: lerValor, protegidos, nome: nomeDado });
       if (comVisual) {
         const ok = await confirmar({ titulo: "Trocar nomes, ícones e cores?", texto: `${pronta.fontes.length === 1 ? "1 canal recebe" : `${pronta.fontes.length} canais recebem`} nome, ícone e cor novos no app. A mesa não muda.`, confirmar: "Trocar e salvar" });
         if (!ok) return;

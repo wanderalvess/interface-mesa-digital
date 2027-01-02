@@ -280,4 +280,7 @@
   --realce: inset 0 1px 0 rgb(255 255 255 / 0.05);
   --sombra-destaque: 0 6px 16px -6px color-mix(in srgb, var(--cor-destaque) 70%, transparent);
 }
+/* listas, caixas de marcar e barras de rolagem nativas acompanham o tema (as caixas vinham brancas no fundo escuro) */
+:root { color-scheme: dark; }
+[data-tema="claro"] { color-scheme: light; }
 [data-tema="claro"] { --realce: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(16 24 40 / 0.08); }

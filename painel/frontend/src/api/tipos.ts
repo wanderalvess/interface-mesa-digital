@@ -226,6 +226,16 @@ export interface MsgGrupoRenomeado {
   grupo: number;
   nome: string;
 }
+/** Nomes da saída principal e de cada lado; vazio = voltou ao padrão. */
+export interface NomesDoMaster {
+  master: string;
+  master_l: string;
+  master_r: string;
+}
+export interface MsgMasterRenomeado {
+  tipo: "master_renomeado";
+  nomes: NomesDoMaster;
+}
 export interface MsgCenaCarregada {
   tipo: "cena_carregada";
   nome: string;
@@ -279,6 +289,7 @@ export type MensagemServidor =
   | MsgCanalRenomeado
   | MsgAuxRenomeado
   | MsgGrupoRenomeado
+  | MsgMasterRenomeado
   | MsgCenaCarregada
   | MsgCenasAtualizadas
   | MsgComandoMedia

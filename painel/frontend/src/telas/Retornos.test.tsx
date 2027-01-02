@@ -9,6 +9,7 @@ vi.mock("../estado/controlador", () => ({ renomearAux: async (a: number, n: stri
 vi.mock("./MonitorPessoal", () => ({ MonitorPessoal: () => null }));
 
 import { ID_LINK_MAIN, idAux, idBalancePar, idEnvioAux, idPanPar } from "../dominio/ids";
+import { canaisPorTela } from "../estado/canal";
 import { masterLigado } from "../estado/linkMaster";
 import { definirSoloAutomatico } from "../estado/soloAutomatico";
 import { reiniciarComandos } from "../estado/comandos";
@@ -132,6 +133,79 @@ describe("Retornos", () => {
     expect(screen.getByText("+3,0 dB")).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Compressor: desligado" }));
     expect(enviarFalso).toHaveBeenCalledWith({ tipo: "definir", id: idAux(1, "comp_on"), valor: 1 });
+  });
+});
+
+describe("Retornos: quantos canais ver de cada vez", () => {
+  const largura = (px: number) => Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+  const canais = () => screen.getAllByLabelText(/^Envio do CH \d+ para o AUX 1$/).map((e) => Number(/\d+/.exec(e.getAttribute("aria-label") ?? "")?.[0]));
+  const abas = (nome: string) => within(screen.getByRole("tablist", { name: nome })).getAllByRole("tab").map((t) => t.textContent);
+  const quantidade = (n: number) => screen.getByRole("button", { name: `${n} canais por tela` });
+  afterEach(() => largura(1024));
+
+  it("PC: começa com os 24; com 4 aparecem seis grupos de canais, e a escolha fica guardada no aparelho", async () => {
+    largura(1400);
+    logarComo("operador");
+    render(<Retornos />);
+    expect(quantidade(24).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(quantidade(4));
+    expect(canais()).toEqual([1, 2, 3, 4]);
+    expect(abas("Bancos de canais para envio")).toEqual(["1–4", "5–8", "9–12", "13–16", "17–20", "21–24"]);
+    expect(JSON.parse(localStorage.getItem("mixer_por_tela") ?? "{}")).toEqual({ retornos: 4 });
+  });
+
+  it("trocar a quantidade ou o retorno não perde o lugar", async () => {
+    largura(1000);
+    logarComo("operador");
+    render(<Retornos />);
+    await userEvent.click(screen.getByRole("tab", { name: "17–24" }));
+    await userEvent.click(quantidade(4));
+    expect(canais()).toEqual([17, 18, 19, 20]);
+    await userEvent.click(quantidade(12));
+    expect(canais()).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+    await userEvent.click(screen.getByRole("tab", { name: "AUX 2" }));
+    expect(screen.getAllByLabelText(/^Envio do CH \d+ para o AUX 2$/)).toHaveLength(12);
+    expect(screen.getByLabelText("Envio do CH 13 para o AUX 2")).toBeTruthy();
+  });
+
+  it("celular: 4 ou 8; a escolha feita no PC que não cabe aqui não vale", () => {
+    largura(390);
+    canaisPorTela.value = { retornos: 24 };
+    logarComo("operador");
+    render(<Retornos />);
+    expect(canais()).toHaveLength(8);
+    expect(within(screen.getByRole("group", { name: "Canais por tela" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["4", "8"]);
+  });
+
+  it("celular: a fileira que rola de lado abre no primeiro canal do grupo, e ao mudar para 8 no canal que estava à vista", async () => {
+    largura(390);
+    logarComo("operador");
+    const offset = vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+      return 100 + 70 * Array.from(this.parentElement?.children ?? []).indexOf(this); // cada faixa com 70 px
+    });
+    render(<Retornos />);
+    const fileira = screen.getByRole("list", { name: "Envios dos canais para o AUX 1" });
+    fileira.scrollLeft = 300; // a pessoa rolou até o fim
+    await userEvent.click(screen.getByRole("tab", { name: "17–24" }));
+    expect(fileira.scrollLeft).toBe(0);
+    await userEvent.click(quantidade(4));
+    await userEvent.click(screen.getByRole("tab", { name: "21–24" }));
+    await userEvent.click(quantidade(8));
+    expect(canais()).toEqual([17, 18, 19, 20, 21, 22, 23, 24]);
+    expect(fileira.scrollLeft).toBe(280); // canal 21: quatro faixas adiante
+    offset.mockRestore();
+  });
+
+  it("Meu retorno: o músico escolhe a dele, sem mudar a da tela Retornos", async () => {
+    largura(390);
+    logarComo("musico");
+    render(<MeuRetorno />);
+    expect(canais()).toHaveLength(8);
+    await userEvent.click(quantidade(4));
+    expect(canais()).toEqual([1, 2, 3, 4]);
+    await userEvent.click(screen.getByRole("tab", { name: "21–24" }));
+    expect(canais()).toEqual([21, 22, 23, 24]);
+    expect(canaisPorTela.value).toEqual({ meu_retorno: 4 });
   });
 });
 
@@ -320,7 +394,7 @@ describe("Retornos: fase, modo, atraso e limiter do AUX (firmware 1.0.3)", () =>
   it("com o par linkado, a fase e o modo valem para os dois AUX (como o app oficial)", async () => {
     valorDe(ID_LINK_MAIN).value = 1; // AUX1&2
     await abrir();
-    expect(screen.getByText(/AUX 1 e 2 estão linkados/)).toBeTruthy();
+    expect(screen.getByText(/AUX 1 & 2 estão linkados/)).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Fase invertida: não" }));
     expect(escritas()).toEqual(expect.arrayContaining([{ tipo: "definir", id: idAux(1, "fase"), valor: 0 }, { tipo: "definir", id: idAux(2, "fase"), valor: 0 }]));
   });

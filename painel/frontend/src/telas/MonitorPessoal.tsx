@@ -7,6 +7,7 @@ import { mensagemDe, useCarga } from "../componentes/useCarga";
 import { TOTAL_AUX } from "../dominio/retornos";
 import { mostrarAviso } from "../estado/avisos";
 import { pedidosPendentes } from "../estado/monitor";
+import { rotuloDoAux } from "../estado/mesa";
 
 /** Primeiro AUX que ninguém está usando (para sugerir ao aprovar). */
 export function auxSugerido(musicos: Pick<MusicoMonitor, "aux">[]): number {
@@ -30,7 +31,7 @@ function LinhaPedido({ p, musicos, aoMudar }: { p: PedidoMonitor; musicos: Music
     try {
       if (aprovar) await api.monitorAprovar(p.id, aux);
       else await api.monitorRecusar(p.id);
-      mostrarAviso(aprovar ? `${p.nome} entrou no AUX ${aux}.` : `Pedido de ${p.nome} recusado.`, "sucesso");
+      mostrarAviso(aprovar ? `${p.nome} entrou no ${rotuloDoAux(aux)}.` : `Pedido de ${p.nome} recusado.`, "sucesso");
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível responder ao pedido."), "erro");
     } finally {
@@ -52,7 +53,7 @@ function LinhaPedido({ p, musicos, aoMudar }: { p: PedidoMonitor; musicos: Music
         <select id={`aux-${p.id}`} class="seletor" value={aux} onChange={(e) => setAux(Number((e.target as HTMLSelectElement).value))}>
           {Array.from({ length: TOTAL_AUX }, (_, i) => i + 1).map((k) => (
             <option key={k} value={k}>
-              AUX {k}
+              {rotuloDoAux(k)}
               {musicos.some((m) => m.aux === k) ? " (em uso)" : ""}
             </option>
           ))}
@@ -64,7 +65,7 @@ function LinhaPedido({ p, musicos, aoMudar }: { p: PedidoMonitor; musicos: Music
           Recusar
         </Botao>
       </div>
-      {ocupante && <small class="suave">O AUX {aux} já é de {ocupante.nome}: os dois vão mexer na mesma mix.</small>}
+      {ocupante && <small class="suave">O {rotuloDoAux(aux)} já é de {ocupante.nome}: os dois vão mexer na mesma mix.</small>}
     </li>
   );
 }
@@ -96,7 +97,7 @@ export function MonitorPessoal() {
   };
 
   const encerrar = async (m: MusicoMonitor) => {
-    const ok = await confirmar({ titulo: `Encerrar o acesso de ${m.nome}?`, texto: `O celular de ${m.nome} sai do AUX ${m.aux} na hora. A mix do retorno não muda.`, confirmar: "Encerrar acesso", perigo: true });
+    const ok = await confirmar({ titulo: `Encerrar o acesso de ${m.nome}?`, texto: `O celular de ${m.nome} sai do ${rotuloDoAux(m.aux)} na hora. A mix do retorno não muda.`, confirmar: "Encerrar acesso", perigo: true });
     if (!ok) return;
     try {
       await api.monitorEncerrar(m.id);
@@ -144,7 +145,7 @@ export function MonitorPessoal() {
               {dados.musicos.map((m) => (
                 <li key={m.id} class="monitor-linha">
                   <div>
-                    <strong>{m.nome}</strong> <span class="etiqueta">AUX {m.aux}</span>
+                    <strong>{m.nome}</strong> <span class="etiqueta">{rotuloDoAux(m.aux)}</span>
                     <small class="suave"> · desde {new Date(m.desde * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
                   </div>
                   <Botao variante="perigo" onClick={() => void encerrar(m)}>

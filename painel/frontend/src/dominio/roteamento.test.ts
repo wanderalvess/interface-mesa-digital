@@ -116,8 +116,8 @@ describe("Roteamento: avisos e trava", () => {
     expect(palavraLiberada("")).toBe(false);
   });
   it("resumo em português claro", () => {
-    expect(resumoDaTroca("entrada", 1, 2)).toBe("CH1 passa a vir do conector 2");
-    expect(resumoDaTroca("entrada", 1, 0)).toBe("CH1 sem entrada");
+    expect(resumoDaTroca("entrada", 1, 2)).toBe("CH 1 passa a vir do conector 2");
+    expect(resumoDaTroca("entrada", 1, 0)).toBe("CH 1 sem entrada");
     expect(resumoDaTroca("saida", 2, 1)).toBe("Saída física 2 passa a levar o AUX 1");
     expect(resumoDaTroca("saida", 2, 0)).toBe("Saída física 2 sem sinal");
   });

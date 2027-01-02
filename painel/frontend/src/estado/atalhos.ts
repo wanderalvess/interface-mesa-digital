@@ -7,7 +7,7 @@ import { abrirAjuda } from "./ajuda";
 import { mostrarAviso } from "./avisos";
 import { canalSelecionado } from "./canal";
 import { definir, valorDeMute } from "./comandos";
-import { estadoLido, lerValor, nomeDoCanal } from "./mesa";
+import { estadoLido, lerValor, rotuloDoCanal } from "./mesa";
 import { irPara, telaAtual, telasVisiveis } from "./roteador";
 import { admin, permissoes, somenteLeitura, usuario } from "./sessao";
 
@@ -82,8 +82,7 @@ function mutar(): boolean {
   const mutado = mute === 0; // na mesa, 0 = mutado
   definir(idCanal(c, "mute"), valorDeMute(!mutado));
   if (lerValor(idCanal(c, "mute")) === mute) return true; // sem conexão: o aviso já apareceu
-  const nome = nomeDoCanal(c);
-  mostrarAviso(`${nome === `CH ${c}` ? nome : `CH ${c} (${nome})`}: ${mutado ? "aberto" : "mutado"}`, mutado ? "sucesso" : "aviso", 2500);
+  mostrarAviso(`${rotuloDoCanal(c)}: ${mutado ? "aberto" : "mutado"}`, mutado ? "sucesso" : "aviso", 2500);
   return true;
 }
 

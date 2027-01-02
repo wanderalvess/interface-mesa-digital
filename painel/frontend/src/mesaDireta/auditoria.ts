@@ -4,6 +4,7 @@ import { signal } from "@preact/signals";
 import type { MensagemCliente } from "../api/tipos";
 import ids from "../api/gerado/ids-protocolo.json";
 import { faderParaDbTexto } from "../dominio/db";
+import { nomeEm, rotuloEm, type Nomes } from "../dominio/nomes";
 
 export interface Registro {
   /** Quando (milissegundos desde 1970). */
@@ -66,6 +67,8 @@ export function limparRegistros(): void {
 
 interface Desc {
   quem: string;
+  /** Chave do nome dado pela pessoa ("3", "aux1", "dca1", "master"); vazia = não tem nome. */
+  nome: string;
   campo: string;
 }
 
@@ -73,46 +76,54 @@ let indice: Map<number, Desc> | null = null;
 
 function montarIndice(): Map<number, Desc> {
   const m = new Map<number, Desc>();
-  const lista = (nome: string, rotulo: (i: number) => string, grupo: Record<string, unknown>, prefixo = ""): void => {
+  const lista = (nome: (i: number) => string, rotulo: (i: number) => string, grupo: Record<string, unknown>): void => {
     for (const [campo, valores] of Object.entries(grupo)) {
       if (!Array.isArray(valores)) continue;
       valores.forEach((id, i) => {
-        if (typeof id === "number") m.set(id, { quem: rotulo(i), campo: prefixo + campo });
+        if (typeof id === "number") m.set(id, { quem: rotulo(i), nome: nome(i), campo });
       });
     }
-    void nome;
   };
   const g = ids as unknown as Record<string, Record<string, unknown>>;
-  lista("canal", (i) => `CH ${i + 1}`, g.canal!);
-  lista("aux", (i) => `AUX ${i + 1}`, g.aux!);
-  lista("dca", (i) => `DCA ${i + 1}`, g.dca!);
-  lista("digi", (i) => (i === 0 ? "DIGI L" : "DIGI R"), g.digi!);
-  lista("fx", (i) => `FX${i + 1}`, g.fx!);
-  for (const [campo, id] of Object.entries(g.master!)) if (typeof id === "number") m.set(id, { quem: "Master", campo });
+  lista((i) => String(i + 1), (i) => `CH ${i + 1}`, g.canal!);
+  lista((i) => `aux${i + 1}`, (i) => `AUX ${i + 1}`, g.aux!);
+  lista((i) => `dca${i + 1}`, (i) => `DCA ${i + 1}`, g.dca!);
+  lista(() => "", (i) => (i === 0 ? "DIGI L" : "DIGI R"), g.digi!);
+  lista(() => "", (i) => `FX${i + 1}`, g.fx!);
+  for (const [campo, id] of Object.entries(g.master!)) {
+    const lado = campo.slice(-1); // "fader_l", "mute_r"
+    if (typeof id === "number") m.set(id, { quem: `Master ${lado.toUpperCase()}`, nome: `master_${lado}`, campo });
+  }
   return m;
 }
 
-/** Texto da alteração de um parâmetro: "CH 3 volume −10,0 dB", "CH 3 mutado"... Parâmetro desconhecido: null. */
-export function descreverAlteracao(id: number, valor: number): { texto: string; chave: string } | null {
+/** Texto da alteração de um parâmetro: "CH 3 (Tom 1) volume −10,0 dB", "CH 3 mutado"... Parâmetro desconhecido: null. */
+export function descreverAlteracao(id: number, valor: number, nomes: Nomes = {}): { texto: string; chave: string } | null {
   indice ??= montarIndice();
-  const d = indice.get(id);
-  if (!d) return null;
+  const achado = indice.get(id);
+  if (!achado) return null;
+  // o lado da saída sem nome próprio usa o da saída inteira, como nas telas
+  const chaveDoNome = achado.nome.startsWith("master_") && !nomeEm(nomes, achado.nome) ? "master" : achado.nome;
+  const d = { ...achado, quem: rotuloEm(nomes, achado.quem, chaveDoNome) };
   const chave = String(id);
   const c = d.campo;
   if (c === "fader" || c === "master_fader" || c === "fader_l" || c === "fader_r") return { texto: `${d.quem} volume ${faderParaDbTexto(valor)}`, chave };
   if (c === "mute" || c === "mute_l" || c === "mute_r") return { texto: `${d.quem} ${valor === 0 ? "mutado" : "aberto"}`, chave };
   if (c === "solo") return { texto: `${d.quem} solo ${valor ? "ligado" : "desligado"}`, chave };
   if (c === "48v") return { texto: `${d.quem} 48 V ${valor ? "ligado" : "desligado"}`, chave };
-  if (/^aux\d$/.test(c)) return { texto: `${d.quem} envio ${c.toUpperCase().replace("AUX", "AUX ")}`, chave };
+  if (/^aux\d$/.test(c)) return { texto: `${d.quem} envio para ${rotuloEm(nomes, c.toUpperCase().replace("AUX", "AUX "), c)}`, chave };
   return { texto: `${d.quem} ajuste de ${c.replace(/_/g, " ")}`, chave };
 }
 
-/** Anota o que uma mensagem de comando faz (as que não mudam nada, como "tela_ativa", são ignoradas). */
-export function auditarMensagem(msg: MensagemCliente, quem: string, demo: boolean): void {
+/** Anota o que uma mensagem de comando faz, com os nomes dados até ali (as que não mudam nada, como "tela_ativa", são ignoradas). */
+export function auditarMensagem(msg: MensagemCliente, quem: string, demo: boolean, nomes: Nomes = {}): void {
+  const canal = (c: number) => rotuloEm(nomes, `CH ${c}`, String(c));
+  const dca = (k: number) => rotuloEm(nomes, `DCA ${k}`, `dca${k}`);
+  const grupo = (k: number) => rotuloEm(nomes, `Grupo de mute ${k}`, `mute${k}`);
   const marca = demo ? " (demonstração)" : "";
   switch (msg.tipo) {
     case "definir": {
-      const d = descreverAlteracao(msg.id, msg.valor);
+      const d = descreverAlteracao(msg.id, msg.valor, nomes);
       registrar(`${d?.texto ?? `parâmetro 0x${msg.id.toString(16)}`}${marca}`, quem, d?.chave ?? String(msg.id));
       return;
     }
@@ -123,19 +134,19 @@ export function auditarMensagem(msg: MensagemCliente, quem: string, demo: boolea
       registrar(`Desmutar tudo${marca}`, quem);
       return;
     case "eq_canal_zerar_ganhos":
-      registrar(`CH ${msg.canal} EQ: ganhos zerados${marca}`, quem);
+      registrar(`${canal(msg.canal)} EQ: ganhos zerados${marca}`, quem);
       return;
     case "dca_alternar_canal":
-      registrar(`DCA ${msg.dca}: CH ${msg.canal} adicionado/retirado${marca}`, quem);
+      registrar(`${dca(msg.dca)}: ${canal(msg.canal)} adicionado/retirado${marca}`, quem);
       return;
     case "dca_limpar":
-      registrar(`DCA ${msg.dca} esvaziado${marca}`, quem);
+      registrar(`${dca(msg.dca)} esvaziado${marca}`, quem);
       return;
     case "mute_group_alternar_canal":
-      registrar(`Grupo de mute ${msg.grupo}: CH ${msg.canal} adicionado/retirado${marca}`, quem);
+      registrar(`${grupo(msg.grupo)}: ${canal(msg.canal)} adicionado/retirado${marca}`, quem);
       return;
     case "mute_group_limpar":
-      registrar(`Grupo de mute ${msg.grupo} esvaziado${marca}`, quem);
+      registrar(`${grupo(msg.grupo)} esvaziado${marca}`, quem);
       return;
     case "renomear_canal":
       registrar(`CH ${msg.canal} renomeado para "${msg.nome}"${marca}`, quem);

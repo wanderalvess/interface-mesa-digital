@@ -82,7 +82,7 @@ export function Fader({ id, tambem, rotulo, max, texto, mascaraPre = false, vert
           ))}
         </span>
       </span>
-      <output class="fader-valor">{lido ? texto(valor) : "—"}</output>
+      <output class="fader-valor">{lido ? texto(valor).replace("< ", "<\u202f") : "—"}</output>
     </div>
   );
 }

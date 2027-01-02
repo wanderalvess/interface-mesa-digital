@@ -1,3 +1,4 @@
+import { RotuloComNome } from "../componentes/RotuloComNome";
 import { AbasCanais } from "../componentes/AbasCanais";
 import { useState } from "preact/hooks";
 import { Ajuste, Interruptor } from "../componentes/Ajuste";
@@ -10,6 +11,7 @@ import { ratioDaMesa } from "../dominio/compressor";
 import { CampoTexto } from "../componentes/CampoTexto";
 import { Fader } from "../componentes/Fader";
 import { Medidor } from "../componentes/Medidor";
+import { useLargura } from "../componentes/useLargura";
 import { MedidorReducao, usePedirReducao } from "../componentes/MedidorReducao";
 import { Modal } from "../componentes/Modal";
 import { SoVer } from "../componentes/SoVer";
@@ -33,7 +35,7 @@ import { ajustesCopiados, canalSelecionado, secaoCanal } from "../estado/canal";
 import { definir, valorDeMute } from "../estado/comandos";
 import { canal48v, enviar } from "../estado/controlador";
 import { mudoPeloGrupo } from "../estado/gruposMute";
-import { estadoLido, lerValor, nomeDoCanal, nomes, valorDe } from "../estado/mesa";
+import { canalNaLista, estadoLido, lerValor, nomeDado, nomeDadoDoLado, nomeDoCanal, nomes, rotuloDoCanal, valorDe } from "../estado/mesa";
 import { desfazerNeutro, podeDesfazerNeutro, situacaoDoNeutro, voltarAoNeutro } from "../estado/neutro";
 import { irPara, podeAbrir } from "../estado/roteador";
 import { admin, permissoes, somenteLeitura } from "../estado/sessao";
@@ -60,9 +62,9 @@ export function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }
   const ligar = async () => {
     setOcupado(true);
     try {
-      mostrarAviso(`Ligando 48 V no CH ${c} com segurança… o canal fica mutado por um instante.`, "info", 4000);
+      mostrarAviso(`Ligando 48 V no ${rotuloDoCanal(c)} com segurança… o canal fica mutado por um instante.`, "info", 4000);
       await canal48v(c, true, true);
-      mostrarAviso(`48 V ligado no CH ${c}.`, "sucesso");
+      mostrarAviso(`48 V ligado no ${rotuloDoCanal(c)}.`, "sucesso");
       aoFechar();
     } catch (e) {
       mostrarAviso(mensagemDe(e, "Não foi possível ligar o 48 V."), "erro");
@@ -73,7 +75,7 @@ export function Confirma48v({ c, aoFechar }: { c: number; aoFechar: () => void }
   return (
     <Modal
       aberto
-      titulo={`Ligar 48 V no canal ${c}?`}
+      titulo={`Ligar 48 V no canal ${canalNaLista(c)}?`}
       aoFechar={aoFechar}
       fecharAoClicarFora={false}
       acoes={
@@ -167,9 +169,9 @@ function Renomear({ c, aoFechar }: { c: number; aoFechar: () => void }) {
 /** Desliga o 48 V pela rota segura do servidor (o canal fica mutado por um instante para evitar estalo). */
 export async function desligar48v(c: number): Promise<void> {
   try {
-    mostrarAviso(`Desligando 48 V no CH ${c}… o canal fica mutado por um instante para evitar estalo.`, "info", 4000);
+    mostrarAviso(`Desligando 48 V no ${rotuloDoCanal(c)}… o canal fica mutado por um instante para evitar estalo.`, "info", 4000);
     await canal48v(c, false, false);
-    mostrarAviso(`48 V desligado no CH ${c}.`, "sucesso");
+    mostrarAviso(`48 V desligado no ${rotuloDoCanal(c)}.`, "sucesso");
   } catch (e) {
     mostrarAviso(mensagemDe(e, "Não foi possível desligar o 48 V."), "erro");
   }
@@ -263,7 +265,7 @@ function SeletorSidechain({ c, tipo, rotulo, travado }: { c: number; travado: bo
         <option value="0">Próprio canal</option>
         {Array.from({ length: 24 }, (_, i) => i + 1).map((n) => (
           <option key={n} value={String(n)} disabled={n === c}>
-            CH {n} · {nomeDoCanal(n)}
+            {rotuloDoCanal(n)}
           </option>
         ))}
         <option value="25">DIGI</option>
@@ -413,22 +415,22 @@ function atrasoParaMsTextoLivre(v: number): string {
 
 function Envios({ c, pode }: { c: number; pode: PodeNoCanal }) {
   const lido = estadoLido.value;
-  const linhas: Array<{ id: number; nome: string; max: number }> = [];
-  for (let k = 1; k <= 8; k++) if (pode.aux(k)) linhas.push({ id: idEnvioAux(c, k), nome: `AUX ${k}`, max: 1200 });
+  const linhas: Array<{ id: number; nome: string; dado: string; max: number }> = [];
+  for (let k = 1; k <= 8; k++) if (pode.aux(k)) linhas.push({ id: idEnvioAux(c, k), nome: `AUX ${k}`, dado: nomeDado(`aux${k}`), max: 1200 });
   if (pode.ajustes) {
-    linhas.push({ id: idCanal(c, "main_l"), nome: "MAIN L", max: 1200 });
-    linhas.push({ id: idCanal(c, "main_r"), nome: "MAIN R", max: 1200 });
-    linhas.push({ id: idCanal(c, "fx1"), nome: "FX 1", max: 1200 });
-    linhas.push({ id: idCanal(c, "fx2"), nome: "FX 2", max: 1200 });
+    linhas.push({ id: idCanal(c, "main_l"), nome: "MAIN L", dado: nomeDadoDoLado("l"), max: 1200 });
+    linhas.push({ id: idCanal(c, "main_r"), nome: "MAIN R", dado: nomeDadoDoLado("r"), max: 1200 });
+    linhas.push({ id: idCanal(c, "fx1"), nome: "FX 1", dado: "", max: 1200 });
+    linhas.push({ id: idCanal(c, "fx2"), nome: "FX 2", dado: "", max: 1200 });
   }
   if (linhas.length === 0) return null;
   return (
-    <section class="cartao">
+    <section class={`cartao${linhas.some((l) => l.dado) ? " envios-com-nome" : ""}`}>
       <h2>Envios deste canal</h2>
       {linhas.map((l) => (
         <div key={l.nome} class="linha-fader">
-          <span>{l.nome}</span>
-          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}`} max={l.max} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
+          <RotuloComNome rotulo={l.nome} nome={l.dado} />
+          <Fader id={l.id} rotulo={`Envio do CH ${c} para ${l.nome}${l.dado ? ` (${l.dado})` : ""}`} max={l.max} mascaraPre texto={envioParaDbTexto} desabilitado={!lido} />
           <BotaoPrePos id={l.id} desabilitado={!lido} />
         </div>
       ))}
@@ -460,7 +462,7 @@ function Grupos({ c, pode }: { c: number; pode: PodeNoCanal }) {
           valorDe(idA).value = nova.alta;
         }}
       >
-        {tipo === "dca" ? `DCA ${k}` : `Mute ${k}`}
+        <RotuloComNome rotulo={tipo === "dca" ? `DCA ${k}` : `Mute ${k}`} nome={nomeDado(tipo === "dca" ? `dca${k}` : `mute${k}`)} />
       </button>
     );
   };
@@ -468,12 +470,12 @@ function Grupos({ c, pode }: { c: number; pode: PodeNoCanal }) {
     <section class="cartao">
       <h2>Grupos</h2>
       {pode.master && (
-        <div class="abas" role="group" aria-label="DCA deste canal">
+        <div class="abas abas-quatro" role="group" aria-label="DCA deste canal">
           {[1, 2, 3, 4].map((k) => chip("dca", k))}
         </div>
       )}
       {pode.muteGroups && (
-        <div class="abas" role="group" aria-label="Grupos de mute deste canal">
+        <div class="abas abas-quatro" role="group" aria-label="Grupos de mute deste canal">
           {[1, 2, 3, 4].map((k) => chip("mg", k))}
         </div>
       )}
@@ -495,7 +497,7 @@ function copiar(c: number): void {
     q: lerValor(idEqCanal(c, "q", banda)),
   }));
   ajustesCopiados.value = { de: c, campos, eq };
-  mostrarAviso(`Ajustes do CH ${c} copiados.`, "sucesso", 2000);
+  mostrarAviso(`Ajustes do ${rotuloDoCanal(c)} copiados.`, "sucesso", 2000);
 }
 
 function colar(c: number, pode: PodeNoCanal): void {
@@ -517,7 +519,7 @@ function colar(c: number, pode: PodeNoCanal): void {
       n++;
     }
   }
-  mostrarAviso(n ? `Ajustes do CH ${a.de} colados no CH ${c}.` : "Seu perfil não pode colar estes ajustes.", n ? "sucesso" : "aviso", 2500);
+  mostrarAviso(n ? `Ajustes do ${rotuloDoCanal(a.de)} colados no ${rotuloDoCanal(c)}.` : "Seu perfil não pode colar estes ajustes.", n ? "sucesso" : "aviso", 2500);
 }
 
 type Secao = "resumo" | "entrada" | "eq" | "dinamica" | "presets" | "envios" | "grupos";
@@ -551,6 +553,10 @@ export function Canal() {
   // Aba vazia não aparece (o voluntário não tem grupos nem cópia).
   if (pode.master || pode.muteGroups || podeCopiar || disponiveis.length === 0) disponiveis.push("grupos");
   const ativa: Secao = disponiveis.includes(secaoCanal.value) ? secaoCanal.value : (disponiveis[0] as Secao);
+  // Celular e tablet em pé: fader deitado, com a largura da tela de curso. Com a tela deitada o fader fica em pé, ao lado das seções.
+  const largura = useLargura();
+  // (Abaixo de 560 px é sempre celular em pé, mesmo quando o teclado do aparelho encurta a tela.)
+  const deitado = largura < 560 || (largura < 900 && window.innerHeight > largura);
   const secao = (id: Secao) => `canal-secao secao-${id}${ativa === id ? " ativa" : ""}`;
 
   return (
@@ -560,7 +566,7 @@ export function Canal() {
           ‹ Mixer
         </Botao>
         <h1 id="titulo-canal">
-          <MarcaDoCanal c={c} tamanho={22} /> <span class="suave">CH {c} · </span>
+          <MarcaDoCanal c={c} tamanho={22} /> {nomeDado(String(c)) && <span class="suave">CH {c} · </span>}
           {nomeDoCanal(c)}
         </h1>
         {eAdmin && <Botao onClick={() => setRenomear(true)}>Renomear</Botao>}
@@ -570,16 +576,16 @@ export function Canal() {
       </header>
 
       <div class="canal-fixo">
-        <section class="cartao canal-volume" aria-label="Faixa do canal">
+        <section class={`cartao canal-volume${deitado ? " canal-volume-deitado" : ""}`} aria-label="Faixa do canal">
           <div class="faixa-fader">
-            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical desabilitado={!pode.volume || !lido} idMute={idCanal(c, "mute")} />
-            <Medidor fonte={String(c)} comTexto rotulo={`Nível do canal ${c}`} />
+            <Fader id={idCanal(c, "fader")} rotulo={`Volume do canal ${c}`} max={1300} texto={faderParaDbTexto} vertical={!deitado} desabilitado={!pode.volume || !lido} idMute={idCanal(c, "mute")} />
+            <Medidor fonte={String(c)} deitado={deitado} comTexto rotulo={`Nível do canal ${c}`} />
           </div>
           <div class="linha">
             <button type="button" class={`botao botao-alternar botao-alternar-perigo${peloGrupo ? " mudo-pelo-grupo" : ""}`} title={peloGrupo ? `Canal ${c}${peloGrupo}` : undefined} aria-pressed={mute === 0} disabled={!pode.volume || !lido || mute === undefined} onClick={() => definir(idCanal(c, "mute"), valorDeMute(mute !== 0))}>
               {mute === 0 ? "Mutado" : peloGrupo ? "Mudo no grupo" : "Mutar"}
             </button>
-            <button type="button" class="botao botao-alternar" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), valorDoSolo(solo, !soloLigado(solo)))}>
+            <button type="button" class="botao botao-alternar botao-alternar-solo" aria-pressed={soloLigado(solo)} disabled={!pode.volume || !lido || solo === undefined} onClick={() => definir(idCanal(c, "solo"), valorDoSolo(solo, !soloLigado(solo)))}>
               Solo
             </button>
           </div>
@@ -642,12 +648,12 @@ export function Canal() {
                   <div class="linha">
                     <Botao onClick={() => copiar(c)}>Copiar do CH {c}</Botao>
                     <Botao disabled={!ajustesCopiados.value || ajustesCopiados.value.de === c || !lido} onClick={() => colar(c, pode)}>
-                      {ajustesCopiados.value ? `Colar do CH ${ajustesCopiados.value.de}` : "Colar"}
+                      {ajustesCopiados.value ? `Colar do ${rotuloDoCanal(ajustesCopiados.value.de)}` : "Colar"}
                     </Botao>
                     <Botao disabled={!lido || visiveis.length < 2} onClick={() => setCopiandoVarios(true)}>
                       Copiar para vários canais…
                     </Botao>
-                    {ultimaCopia.value && <Botao onClick={desfazerUltimaCopia}>Desfazer a cópia do CH {ultimaCopia.value.de}</Botao>}
+                    {ultimaCopia.value && <Botao onClick={desfazerUltimaCopia}>Desfazer a cópia do {rotuloDoCanal(ultimaCopia.value.de)}</Botao>}
                   </div>
                 </section>
               )}

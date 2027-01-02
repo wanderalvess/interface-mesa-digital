@@ -108,6 +108,62 @@ describe("Mixer: o que cada perfil vê", () => {
   });
 });
 
+describe("Mixer: quantos canais ver de cada vez", () => {
+  const faders = () => screen.getAllByLabelText(/^Volume do canal \d+$/).map((e) => Number(/\d+/.exec(e.getAttribute("aria-label") ?? "")?.[0]));
+  const quantidade = (n: number) => screen.getByRole("button", { name: `${n} canais por tela` });
+
+  it("Geral: 4, 8, 12 ou 24; a escolha muda as abas e fica guardada no aparelho", async () => {
+    logarComo("operador");
+    montar("mixer");
+    expect(quantidade(24).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(quantidade(4));
+    expect(faders()).toEqual([1, 2, 3, 4]);
+    expect(screen.getAllByRole("tab").slice(0, 6).map((t) => t.textContent)).toEqual(["Canais 1–4", "5–8", "9–12", "13–16", "17–20", "21–24"]);
+    expect(JSON.parse(localStorage.getItem("mixer_por_tela") ?? "{}")).toEqual({ geral: 4 });
+    await userEvent.click(quantidade(12));
+    expect(faders()).toHaveLength(12);
+    expect(screen.getByRole("tab", { name: "DCA" })).toBeTruthy(); // fora da grade dos 24, o DCA volta a ter aba
+  });
+
+  it("trocar a quantidade não perde o lugar: o canal escolhido, ou o primeiro da tela, continua à vista", async () => {
+    logarComo("operador");
+    canalSelecionado.value = 18;
+    montar("mixer");
+    await userEvent.click(quantidade(4));
+    expect(faders()).toEqual([17, 18, 19, 20]);
+    await userEvent.click(screen.getByRole("tab", { name: "9–12" }));
+    await userEvent.click(quantidade(8));
+    expect(faders()).toEqual([9, 10, 11, 12, 13, 14, 15, 16]);
+    await userEvent.click(quantidade(24));
+    expect(faders()).toHaveLength(24);
+  });
+
+  it("Detalhada: 4 ou 8, sem mudar a quantidade da Geral", async () => {
+    visaoMixer.value = "detalhada";
+    logarComo("operador");
+    montar("mixer");
+    expect(screen.queryByRole("button", { name: "24 canais por tela" })).toBeNull();
+    await userEvent.click(quantidade(4));
+    expect(faders()).toEqual([1, 2, 3, 4]);
+    await userEvent.click(screen.getByRole("button", { name: "Geral" }));
+    expect(faders()).toHaveLength(24);
+  });
+
+  it("celular: 4 ou 6; quem só tem 3 canais não vê a escolha", async () => {
+    largura(390);
+    logarComo("operador");
+    const { unmount } = montar("mixer");
+    expect(faders()).toHaveLength(6);
+    await userEvent.click(quantidade(4));
+    expect(faders()).toHaveLength(4);
+    unmount();
+    logarComo("basico", { canais: [1, 2, 3] });
+    montar("mixer");
+    expect(faders()).toEqual([1, 2, 3]);
+    expect(screen.queryByRole("group", { name: "Canais por tela" })).toBeNull();
+  });
+});
+
 describe("Mixer: Limpar solo", () => {
   it("só aparece com solo ligado e desliga o solo de todos os canais em solo", async () => {
     logarComo("operador");
