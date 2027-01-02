@@ -211,6 +211,13 @@ export async function zerarEqMaster(lado: "lr" | "l" | "r" = "lr"): Promise<void
   await api.zerarEqMaster(lado);
 }
 
+/** O administrador libera a escrita numa mesa de outro modelo: no servidor do PC ou, no modo direto, neste aparelho. */
+export async function liberarModelo(): Promise<void> {
+  if (cliente instanceof TransporteDireto) return cliente.mesa.liberarModelo();
+  if (modoDireto.peek()) throw new Error("A mesa não está conectada.");
+  await api.liberarModelo();
+}
+
 /** Renomeia um retorno: no servidor do PC ou, no modo direto, neste aparelho. */
 export async function renomearAux(aux: number, nome: string): Promise<void> {
   if (cliente instanceof TransporteDireto) return cliente.renomearAux(aux, nome);

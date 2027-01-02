@@ -697,3 +697,123 @@ describe("firmware anterior ao 1.0.3", () => {
   });
 });
 
+
+describe("modelo da mesa no app", () => {
+  const escreveu = () => decodificados(ultimo()).some((x) => x.tipo === TIPO_ESCRITA);
+  const abrirCom = async (lerModelo: () => Promise<string | null>, ip = "192.168.1.1") => {
+    const aoModelo = vi.fn();
+    const r = criar({ ip, lerModelo, aoModelo });
+    r.c.iniciar();
+    ultimo().firmware = "novo";
+    ultimo().abrir();
+    await vi.advanceTimersByTimeAsync(10);
+    return { ...r, aoModelo };
+  };
+
+  it("24 E: lê a mesa mas não manda nenhum comando", async () => {
+    const { c, aoModelo } = await abrirCom(async () => "AXIOS24E");
+    expect(c.motivoSoLeitura).toContain("AXIOS24E");
+    expect(aoModelo).toHaveBeenCalled();
+    expect(() => c.definir(fader1, 900)).toThrow(/AXIOS24E/);
+    expect(() => c.silenciarTudo()).toThrow(/AXIOS24E/);
+    expect(() => c.enviarMidia("play_pause")).toThrow(/AXIOS24E/);
+    expect(() => c.rtaPedir(1)).toThrow(/AXIOS24E/);
+    expect(() => c.grPedir(1)).toThrow(/AXIOS24E/);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(escreveu()).toBe(false);
+    expect(decodificados(ultimo()).some((x) => x.tipo === TIPO_CONSULTA)).toBe(true);
+    c.parar();
+  });
+  it("24 S: escreve normalmente", async () => {
+    const { c } = await abrirCom(async () => "AXIOS24S");
+    expect(c.motivoSoLeitura).toBeNull();
+    c.definir(fader1, 900);
+    expect(escreveu()).toBe(true);
+    c.parar();
+  });
+  it("enquanto confere o modelo, segura a escrita", async () => {
+    let responder: (m: string | null) => void = () => undefined;
+    const { c } = await abrirCom(() => new Promise((r) => (responder = r)));
+    expect(() => c.definir(fader1, 900)).toThrow(/Conferindo o modelo/);
+    responder("AXIOS24S");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(() => c.definir(fader1, 900)).not.toThrow();
+    c.parar();
+  });
+  it("página muda: tenta de novo, usa o endereço de fábrica e, sem pista, não bloqueia (igual ao PC)", async () => {
+    const ler = vi.fn(async () => null);
+    const e = await abrirCom(ler, "172.14.51.1");
+    expect(ler).toHaveBeenCalledTimes(2);
+    expect(e.c.motivoSoLeitura).toContain("AXIOS24E");
+    e.c.parar();
+    const cabo = await abrirCom(async () => null);
+    expect(cabo.c.motivoSoLeitura).toBeNull();
+    cabo.c.parar();
+  });
+  it("erro ao ler a página não trava o app", async () => {
+    const { c } = await abrirCom(async () => Promise.reject(new Error("x")));
+    expect(() => c.definir(fader1, 900)).not.toThrow();
+    c.parar();
+  });
+  const rota = ids.roteamento as { entrada: number[]; saida: number[] };
+  /** A mesa responde a tudo o que a trava confere: canais 1..n nas rotas, faders e mutes em valores possíveis. */
+  const lerMapa = (mud: Record<number, number> = {}) => {
+    const pares = new Map<number, number>();
+    rota.entrada.forEach((id, i) => pares.set(id, i + 1));
+    rota.saida.forEach((id, i) => pares.set(id, i + 1));
+    const canal = ids.canal as Record<string, number[]>;
+    for (const id of canal.fader!) pares.set(id, 1000);
+    for (const id of canal.mute!) pares.set(id, 1);
+    for (const [id, v] of Object.entries(mud)) pares.set(Number(id), v);
+    const lista = [...pares];
+    for (let i = 0; i < lista.length; i += 30) ultimo().receber(quadro(TIPO_CONSULTA, lista.slice(i, i + 30)));
+  };
+  it("o administrador libera a 24 E depois que a leitura bate com o mapa do app", async () => {
+    const { c } = await abrirCom(async () => "AXIOS24E");
+    lerMapa();
+    c.liberarModelo();
+    expect(c.motivoSoLeitura).toBeNull();
+    c.definir(fader1, 900);
+    expect(escreveu()).toBe(true);
+    c.parar();
+  });
+  it("não libera antes de ler, nem se a mesa responde valores impossíveis para o mapa do app", async () => {
+    const { c } = await abrirCom(async () => "AXIOS24E");
+    expect(() => c.liberarModelo()).toThrow(/Ainda estou lendo/);
+    lerMapa({ [rota.entrada[2]!]: 20000 });
+    expect(() => c.liberarModelo()).toThrow(/não batem/);
+    expect(c.motivoSoLeitura).toContain("AXIOS24E");
+    expect(() => c.definir(fader1, 900)).toThrow(/AXIOS24E/);
+    expect(escreveu()).toBe(false);
+    c.parar();
+  });
+  it("a liberação sobrevive a uma queda, mas não vale para outra mesa", async () => {
+    const { c } = await abrirCom(async () => "AXIOS24E");
+    lerMapa();
+    c.liberarModelo();
+    ultimo().cair(1006);
+    await vi.advanceTimersByTimeAsync(1100);
+    ultimo().abrir();
+    await vi.advanceTimersByTimeAsync(5);
+    expect(c.motivoSoLeitura).toBeNull();
+    c.reconectarEm("192.168.0.101");
+    ultimo().abrir();
+    await vi.advanceTimersByTimeAsync(5);
+    expect(c.motivoSoLeitura).toContain("AXIOS24E");
+    c.parar();
+  });
+  it("resposta atrasada de uma conexão que já caiu não vale para a nova", async () => {
+    const respostas: Array<(m: string | null) => void> = [];
+    const { c } = await abrirCom(() => new Promise((r) => respostas.push(r)));
+    ultimo().cair(1006);
+    await vi.advanceTimersByTimeAsync(1100);
+    ultimo().abrir();
+    respostas[0]!("AXIOS24E");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(() => c.definir(fader1, 900)).toThrow(/Conferindo/);
+    respostas[1]!("AXIOS24S");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(c.motivoSoLeitura).toBeNull();
+    c.parar();
+  });
+});

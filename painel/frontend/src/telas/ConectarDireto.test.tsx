@@ -84,6 +84,43 @@ describe("modo direto", () => {
     expect(WsFalso.todos).toHaveLength(1);
   });
 
+  /** Android de mentira: em que rede o celular está e que mesas respondem. */
+  function android(rede: unknown, mesas: Record<string, string> = {}): void {
+    const responder = (id: number, d: string) => setTimeout(() => window.__mesaRedeEvento!(id, d), 1);
+    vi.stubGlobal("AndroidRede", {
+      situacao: () => JSON.stringify(rede),
+      sondar: (id: number, ips: string) => responder(id, ips.split(",").filter((ip) => ip in mesas).join(",")),
+      pagina: (id: number, ip: string) => responder(id, mesas[ip] ?? ""),
+    });
+  }
+
+  it("Procurar acha a 24 E, preenche o endereço e diz qual mesa é", async () => {
+    android({ wifi: true, moveis: true, redes: [{ ip: "172.14.51.20", prefixo: 24, gateway: "172.14.51.1" }] }, { "172.14.51.1": "AXIOS24E" });
+    const u = userEvent.setup();
+    render(<ConectarDireto />);
+    await u.click(screen.getByRole("button", { name: "Procurar a mesa" }));
+    expect((await screen.findByText(/Achei a mesa/)).textContent).toMatch(/AXIOS24E em 172\.14\.51\.1/);
+    expect((screen.getByLabelText(/endereço da mesa/i) as HTMLInputElement).value).toBe("172.14.51.1");
+  });
+
+  it("achou duas mesas: mostra o endereço da outra também", async () => {
+    android({ wifi: true, moveis: false, redes: [{ ip: "192.168.0.7", prefixo: 24, gateway: "192.168.0.1" }] }, { "192.168.0.100": "AXIOS24E", "192.168.0.101": "AXIOS24S" });
+    const u = userEvent.setup();
+    render(<ConectarDireto />);
+    await u.click(screen.getByRole("button", { name: "Procurar a mesa" }));
+    expect((await screen.findByText(/Achei a mesa/)).textContent).toMatch(/192\.168\.0\.100.*Também respondeu: AXIOS24S em 192\.168\.0\.101/);
+  });
+
+  it("sem Wi-Fi no celular, diz isso em vez de culpar a mesa", async () => {
+    android({ wifi: false, moveis: true, redes: [] });
+    const u = userEvent.setup();
+    render(<ConectarDireto />);
+    await u.click(screen.getByRole("button", { name: "Procurar a mesa" }));
+    expect(await screen.findByText(/não está em nenhum Wi-Fi/)).toBeTruthy();
+    await u.click(screen.getByRole("button", { name: "Conectar" }));
+    expect((await screen.findByText(/procurando a mesa em/i)).textContent).toMatch(/não está em nenhum Wi-Fi/);
+  });
+
   it("esconde as telas que dependem do servidor, mas deixa o mixer", () => {
     logarComo("admin");
     expect(podeAbrir("cenas")).toBe(true);

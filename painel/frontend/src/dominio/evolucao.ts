@@ -49,6 +49,9 @@ export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
       { estado: "disponivel", onde: "pc", texto: "O músico faz a mesma escolha em Meu retorno, e ela fica guardada no celular dele." },
       { estado: "disponivel", texto: "Encaixes das telas revistos no computador, no tablet e no celular." },
       { estado: "disponivel", onde: "pc", texto: "O backup volta a restaurar os nomes de DCA e de grupos de mute." },
+      { estado: "conferir", onde: "app", texto: "O app usa sempre o Wi-Fi da mesa, mesmo com os dados móveis ligados." },
+      { estado: "conferir", onde: "app", texto: "Procurar a mesa acha a mesa em qualquer endereço da rede e diz o modelo." },
+      { estado: "conferir", onde: "app", texto: "Em mesa que não é a 24S o app só mostra; o administrador pode liberar depois de uma conferência." },
     ],
   },
   {
