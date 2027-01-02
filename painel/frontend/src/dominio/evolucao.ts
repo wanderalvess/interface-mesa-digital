@@ -39,6 +39,19 @@ export const ROTULO_ESTADO: Record<EstadoEvolucao, string> = {
 
 export const EVOLUCAO: ReadonlyArray<VersaoEvolucao> = [
   {
+    versao: "1.25.0",
+    data: "2027-01-02",
+    titulo: "Nomes em todas as telas e quantos canais ver",
+    itens: [
+      { estado: "disponivel", texto: "Os nomes de canais, AUX, DCA, grupos de mute e Master aparecem junto do número nas telas, listas, confirmações e no Registro." },
+      { estado: "disponivel", texto: "A saída principal (Master) e os lados L e R podem ganhar nome, em EQ Saída > Renomear (só administrador)." },
+      { estado: "disponivel", texto: "Mixer e Retornos: escolha quantos canais ver de cada vez. Com 4, os controles ficam maiores." },
+      { estado: "disponivel", onde: "pc", texto: "O músico faz a mesma escolha em Meu retorno, e ela fica guardada no celular dele." },
+      { estado: "disponivel", texto: "Encaixes das telas revistos no computador, no tablet e no celular." },
+      { estado: "disponivel", onde: "pc", texto: "O backup volta a restaurar os nomes de DCA e de grupos de mute." },
+    ],
+  },
+  {
     versao: "1.24.0",
     data: "2026-12-31",
     titulo: "Gate com gráfico ao vivo e filtros na curva do EQ",

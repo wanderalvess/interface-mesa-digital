@@ -1,11 +1,12 @@
 # Histórico de versões
 
-## Não lançado
+## 1.25.0 - 2027-01-02
 
 - feat(nomes): os nomes dados aos canais, AUX, DCA, grupos de mute e Master aparecem em todo lugar onde só saía o número, no formato "AUX 1 (Bateria)": envios do canal, da Detalhada e de DIGI e FX, medidores da Detalhada, Grupos, Meu retorno, Músicos no celular, gerador de sinal, Fone e solo, Roteamento, USB, usuários e perfis, proteção de canais, visões, cópia para vários canais, cenas, confirmações e avisos. Sem nome, continua só o número. Na Detalhada com 8 canais em tela comum e no DIGI e FX do celular pequeno deitado, o envio fica só com o número, por falta de espaço.
 - feat(registro): o Registro de alterações também traz os nomes, diz o lado da saída ("Master L (Caixas) mutado") e chama os pares de retorno de "AUX 1 e AUX 2".
 - fix(mcp): a consulta do retorno pelo assistente de IA respondia sempre sem canais; agora lê os envios de verdade e traz os nomes.
 - fix(mute): a confirmação do grupo de mute repetia o canal sem nome ("CH 1 (CH 1)").
+- fix(app): a tela Configurações do app volta a mostrar o número certo da versão (estava parada em 1.15.0).
 - fix(topo): no computador de 1280 a 1600 px, o aviso de músico pedindo retorno não empurra mais o "Sair" para uma segunda linha.
 - feat(saida): dá para dar nome à saída principal (Master) e, se quiser, a cada lado (L e R), em EQ Saída > Renomear (só administrador). O nome aparece no Mixer, no EQ da saída, no Início, nos cortes de microfonia e no gerador de sinal, em todos os aparelhos. Vazio volta a "Master".
 - fix(backup): quem tinha dado nome a um DCA ou grupo de mute não conseguia restaurar os nomes: o painel recusava o arquivo. Agora os nomes de canais, AUX, grupos e Master vão e voltam.
